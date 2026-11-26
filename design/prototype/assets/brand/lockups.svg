@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 620" role="img" aria-label="Harari GMS lockups">
+  <rect width="680" height="620" fill="#FFFDF6"/>
+  <g transform="translate(20 30)">
+    <image href="emblem-full.svg" width="120" height="120"/>
+    <text x="140" y="56" font-family="Noto Sans Ethiopic, sans-serif" font-weight="700" font-size="30" letter-spacing="6" fill="#0B5E63">ሐረሪ ክልል</text>
+    <rect x="140" y="68" width="56" height="4" rx="2" fill="#F2B93B"/>
+    <text x="140" y="98" font-family="Noto Sans Ethiopic, sans-serif" font-size="18" fill="#1E2A2E">ጌይ ሲናን — · · ·</text>
+    <text x="640" y="20" font-family="Noto Sans, sans-serif" font-size="12" fill="#5B6B70" text-anchor="end">hr · subtitle pending translator</text>
+  </g>
+  <g transform="translate(20 180)">
+    <image href="emblem-full.svg" width="120" height="120"/>
+    <text x="140" y="56" font-family="Noto Sans, sans-serif" font-weight="700" font-size="30" letter-spacing="6" fill="#0B5E63">NAANNOO HARARII</text>
+    <rect x="140" y="68" width="56" height="4" rx="2" fill="#F2B93B"/>
+    <text x="140" y="98" font-family="Noto Sans, sans-serif" font-size="18" fill="#1E2A2E">Sirna Bulchiinsa Komii Uummataa</text>
+    <text x="640" y="20" font-family="Noto Sans, sans-serif" font-size="12" fill="#5B6B70" text-anchor="end">om</text>
+  </g>
+  <g transform="translate(20 330)">
+    <image href="emblem-full.svg" width="120" height="120"/>
+    <text x="140" y="56" font-family="Noto Sans Ethiopic, sans-serif" font-weight="700" font-size="30" letter-spacing="6" fill="#0B5E63">ሐረሪ ክልል</text>
+    <rect x="140" y="68" width="56" height="4" rx="2" fill="#F2B93B"/>
+    <text x="140" y="98" font-family="Noto Sans Ethiopic, sans-serif" font-size="18" fill="#1E2A2E">የሕዝብ ቅሬታ አስተዳደር ሥርዓት</text>
+    <text x="640" y="20" font-family="Noto Sans, sans-serif" font-size="12" fill="#5B6B70" text-anchor="end">am</text>
+  </g>
+  <g transform="translate(20 480)">
+    <image href="emblem-full.svg" width="120" height="120"/>
+    <text x="140" y="56" font-family="Noto Sans, sans-serif" font-weight="700" font-size="30" letter-spacing="6" fill="#0B5E63">HARARI REGION</text>
+    <rect x="140" y="68" width="56" height="4" rx="2" fill="#F2B93B"/>
+    <text x="140" y="98" font-family="Noto Sans, sans-serif" font-size="18" fill="#1E2A2E">Public Grievance Management System</text>
+    <text x="640" y="20" font-family="Noto Sans, sans-serif" font-size="12" fill="#5B6B70" text-anchor="end">en</text>
+  </g>
+</svg>

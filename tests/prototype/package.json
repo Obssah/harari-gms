@@ -1,0 +1,12 @@
+{
+  "name": "harari-gms-prototype-checks",
+  "private": true,
+  "description": "Checks for the UI/UX prototype: every screen x language x viewport, plus axe-core WCAG 2.2 AA scan.",
+  "scripts": {
+    "check": "node check-screens.js ../../design/prototype en,am,om,hr 1366,360",
+    "axe": "node axe-scan.js en,am,om,hr",
+    "i18n-kit": "node build-translation-kit.js"
+  },
+  "devDependencies": { "axe-core": "4.10.2" },
+  "comment": "Playwright is pre-installed in the dev container; otherwise add playwright as a devDependency."
+}

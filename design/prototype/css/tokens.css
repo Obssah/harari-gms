@@ -1,0 +1,82 @@
+/* Harari GMS design tokens — "Jugol" palette. Source of truth: docs/13-ux-design/design-tokens.json */
+@font-face { font-family: "Noto Sans Ethiopic"; font-weight: 400; font-display: swap; src: url(../assets/fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Noto Sans Ethiopic"; font-weight: 600; font-display: swap; src: url(../assets/fonts/noto-sans-ethiopic-ethiopic-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Noto Sans Ethiopic"; font-weight: 700; font-display: swap; src: url(../assets/fonts/noto-sans-ethiopic-ethiopic-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 400; font-display: swap; src: url(../assets/fonts/noto-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 600; font-display: swap; src: url(../assets/fonts/noto-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 700; font-display: swap; src: url(../assets/fonts/noto-sans-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Noto Sans Mono"; font-weight: 500; font-display: swap; src: url(../assets/fonts/noto-sans-mono-latin-500-normal.woff2) format("woff2"); }
+
+:root {
+  /* brand */
+  --teal-900: #073F43;
+  --teal-700: #0B5E63;   /* primary — 7.6:1 on white */
+  --teal-500: #1FA3A6;   /* Living-Museum teal, accents only (not text) */
+  --teal-100: #DCF1EF;
+  --sand-50:  #FFFDF6;
+  --sand-100: #FBF4D8;   /* Jugol sand */
+  --sand-200: #F1E6BD;
+  --gold-500: #F2B93B;   /* gate plinth / gear gold */
+  --gold-800: #7A4E00;   /* gold text on light */
+  --gold-100: #FDF1D2;
+  --red-700:  #A61B28;   /* coffee-berry red: danger, SLA breach */
+  --red-100:  #FBE6E7;
+  --green-700:#246B30;   /* emblem green: resolved, success */
+  --green-100:#E3F3E5;
+  --sky-700:  #155E8A;   /* emblem sky: info */
+  --sky-400:  #7CC6EE;
+  --sky-100:  #E1F1FB;
+  --violet-700:#5B3D8F;  /* appeals */
+  --violet-100:#EEE7F8;
+
+  /* semantic (light) */
+  --bg: #F6F3EA;
+  --surface: #FFFFFF;
+  --surface-2: var(--sand-50);
+  --surface-sunk: #EFEBDF;
+  --ink: #1B2629;
+  --ink-2: #4D5E63;
+  --line: #D8D6CC;
+  --line-strong: #87847A;   /* 3.6:1 on white — WCAG 1.4.11 */
+  --primary: var(--teal-700);
+  --primary-ink: #FFFFFF;
+  --primary-soft: var(--teal-100);
+  --focus: #8A5A00;         /* dark gold ring on light surfaces; light gold on dark (app.css) */
+  --internal: #FFF7DB;     /* internal notes background — never public */
+  --internal-line: #E7C65A;
+
+  /* type */
+  --font-latin: "Noto Sans", system-ui, sans-serif;
+  --font-ethi: "Noto Sans Ethiopic", "Noto Sans", system-ui, sans-serif;
+  --font-mono: "Noto Sans Mono", ui-monospace, monospace;
+  --fs-xs: 0.8125rem; --fs-sm: 0.9375rem; --fs-md: 1rem; --fs-lg: 1.1875rem; --fs-xl: 1.5rem; --fs-2xl: 1.875rem; --fs-3xl: 2.375rem;
+  --lh: 1.55; --lh-ethi: 1.7;
+
+  /* space / shape */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-xl: 24px; --r-pill: 999px;
+  --shadow-1: 0 1px 2px rgb(7 63 67 / .08), 0 1px 1px rgb(7 63 67 / .04);
+  --shadow-2: 0 6px 18px rgb(7 63 67 / .10), 0 2px 4px rgb(7 63 67 / .06);
+  --tap: 48px;  /* minimum touch target */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C1719; --surface: #132225; --surface-2: #172A2D; --surface-sunk: #0F1D20;
+    --ink: #EAF1EF; --ink-2: #A9BBB9; --line: #2A3D40; --line-strong: #3C5356;
+    --primary: #5CC9C9; --primary-ink: #052B2E; --primary-soft: #143A3D;
+    --internal: #2E2814; --internal-line: #8A7330;
+    --red-700: #FF8A8F; --red-100: #3A1A1D; --green-700: #7FD38C; --green-100: #15301A;
+    --sky-700: #8FCDF2; --sky-100: #13303F; --gold-800: #F5CE6E; --gold-100: #33280F;
+    --violet-700: #C3A8F0; --violet-100: #2A2140; --teal-100: #143A3D;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C1719; --surface: #132225; --surface-2: #172A2D; --surface-sunk: #0F1D20;
+  --ink: #EAF1EF; --ink-2: #A9BBB9; --line: #2A3D40; --line-strong: #3C5356;
+  --primary: #5CC9C9; --primary-ink: #052B2E; --primary-soft: #143A3D;
+  --internal: #2E2814; --internal-line: #8A7330;
+  --red-700: #FF8A8F; --red-100: #3A1A1D; --green-700: #7FD38C; --green-100: #15301A;
+  --sky-700: #8FCDF2; --sky-100: #13303F; --gold-800: #F5CE6E; --gold-100: #33280F;
+  --violet-700: #C3A8F0; --violet-100: #2A2140; --teal-100: #143A3D;
+}

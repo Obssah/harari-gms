@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" role="img" aria-labelledby="t">
+  <title id="t">Harari Region emblem (modernised redraw, design placeholder)</title>
+  <style>
+    .o, .w, .r, .globe, .leaf, .berry, .grain, .sun, .gear, .disc, .wall, .gate, .gate-side, .arch, .plinth { stroke: #0E3B43; stroke-width: 4.2; stroke-linejoin: round; }
+    .disc { fill: #7CC6EE; }
+    .w { fill: #FFFFFF; }
+    .r { fill: #C8202F; }
+    .globe { fill: #3E9F4A; }
+    .leaf { fill: #3E9F4A; }
+    .berry { fill: #C8202F; }
+    .grain, .sun { fill: #F2CF3A; }
+    .gear { fill: #F2CF3A; }
+    .wall { fill: #FFFFFF; }
+    .gate { fill: #FBF4D8; }
+    .gate-side { fill: #EFE4B8; }
+    .arch { fill: #7CC6EE; stroke: #1FA3A6; stroke-width: 4.8; }
+    .plinth { fill: #F2B93B; }
+    .eye { fill: #0E3B43; }
+    .stem, .twig, .string, .ray { fill: none; stroke: #0E3B43; stroke-width: 4.2; stroke-linecap: round; }
+    .twig { stroke-width: 2.6; }
+    .string { stroke-width: 2.8; }
+    .ray { stroke-width: 3.4; }
+  </style>
+  <defs><clipPath id="disc"><circle cx="210" cy="214" r="146"/></clipPath></defs>
+  <g>
+    <ellipse cx="31.4" cy="261.3" rx="19" ry="8" transform="rotate(-148.9 31.4 261.3)" class="leaf"/>
+    <ellipse cx="57.7" cy="256.3" rx="19" ry="8" transform="rotate(-52.9 57.7 256.3)" class="leaf"/>
+    <ellipse cx="28.1" cy="217.7" rx="19" ry="8" transform="rotate(-140.3 28.1 217.7)" class="leaf"/>
+    <ellipse cx="54.9" cy="216.6" rx="19" ry="8" transform="rotate(-44.3 54.9 216.6)" class="leaf"/>
+    <ellipse cx="31.5" cy="174.3" rx="19" ry="8" transform="rotate(-131.7 31.5 174.3)" class="leaf"/>
+    <ellipse cx="58.1" cy="177.3" rx="19" ry="8" transform="rotate(-35.7 58.1 177.3)" class="leaf"/>
+    <ellipse cx="41.3" cy="131.3" rx="19" ry="8" transform="rotate(-123.3 41.3 131.3)" class="leaf"/>
+    <ellipse cx="67.2" cy="138.1" rx="19" ry="8" transform="rotate(-27.3 67.2 138.1)" class="leaf"/>
+    <ellipse cx="57.4" cy="88.6" rx="19" ry="8" transform="rotate(-115.5 57.4 88.6)" class="leaf"/>
+    <ellipse cx="82.1" cy="98.9" rx="19" ry="8" transform="rotate(-19.5 82.1 98.9)" class="leaf"/>
+    <ellipse cx="79.7" cy="46.4" rx="19" ry="8" transform="rotate(-108.5 79.7 46.4)" class="leaf"/>
+    <ellipse cx="103.0" cy="59.5" rx="19" ry="8" transform="rotate(-12.5 103.0 59.5)" class="leaf"/>
+    <path d="M 60.0 318.0 Q 6.0 170.0 112.0 22.0" class="stem"/>
+    <ellipse cx="122.0" cy="14.0" rx="13" ry="8.5" transform="rotate(-38 122.0 14.0)" class="berry"/>
+    <line x1="46.8" y1="270.6" x2="18.0" y2="278.8" class="twig"/>
+    <circle cx="18.0" cy="278.8" r="6.2" class="berry"/>
+    <line x1="43.5" y1="187.8" x2="13.5" y2="187.1" class="twig"/>
+    <circle cx="13.5" cy="187.1" r="6.2" class="berry"/>
+    <line x1="65.2" y1="104.9" x2="36.6" y2="95.9" class="twig"/>
+    <circle cx="36.6" cy="95.9" r="6.2" class="berry"/>
+    <line x1="85.5" y1="63.4" x2="58.1" y2="51.0" class="twig"/>
+    <circle cx="58.1" cy="51.0" r="6.2" class="berry"/>
+  </g>
+  <g>
+    <path d="M 360.0 318.0 Q 414.0 170.0 316.0 26.0" class="stem"/>
+    <ellipse cx="386.1" cy="222.9" rx="15" ry="6.8" transform="rotate(57.7 386.1 222.9)" class="grain"/>
+    <ellipse cx="372.3" cy="223.0" rx="15" ry="6.8" transform="rotate(121.7 372.3 223.0)" class="grain"/>
+    <ellipse cx="385.6" cy="192.9" rx="15" ry="6.8" transform="rotate(51.8 385.6 192.9)" class="grain"/>
+    <ellipse cx="371.9" cy="194.4" rx="15" ry="6.8" transform="rotate(115.8 371.9 194.4)" class="grain"/>
+    <ellipse cx="381.9" cy="162.8" rx="15" ry="6.8" transform="rotate(45.9 381.9 162.8)" class="grain"/>
+    <ellipse cx="368.4" cy="165.7" rx="15" ry="6.8" transform="rotate(109.9 368.4 165.7)" class="grain"/>
+    <ellipse cx="375.0" cy="132.8" rx="15" ry="6.8" transform="rotate(40.3 375.0 132.8)" class="grain"/>
+    <ellipse cx="361.9" cy="137.0" rx="15" ry="6.8" transform="rotate(104.3 361.9 137.0)" class="grain"/>
+    <ellipse cx="364.9" cy="102.8" rx="15" ry="6.8" transform="rotate(35.0 364.9 102.8)" class="grain"/>
+    <ellipse cx="352.3" cy="108.2" rx="15" ry="6.8" transform="rotate(99.0 352.3 108.2)" class="grain"/>
+    <ellipse cx="351.7" cy="72.9" rx="15" ry="6.8" transform="rotate(30.0 351.7 72.9)" class="grain"/>
+    <ellipse cx="339.5" cy="79.4" rx="15" ry="6.8" transform="rotate(94.0 339.5 79.4)" class="grain"/>
+    <ellipse cx="337.1" cy="46.1" rx="15" ry="6.8" transform="rotate(25.9 337.1 46.1)" class="grain"/>
+    <ellipse cx="325.4" cy="53.4" rx="15" ry="6.8" transform="rotate(89.9 325.4 53.4)" class="grain"/>
+  </g>
+  <path d="M 380.3 237.9 A 172.0 172.0 0 0 1 377.5 253.0 L 390.0 260.9 A 186.0 186.0 0 0 1 385.2 276.5 L 370.4 276.0 A 172.0 172.0 0 0 1 364.3 290.0 A 172.0 172.0 0 0 1 356.9 303.4 L 366.3 314.8 A 186.0 186.0 0 0 1 356.9 328.1 L 343.0 323.0 A 172.0 172.0 0 0 1 332.8 334.4 A 172.0 172.0 0 0 1 321.6 344.9 L 326.9 358.6 A 186.0 186.0 0 0 1 313.8 368.3 L 302.3 359.2 A 172.0 172.0 0 0 1 289.0 366.8 A 172.0 172.0 0 0 1 275.1 373.2 L 275.8 388.0 A 186.0 186.0 0 0 1 260.4 393.0 L 252.2 380.7 A 172.0 172.0 0 0 1 237.2 383.8 A 172.0 172.0 0 0 1 222.0 385.6 L 218.1 399.8 A 186.0 186.0 0 0 1 201.9 399.8 L 198.0 385.6 A 172.0 172.0 0 0 1 182.8 383.8 A 172.0 172.0 0 0 1 167.8 380.7 L 159.6 393.0 A 186.0 186.0 0 0 1 144.2 388.0 L 144.9 373.2 A 172.0 172.0 0 0 1 131.0 366.8 A 172.0 172.0 0 0 1 117.7 359.2 L 106.2 368.3 A 186.0 186.0 0 0 1 93.1 358.6 L 98.4 344.9 A 172.0 172.0 0 0 1 87.2 334.4 A 172.0 172.0 0 0 1 77.0 323.0 L 63.1 328.1 A 186.0 186.0 0 0 1 53.7 314.8 L 63.1 303.4 A 172.0 172.0 0 0 1 55.7 290.0 A 172.0 172.0 0 0 1 49.6 276.0 L 34.8 276.5 A 186.0 186.0 0 0 1 30.0 260.9 L 42.5 253.0 A 172.0 172.0 0 0 1 39.7 237.9 L 71.4 233.5 A 140.0 140.0 0 0 0 348.6 233.5 Z" class="gear"/>
+  <g>
+    <ellipse cx="78.9" cy="118.8" rx="13.5" ry="9" transform="rotate(306.0 78.9 118.8)" class="w"/>
+    <ellipse cx="99.1" cy="95.9" rx="13.5" ry="9" transform="rotate(316.8 99.1 95.9)" class="w"/>
+    <ellipse cx="123.2" cy="77.2" rx="13.5" ry="9" transform="rotate(327.6 123.2 77.2)" class="w"/>
+    <ellipse cx="150.4" cy="63.4" rx="13.5" ry="9" transform="rotate(338.4 150.4 63.4)" class="w"/>
+    <ellipse cx="179.6" cy="54.9" rx="13.5" ry="9" transform="rotate(349.2 179.6 54.9)" class="w"/>
+    <ellipse cx="210.0" cy="52.0" rx="13.5" ry="9" transform="rotate(360.0 210.0 52.0)" class="w"/>
+    <ellipse cx="240.4" cy="54.9" rx="13.5" ry="9" transform="rotate(370.8 240.4 54.9)" class="w"/>
+    <ellipse cx="269.6" cy="63.4" rx="13.5" ry="9" transform="rotate(381.6 269.6 63.4)" class="w"/>
+    <ellipse cx="296.8" cy="77.2" rx="13.5" ry="9" transform="rotate(392.4 296.8 77.2)" class="w"/>
+    <ellipse cx="320.9" cy="95.9" rx="13.5" ry="9" transform="rotate(403.2 320.9 95.9)" class="w"/>
+    <ellipse cx="341.1" cy="118.8" rx="13.5" ry="9" transform="rotate(414.0 341.1 118.8)" class="w"/>
+  </g>
+  <circle cx="210" cy="214" r="146" class="disc"/>
+  <g clip-path="url(#disc)">
+    <path d="M 203.0 293.0 a 19 19 0 0 1 38 0 Z" class="sun"/>
+    <line x1="197.6" y1="280.1" x2="188.2" y2="276.7" class="ray"/>
+    <line x1="202.7" y1="271.6" x2="195.2" y2="264.9" class="ray"/>
+    <line x1="210.6" y1="265.6" x2="206.2" y2="256.6" class="ray"/>
+    <line x1="220.2" y1="263.1" x2="219.5" y2="253.1" class="ray"/>
+    <line x1="230.0" y1="264.3" x2="233.1" y2="254.8" class="ray"/>
+    <line x1="238.7" y1="269.1" x2="245.1" y2="261.4" class="ray"/>
+    <line x1="245.0" y1="276.8" x2="253.8" y2="272.1" class="ray"/>
+    <path d="M 60.0 368.0 V 318 L 60.0 318.0 h 14 v -12 h 10 v 12 L 84.0 318.0 h 14 v -12 h 10 v 12 L 108.0 318.0 h 14 v -12 h 10 v 12 L 132.0 318.0 h 14 v -12 h 10 v 12 L 156.0 318.0 h 14 v -12 h 10 v 12 L 180.0 318.0 h 14 v -12 h 10 v 12 L 204.0 318.0 h 14 v -12 h 10 v 12 L 228.0 318.0 h 14 v -12 h 10 v 12 L 252.0 318.0 h 14 v -12 h 10 v 12 L 276.0 318.0 h 14 v -12 h 10 v 12 L 300.0 318.0 h 14 v -12 h 10 v 12 L 324.0 318.0 h 14 v -12 h 10 v 12 L 348.0 318.0 h 14 v -12 h 10 v 12 L 360.0 318.0 V 368.0 Z" class="wall"/>
+    <path d="M 170.0 368.0 V 300 h 9 v -11 h 10.5 v 11 h 9 v -11 h 10.5 v 11 h 9 v -11 h 10.5 v 11 h 9 v -11 h 10.5 v 11 h 9 v -11 h 10.5 v 11 L 252.0 300.0 V 368.0 Z" class="gate"/>
+    <path d="M 170.0 302.0 l -16 10 V 368 h 16 Z" class="gate-side"/>
+    <path d="M 194 368 V 336 a 17 17 0 0 1 34 0 V 368 Z" class="arch"/>
+    <rect x="176" y="337" width="16" height="22" rx="2" class="plinth"/>
+    <rect x="230" y="337" width="16" height="22" rx="2" class="plinth"/>
+  </g>
+  <g>
+    <!-- scale strings -->
+    <path d="M 124 132 L 92 184 M 124 132 L 160 184 M 296 132 L 260 184 M 296 132 L 328 184" class="string"/>
+    <!-- pans: red/white like the original -->
+    <g class="pan">
+      <path d="M 84 184 H 168 a 42 26 0 0 1 -84 0 Z" class="w"/>
+      <path d="M 84 184 H 118 V 209 a 42 26 0 0 1 -34 -25 Z" class="r"/>
+      <path d="M 252 184 H 336 a 42 26 0 0 1 -84 0 Z" class="w"/>
+      <path d="M 252 184 H 286 V 209 a 42 26 0 0 1 -34 -25 Z" class="r"/>
+    </g>
+    <!-- stem to globe -->
+    <rect x="203" y="160" width="14" height="30" rx="3" class="w"/>
+    <!-- globe with arm -->
+    <circle cx="210" cy="236" r="36" class="globe"/>
+    <path d="M 182 224 C 194 236 208 242 224 243 L 247 230 L 240 254 L 225 255 C 205 253 189 245 178 234 Z" class="w"/>
+    <circle cx="218" cy="200" r="8" class="w"/>
+    <!-- dove: stepped wings form the beam -->
+    <path d="M 112 128 L 124 120 L 200 118 L 220 118 L 296 120 L 308 128 L 288 134 L 284 141 L 262 143
+             L 256 150 L 236 152 L 224 162 L 196 162 L 184 152 L 164 150 L 158 143 L 136 141 L 132 134 Z" class="w"/>
+    <path d="M 196 118 C 192 96 198 84 210 80 C 222 78 232 86 230 98 L 242 100 L 230 106 C 228 112 224 116 224 118 Z" class="w"/>
+    <circle cx="220" cy="93" r="3" class="eye"/>
+  </g>
+  <circle cx="210" cy="214" r="146" fill="none" stroke="#0E3B43" stroke-width="5.2"/>
+</svg>

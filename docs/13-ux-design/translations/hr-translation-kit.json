@@ -1,0 +1,2948 @@
+{
+  "language": "hr",
+  "name": "Harari (ጌይ ሲናን)",
+  "script": "Ethiopic",
+  "instructions": "Fill \"hr\" for each key. Keep {placeholders} exactly. Use plain language. Ask the GMS team if a term is unclear. Amharic is given as reference only.",
+  "keys": [
+    {
+      "key": "brand.region",
+      "en": "HARARI REGION",
+      "am": "ሐረሪ ክልል",
+      "hr": "ሐረሪ ክልል",
+      "status": "prefilled-needs-review"
+    },
+    {
+      "key": "brand.system",
+      "en": "Public Grievance Portal",
+      "am": "የሕዝብ ቅሬታ ማቅረቢያ መድረክ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "brand.office",
+      "en": "Office of the President, Harari People's National Regional State",
+      "am": "የሐረሪ ሕዝብ ብሔራዊ ክልላዊ መንግሥት ፕሬዚዳንት ጽሕፈት ቤት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "brand.appName",
+      "en": "Harari Grievance",
+      "am": "ሐረሪ ቅሬታ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "brand.emblemAlt",
+      "en": "Emblem of the Harari Region",
+      "am": "የሐረሪ ክልል ዓርማ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "lang.choose",
+      "en": "Choose your language",
+      "am": "ቋንቋ ይምረጡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "nav.home",
+      "en": "Home",
+      "am": "መነሻ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "nav.file",
+      "en": "File a grievance",
+      "am": "ቅሬታ ያቅርቡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "nav.track",
+      "en": "Track my grievance",
+      "am": "ቅሬታዬን ይከታተሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "nav.rights",
+      "en": "Your rights & policies",
+      "am": "መብቶችዎ እና ፖሊሲዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "nav.stats",
+      "en": "Public statistics",
+      "am": "የሕዝብ መረጃ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "nav.help",
+      "en": "Help",
+      "am": "እገዛ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "nav.a11y",
+      "en": "Accessibility",
+      "am": "ተደራሽነት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "hotline.text",
+      "en": "In danger right now? Call the police on 991.",
+      "am": "አሁን አደጋ ላይ ነዎት? ፖሊስ በ991 ይደውሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "hotline.link",
+      "en": "Emergency & hotline numbers",
+      "am": "የአደጋ ጊዜ እና የስልክ መስመሮች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "footer.tag",
+      "en": "Your voice improves public services.",
+      "am": "የእርስዎ ድምፅ የሕዝብ አገልግሎትን ያሻሽላል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "footer.privacy",
+      "en": "This site uses no trackers or advertising. Anonymous reports are not linked to your IP address. Data is stored in Ethiopia.",
+      "am": "ይህ ድረ-ገጽ መከታተያም ማስታወቂያም አይጠቀምም። ስም-አልባ ሪፖርቶች ከአይፒ አድራሻዎ ጋር አይያያዙም። መረጃው በኢትዮጵያ ውስጥ ይቀመጣል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "act.back",
+      "en": "Back",
+      "am": "ተመለስ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "act.continue",
+      "en": "Continue",
+      "am": "ቀጥል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "act.submit",
+      "en": "Submit",
+      "am": "አስገባ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "act.send",
+      "en": "Send",
+      "am": "ላክ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "act.cancel",
+      "en": "Cancel",
+      "am": "ሰርዝ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "act.edit",
+      "en": "Edit",
+      "am": "አስተካክል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "act.view",
+      "en": "View",
+      "am": "ይመልከቱ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wiz.step",
+      "en": "Step {n} of {total}",
+      "am": "ደረጃ {n} ከ{total}",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wiz.saved",
+      "en": "Draft saved on this device",
+      "am": "ረቂቁ በዚህ መሣሪያ ተቀምጧል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cal.ec",
+      "en": "Ethiopian",
+      "am": "ኢትዮጵያ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cal.gc",
+      "en": "Gregorian",
+      "am": "ግሪጎሪያን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.title",
+      "en": "Report a problem with a public office — safely.",
+      "am": "በሕዝብ ተቋም ላይ ያለዎትን ችግር በደህንነት ያሳውቁ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.lead",
+      "en": "Tell us when a public office delays, refuses or treats you unfairly. You can stay anonymous. You will get a receipt and can follow your case until it is resolved.",
+      "am": "የመንግሥት ተቋም ሲያዘገይ፣ ሲከለክል ወይም ፍትሐዊ ያልሆነ አያያዝ ሲፈጽም ይንገሩን። ስምዎን ሳይገልጹ ማቅረብ ይችላሉ። ደረሰኝ ያገኛሉ፤ ጉዳይዎ እስኪፈታ ድረስ መከታተል ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.fileDesc",
+      "en": "Takes about 5 minutes. Anonymous, confidential or with your name.",
+      "am": "5 ደቂቃ ያህል ይወስዳል። ስም-አልባ፣ ሚስጥራዊ ወይም በስምዎ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.trackDesc",
+      "en": "Use your receipt code and PIN to see progress and reply to messages.",
+      "am": "ሂደቱን ለማየትና መልዕክት ለመመለስ የደረሰኝ ኮድዎንና ፒንዎን ይጠቀሙ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.rightsDesc",
+      "en": "How you are protected, what we can handle, and how we use your data.",
+      "am": "እንዴት እንደሚጠበቁ፣ የምናስተናግዳቸው ጉዳዮች እና መረጃዎን እንዴት እንደምንጠቀም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.promises",
+      "en": "Our promises to you",
+      "am": "ለእርስዎ የምንገባው ቃል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.p1",
+      "en": "You can stay anonymous",
+      "am": "ስምዎን ሳይገልጹ ማቅረብ ይችላሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.p1d",
+      "en": "We do not record your IP address or device when you report anonymously.",
+      "am": "ስም-አልባ ሲያቀርቡ የአይፒ አድራሻዎንም መሣሪያዎንም አንመዘግብም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.p2",
+      "en": "The official you report will not see your case",
+      "am": "የሚከሱት ኃላፊ ጉዳይዎን አያይም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.p2d",
+      "en": "People named in a grievance are blocked from it.",
+      "am": "በቅሬታ ውስጥ የተጠቀሱ ሰዎች ከጉዳዩ ይታገዳሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.p3",
+      "en": "You get an answer on time",
+      "am": "መልስ በጊዜው ያገኛሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.p3d",
+      "en": "Every case has a deadline. If it slips, it is escalated automatically.",
+      "am": "እያንዳንዱ ጉዳይ የጊዜ ገደብ አለው። ካለፈ በራሱ ወደ ላይ ይሸጋገራል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.p4",
+      "en": "You can appeal",
+      "am": "ይግባኝ ማለት ይችላሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.p4d",
+      "en": "If you are not satisfied with the decision, you can ask for a review once.",
+      "am": "በውሳኔው ካልረኩ አንድ ጊዜ እንደገና እንዲታይ መጠየቅ ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "home.other",
+      "en": "Other ways to report",
+      "am": "ሌሎች የማቅረቢያ መንገዶች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ch.sms",
+      "en": "SMS",
+      "am": "አጭር መልዕክት (SMS)",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ch.tg",
+      "en": "Telegram",
+      "am": "ቴሌግራም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ch.walkin",
+      "en": "Kebele office (walk-in)",
+      "am": "ቀበሌ ጽሕፈት ቤት (በአካል)",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ch.app",
+      "en": "Mobile app",
+      "am": "የሞባይል መተግበሪያ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "stats.teaser",
+      "en": "How are public offices doing?",
+      "am": "የሕዝብ ተቋማት እንዴት እየሠሩ ነው?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "stats.teaserD",
+      "en": "See monthly figures and what changed because of your reports.",
+      "am": "ወርሃዊ አሃዞችን እና በሪፖርቶችዎ ምክንያት የተቀየሩትን ይመልከቱ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.title",
+      "en": "Is this the right place?",
+      "am": "ትክክለኛው ቦታ ነው?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.lead",
+      "en": "Choose what best describes your situation. We will guide you to the right service.",
+      "am": "ሁኔታዎን በተሻለ የሚገልጸውን ይምረጡ። ወደ ትክክለኛው አገልግሎት እንመራዎታለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o1",
+      "en": "A regional or woreda public office",
+      "am": "የክልል ወይም የወረዳ የመንግሥት ተቋም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o1d",
+      "en": "Delay, refusal, unfair treatment, or misconduct by staff.",
+      "am": "መዘግየት፣ መከልከል፣ ኢፍትሐዊ አያያዝ ወይም የሠራተኛ ሥነ ምግባር ጉድለት።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o2",
+      "en": "Someone is in danger now",
+      "am": "አሁን አንድ ሰው አደጋ ላይ ነው",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o2d",
+      "en": "Call emergency services first.",
+      "am": "በመጀመሪያ የአደጋ ጊዜ አገልግሎት ይደውሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o3",
+      "en": "A case already in court",
+      "am": "አስቀድሞ በፍርድ ቤት ያለ ጉዳይ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o3d",
+      "en": "We will show you where to go.",
+      "am": "የት መሄድ እንዳለብዎ እናሳይዎታለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o4",
+      "en": "Corruption or a bribe request",
+      "am": "ሙስና ወይም ጉቦ መጠየቅ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o4d",
+      "en": "You can report here; we may refer it to the ethics commission.",
+      "am": "እዚህ ማቅረብ ይችላሉ፤ ወደ ሥነ ምግባር ኮሚሽን ልንመራው እንችላለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o5",
+      "en": "A federal office",
+      "am": "የፌዴራል ተቋም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.o5d",
+      "en": "We will show you the national Ombudsman.",
+      "am": "የኢትዮጵያ እንባ ጠባቂ ተቋምን እናሳይዎታለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tri.emerg",
+      "en": "Emergency? Do not wait for this form.",
+      "am": "የአደጋ ጊዜ ነው? ይህን ቅጽ አይጠብቁ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "emg.title",
+      "en": "Emergency & hotline numbers",
+      "am": "የአደጋ ጊዜ እና የስልክ መስመሮች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "emg.lead",
+      "en": "If someone is in danger, call now. Calls are free.",
+      "am": "አንድ ሰው አደጋ ላይ ከሆነ አሁኑኑ ይደውሉ። ጥሪዎቹ ነፃ ናቸው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "emg.police",
+      "en": "Police",
+      "am": "ፖሊስ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "emg.amb",
+      "en": "Ambulance",
+      "am": "አምቡላንስ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "emg.fire",
+      "en": "Fire",
+      "am": "እሳት አደጋ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "emg.call",
+      "en": "Tap to call",
+      "am": "ለመደወል ይንኩ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "emg.gms",
+      "en": "Grievance hotline",
+      "am": "የቅሬታ ስልክ መስመር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "emg.gmsd",
+      "en": "Working days, 8:30–17:30",
+      "am": "የሥራ ቀናት፣ 2:30–11:30",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "emg.note",
+      "en": "Numbers to be confirmed by the regional government before launch.",
+      "am": "ቁጥሮቹ ከመጀመሩ በፊት በክልሉ መንግሥት ይረጋገጣሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.title",
+      "en": "Where else can I go?",
+      "am": "ሌላ ወዴት መሄድ እችላለሁ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.lead",
+      "en": "Some matters are handled by other bodies. Here is who to contact.",
+      "am": "አንዳንድ ጉዳዮች በሌሎች አካላት ይስተናገዳሉ። የሚያገኟቸው እነሆ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.search",
+      "en": "Search services",
+      "am": "አገልግሎቶችን ይፈልጉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.court",
+      "en": "Courts",
+      "am": "ፍርድ ቤቶች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.courtD",
+      "en": "Matters that are already before a court, or need a judge's decision.",
+      "am": "አስቀድሞ በፍርድ ቤት ያሉ ወይም የዳኛ ውሳኔ የሚያስፈልጋቸው ጉዳዮች።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.police",
+      "en": "Police",
+      "am": "ፖሊስ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.policeD",
+      "en": "Crimes, threats and emergencies.",
+      "am": "ወንጀሎች፣ ዛቻዎች እና የአደጋ ጊዜ ሁኔታዎች።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.ethics",
+      "en": "Ethics & anti-corruption commission",
+      "am": "የሥነ ምግባርና የፀረ ሙስና ኮሚሽን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.ethicsD",
+      "en": "Corruption and bribery by officials.",
+      "am": "የኃላፊዎች ሙስና እና ጉቦ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.ombud",
+      "en": "Ethiopian Institution of the Ombudsman",
+      "am": "የኢትዮጵያ እንባ ጠባቂ ተቋም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.ombudD",
+      "en": "Complaints about federal government offices.",
+      "am": "በፌዴራል መንግሥት ተቋማት ላይ የሚቀርቡ ቅሬታዎች።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.hr",
+      "en": "Human rights commission",
+      "am": "የሰብዓዊ መብቶች ኮሚሽን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.hrD",
+      "en": "Violations of human rights.",
+      "am": "የሰብዓዊ መብት ጥሰቶች።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ref.addr",
+      "en": "Harar",
+      "am": "ሐረር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.title",
+      "en": "How do you want to be identified?",
+      "am": "እንዴት መታወቅ ይፈልጋሉ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.lead",
+      "en": "You choose. You can add your name later, but you cannot remove it once given.",
+      "am": "ምርጫው የእርስዎ ነው። ስምዎን በኋላ መጨመር ይችላሉ፤ አንዴ ከሰጡ ግን ማንሳት አይቻልም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.anon",
+      "en": "Anonymous",
+      "am": "ስም-አልባ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.anonD",
+      "en": "No name, no phone number. You return with your receipt code and a PIN you choose.",
+      "am": "ስም የለም፣ ስልክ ቁጥር የለም። በደረሰኝ ኮድ እና በሚመርጡት ፒን ይመለሳሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.conf",
+      "en": "Confidential",
+      "am": "ሚስጥራዊ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.confD",
+      "en": "Your name is sealed. Only a protected officer can open it, with two approvals, and it is logged.",
+      "am": "ስምዎ ታሽጓል። ሊከፍተው የሚችለው የተጠበቀ ኃላፊ ብቻ ነው፣ በሁለት ፈቃድ፣ እና ይመዘገባል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.ident",
+      "en": "With my name",
+      "am": "በስሜ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.identD",
+      "en": "Case handlers see your name. Easiest for follow-up and visits.",
+      "am": "የጉዳይ አስተናጋጆች ስምዎን ያያሉ። ለክትትልና ለጉብኝት ቀላሉ ነው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.compare",
+      "en": "Compare the options",
+      "am": "አማራጮቹን ያወዳድሩ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.c1",
+      "en": "Staff see your name",
+      "am": "ሠራተኞች ስምዎን ያያሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.c2",
+      "en": "How you come back",
+      "am": "እንዴት ይመለሳሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.c3",
+      "en": "SMS updates",
+      "am": "የSMS ማሳወቂያ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.c4",
+      "en": "Easy to investigate",
+      "am": "ለማጣራት ቀላል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.yes",
+      "en": "Yes",
+      "am": "አዎ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.no",
+      "en": "No",
+      "am": "አይ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.sealed",
+      "en": "Sealed",
+      "am": "የታሸገ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.harder",
+      "en": "Harder",
+      "am": "ከበድ ያለ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.receipt",
+      "en": "Receipt + PIN",
+      "am": "ደረሰኝ + ፒን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.receiptOr",
+      "en": "Receipt + PIN or account",
+      "am": "ደረሰኝ + ፒን ወይም መለያ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.account",
+      "en": "Account",
+      "am": "መለያ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.warn",
+      "en": "Anonymous reports are harder to investigate if we cannot ask you questions. You can still reply to our messages using your receipt.",
+      "am": "ጥያቄ ልንጠይቅዎ ካልቻልን ስም-አልባ ሪፖርቶችን ማጣራት ይከብዳል። ቢሆንም በደረሰኝዎ መልዕክቶቻችንን መመለስ ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.signinHint",
+      "en": "Already have an account?",
+      "am": "መለያ አለዎት?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "id.signin",
+      "en": "Sign in",
+      "am": "ይግቡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.title",
+      "en": "Sign in",
+      "am": "ይግቡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.phone",
+      "en": "Phone number",
+      "am": "ስልክ ቁጥር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.phoneL",
+      "en": "Mobile number",
+      "am": "የሞባይል ቁጥር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.phoneH",
+      "en": "Ethio telecom or Safaricom. We send a 6-digit code.",
+      "am": "ኢትዮ ቴሌኮም ወይም ሳፋሪኮም። ባለ 6 አሃዝ ኮድ እንልካለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.otp",
+      "en": "Code from SMS",
+      "am": "ከSMS የደረሰው ኮድ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.otpH",
+      "en": "The code expires in 5 minutes.",
+      "am": "ኮዱ በ5 ደቂቃ ውስጥ ያበቃል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.verify",
+      "en": "Verify and continue",
+      "am": "አረጋግጥና ቀጥል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.fayda",
+      "en": "Fayda national ID",
+      "am": "ፋይዳ ብሔራዊ መታወቂያ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.faydaD",
+      "en": "Verify with your Fayda ID. We only ask for what we need.",
+      "am": "በፋይዳ መታወቂያዎ ያረጋግጡ። የምንጠይቀው የሚያስፈልገንን ብቻ ነው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.claims1",
+      "en": "Your name",
+      "am": "ስምዎ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.claims2",
+      "en": "Your phone number",
+      "am": "ስልክ ቁጥርዎ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.faydaBtn",
+      "en": "Continue with Fayda",
+      "am": "በፋይዳ ይቀጥሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "si.faydaNote",
+      "en": "Available after the regional government completes Fayda registration.",
+      "am": "ክልሉ የፋይዳ ምዝገባውን ሲያጠናቅቅ ይገኛል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "who.title",
+      "en": "Who is this grievance for?",
+      "am": "ይህ ቅሬታ የማን ነው?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "who.self",
+      "en": "For myself",
+      "am": "ለራሴ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "who.rep",
+      "en": "On behalf of someone else",
+      "am": "በሌላ ሰው ስም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "who.repD",
+      "en": "A family member, or a person who cannot file themselves.",
+      "am": "የቤተሰብ አባል፣ ወይም ራሱ ማቅረብ የማይችል ሰው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "who.group",
+      "en": "For a group",
+      "am": "ለቡድን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "who.groupD",
+      "en": "Several people affected by the same problem.",
+      "am": "በአንድ ችግር የተጎዱ በርካታ ሰዎች።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "who.note",
+      "en": "If you file for someone else, we may ask for their consent later.",
+      "am": "ለሌላ ሰው ካቀረቡ በኋላ የእሱን/የእሷን ፈቃድ ልንጠይቅ እንችላለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.title",
+      "en": "What is the problem about?",
+      "am": "ችግሩ ስለምንድን ነው?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.lead",
+      "en": "Pick the closest one. Staff can change it if needed.",
+      "am": "የሚቀርበውን ይምረጡ። አስፈላጊ ከሆነ ሠራተኞች ሊቀይሩት ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.delay",
+      "en": "Delay of service",
+      "am": "የአገልግሎት መዘግየት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.refusal",
+      "en": "Refusal to act",
+      "am": "አገልግሎት መከልከል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.misconduct",
+      "en": "Misconduct by an official",
+      "am": "የኃላፊ ሥነ ምግባር ጉድለት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.bribe",
+      "en": "Request for a bribe",
+      "am": "ጉቦ መጠየቅ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.land",
+      "en": "Land & housing",
+      "am": "መሬት እና ቤት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.water",
+      "en": "Water supply",
+      "am": "የውኃ አቅርቦት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.health",
+      "en": "Health services",
+      "am": "የጤና አገልግሎት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.edu",
+      "en": "Education",
+      "am": "ትምህርት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.other",
+      "en": "Something else",
+      "am": "ሌላ ጉዳይ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cat.note",
+      "en": "Your choice is stored as a code, so staff in every language see the same category.",
+      "am": "ምርጫዎ በኮድ ይቀመጣል፤ በሁሉም ቋንቋ ያሉ ሠራተኞች አንድ ዓይነት ምድብ ያያሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.title",
+      "en": "A few questions about the delay",
+      "am": "ስለ መዘግየቱ ጥቂት ጥያቄዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.service",
+      "en": "Which service were you waiting for?",
+      "am": "የትኛውን አገልግሎት ነበር የሚጠብቁት?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.serviceO1",
+      "en": "Land holding certificate",
+      "am": "የይዞታ ማረጋገጫ ካርታ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.serviceO2",
+      "en": "Building permit",
+      "am": "የግንባታ ፈቃድ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.applied",
+      "en": "When did you apply?",
+      "am": "መቼ አመለከቱ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.appliedH",
+      "en": "Ethiopian calendar. You can switch to Gregorian.",
+      "am": "የኢትዮጵያ ቀን አቆጣጠር። ወደ ግሪጎሪያን መቀየር ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.ref",
+      "en": "Do you have a reference number?",
+      "am": "የማመልከቻ ቁጥር አለዎት?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.refNo",
+      "en": "Reference number",
+      "am": "የማመልከቻ ቁጥር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.cond",
+      "en": "Shown because you answered Yes.",
+      "am": "«አዎ» ስላሉ የሚታይ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.asked",
+      "en": "What were you told?",
+      "am": "ምን ተባሉ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.askedO1",
+      "en": "Come back later",
+      "am": "በኋላ ተመለስ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.askedO2",
+      "en": "Nothing, no answer",
+      "am": "ምንም፣ መልስ የለም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "q.askedO3",
+      "en": "Pay an extra amount",
+      "am": "ተጨማሪ ገንዘብ ክፈል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.title",
+      "en": "Which office and official?",
+      "am": "የትኛው ተቋም እና ኃላፊ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.office",
+      "en": "Office",
+      "am": "ተቋም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.officeH",
+      "en": "Start typing. You can choose a woreda or a bureau.",
+      "am": "መጻፍ ይጀምሩ። ወረዳ ወይም ቢሮ መምረጥ ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.official",
+      "en": "Name or title of the official (if known)",
+      "am": "የኃላፊው ስም ወይም ማዕረግ (ካወቁ)",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.officialP",
+      "en": "e.g. clerk at the title desk",
+      "am": "ለምሳሌ የካርታ ዴስክ ሠራተኛ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.unknown",
+      "en": "I don't know the official's name",
+      "am": "የኃላፊውን ስም አላውቅም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.desc",
+      "en": "How would you recognise them?",
+      "am": "እንዴት ሊለዩት ይችላሉ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.descP",
+      "en": "Position, desk, time of day",
+      "am": "የሥራ መደብ፣ ዴስክ፣ ሰዓት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.protect",
+      "en": "The official you name will never be able to open or see this grievance.",
+      "am": "የጠቀሱት ኃላፊ ይህን ቅሬታ በፍጹም ሊከፍተውም ሊያየውም አይችልም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "when.title",
+      "en": "When and where did it happen?",
+      "am": "መቼ እና የት ተከሰተ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "when.date",
+      "en": "Date",
+      "am": "ቀን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "when.woreda",
+      "en": "Woreda",
+      "am": "ወረዳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "when.kebele",
+      "en": "Kebele",
+      "am": "ቀበሌ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "when.pin",
+      "en": "Add a map location",
+      "am": "የካርታ ቦታ ጨምር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "when.pinD",
+      "en": "Off by default. A location can reveal who you are.",
+      "am": "በነባሪ ጠፍቷል። ቦታ ማንነትዎን ሊገልጥ ይችላል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "desc.title",
+      "en": "Tell us what happened",
+      "am": "የሆነውን ይንገሩን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "desc.label",
+      "en": "Describe what happened",
+      "am": "የሆነውን ይግለጹ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "desc.ph",
+      "en": "What happened, who was involved, and what you have already tried.",
+      "am": "ምን እንደሆነ፣ ማን እንደተሳተፈ፣ እና እስካሁን ምን እንደሞከሩ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "desc.hint",
+      "en": "Write in any language. Do not include other people's private details unless needed.",
+      "am": "በማንኛውም ቋንቋ ይጻፉ። አስፈላጊ ካልሆነ የሌሎችን የግል መረጃ አያካትቱ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "desc.voice",
+      "en": "Record a voice message instead",
+      "am": "በምትኩ የድምፅ መልዕክት ይቅዱ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "desc.voiceD",
+      "en": "Speak in Amharic or Afaan Oromoo; we will write it down for staff.",
+      "am": "በአማርኛ ወይም በአፋን ኦሮሞ ይናገሩ፤ ለሠራተኞች በጽሑፍ እናቀርባለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "desc.record",
+      "en": "Record",
+      "am": "ቅዳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "desc.outcome",
+      "en": "What would you like to happen?",
+      "am": "ምን እንዲሆን ይፈልጋሉ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "desc.outcomeP",
+      "en": "e.g. receive my certificate",
+      "am": "ለምሳሌ ካርታዬን መቀበል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.title",
+      "en": "Add documents or photos (optional)",
+      "am": "ሰነዶች ወይም ፎቶዎች ያክሉ (አማራጭ)",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.meta",
+      "en": "Photos can contain hidden location and phone details. We remove them automatically before anyone sees the file.",
+      "am": "ፎቶዎች የተደበቀ የቦታ እና የስልክ መረጃ ሊይዙ ይችላሉ። ማንም ፋይሉን ከማየቱ በፊት በራስ-ሰር እናስወግዳቸዋለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.drop",
+      "en": "Drag files here or choose",
+      "am": "ፋይሎችን እዚህ ይጎትቱ ወይም ይምረጡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.limits",
+      "en": "PDF, Word, text, JPG or PNG. Up to {n} files, {size} each.",
+      "am": "PDF፣ Word፣ ጽሑፍ፣ JPG ወይም PNG። እስከ {n} ፋይሎች፣ እያንዳንዱ {size}።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.choose",
+      "en": "Choose files",
+      "am": "ፋይሎችን ይምረጡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.clean",
+      "en": "virus check passed",
+      "am": "የቫይረስ ፍተሻ አልፏል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.stripped",
+      "en": "hidden details removed",
+      "am": "የተደበቁ መረጃዎች ተወግደዋል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.ok",
+      "en": "Ready",
+      "am": "ዝግጁ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.resume",
+      "en": "Uploading — will continue if your connection drops",
+      "am": "በመጫን ላይ — ግንኙነት ቢቋረጥም ይቀጥላል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ev.blocked",
+      "en": "This file type is not allowed.",
+      "am": "ይህ የፋይል ዓይነት አይፈቀድም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.title",
+      "en": "Check and submit",
+      "am": "ያረጋግጡና ያስገቡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.mode",
+      "en": "Identity",
+      "am": "ማንነት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.cat",
+      "en": "Category",
+      "am": "ምድብ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.office",
+      "en": "Office",
+      "am": "ተቋም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.date",
+      "en": "Date",
+      "am": "ቀን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.files",
+      "en": "Files",
+      "am": "ፋይሎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.privacy",
+      "en": "How we use your information",
+      "am": "መረጃዎን እንዴት እንጠቀማለን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.privacyD",
+      "en": "We use your grievance only to investigate it and improve services. It is stored in Ethiopia, encrypted, and kept only as long as the law requires.",
+      "am": "ቅሬታዎን የምንጠቀመው ለማጣራት እና አገልግሎትን ለማሻሻል ብቻ ነው። በኢትዮጵያ ውስጥ፣ ተመስጥሮ ይቀመጣል፤ ሕጉ በሚፈቅደው ጊዜ ብቻ ይቆያል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.readMore",
+      "en": "Read the full privacy notice",
+      "am": "ሙሉውን የግላዊነት ማስታወቂያ ያንብቡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.consent",
+      "en": "I understand how my information will be used.",
+      "am": "መረጃዬ እንዴት እንደሚያገለግል ተረድቻለሁ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rev.truth",
+      "en": "The information I gave is true to the best of my knowledge.",
+      "am": "የሰጠሁት መረጃ በማውቀው መጠን እውነት ነው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "sub.title",
+      "en": "Sending your grievance…",
+      "am": "ቅሬታዎ እየተላከ ነው…",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "sub.lead",
+      "en": "Please keep this page open.",
+      "am": "እባክዎ ይህን ገጽ ክፍት ያድርጉት።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "sub.pow",
+      "en": "Your device is doing a short security check instead of a puzzle. Nothing is sent to other companies.",
+      "am": "መሣሪያዎ ከእንቆቅልሽ ይልቅ አጭር የደህንነት ፍተሻ እያደረገ ነው። ምንም ነገር ለሌሎች ኩባንያዎች አይላክም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.ok",
+      "en": "Your grievance has been received",
+      "am": "ቅሬታዎ ደርሶናል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.okD",
+      "en": "Registered on {date}.",
+      "am": "በ{date} ተመዝግቧል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.your",
+      "en": "Your receipt code",
+      "am": "የደረሰኝ ኮድዎ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.copy",
+      "en": "Copy",
+      "am": "ቅዳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.pdf",
+      "en": "Save PDF",
+      "am": "PDF አስቀምጥ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.print",
+      "en": "Print",
+      "am": "አትም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.warn",
+      "en": "Save this code now",
+      "am": "ይህን ኮድ አሁኑኑ ያስቀምጡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.warnD",
+      "en": "If you are anonymous, this code and your PIN are the only way back to your case. We cannot recover them.",
+      "am": "ስም-አልባ ከሆኑ፣ ወደ ጉዳይዎ የሚመልስዎ ይህ ኮድ እና ፒንዎ ብቻ ናቸው። ልናገኝልዎ አንችልም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.pin",
+      "en": "PIN",
+      "am": "ፒን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.pinD",
+      "en": "Choose a PIN or short passphrase. You will need it with your receipt code.",
+      "am": "ፒን ወይም አጭር የይለፍ ሐረግ ይምረጡ። ከደረሰኝ ኮድዎ ጋር ያስፈልግዎታል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.pin1",
+      "en": "New PIN",
+      "am": "አዲስ ፒን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.pin2",
+      "en": "Repeat PIN",
+      "am": "ፒኑን ይድገሙ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.done",
+      "en": "Save PIN and view my case",
+      "am": "ፒኑን አስቀምጥና ጉዳዬን አሳይ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rc.next",
+      "en": "What happens next: an officer reviews your grievance, normally within 3 working days.",
+      "am": "ቀጣዩ ደረጃ፦ አንድ ኃላፊ ቅሬታዎን በአብዛኛው በ3 የሥራ ቀናት ውስጥ ይመለከታል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tr.title",
+      "en": "Track my grievance",
+      "am": "ቅሬታዬን ይከታተሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tr.lead",
+      "en": "Enter your receipt code and PIN.",
+      "am": "የደረሰኝ ኮድዎን እና ፒንዎን ያስገቡ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tr.open",
+      "en": "Open my case",
+      "am": "ጉዳዬን ክፈት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tr.forgot",
+      "en": "I lost my PIN",
+      "am": "ፒኔን ጠፋብኝ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tr.locked",
+      "en": "Too many attempts",
+      "am": "በጣም ብዙ ሙከራዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tr.lockedD",
+      "en": "For your safety, please try again in {min} minutes.",
+      "am": "ለደህንነትዎ ሲባል እባክዎ ከ{min} ደቂቃ በኋላ እንደገና ይሞክሩ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tr.lost",
+      "en": "Lost your receipt or PIN?",
+      "am": "ደረሰኝዎ ወይም ፒንዎ ጠፍቷል?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tr.lostD",
+      "en": "For anonymous grievances we cannot recover them — this protects you. You may file again and mention the earlier date. If you signed in with your phone, sign in again to see your cases.",
+      "am": "ለስም-አልባ ቅሬታዎች መልሰን ልናገኛቸው አንችልም — ይህ እርስዎን ይጠብቃል። ቀደም ያለውን ቀን ጠቅሰው እንደገና ማቅረብ ይችላሉ። በስልክዎ ከገቡ ግን እንደገና ገብተው ጉዳዮችዎን ማየት ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.submitted",
+      "en": "Submitted & registered",
+      "am": "ቀርቧል እና ተመዝግቧል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.submittedD",
+      "en": "We have your grievance and a receipt was issued.",
+      "am": "ቅሬታዎ ደርሶናል፤ ደረሰኝ ተሰጥቷል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.review",
+      "en": "Initial review",
+      "am": "የመጀመሪያ ግምገማ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.reviewD",
+      "en": "An officer checks it and sends it to the right office.",
+      "am": "አንድ ኃላፊ ይመረምረዋል፤ ወደ ትክክለኛው ተቋም ይልከዋል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.invest",
+      "en": "Investigation",
+      "am": "ማጣራት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.investD",
+      "en": "The responsible office is looking into it.",
+      "am": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.action",
+      "en": "Resolution / action taken",
+      "am": "ውሳኔ / የተወሰደ እርምጃ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.actionD",
+      "en": "A decision is made and explained to you.",
+      "am": "ውሳኔ ተሰጥቶ ይብራራልዎታል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.closed",
+      "en": "Closed",
+      "am": "ተዘግቷል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "st.closedD",
+      "en": "You can rate the result and appeal once.",
+      "am": "ውጤቱን መገምገም እና አንድ ጊዜ ይግባኝ ማለት ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cv.sla",
+      "en": "Expected decision by {date}.",
+      "am": "ውሳኔ የሚጠበቀው እስከ {date} ነው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cv.req",
+      "en": "The officer has asked you a question.",
+      "am": "ኃላፊው ጥያቄ ጠይቀዎታል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cv.reqLink",
+      "en": "Reply now",
+      "am": "አሁን ይመልሱ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cv.msgs",
+      "en": "Messages",
+      "am": "መልዕክቶች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cv.msgsD",
+      "en": "Private conversation with the case officer.",
+      "am": "ከጉዳዩ ኃላፊ ጋር የግል ውይይት።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cv.add",
+      "en": "Add information or files",
+      "am": "መረጃ ወይም ፋይል ያክሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cv.upgrade",
+      "en": "Add my name to this case",
+      "am": "ስሜን በዚህ ጉዳይ ላይ ጨምር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cv.withdraw",
+      "en": "Withdraw my grievance",
+      "am": "ቅሬታዬን አንሳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "cv.history",
+      "en": "History",
+      "am": "ታሪክ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tl.1",
+      "en": "Grievance submitted (web)",
+      "am": "ቅሬታ ቀርቧል (ድረ-ገጽ)",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tl.2",
+      "en": "Registered and receipt issued",
+      "am": "ተመዝግቦ ደረሰኝ ተሰጥቷል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tl.3",
+      "en": "Sent to the Land Administration Bureau",
+      "am": "ወደ መሬት አስተዳደር ቢሮ ተልኳል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tl.4",
+      "en": "Investigation started",
+      "am": "ማጣራት ተጀምሯል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "msg.officer",
+      "en": "Case officer",
+      "am": "የጉዳዩ ኃላፊ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "msg.you",
+      "en": "You",
+      "am": "እርስዎ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "msg.1",
+      "en": "Thank you for your report. Do you have the receipt you got when you applied?",
+      "am": "ስለ ሪፖርትዎ እናመሰግናለን። ሲያመለክቱ የተሰጠዎት ደረሰኝ አለዎት?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "msg.2",
+      "en": "Yes, I attached a photo of it.",
+      "am": "አዎ፣ ፎቶውን አያይዤዋለሁ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "msg.3",
+      "en": "Thank you. Can you tell us which day of the week you were last told to come back?",
+      "am": "እናመሰግናለን። ለመጨረሻ ጊዜ «ተመለስ» የተባሉት በየትኛው ቀን እንደሆነ ሊነግሩን ይችላሉ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "msg.write",
+      "en": "Write a message",
+      "am": "መልዕክት ይጻፉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "msg.attach",
+      "en": "Attach file",
+      "am": "ፋይል አያይዝ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ri.title",
+      "en": "Answer the officer's question",
+      "am": "የኃላፊውን ጥያቄ ይመልሱ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ri.answer",
+      "en": "Your answer",
+      "am": "የእርስዎ መልስ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ri.clock",
+      "en": "While we wait for your answer, the deadline is paused. It restarts when you reply.",
+      "am": "መልስዎን እስክንጠብቅ ድረስ የጊዜ ገደቡ ቆሟል። ሲመልሱ እንደገና ይጀምራል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wd.title",
+      "en": "Withdraw this grievance?",
+      "am": "ይህን ቅሬታ ማንሳት ይፈልጋሉ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wd.lead",
+      "en": "Your case will be closed. You can file a new one later.",
+      "am": "ጉዳይዎ ይዘጋል። በኋላ አዲስ ማቅረብ ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wd.reason",
+      "en": "Reason",
+      "am": "ምክንያት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wd.r1",
+      "en": "The problem was solved",
+      "am": "ችግሩ ተፈቷል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wd.r2",
+      "en": "I no longer wish to continue",
+      "am": "መቀጠል አልፈልግም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wd.r3",
+      "en": "I was pressured to withdraw",
+      "am": "እንዳነሳ ጫና ተደርጎብኛል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wd.pressure",
+      "en": "If anyone pressured you, choose that reason. It is handled by an independent officer and protects you.",
+      "am": "ማንም ጫና ካደረገብዎ ያንን ምክንያት ይምረጡ። ገለልተኛ ኃላፊ ያስተናግደዋል፤ እርስዎንም ይጠብቃል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "wd.confirm",
+      "en": "Withdraw",
+      "am": "አንሳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.title",
+      "en": "Decision on your grievance",
+      "am": "በቅሬታዎ ላይ የተሰጠ ውሳኔ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.text",
+      "en": "The Land Administration Bureau has issued your land holding certificate. The desk has changed its procedure so that applications get a written answer within 10 working days.",
+      "am": "የመሬት አስተዳደር ቢሮ የይዞታ ማረጋገጫ ካርታዎን ሰጥቷል። ዴስኩ ማመልከቻዎች በ10 የሥራ ቀናት ውስጥ የጽሑፍ መልስ እንዲያገኙ አሠራሩን ቀይሯል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.letter",
+      "en": "Download official letter",
+      "am": "ይፋዊ ደብዳቤውን ያውርዱ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.rate",
+      "en": "How satisfied are you?",
+      "am": "ምን ያህል ረክተዋል?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.r1",
+      "en": "Very poor",
+      "am": "በጣም ደካማ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.r2",
+      "en": "Poor",
+      "am": "ደካማ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.r3",
+      "en": "Okay",
+      "am": "መካከለኛ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.r4",
+      "en": "Good",
+      "am": "ጥሩ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.r5",
+      "en": "Very good",
+      "am": "በጣም ጥሩ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.comment",
+      "en": "Comments (optional)",
+      "am": "አስተያየት (አማራጭ)",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.appealHint",
+      "en": "Not satisfied? You can appeal once within 30 days.",
+      "am": "አልረኩም? በ30 ቀናት ውስጥ አንድ ጊዜ ይግባኝ ማለት ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "res.appeal",
+      "en": "Lodge an appeal",
+      "am": "ይግባኝ ያቅርቡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ap.title",
+      "en": "Lodge an appeal",
+      "am": "ይግባኝ ያቅርቡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ap.lead",
+      "en": "A different senior officer, outside the original office, will review the decision.",
+      "am": "ከመጀመሪያው ተቋም ውጪ ያለ ሌላ ከፍተኛ ኃላፊ ውሳኔውን ይመለከታል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ap.why",
+      "en": "Why are you appealing?",
+      "am": "ለምን ይግባኝ ይላሉ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ap.w1",
+      "en": "The decision was not carried out",
+      "am": "ውሳኔው አልተፈጸመም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ap.w2",
+      "en": "The decision is unfair",
+      "am": "ውሳኔው ፍትሐዊ አይደለም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ap.w3",
+      "en": "Important facts were ignored",
+      "am": "አስፈላጊ እውነታዎች ችላ ተብለዋል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ap.explain",
+      "en": "Explain briefly",
+      "am": "በአጭሩ ያብራሩ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ap.sla",
+      "en": "You will get an appeal decision within {days} working days.",
+      "am": "የይግባኝ ውሳኔ በ{days} የሥራ ቀናት ውስጥ ያገኛሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ap.submit",
+      "en": "Submit appeal",
+      "am": "ይግባኙን አስገባ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "up.title",
+      "en": "Add your name to this case",
+      "am": "ስምዎን በዚህ ጉዳይ ላይ ይጨምሩ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "up.lead",
+      "en": "Adding your identity can make investigation easier. Choose how it is protected.",
+      "am": "ማንነትዎን መጨመር ማጣራቱን ሊያቀል ይችላል። እንዴት እንደሚጠበቅ ይምረጡ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "up.oneway",
+      "en": "Once your identity is added, it cannot be removed from this case.",
+      "am": "ማንነትዎ አንዴ ከተጨመረ ከዚህ ጉዳይ ሊወገድ አይችልም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rt.title",
+      "en": "A quick, private check-in",
+      "am": "አጭር እና ሚስጥራዊ ክትትል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rt.lead",
+      "en": "It has been {days} days since your case was closed. Have you faced any negative treatment because you complained?",
+      "am": "ጉዳይዎ ከተዘጋ {days} ቀናት ሆኑ። ቅሬታ በማቅረብዎ ምክንያት መጥፎ አያያዝ ደርሶብዎታል?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rt.no",
+      "en": "No, nothing happened",
+      "am": "አይ፣ ምንም አልደረሰብኝም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rt.yes",
+      "en": "Yes",
+      "am": "አዎ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rt.yesD",
+      "en": "An independent officer will contact you confidentially.",
+      "am": "ገለልተኛ ኃላፊ በሚስጥር ያገኝዎታል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rt.unsure",
+      "en": "I'm not sure",
+      "am": "እርግጠኛ አይደለሁም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "my.title",
+      "en": "My grievances",
+      "am": "ቅሬታዎቼ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "my.settings",
+      "en": "Notification settings and devices",
+      "am": "የማሳወቂያ ቅንብሮች እና መሣሪያዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "np.title",
+      "en": "Notifications",
+      "am": "ማሳወቂያዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "np.safe",
+      "en": "Messages only say that your case has an update. They never include details of your grievance.",
+      "am": "መልዕክቶቹ ጉዳይዎ አዲስ መረጃ እንዳለው ብቻ ይናገራሉ። የቅሬታዎን ዝርዝር በፍጹም አያካትቱም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "np.sms",
+      "en": "SMS",
+      "am": "SMS",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "np.email",
+      "en": "Email",
+      "am": "ኢሜይል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "np.push",
+      "en": "App notifications",
+      "am": "የመተግበሪያ ማሳወቂያ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "np.tg",
+      "en": "Telegram",
+      "am": "ቴሌግራም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "np.devices",
+      "en": "Signed-in devices",
+      "am": "የገቡባቸው መሣሪያዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "np.signout",
+      "en": "Sign out",
+      "am": "ውጣ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "np.lang",
+      "en": "Language",
+      "am": "ቋንቋ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.title",
+      "en": "Your rights & our policies",
+      "am": "መብቶችዎ እና ፖሊሲዎቻችን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.q1",
+      "en": "You are protected from retaliation",
+      "am": "ከበቀል ይጠበቃሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.a1",
+      "en": "No one may punish, threaten or treat you worse because you filed a grievance in good faith. Tell us immediately if this happens.",
+      "am": "በቅን ልቦና ቅሬታ በማቅረብዎ ማንም ሊቀጣዎት፣ ሊያስፈራራዎት ወይም ሊያገልልዎት አይችልም። ይህ ከተከሰተ ወዲያውኑ ይንገሩን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.q2",
+      "en": "What can I complain about?",
+      "am": "ስለምን ቅሬታ ማቅረብ እችላለሁ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.a2",
+      "en": "Delays, refusals, unfair treatment, requests for bribes, or misconduct by regional, woreda or kebele public offices and their staff.",
+      "am": "በክልል፣ በወረዳ ወይም በቀበሌ የመንግሥት ተቋማትና ሠራተኞቻቸው የሚፈጸሙ መዘግየቶች፣ መከልከሎች፣ ኢፍትሐዊ አያያዝ፣ የጉቦ ጥያቄ ወይም የሥነ ምግባር ጉድለት።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.q3",
+      "en": "What can't this service handle?",
+      "am": "ይህ አገልግሎት የማያስተናግደው ምንድን ነው?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.a3",
+      "en": "Court cases, emergencies and federal offices. We will show you where to go instead.",
+      "am": "የፍርድ ቤት ጉዳዮች፣ የአደጋ ጊዜ ሁኔታዎች እና የፌዴራል ተቋማት። ወዴት መሄድ እንዳለብዎ እናሳይዎታለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.q4",
+      "en": "How do you protect my information?",
+      "am": "መረጃዬን እንዴት ትጠብቃላችሁ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.a4",
+      "en": "Your data is encrypted and stored in Ethiopia. Only authorised officers can see it, and every access is recorded.",
+      "am": "መረጃዎ ተመስጥሮ በኢትዮጵያ ውስጥ ይቀመጣል። ሊያዩት የሚችሉት የተፈቀደላቸው ኃላፊዎች ብቻ ናቸው፤ እያንዳንዱ እይታ ይመዘገባል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.q5",
+      "en": "How long do you keep it?",
+      "am": "ለምን ያህል ጊዜ ታቆዩታላችሁ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.a5",
+      "en": "Only as long as the law and our retention schedule allow. Then it is securely deleted.",
+      "am": "ሕጉ እና የማቆያ መርሐ-ግብራችን እስከሚፈቅደው ብቻ። ከዚያ በደህንነት ይሰረዛል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "rg.dsr",
+      "en": "Request access to or deletion of my data",
+      "am": "መረጃዬን ለማየት ወይም ለማስሰረዝ ይጠይቁ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "dsr.title",
+      "en": "Your personal data rights",
+      "am": "የግል መረጃ መብቶችዎ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "dsr.lead",
+      "en": "Under Ethiopia's personal data protection law you can ask us to:",
+      "am": "በኢትዮጵያ የግል መረጃ ጥበቃ ሕግ መሠረት የሚከተሉትን መጠየቅ ይችላሉ፦",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "dsr.access",
+      "en": "Show me the data you hold about me",
+      "am": "ስለ እኔ የያዛችሁትን መረጃ አሳዩኝ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "dsr.correct",
+      "en": "Correct my data",
+      "am": "መረጃዬን አስተካክሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "dsr.erase",
+      "en": "Delete my data",
+      "am": "መረጃዬን ሰርዙ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "dsr.object",
+      "en": "Stop a particular use of my data",
+      "am": "የመረጃዬን የተወሰነ አጠቃቀም አቁሙ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "dsr.note",
+      "en": "Some data must be kept while a case is open or under legal hold. We will explain any limits.",
+      "am": "ጉዳይ ክፍት ሆኖ ወይም በሕግ እገዳ ሥር እያለ አንዳንድ መረጃ መቀመጥ አለበት። ማንኛውንም ገደብ እናብራራለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.title",
+      "en": "Public statistics",
+      "am": "የሕዝብ መረጃ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.lead",
+      "en": "Figures for this quarter. Small numbers are hidden so no one can be identified.",
+      "am": "የዚህ ሩብ ዓመት አሃዞች። ማንም እንዳይለይ ትናንሽ ቁጥሮች ተደብቀዋል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.received",
+      "en": "Grievances received",
+      "am": "የደረሱ ቅሬታዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.resolved",
+      "en": "Resolved",
+      "am": "የተፈቱ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.ontime",
+      "en": "Answered on time",
+      "am": "በጊዜው የተመለሱ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.days",
+      "en": "Average days to decision",
+      "am": "ለውሳኔ አማካይ ቀናት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.byCat",
+      "en": "By type of problem",
+      "am": "በችግሩ ዓይነት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.ysww",
+      "en": "You said, we did",
+      "am": "እርስዎ ተናገሩ፣ እኛ ፈጸምን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.s1",
+      "en": "Land certificates took too long.",
+      "am": "የመሬት ካርታዎች በጣም ዘገዩ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.s1d",
+      "en": "The Land Bureau added two surveyors and a weekly sign-off day. Waiting time fell from 70 to 25 days.",
+      "am": "የመሬት ቢሮ ሁለት ቀያሾችን እና ሳምንታዊ የፊርማ ቀን ጨመረ። የመጠበቂያ ጊዜ ከ70 ወደ 25 ቀናት ወረደ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.done",
+      "en": "Completed",
+      "am": "ተጠናቋል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ps.k",
+      "en": "Groups smaller than 5 are not shown.",
+      "am": "ከ5 ያነሱ ቡድኖች አይታዩም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.title",
+      "en": "Help & accessibility",
+      "am": "እገዛ እና ተደራሽነት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.a11y",
+      "en": "Make this site easier to use",
+      "am": "ይህን ድረ-ገጽ ለመጠቀም ቀላል ያድርጉት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.text",
+      "en": "Text size",
+      "am": "የፊደል መጠን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.contrast",
+      "en": "High contrast",
+      "am": "ከፍተኛ ንፅፅር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.faq",
+      "en": "Common questions",
+      "am": "የተለመዱ ጥያቄዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.f1",
+      "en": "Do I need an account?",
+      "am": "መለያ ያስፈልገኛል?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.f1a",
+      "en": "No. You can file anonymously and track with your receipt code and PIN.",
+      "am": "አያስፈልግም። ስም-አልባ ማቅረብና በደረሰኝ ኮድ እና ፒን መከታተል ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.f2",
+      "en": "Can I write in Harari?",
+      "am": "በሐረሪ መጻፍ እችላለሁ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.f2a",
+      "en": "Yes. You can write in Harari, Afaan Oromoo, Amharic or English.",
+      "am": "አዎ። በሐረሪ፣ በአፋን ኦሮሞ፣ በአማርኛ ወይም በእንግሊዝኛ መጻፍ ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.f3",
+      "en": "Does it cost anything?",
+      "am": "ክፍያ አለው?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.f3a",
+      "en": "No. Filing and tracking are free.",
+      "am": "የለውም። ማቅረብም መከታተልም ነፃ ነው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.walk",
+      "en": "Get help in person",
+      "am": "በአካል እገዛ ያግኙ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "help.walkD",
+      "en": "Any kebele office can help you file and print your receipt. You enter your PIN yourself.",
+      "am": "ማንኛውም የቀበሌ ጽሕፈት ቤት ለማቅረብና ደረሰኝዎን ለማተም ይረዳዎታል። ፒንዎን ራስዎ ያስገባሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.offline",
+      "en": "You are offline",
+      "am": "ከመስመር ውጪ ነዎት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.offlineD",
+      "en": "Your grievance is saved on this device and will be sent automatically when you are back online.",
+      "am": "ቅሬታዎ በዚህ መሣሪያ ተቀምጧል፤ ግንኙነት ሲመለስ በራስ-ሰር ይላካል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.outbox",
+      "en": "Waiting to send",
+      "am": "ለመላክ በመጠባበቅ ላይ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.waiting",
+      "en": "Will send when connected",
+      "am": "ሲገናኝ ይላካል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.queued",
+      "en": "Queued",
+      "am": "በወረፋ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.retry",
+      "en": "Try again now",
+      "am": "አሁን እንደገና ሞክር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "off.privacy",
+      "en": "Drafts are encrypted on this device. On a shared phone, clear them in Settings after sending.",
+      "am": "ረቂቆች በዚህ መሣሪያ ተመስጥረዋል። የጋራ ስልክ ከሆነ ከላኩ በኋላ በቅንብሮች ውስጥ ያጽዷቸው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "err.server",
+      "en": "Something went wrong on our side",
+      "am": "በእኛ በኩል ችግር ተፈጥሯል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "err.serverD",
+      "en": "Your text is safe. Please try again in a moment.",
+      "am": "የጻፉት ጽሑፍ ደህና ነው። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "err.empty",
+      "en": "No grievances yet",
+      "am": "እስካሁን ቅሬታ የለም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "err.emptyD",
+      "en": "When you file a grievance, it will appear here.",
+      "am": "ቅሬታ ሲያቀርቡ እዚህ ይታያል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "err.loading",
+      "en": "Loading…",
+      "am": "በመጫን ላይ…",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "err.file",
+      "en": "Upload failed.",
+      "am": "መጫን አልተሳካም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "err.fileD",
+      "en": "The connection dropped. We will continue from where it stopped.",
+      "am": "ግንኙነቱ ተቋርጧል። ካቆመበት እንቀጥላለን።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.tab.home",
+      "en": "Home",
+      "am": "መነሻ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.tab.file",
+      "en": "File",
+      "am": "አቅርብ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.tab.cases",
+      "en": "My cases",
+      "am": "ጉዳዮቼ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.tab.more",
+      "en": "More",
+      "am": "ተጨማሪ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.hello",
+      "en": "Welcome",
+      "am": "እንኳን ደህና መጡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.what",
+      "en": "What would you like to do?",
+      "am": "ምን ማድረግ ይፈልጋሉ?",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.sos",
+      "en": "Emergency call",
+      "am": "የአደጋ ጊዜ ጥሪ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.sosD",
+      "en": "Police 991 · tap to call",
+      "am": "ፖሊስ 991 · ለመደወል ይንኩ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.updates",
+      "en": "Updates",
+      "am": "አዳዲስ መረጃዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.photo",
+      "en": "Take photo",
+      "am": "ፎቶ አንሳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.exif",
+      "en": "Location and camera details are removed from photos before upload.",
+      "am": "የቦታና የካሜራ መረጃ ከመጫኑ በፊት ከፎቶዎች ይወገዳል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.addReceipt",
+      "en": "Add a receipt code",
+      "am": "የደረሰኝ ኮድ ያክሉ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.secure",
+      "en": "Screenshots are blocked on this screen to protect you.",
+      "am": "እርስዎን ለመጠበቅ በዚህ ገጽ ላይ ስክሪንሾት ታግዷል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "app.notifs",
+      "en": "Notifications",
+      "am": "ማሳወቂያዎች",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ob.title",
+      "en": "Your safety comes first",
+      "am": "ደህንነትዎ ይቀድማል",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ob.1",
+      "en": "You can report without your name.",
+      "am": "ያለ ስምዎ ሪፖርት ማድረግ ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ob.2",
+      "en": "Notifications never show what your grievance is about.",
+      "am": "ማሳወቂያዎች ቅሬታዎ ስለምን እንደሆነ በፍጹም አያሳዩም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ob.3",
+      "en": "No advertising or tracking. Your data stays in Ethiopia.",
+      "am": "ማስታወቂያም መከታተያም የለም። መረጃዎ በኢትዮጵያ ይቆያል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "ob.4",
+      "en": "Lock the app with a PIN or fingerprint.",
+      "am": "መተግበሪያውን በፒን ወይም በጣት አሻራ ይቆልፉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "lock.title",
+      "en": "Enter app PIN",
+      "am": "የመተግበሪያ ፒን ያስገቡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "lock.lead",
+      "en": "Or use your fingerprint.",
+      "am": "ወይም የጣት አሻራዎን ይጠቀሙ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "lock.bio",
+      "en": "Use fingerprint",
+      "am": "የጣት አሻራ ተጠቀም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "fa.title",
+      "en": "Verify with Fayda",
+      "am": "በፋይዳ ያረጋግጡ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "fa.lead",
+      "en": "Optional. Verifying makes follow-up easier.",
+      "am": "አማራጭ ነው። ማረጋገጥ ክትትሉን ያቀላል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "fa.share",
+      "en": "We will receive only:",
+      "am": "የምንቀበለው እነዚህን ብቻ ነው፦",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "fa.not",
+      "en": "We never receive your biometrics. Your ID number is not shown to case staff.",
+      "am": "ባዮሜትሪክ መረጃዎን በፍጹም አንቀበልም። የመታወቂያ ቁጥርዎ ለጉዳይ ሠራተኞች አይታይም።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "fa.skip",
+      "en": "Skip for now",
+      "am": "ለአሁን እለፍ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "set.lock",
+      "en": "App lock",
+      "am": "የመተግበሪያ መቆለፊያ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "set.shot",
+      "en": "Block screenshots",
+      "am": "ስክሪንሾትን አግድ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "set.loc",
+      "en": "Allow location",
+      "am": "ቦታ ፍቀድ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "set.cal",
+      "en": "Calendar",
+      "am": "የቀን አቆጣጠር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "set.clear",
+      "en": "Clear data on this phone",
+      "am": "በዚህ ስልክ ያለውን መረጃ አጽዳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "notif.generic",
+      "en": "Your case has an update. Open the app or website to view it.",
+      "am": "ጉዳይዎ አዲስ መረጃ አለው። ለማየት መተግበሪያውን ወይም ድረ-ገጹን ይክፈቱ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "notif.sms",
+      "en": "Harari GMS: your case ending D6WP has an update. Log in to view. Do not share your PIN.",
+      "am": "ሐረሪ GMS፦ በD6WP የሚያበቃው ጉዳይዎ አዲስ መረጃ አለው። ለማየት ይግቡ። ፒንዎን ለማንም አያጋሩ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "notif.emailSubj",
+      "en": "Update on your case",
+      "am": "ስለ ጉዳይዎ አዲስ መረጃ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "sms.menu",
+      "en": "Harari GMS. Reply: 1 File a grievance, 2 Check status, 3 Language.",
+      "am": "ሐረሪ GMS። ይመልሱ፦ 1 ቅሬታ ለማቅረብ፣ 2 ሁኔታ ለማየት፣ 3 ቋንቋ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "sms.describe",
+      "en": "Briefly describe the problem and the office (one SMS). An officer may call you back.",
+      "am": "ችግሩን እና ተቋሙን በአጭሩ ይግለጹ (በአንድ SMS)። ኃላፊ መልሶ ሊደውልልዎ ይችላል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "sms.sample",
+      "en": "Kebele office refuses to stamp my form for 3 weeks",
+      "am": "የቀበሌ ጽሕፈት ቤት ቅጼን ለ3 ሳምንት ማህተም አላደረገም",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "sms.receipt",
+      "en": "Received. Receipt: HR7K-Q4MX-92TB-D6WP. Reply with a 6-digit PIN to protect it. Keep this code.",
+      "am": "ደርሷል። ደረሰኝ፦ HR7K-Q4MX-92TB-D6WP። ለመጠበቅ ባለ 6 አሃዝ ፒን ይመልሱ። ይህን ኮድ ያስቀምጡ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "sms.status",
+      "en": "Case D6WP: Investigation. Expected decision by Tahsas 8. Log in to read messages.",
+      "am": "ጉዳይ D6WP፦ ማጣራት ላይ። ውሳኔ እስከ ታኅሣሥ 8 ይጠበቃል። መልዕክቶችን ለማንበብ ይግቡ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tg.hello",
+      "en": "Welcome to the Harari grievance service. Choose a language:",
+      "am": "ወደ ሐረሪ የቅሬታ አገልግሎት እንኳን ደህና መጡ። ቋንቋ ይምረጡ፦",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "tg.privacy",
+      "en": "For your privacy, this chat will remove your complaint text after it is submitted. Telegram is run by a foreign company.",
+      "am": "ለግላዊነትዎ ሲባል ቅሬታዎ ከገባ በኋላ ጽሑፉ ከዚህ ውይይት ይወገዳል። ቴሌግራም የውጭ ኩባንያ ነው።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "let.ref",
+      "en": "Ref",
+      "am": "ቁጥር",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "let.date",
+      "en": "Date",
+      "am": "ቀን",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "let.subject",
+      "en": "Decision on your grievance",
+      "am": "በቅሬታዎ ላይ የተሰጠ ውሳኔ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "let.body1",
+      "en": "We have completed the review of your grievance.",
+      "am": "የቅሬታዎን ግምገማ አጠናቀናል።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "let.body2",
+      "en": "If you are not satisfied, you may appeal within 30 days using your receipt code.",
+      "am": "ካልረኩ በደረሰኝ ኮድዎ በ30 ቀናት ውስጥ ይግባኝ ማለት ይችላሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "let.sign",
+      "en": "Head, Grievance Hearing Office",
+      "am": "የቅሬታ ሰሚ ጽሕፈት ቤት ኃላፊ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "let.verify",
+      "en": "Scan to verify this letter",
+      "am": "ደብዳቤውን ለማረጋገጥ ይቃኙ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "paper.title",
+      "en": "Grievance form (paper)",
+      "am": "የቅሬታ ቅጽ (በወረቀት)",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "paper.mode",
+      "en": "Identity",
+      "am": "ማንነት",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "paper.note",
+      "en": "Staff scan this form into the system. Your receipt is printed for you. You choose your PIN yourself.",
+      "am": "ሠራተኞች ይህን ቅጽ ወደ ሥርዓቱ ይቃኙታል። ደረሰኝዎ ታትሞ ይሰጥዎታል። ፒንዎን ራስዎ ይመርጣሉ።",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "org.land",
+      "en": "Land Administration Bureau",
+      "am": "የመሬት አስተዳደር ቢሮ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "geo.amirnur",
+      "en": "Amir-Nur woreda",
+      "am": "አሚር ኑር ወረዳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "geo.abadir",
+      "en": "Abadir woreda",
+      "am": "አባድር ወረዳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "geo.sofi",
+      "en": "Sofi woreda",
+      "am": "ሶፊ ወረዳ",
+      "hr": "",
+      "status": "todo"
+    },
+    {
+      "key": "geo.keb",
+      "en": "Kebele {n}",
+      "am": "ቀበሌ {n}",
+      "hr": "",
+      "status": "todo"
+    }
+  ]
+}
