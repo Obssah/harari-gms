@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="t">
+  <title id="t">Harari GMS app mark</title>
+  <rect width="128" height="128" rx="28" fill="#0B5E63"/>
+  <path d="M 30 112 V 50 l 6 -7 6 7 6 -7 6 7 6 -7 6 7 6 -7 6 7 6 -7 6 7 6 -7 6 7 V 112 Z" fill="#FBF4D8"/>
+  <path d="M 50 112 V 82 a 14 14 0 0 1 28 0 V 112 Z" fill="#0B5E63" stroke="#1FA3A6" stroke-width="3"/>
+  <rect x="38" y="90" width="10" height="22" rx="2" fill="#F2B93B"/>
+  <rect x="80" y="90" width="10" height="22" rx="2" fill="#F2B93B"/>
+  <path d="M 22 30 L 30 25 L 58 24 L 70 24 L 98 25 L 106 30 L 92 34 L 84 39 L 72 40 L 66 46 L 62 46 L 56 40 L 44 39 L 36 34 Z" fill="#FFFFFF"/>
+  <path d="M 58 24 C 56 14 60 9 66 8 C 72 7 77 11 76 17 L 83 18 L 76 21 C 75 23 72 24 70 24 Z" fill="#FFFFFF"/>
+  <circle cx="71" cy="14" r="1.8" fill="#0B5E63"/>
+</svg>

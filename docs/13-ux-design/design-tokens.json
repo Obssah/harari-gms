@@ -1,0 +1,42 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "name": "Harari GMS — Jugol",
+  "description": "Palette drawn from the Harari regional emblem (sky, green, gold, coffee-berry red) and the 'Harar – The Living Museum' mark (teal, sand). Implemented in design/prototype/css/tokens.css.",
+  "color": {
+    "brand": {
+      "teal-900": { "$value": "#073F43", "$description": "Navigation, hero, footer" },
+      "teal-700": { "$value": "#0B5E63", "$description": "Primary — 7.5:1 on white" },
+      "teal-500": { "$value": "#1FA3A6", "$description": "Living-Museum teal — accents/graphics only, never text" },
+      "teal-100": { "$value": "#DCF1EF" },
+      "sand-50":  { "$value": "#FFFDF6" },
+      "sand-100": { "$value": "#FBF4D8", "$description": "Jugol sand — receipt, surfaces" },
+      "gold-500": { "$value": "#F2B93B", "$description": "Gear gold / gate plinth — CTA fill, warning, focus on dark" },
+      "gold-800": { "$value": "#7A4E00", "$description": "Gold text on light" },
+      "red-700":  { "$value": "#A61B28", "$description": "Coffee-berry red — danger, SLA breach, emergency" },
+      "green-700":{ "$value": "#246B30", "$description": "Emblem green — success, resolved" },
+      "sky-700":  { "$value": "#155E8A", "$description": "Info text" },
+      "sky-400":  { "$value": "#7CC6EE", "$description": "Emblem field — illustrations" },
+      "violet-700": { "$value": "#5B3D8F", "$description": "Appeals and AI suggestions" }
+    },
+    "semantic-light": {
+      "bg": { "$value": "#F6F3EA" }, "surface": { "$value": "#FFFFFF" }, "ink": { "$value": "#1B2629" }, "ink-2": { "$value": "#4D5E63" },
+      "line": { "$value": "#D8D6CC" }, "line-strong": { "$value": "#87847A", "$description": "Input borders — 3.7:1 (WCAG 1.4.11)" },
+      "primary": { "$value": "{color.brand.teal-700}" }, "focus": { "$value": "#8A5A00" },
+      "internal": { "$value": "#FFF7DB", "$description": "Internal-note background — never public" }
+    },
+    "semantic-dark": {
+      "bg": { "$value": "#0C1719" }, "surface": { "$value": "#132225" }, "ink": { "$value": "#EAF1EF" }, "ink-2": { "$value": "#A9BBB9" },
+      "line": { "$value": "#2A3D40" }, "primary": { "$value": "#5CC9C9" }, "primary-ink": { "$value": "#052B2E" }
+    }
+  },
+  "font": {
+    "ethiopic": { "$value": "Noto Sans Ethiopic", "$description": "Harari, Amharic; line-height 1.7" },
+    "latin": { "$value": "Noto Sans", "$description": "Afaan Oromoo, English; line-height 1.55" },
+    "mono": { "$value": "Noto Sans Mono", "$description": "Receipt codes, case IDs, hashes" }
+  },
+  "size": { "xs": "13px", "sm": "15px", "md": "16px (minimum body)", "lg": "19px", "xl": "24px", "2xl": "30px", "3xl": "38px" },
+  "space": { "1": "4px", "2": "8px", "3": "12px", "4": "16px", "5": "24px", "6": "32px", "7": "48px" },
+  "radius": { "sm": "6px", "md": "10px", "lg": "16px", "xl": "24px", "pill": "999px" },
+  "touch-target": { "$value": "48px", "$description": "Minimum for all interactive controls on citizen surfaces" },
+  "motion": { "$value": "≤150ms, respects prefers-reduced-motion" }
+}

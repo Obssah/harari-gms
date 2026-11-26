@@ -1,0 +1,21 @@
+# Assumptions
+
+Safest reasonable assumptions, made so work never blocks. Each one links to an open question where the client can confirm or correct it.
+
+| # | Assumption | Basis | Linked question |
+|---|---|---|---|
+| A01 | Section 2 of the agent prompt fully represents the PDF brief. | The PDF was not supplied in this session. | Q01 |
+| A02 | **UI/UX design comes first (new Gate D)**, before Phase 0 research. Ramin requested this on 26 Nov 2026. | Lead engineer's instruction. | — |
+| A03 | The prototype is a **design artefact**, not production code. It is plain HTML/CSS/JS with no build step, so reviewers can open it from a folder. | Prompt rule: no production code before Gate 1B. | — |
+| A04 | The emblem is a **modernised redraw** of the official emblem image supplied by Ramin (~90% faithful), with styling cues from the "Harar – The Living Museum" mark. It stays a placeholder until the client supplies the official vector. | Ramin's instruction. Network access to online sources was blocked in this session. | Q02 |
+| A05 | **Harari text is never machine-invented.** Untranslated Harari keys fall back to Amharic (same Ge'ez script, widely read in Harar), then to English. | Avoids publishing incorrect official-language text. | Q03 |
+| A06 | Afaan Oromoo and Amharic strings in the prototype are drafts awaiting native review. | — | Q04 |
+| A07 | Staff and admin console screens are shown in English for review. In the build, every console label is a translation key. | Review speed. | Q16 |
+| A08 | Woreda names are synthetic but plausible (Amir-Nur, Abadir, Shenkor, Jin'Eala, Aboker, Hakim, Sofi, Erer, Dire-Teyara). | To be replaced by the official list. | Q06 |
+| A09 | SLA defaults: 21 business days standard, 5 urgent, 15 appeal, 3 business days to first response. | CPGRAMS benchmark, pending local targets. | Q08 |
+| A10 | Receipt code: 16 characters of Crockford base32 (~80 bits), shown as 4 × 4 groups. The citizen chooses a PIN or passphrase. | Fixes the guessable `#GRV-2026-8941` format in the brief. | — |
+| A11 | **USSD is out of scope.** No USSD screen, flow or setting is designed. | Prompt §4.1 and Ramin's reminder. | — |
+| A12 | All data in the prototype is synthetic. No real names, phone numbers or cases are used. | Prompt rule 7. | — |
+| A13 | The Ethiopian calendar is the default display; storage is UTC ISO-8601. Times are shown in East Africa Time (UTC+3). | Prompt §3.2. | — |
+| A14 | Fonts are self-hosted (Noto Sans Ethiopic, Noto Sans) with no Google Fonts calls. | Privacy by default, low bandwidth. | — |
+| A15 | Work is saved in a local git repository at `/home/user/harari-gms` until a GitHub remote is named. | No repository was given. | — |

@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+ <file source-language="en" target-language="hr-ET" datatype="plaintext" original="gms-ui">
+  <body>
+   <trans-unit id="brand.region"><source>HARARI REGION</source><target state="needs-review-translation">ሐረሪ ክልል</target><note from="reference-am">ሐረሪ ክልል</note></trans-unit>
+   <trans-unit id="brand.system"><source>Public Grievance Portal</source><target state="new"></target><note from="reference-am">የሕዝብ ቅሬታ ማቅረቢያ መድረክ</note></trans-unit>
+   <trans-unit id="brand.office"><source>Office of the President, Harari People's National Regional State</source><target state="new"></target><note from="reference-am">የሐረሪ ሕዝብ ብሔራዊ ክልላዊ መንግሥት ፕሬዚዳንት ጽሕፈት ቤት</note></trans-unit>
+   <trans-unit id="brand.appName"><source>Harari Grievance</source><target state="new"></target><note from="reference-am">ሐረሪ ቅሬታ</note></trans-unit>
+   <trans-unit id="brand.emblemAlt"><source>Emblem of the Harari Region</source><target state="new"></target><note from="reference-am">የሐረሪ ክልል ዓርማ</note></trans-unit>
+   <trans-unit id="lang.choose"><source>Choose your language</source><target state="new"></target><note from="reference-am">ቋንቋ ይምረጡ</note></trans-unit>
+   <trans-unit id="nav.home"><source>Home</source><target state="new"></target><note from="reference-am">መነሻ</note></trans-unit>
+   <trans-unit id="nav.file"><source>File a grievance</source><target state="new"></target><note from="reference-am">ቅሬታ ያቅርቡ</note></trans-unit>
+   <trans-unit id="nav.track"><source>Track my grievance</source><target state="new"></target><note from="reference-am">ቅሬታዬን ይከታተሉ</note></trans-unit>
+   <trans-unit id="nav.rights"><source>Your rights &amp; policies</source><target state="new"></target><note from="reference-am">መብቶችዎ እና ፖሊሲዎች</note></trans-unit>
+   <trans-unit id="nav.stats"><source>Public statistics</source><target state="new"></target><note from="reference-am">የሕዝብ መረጃ</note></trans-unit>
+   <trans-unit id="nav.help"><source>Help</source><target state="new"></target><note from="reference-am">እገዛ</note></trans-unit>
+   <trans-unit id="nav.a11y"><source>Accessibility</source><target state="new"></target><note from="reference-am">ተደራሽነት</note></trans-unit>
+   <trans-unit id="hotline.text"><source>In danger right now? Call the police on 991.</source><target state="new"></target><note from="reference-am">አሁን አደጋ ላይ ነዎት? ፖሊስ በ991 ይደውሉ።</note></trans-unit>
+   <trans-unit id="hotline.link"><source>Emergency &amp; hotline numbers</source><target state="new"></target><note from="reference-am">የአደጋ ጊዜ እና የስልክ መስመሮች</note></trans-unit>
+   <trans-unit id="footer.tag"><source>Your voice improves public services.</source><target state="new"></target><note from="reference-am">የእርስዎ ድምፅ የሕዝብ አገልግሎትን ያሻሽላል።</note></trans-unit>
+   <trans-unit id="footer.privacy"><source>This site uses no trackers or advertising. Anonymous reports are not linked to your IP address. Data is stored in Ethiopia.</source><target state="new"></target><note from="reference-am">ይህ ድረ-ገጽ መከታተያም ማስታወቂያም አይጠቀምም። ስም-አልባ ሪፖርቶች ከአይፒ አድራሻዎ ጋር አይያያዙም። መረጃው በኢትዮጵያ ውስጥ ይቀመጣል።</note></trans-unit>
+   <trans-unit id="act.back"><source>Back</source><target state="new"></target><note from="reference-am">ተመለስ</note></trans-unit>
+   <trans-unit id="act.continue"><source>Continue</source><target state="new"></target><note from="reference-am">ቀጥል</note></trans-unit>
+   <trans-unit id="act.submit"><source>Submit</source><target state="new"></target><note from="reference-am">አስገባ</note></trans-unit>
+   <trans-unit id="act.send"><source>Send</source><target state="new"></target><note from="reference-am">ላክ</note></trans-unit>
+   <trans-unit id="act.cancel"><source>Cancel</source><target state="new"></target><note from="reference-am">ሰርዝ</note></trans-unit>
+   <trans-unit id="act.edit"><source>Edit</source><target state="new"></target><note from="reference-am">አስተካክል</note></trans-unit>
+   <trans-unit id="act.view"><source>View</source><target state="new"></target><note from="reference-am">ይመልከቱ</note></trans-unit>
+   <trans-unit id="wiz.step"><source>Step {n} of {total}</source><target state="new"></target><note from="reference-am">ደረጃ {n} ከ{total}</note></trans-unit>
+   <trans-unit id="wiz.saved"><source>Draft saved on this device</source><target state="new"></target><note from="reference-am">ረቂቁ በዚህ መሣሪያ ተቀምጧል</note></trans-unit>
+   <trans-unit id="cal.ec"><source>Ethiopian</source><target state="new"></target><note from="reference-am">ኢትዮጵያ</note></trans-unit>
+   <trans-unit id="cal.gc"><source>Gregorian</source><target state="new"></target><note from="reference-am">ግሪጎሪያን</note></trans-unit>
+   <trans-unit id="home.title"><source>Report a problem with a public office — safely.</source><target state="new"></target><note from="reference-am">በሕዝብ ተቋም ላይ ያለዎትን ችግር በደህንነት ያሳውቁ።</note></trans-unit>
+   <trans-unit id="home.lead"><source>Tell us when a public office delays, refuses or treats you unfairly. You can stay anonymous. You will get a receipt and can follow your case until it is resolved.</source><target state="new"></target><note from="reference-am">የመንግሥት ተቋም ሲያዘገይ፣ ሲከለክል ወይም ፍትሐዊ ያልሆነ አያያዝ ሲፈጽም ይንገሩን። ስምዎን ሳይገልጹ ማቅረብ ይችላሉ። ደረሰኝ ያገኛሉ፤ ጉዳይዎ እስኪፈታ ድረስ መከታተል ይችላሉ።</note></trans-unit>
+   <trans-unit id="home.fileDesc"><source>Takes about 5 minutes. Anonymous, confidential or with your name.</source><target state="new"></target><note from="reference-am">5 ደቂቃ ያህል ይወስዳል። ስም-አልባ፣ ሚስጥራዊ ወይም በስምዎ።</note></trans-unit>
+   <trans-unit id="home.trackDesc"><source>Use your receipt code and PIN to see progress and reply to messages.</source><target state="new"></target><note from="reference-am">ሂደቱን ለማየትና መልዕክት ለመመለስ የደረሰኝ ኮድዎንና ፒንዎን ይጠቀሙ።</note></trans-unit>
+   <trans-unit id="home.rightsDesc"><source>How you are protected, what we can handle, and how we use your data.</source><target state="new"></target><note from="reference-am">እንዴት እንደሚጠበቁ፣ የምናስተናግዳቸው ጉዳዮች እና መረጃዎን እንዴት እንደምንጠቀም።</note></trans-unit>
+   <trans-unit id="home.promises"><source>Our promises to you</source><target state="new"></target><note from="reference-am">ለእርስዎ የምንገባው ቃል</note></trans-unit>
+   <trans-unit id="home.p1"><source>You can stay anonymous</source><target state="new"></target><note from="reference-am">ስምዎን ሳይገልጹ ማቅረብ ይችላሉ</note></trans-unit>
+   <trans-unit id="home.p1d"><source>We do not record your IP address or device when you report anonymously.</source><target state="new"></target><note from="reference-am">ስም-አልባ ሲያቀርቡ የአይፒ አድራሻዎንም መሣሪያዎንም አንመዘግብም።</note></trans-unit>
+   <trans-unit id="home.p2"><source>The official you report will not see your case</source><target state="new"></target><note from="reference-am">የሚከሱት ኃላፊ ጉዳይዎን አያይም</note></trans-unit>
+   <trans-unit id="home.p2d"><source>People named in a grievance are blocked from it.</source><target state="new"></target><note from="reference-am">በቅሬታ ውስጥ የተጠቀሱ ሰዎች ከጉዳዩ ይታገዳሉ።</note></trans-unit>
+   <trans-unit id="home.p3"><source>You get an answer on time</source><target state="new"></target><note from="reference-am">መልስ በጊዜው ያገኛሉ</note></trans-unit>
+   <trans-unit id="home.p3d"><source>Every case has a deadline. If it slips, it is escalated automatically.</source><target state="new"></target><note from="reference-am">እያንዳንዱ ጉዳይ የጊዜ ገደብ አለው። ካለፈ በራሱ ወደ ላይ ይሸጋገራል።</note></trans-unit>
+   <trans-unit id="home.p4"><source>You can appeal</source><target state="new"></target><note from="reference-am">ይግባኝ ማለት ይችላሉ</note></trans-unit>
+   <trans-unit id="home.p4d"><source>If you are not satisfied with the decision, you can ask for a review once.</source><target state="new"></target><note from="reference-am">በውሳኔው ካልረኩ አንድ ጊዜ እንደገና እንዲታይ መጠየቅ ይችላሉ።</note></trans-unit>
+   <trans-unit id="home.other"><source>Other ways to report</source><target state="new"></target><note from="reference-am">ሌሎች የማቅረቢያ መንገዶች</note></trans-unit>
+   <trans-unit id="ch.sms"><source>SMS</source><target state="new"></target><note from="reference-am">አጭር መልዕክት (SMS)</note></trans-unit>
+   <trans-unit id="ch.tg"><source>Telegram</source><target state="new"></target><note from="reference-am">ቴሌግራም</note></trans-unit>
+   <trans-unit id="ch.walkin"><source>Kebele office (walk-in)</source><target state="new"></target><note from="reference-am">ቀበሌ ጽሕፈት ቤት (በአካል)</note></trans-unit>
+   <trans-unit id="ch.app"><source>Mobile app</source><target state="new"></target><note from="reference-am">የሞባይል መተግበሪያ</note></trans-unit>
+   <trans-unit id="stats.teaser"><source>How are public offices doing?</source><target state="new"></target><note from="reference-am">የሕዝብ ተቋማት እንዴት እየሠሩ ነው?</note></trans-unit>
+   <trans-unit id="stats.teaserD"><source>See monthly figures and what changed because of your reports.</source><target state="new"></target><note from="reference-am">ወርሃዊ አሃዞችን እና በሪፖርቶችዎ ምክንያት የተቀየሩትን ይመልከቱ።</note></trans-unit>
+   <trans-unit id="tri.title"><source>Is this the right place?</source><target state="new"></target><note from="reference-am">ትክክለኛው ቦታ ነው?</note></trans-unit>
+   <trans-unit id="tri.lead"><source>Choose what best describes your situation. We will guide you to the right service.</source><target state="new"></target><note from="reference-am">ሁኔታዎን በተሻለ የሚገልጸውን ይምረጡ። ወደ ትክክለኛው አገልግሎት እንመራዎታለን።</note></trans-unit>
+   <trans-unit id="tri.o1"><source>A regional or woreda public office</source><target state="new"></target><note from="reference-am">የክልል ወይም የወረዳ የመንግሥት ተቋም</note></trans-unit>
+   <trans-unit id="tri.o1d"><source>Delay, refusal, unfair treatment, or misconduct by staff.</source><target state="new"></target><note from="reference-am">መዘግየት፣ መከልከል፣ ኢፍትሐዊ አያያዝ ወይም የሠራተኛ ሥነ ምግባር ጉድለት።</note></trans-unit>
+   <trans-unit id="tri.o2"><source>Someone is in danger now</source><target state="new"></target><note from="reference-am">አሁን አንድ ሰው አደጋ ላይ ነው</note></trans-unit>
+   <trans-unit id="tri.o2d"><source>Call emergency services first.</source><target state="new"></target><note from="reference-am">በመጀመሪያ የአደጋ ጊዜ አገልግሎት ይደውሉ።</note></trans-unit>
+   <trans-unit id="tri.o3"><source>A case already in court</source><target state="new"></target><note from="reference-am">አስቀድሞ በፍርድ ቤት ያለ ጉዳይ</note></trans-unit>
+   <trans-unit id="tri.o3d"><source>We will show you where to go.</source><target state="new"></target><note from="reference-am">የት መሄድ እንዳለብዎ እናሳይዎታለን።</note></trans-unit>
+   <trans-unit id="tri.o4"><source>Corruption or a bribe request</source><target state="new"></target><note from="reference-am">ሙስና ወይም ጉቦ መጠየቅ</note></trans-unit>
+   <trans-unit id="tri.o4d"><source>You can report here; we may refer it to the ethics commission.</source><target state="new"></target><note from="reference-am">እዚህ ማቅረብ ይችላሉ፤ ወደ ሥነ ምግባር ኮሚሽን ልንመራው እንችላለን።</note></trans-unit>
+   <trans-unit id="tri.o5"><source>A federal office</source><target state="new"></target><note from="reference-am">የፌዴራል ተቋም</note></trans-unit>
+   <trans-unit id="tri.o5d"><source>We will show you the national Ombudsman.</source><target state="new"></target><note from="reference-am">የኢትዮጵያ እንባ ጠባቂ ተቋምን እናሳይዎታለን።</note></trans-unit>
+   <trans-unit id="tri.emerg"><source>Emergency? Do not wait for this form.</source><target state="new"></target><note from="reference-am">የአደጋ ጊዜ ነው? ይህን ቅጽ አይጠብቁ።</note></trans-unit>
+   <trans-unit id="emg.title"><source>Emergency &amp; hotline numbers</source><target state="new"></target><note from="reference-am">የአደጋ ጊዜ እና የስልክ መስመሮች</note></trans-unit>
+   <trans-unit id="emg.lead"><source>If someone is in danger, call now. Calls are free.</source><target state="new"></target><note from="reference-am">አንድ ሰው አደጋ ላይ ከሆነ አሁኑኑ ይደውሉ። ጥሪዎቹ ነፃ ናቸው።</note></trans-unit>
+   <trans-unit id="emg.police"><source>Police</source><target state="new"></target><note from="reference-am">ፖሊስ</note></trans-unit>
+   <trans-unit id="emg.amb"><source>Ambulance</source><target state="new"></target><note from="reference-am">አምቡላንስ</note></trans-unit>
+   <trans-unit id="emg.fire"><source>Fire</source><target state="new"></target><note from="reference-am">እሳት አደጋ</note></trans-unit>
+   <trans-unit id="emg.call"><source>Tap to call</source><target state="new"></target><note from="reference-am">ለመደወል ይንኩ</note></trans-unit>
+   <trans-unit id="emg.gms"><source>Grievance hotline</source><target state="new"></target><note from="reference-am">የቅሬታ ስልክ መስመር</note></trans-unit>
+   <trans-unit id="emg.gmsd"><source>Working days, 8:30–17:30</source><target state="new"></target><note from="reference-am">የሥራ ቀናት፣ 2:30–11:30</note></trans-unit>
+   <trans-unit id="emg.note"><source>Numbers to be confirmed by the regional government before launch.</source><target state="new"></target><note from="reference-am">ቁጥሮቹ ከመጀመሩ በፊት በክልሉ መንግሥት ይረጋገጣሉ።</note></trans-unit>
+   <trans-unit id="ref.title"><source>Where else can I go?</source><target state="new"></target><note from="reference-am">ሌላ ወዴት መሄድ እችላለሁ?</note></trans-unit>
+   <trans-unit id="ref.lead"><source>Some matters are handled by other bodies. Here is who to contact.</source><target state="new"></target><note from="reference-am">አንዳንድ ጉዳዮች በሌሎች አካላት ይስተናገዳሉ። የሚያገኟቸው እነሆ።</note></trans-unit>
+   <trans-unit id="ref.search"><source>Search services</source><target state="new"></target><note from="reference-am">አገልግሎቶችን ይፈልጉ</note></trans-unit>
+   <trans-unit id="ref.court"><source>Courts</source><target state="new"></target><note from="reference-am">ፍርድ ቤቶች</note></trans-unit>
+   <trans-unit id="ref.courtD"><source>Matters that are already before a court, or need a judge's decision.</source><target state="new"></target><note from="reference-am">አስቀድሞ በፍርድ ቤት ያሉ ወይም የዳኛ ውሳኔ የሚያስፈልጋቸው ጉዳዮች።</note></trans-unit>
+   <trans-unit id="ref.police"><source>Police</source><target state="new"></target><note from="reference-am">ፖሊስ</note></trans-unit>
+   <trans-unit id="ref.policeD"><source>Crimes, threats and emergencies.</source><target state="new"></target><note from="reference-am">ወንጀሎች፣ ዛቻዎች እና የአደጋ ጊዜ ሁኔታዎች።</note></trans-unit>
+   <trans-unit id="ref.ethics"><source>Ethics &amp; anti-corruption commission</source><target state="new"></target><note from="reference-am">የሥነ ምግባርና የፀረ ሙስና ኮሚሽን</note></trans-unit>
+   <trans-unit id="ref.ethicsD"><source>Corruption and bribery by officials.</source><target state="new"></target><note from="reference-am">የኃላፊዎች ሙስና እና ጉቦ።</note></trans-unit>
+   <trans-unit id="ref.ombud"><source>Ethiopian Institution of the Ombudsman</source><target state="new"></target><note from="reference-am">የኢትዮጵያ እንባ ጠባቂ ተቋም</note></trans-unit>
+   <trans-unit id="ref.ombudD"><source>Complaints about federal government offices.</source><target state="new"></target><note from="reference-am">በፌዴራል መንግሥት ተቋማት ላይ የሚቀርቡ ቅሬታዎች።</note></trans-unit>
+   <trans-unit id="ref.hr"><source>Human rights commission</source><target state="new"></target><note from="reference-am">የሰብዓዊ መብቶች ኮሚሽን</note></trans-unit>
+   <trans-unit id="ref.hrD"><source>Violations of human rights.</source><target state="new"></target><note from="reference-am">የሰብዓዊ መብት ጥሰቶች።</note></trans-unit>
+   <trans-unit id="ref.addr"><source>Harar</source><target state="new"></target><note from="reference-am">ሐረር</note></trans-unit>
+   <trans-unit id="id.title"><source>How do you want to be identified?</source><target state="new"></target><note from="reference-am">እንዴት መታወቅ ይፈልጋሉ?</note></trans-unit>
+   <trans-unit id="id.lead"><source>You choose. You can add your name later, but you cannot remove it once given.</source><target state="new"></target><note from="reference-am">ምርጫው የእርስዎ ነው። ስምዎን በኋላ መጨመር ይችላሉ፤ አንዴ ከሰጡ ግን ማንሳት አይቻልም።</note></trans-unit>
+   <trans-unit id="id.anon"><source>Anonymous</source><target state="new"></target><note from="reference-am">ስም-አልባ</note></trans-unit>
+   <trans-unit id="id.anonD"><source>No name, no phone number. You return with your receipt code and a PIN you choose.</source><target state="new"></target><note from="reference-am">ስም የለም፣ ስልክ ቁጥር የለም። በደረሰኝ ኮድ እና በሚመርጡት ፒን ይመለሳሉ።</note></trans-unit>
+   <trans-unit id="id.conf"><source>Confidential</source><target state="new"></target><note from="reference-am">ሚስጥራዊ</note></trans-unit>
+   <trans-unit id="id.confD"><source>Your name is sealed. Only a protected officer can open it, with two approvals, and it is logged.</source><target state="new"></target><note from="reference-am">ስምዎ ታሽጓል። ሊከፍተው የሚችለው የተጠበቀ ኃላፊ ብቻ ነው፣ በሁለት ፈቃድ፣ እና ይመዘገባል።</note></trans-unit>
+   <trans-unit id="id.ident"><source>With my name</source><target state="new"></target><note from="reference-am">በስሜ</note></trans-unit>
+   <trans-unit id="id.identD"><source>Case handlers see your name. Easiest for follow-up and visits.</source><target state="new"></target><note from="reference-am">የጉዳይ አስተናጋጆች ስምዎን ያያሉ። ለክትትልና ለጉብኝት ቀላሉ ነው።</note></trans-unit>
+   <trans-unit id="id.compare"><source>Compare the options</source><target state="new"></target><note from="reference-am">አማራጮቹን ያወዳድሩ</note></trans-unit>
+   <trans-unit id="id.c1"><source>Staff see your name</source><target state="new"></target><note from="reference-am">ሠራተኞች ስምዎን ያያሉ</note></trans-unit>
+   <trans-unit id="id.c2"><source>How you come back</source><target state="new"></target><note from="reference-am">እንዴት ይመለሳሉ</note></trans-unit>
+   <trans-unit id="id.c3"><source>SMS updates</source><target state="new"></target><note from="reference-am">የSMS ማሳወቂያ</note></trans-unit>
+   <trans-unit id="id.c4"><source>Easy to investigate</source><target state="new"></target><note from="reference-am">ለማጣራት ቀላል</note></trans-unit>
+   <trans-unit id="id.yes"><source>Yes</source><target state="new"></target><note from="reference-am">አዎ</note></trans-unit>
+   <trans-unit id="id.no"><source>No</source><target state="new"></target><note from="reference-am">አይ</note></trans-unit>
+   <trans-unit id="id.sealed"><source>Sealed</source><target state="new"></target><note from="reference-am">የታሸገ</note></trans-unit>
+   <trans-unit id="id.harder"><source>Harder</source><target state="new"></target><note from="reference-am">ከበድ ያለ</note></trans-unit>
+   <trans-unit id="id.receipt"><source>Receipt + PIN</source><target state="new"></target><note from="reference-am">ደረሰኝ + ፒን</note></trans-unit>
+   <trans-unit id="id.receiptOr"><source>Receipt + PIN or account</source><target state="new"></target><note from="reference-am">ደረሰኝ + ፒን ወይም መለያ</note></trans-unit>
+   <trans-unit id="id.account"><source>Account</source><target state="new"></target><note from="reference-am">መለያ</note></trans-unit>
+   <trans-unit id="id.warn"><source>Anonymous reports are harder to investigate if we cannot ask you questions. You can still reply to our messages using your receipt.</source><target state="new"></target><note from="reference-am">ጥያቄ ልንጠይቅዎ ካልቻልን ስም-አልባ ሪፖርቶችን ማጣራት ይከብዳል። ቢሆንም በደረሰኝዎ መልዕክቶቻችንን መመለስ ይችላሉ።</note></trans-unit>
+   <trans-unit id="id.signinHint"><source>Already have an account?</source><target state="new"></target><note from="reference-am">መለያ አለዎት?</note></trans-unit>
+   <trans-unit id="id.signin"><source>Sign in</source><target state="new"></target><note from="reference-am">ይግቡ</note></trans-unit>
+   <trans-unit id="si.title"><source>Sign in</source><target state="new"></target><note from="reference-am">ይግቡ</note></trans-unit>
+   <trans-unit id="si.phone"><source>Phone number</source><target state="new"></target><note from="reference-am">ስልክ ቁጥር</note></trans-unit>
+   <trans-unit id="si.phoneL"><source>Mobile number</source><target state="new"></target><note from="reference-am">የሞባይል ቁጥር</note></trans-unit>
+   <trans-unit id="si.phoneH"><source>Ethio telecom or Safaricom. We send a 6-digit code.</source><target state="new"></target><note from="reference-am">ኢትዮ ቴሌኮም ወይም ሳፋሪኮም። ባለ 6 አሃዝ ኮድ እንልካለን።</note></trans-unit>
+   <trans-unit id="si.otp"><source>Code from SMS</source><target state="new"></target><note from="reference-am">ከSMS የደረሰው ኮድ</note></trans-unit>
+   <trans-unit id="si.otpH"><source>The code expires in 5 minutes.</source><target state="new"></target><note from="reference-am">ኮዱ በ5 ደቂቃ ውስጥ ያበቃል።</note></trans-unit>
+   <trans-unit id="si.verify"><source>Verify and continue</source><target state="new"></target><note from="reference-am">አረጋግጥና ቀጥል</note></trans-unit>
+   <trans-unit id="si.fayda"><source>Fayda national ID</source><target state="new"></target><note from="reference-am">ፋይዳ ብሔራዊ መታወቂያ</note></trans-unit>
+   <trans-unit id="si.faydaD"><source>Verify with your Fayda ID. We only ask for what we need.</source><target state="new"></target><note from="reference-am">በፋይዳ መታወቂያዎ ያረጋግጡ። የምንጠይቀው የሚያስፈልገንን ብቻ ነው።</note></trans-unit>
+   <trans-unit id="si.claims1"><source>Your name</source><target state="new"></target><note from="reference-am">ስምዎ</note></trans-unit>
+   <trans-unit id="si.claims2"><source>Your phone number</source><target state="new"></target><note from="reference-am">ስልክ ቁጥርዎ</note></trans-unit>
+   <trans-unit id="si.faydaBtn"><source>Continue with Fayda</source><target state="new"></target><note from="reference-am">በፋይዳ ይቀጥሉ</note></trans-unit>
+   <trans-unit id="si.faydaNote"><source>Available after the regional government completes Fayda registration.</source><target state="new"></target><note from="reference-am">ክልሉ የፋይዳ ምዝገባውን ሲያጠናቅቅ ይገኛል።</note></trans-unit>
+   <trans-unit id="who.title"><source>Who is this grievance for?</source><target state="new"></target><note from="reference-am">ይህ ቅሬታ የማን ነው?</note></trans-unit>
+   <trans-unit id="who.self"><source>For myself</source><target state="new"></target><note from="reference-am">ለራሴ</note></trans-unit>
+   <trans-unit id="who.rep"><source>On behalf of someone else</source><target state="new"></target><note from="reference-am">በሌላ ሰው ስም</note></trans-unit>
+   <trans-unit id="who.repD"><source>A family member, or a person who cannot file themselves.</source><target state="new"></target><note from="reference-am">የቤተሰብ አባል፣ ወይም ራሱ ማቅረብ የማይችል ሰው።</note></trans-unit>
+   <trans-unit id="who.group"><source>For a group</source><target state="new"></target><note from="reference-am">ለቡድን</note></trans-unit>
+   <trans-unit id="who.groupD"><source>Several people affected by the same problem.</source><target state="new"></target><note from="reference-am">በአንድ ችግር የተጎዱ በርካታ ሰዎች።</note></trans-unit>
+   <trans-unit id="who.note"><source>If you file for someone else, we may ask for their consent later.</source><target state="new"></target><note from="reference-am">ለሌላ ሰው ካቀረቡ በኋላ የእሱን/የእሷን ፈቃድ ልንጠይቅ እንችላለን።</note></trans-unit>
+   <trans-unit id="cat.title"><source>What is the problem about?</source><target state="new"></target><note from="reference-am">ችግሩ ስለምንድን ነው?</note></trans-unit>
+   <trans-unit id="cat.lead"><source>Pick the closest one. Staff can change it if needed.</source><target state="new"></target><note from="reference-am">የሚቀርበውን ይምረጡ። አስፈላጊ ከሆነ ሠራተኞች ሊቀይሩት ይችላሉ።</note></trans-unit>
+   <trans-unit id="cat.delay"><source>Delay of service</source><target state="new"></target><note from="reference-am">የአገልግሎት መዘግየት</note></trans-unit>
+   <trans-unit id="cat.refusal"><source>Refusal to act</source><target state="new"></target><note from="reference-am">አገልግሎት መከልከል</note></trans-unit>
+   <trans-unit id="cat.misconduct"><source>Misconduct by an official</source><target state="new"></target><note from="reference-am">የኃላፊ ሥነ ምግባር ጉድለት</note></trans-unit>
+   <trans-unit id="cat.bribe"><source>Request for a bribe</source><target state="new"></target><note from="reference-am">ጉቦ መጠየቅ</note></trans-unit>
+   <trans-unit id="cat.land"><source>Land &amp; housing</source><target state="new"></target><note from="reference-am">መሬት እና ቤት</note></trans-unit>
+   <trans-unit id="cat.water"><source>Water supply</source><target state="new"></target><note from="reference-am">የውኃ አቅርቦት</note></trans-unit>
+   <trans-unit id="cat.health"><source>Health services</source><target state="new"></target><note from="reference-am">የጤና አገልግሎት</note></trans-unit>
+   <trans-unit id="cat.edu"><source>Education</source><target state="new"></target><note from="reference-am">ትምህርት</note></trans-unit>
+   <trans-unit id="cat.other"><source>Something else</source><target state="new"></target><note from="reference-am">ሌላ ጉዳይ</note></trans-unit>
+   <trans-unit id="cat.note"><source>Your choice is stored as a code, so staff in every language see the same category.</source><target state="new"></target><note from="reference-am">ምርጫዎ በኮድ ይቀመጣል፤ በሁሉም ቋንቋ ያሉ ሠራተኞች አንድ ዓይነት ምድብ ያያሉ።</note></trans-unit>
+   <trans-unit id="q.title"><source>A few questions about the delay</source><target state="new"></target><note from="reference-am">ስለ መዘግየቱ ጥቂት ጥያቄዎች</note></trans-unit>
+   <trans-unit id="q.service"><source>Which service were you waiting for?</source><target state="new"></target><note from="reference-am">የትኛውን አገልግሎት ነበር የሚጠብቁት?</note></trans-unit>
+   <trans-unit id="q.serviceO1"><source>Land holding certificate</source><target state="new"></target><note from="reference-am">የይዞታ ማረጋገጫ ካርታ</note></trans-unit>
+   <trans-unit id="q.serviceO2"><source>Building permit</source><target state="new"></target><note from="reference-am">የግንባታ ፈቃድ</note></trans-unit>
+   <trans-unit id="q.applied"><source>When did you apply?</source><target state="new"></target><note from="reference-am">መቼ አመለከቱ?</note></trans-unit>
+   <trans-unit id="q.appliedH"><source>Ethiopian calendar. You can switch to Gregorian.</source><target state="new"></target><note from="reference-am">የኢትዮጵያ ቀን አቆጣጠር። ወደ ግሪጎሪያን መቀየር ይችላሉ።</note></trans-unit>
+   <trans-unit id="q.ref"><source>Do you have a reference number?</source><target state="new"></target><note from="reference-am">የማመልከቻ ቁጥር አለዎት?</note></trans-unit>
+   <trans-unit id="q.refNo"><source>Reference number</source><target state="new"></target><note from="reference-am">የማመልከቻ ቁጥር</note></trans-unit>
+   <trans-unit id="q.cond"><source>Shown because you answered Yes.</source><target state="new"></target><note from="reference-am">«አዎ» ስላሉ የሚታይ።</note></trans-unit>
+   <trans-unit id="q.asked"><source>What were you told?</source><target state="new"></target><note from="reference-am">ምን ተባሉ?</note></trans-unit>
+   <trans-unit id="q.askedO1"><source>Come back later</source><target state="new"></target><note from="reference-am">በኋላ ተመለስ</note></trans-unit>
+   <trans-unit id="q.askedO2"><source>Nothing, no answer</source><target state="new"></target><note from="reference-am">ምንም፣ መልስ የለም</note></trans-unit>
+   <trans-unit id="q.askedO3"><source>Pay an extra amount</source><target state="new"></target><note from="reference-am">ተጨማሪ ገንዘብ ክፈል</note></trans-unit>
+   <trans-unit id="off.title"><source>Which office and official?</source><target state="new"></target><note from="reference-am">የትኛው ተቋም እና ኃላፊ?</note></trans-unit>
+   <trans-unit id="off.office"><source>Office</source><target state="new"></target><note from="reference-am">ተቋም</note></trans-unit>
+   <trans-unit id="off.officeH"><source>Start typing. You can choose a woreda or a bureau.</source><target state="new"></target><note from="reference-am">መጻፍ ይጀምሩ። ወረዳ ወይም ቢሮ መምረጥ ይችላሉ።</note></trans-unit>
+   <trans-unit id="off.official"><source>Name or title of the official (if known)</source><target state="new"></target><note from="reference-am">የኃላፊው ስም ወይም ማዕረግ (ካወቁ)</note></trans-unit>
+   <trans-unit id="off.officialP"><source>e.g. clerk at the title desk</source><target state="new"></target><note from="reference-am">ለምሳሌ የካርታ ዴስክ ሠራተኛ</note></trans-unit>
+   <trans-unit id="off.unknown"><source>I don't know the official's name</source><target state="new"></target><note from="reference-am">የኃላፊውን ስም አላውቅም</note></trans-unit>
+   <trans-unit id="off.desc"><source>How would you recognise them?</source><target state="new"></target><note from="reference-am">እንዴት ሊለዩት ይችላሉ?</note></trans-unit>
+   <trans-unit id="off.descP"><source>Position, desk, time of day</source><target state="new"></target><note from="reference-am">የሥራ መደብ፣ ዴስክ፣ ሰዓት</note></trans-unit>
+   <trans-unit id="off.protect"><source>The official you name will never be able to open or see this grievance.</source><target state="new"></target><note from="reference-am">የጠቀሱት ኃላፊ ይህን ቅሬታ በፍጹም ሊከፍተውም ሊያየውም አይችልም።</note></trans-unit>
+   <trans-unit id="when.title"><source>When and where did it happen?</source><target state="new"></target><note from="reference-am">መቼ እና የት ተከሰተ?</note></trans-unit>
+   <trans-unit id="when.date"><source>Date</source><target state="new"></target><note from="reference-am">ቀን</note></trans-unit>
+   <trans-unit id="when.woreda"><source>Woreda</source><target state="new"></target><note from="reference-am">ወረዳ</note></trans-unit>
+   <trans-unit id="when.kebele"><source>Kebele</source><target state="new"></target><note from="reference-am">ቀበሌ</note></trans-unit>
+   <trans-unit id="when.pin"><source>Add a map location</source><target state="new"></target><note from="reference-am">የካርታ ቦታ ጨምር</note></trans-unit>
+   <trans-unit id="when.pinD"><source>Off by default. A location can reveal who you are.</source><target state="new"></target><note from="reference-am">በነባሪ ጠፍቷል። ቦታ ማንነትዎን ሊገልጥ ይችላል።</note></trans-unit>
+   <trans-unit id="desc.title"><source>Tell us what happened</source><target state="new"></target><note from="reference-am">የሆነውን ይንገሩን</note></trans-unit>
+   <trans-unit id="desc.label"><source>Describe what happened</source><target state="new"></target><note from="reference-am">የሆነውን ይግለጹ</note></trans-unit>
+   <trans-unit id="desc.ph"><source>What happened, who was involved, and what you have already tried.</source><target state="new"></target><note from="reference-am">ምን እንደሆነ፣ ማን እንደተሳተፈ፣ እና እስካሁን ምን እንደሞከሩ።</note></trans-unit>
+   <trans-unit id="desc.hint"><source>Write in any language. Do not include other people's private details unless needed.</source><target state="new"></target><note from="reference-am">በማንኛውም ቋንቋ ይጻፉ። አስፈላጊ ካልሆነ የሌሎችን የግል መረጃ አያካትቱ።</note></trans-unit>
+   <trans-unit id="desc.voice"><source>Record a voice message instead</source><target state="new"></target><note from="reference-am">በምትኩ የድምፅ መልዕክት ይቅዱ</note></trans-unit>
+   <trans-unit id="desc.voiceD"><source>Speak in Amharic or Afaan Oromoo; we will write it down for staff.</source><target state="new"></target><note from="reference-am">በአማርኛ ወይም በአፋን ኦሮሞ ይናገሩ፤ ለሠራተኞች በጽሑፍ እናቀርባለን።</note></trans-unit>
+   <trans-unit id="desc.record"><source>Record</source><target state="new"></target><note from="reference-am">ቅዳ</note></trans-unit>
+   <trans-unit id="desc.outcome"><source>What would you like to happen?</source><target state="new"></target><note from="reference-am">ምን እንዲሆን ይፈልጋሉ?</note></trans-unit>
+   <trans-unit id="desc.outcomeP"><source>e.g. receive my certificate</source><target state="new"></target><note from="reference-am">ለምሳሌ ካርታዬን መቀበል</note></trans-unit>
+   <trans-unit id="ev.title"><source>Add documents or photos (optional)</source><target state="new"></target><note from="reference-am">ሰነዶች ወይም ፎቶዎች ያክሉ (አማራጭ)</note></trans-unit>
+   <trans-unit id="ev.meta"><source>Photos can contain hidden location and phone details. We remove them automatically before anyone sees the file.</source><target state="new"></target><note from="reference-am">ፎቶዎች የተደበቀ የቦታ እና የስልክ መረጃ ሊይዙ ይችላሉ። ማንም ፋይሉን ከማየቱ በፊት በራስ-ሰር እናስወግዳቸዋለን።</note></trans-unit>
+   <trans-unit id="ev.drop"><source>Drag files here or choose</source><target state="new"></target><note from="reference-am">ፋይሎችን እዚህ ይጎትቱ ወይም ይምረጡ</note></trans-unit>
+   <trans-unit id="ev.limits"><source>PDF, Word, text, JPG or PNG. Up to {n} files, {size} each.</source><target state="new"></target><note from="reference-am">PDF፣ Word፣ ጽሑፍ፣ JPG ወይም PNG። እስከ {n} ፋይሎች፣ እያንዳንዱ {size}።</note></trans-unit>
+   <trans-unit id="ev.choose"><source>Choose files</source><target state="new"></target><note from="reference-am">ፋይሎችን ይምረጡ</note></trans-unit>
+   <trans-unit id="ev.clean"><source>virus check passed</source><target state="new"></target><note from="reference-am">የቫይረስ ፍተሻ አልፏል</note></trans-unit>
+   <trans-unit id="ev.stripped"><source>hidden details removed</source><target state="new"></target><note from="reference-am">የተደበቁ መረጃዎች ተወግደዋል</note></trans-unit>
+   <trans-unit id="ev.ok"><source>Ready</source><target state="new"></target><note from="reference-am">ዝግጁ</note></trans-unit>
+   <trans-unit id="ev.resume"><source>Uploading — will continue if your connection drops</source><target state="new"></target><note from="reference-am">በመጫን ላይ — ግንኙነት ቢቋረጥም ይቀጥላል</note></trans-unit>
+   <trans-unit id="ev.blocked"><source>This file type is not allowed.</source><target state="new"></target><note from="reference-am">ይህ የፋይል ዓይነት አይፈቀድም።</note></trans-unit>
+   <trans-unit id="rev.title"><source>Check and submit</source><target state="new"></target><note from="reference-am">ያረጋግጡና ያስገቡ</note></trans-unit>
+   <trans-unit id="rev.mode"><source>Identity</source><target state="new"></target><note from="reference-am">ማንነት</note></trans-unit>
+   <trans-unit id="rev.cat"><source>Category</source><target state="new"></target><note from="reference-am">ምድብ</note></trans-unit>
+   <trans-unit id="rev.office"><source>Office</source><target state="new"></target><note from="reference-am">ተቋም</note></trans-unit>
+   <trans-unit id="rev.date"><source>Date</source><target state="new"></target><note from="reference-am">ቀን</note></trans-unit>
+   <trans-unit id="rev.files"><source>Files</source><target state="new"></target><note from="reference-am">ፋይሎች</note></trans-unit>
+   <trans-unit id="rev.privacy"><source>How we use your information</source><target state="new"></target><note from="reference-am">መረጃዎን እንዴት እንጠቀማለን</note></trans-unit>
+   <trans-unit id="rev.privacyD"><source>We use your grievance only to investigate it and improve services. It is stored in Ethiopia, encrypted, and kept only as long as the law requires.</source><target state="new"></target><note from="reference-am">ቅሬታዎን የምንጠቀመው ለማጣራት እና አገልግሎትን ለማሻሻል ብቻ ነው። በኢትዮጵያ ውስጥ፣ ተመስጥሮ ይቀመጣል፤ ሕጉ በሚፈቅደው ጊዜ ብቻ ይቆያል።</note></trans-unit>
+   <trans-unit id="rev.readMore"><source>Read the full privacy notice</source><target state="new"></target><note from="reference-am">ሙሉውን የግላዊነት ማስታወቂያ ያንብቡ</note></trans-unit>
+   <trans-unit id="rev.consent"><source>I understand how my information will be used.</source><target state="new"></target><note from="reference-am">መረጃዬ እንዴት እንደሚያገለግል ተረድቻለሁ።</note></trans-unit>
+   <trans-unit id="rev.truth"><source>The information I gave is true to the best of my knowledge.</source><target state="new"></target><note from="reference-am">የሰጠሁት መረጃ በማውቀው መጠን እውነት ነው።</note></trans-unit>
+   <trans-unit id="sub.title"><source>Sending your grievance…</source><target state="new"></target><note from="reference-am">ቅሬታዎ እየተላከ ነው…</note></trans-unit>
+   <trans-unit id="sub.lead"><source>Please keep this page open.</source><target state="new"></target><note from="reference-am">እባክዎ ይህን ገጽ ክፍት ያድርጉት።</note></trans-unit>
+   <trans-unit id="sub.pow"><source>Your device is doing a short security check instead of a puzzle. Nothing is sent to other companies.</source><target state="new"></target><note from="reference-am">መሣሪያዎ ከእንቆቅልሽ ይልቅ አጭር የደህንነት ፍተሻ እያደረገ ነው። ምንም ነገር ለሌሎች ኩባንያዎች አይላክም።</note></trans-unit>
+   <trans-unit id="rc.ok"><source>Your grievance has been received</source><target state="new"></target><note from="reference-am">ቅሬታዎ ደርሶናል</note></trans-unit>
+   <trans-unit id="rc.okD"><source>Registered on {date}.</source><target state="new"></target><note from="reference-am">በ{date} ተመዝግቧል።</note></trans-unit>
+   <trans-unit id="rc.your"><source>Your receipt code</source><target state="new"></target><note from="reference-am">የደረሰኝ ኮድዎ</note></trans-unit>
+   <trans-unit id="rc.copy"><source>Copy</source><target state="new"></target><note from="reference-am">ቅዳ</note></trans-unit>
+   <trans-unit id="rc.pdf"><source>Save PDF</source><target state="new"></target><note from="reference-am">PDF አስቀምጥ</note></trans-unit>
+   <trans-unit id="rc.print"><source>Print</source><target state="new"></target><note from="reference-am">አትም</note></trans-unit>
+   <trans-unit id="rc.warn"><source>Save this code now</source><target state="new"></target><note from="reference-am">ይህን ኮድ አሁኑኑ ያስቀምጡ</note></trans-unit>
+   <trans-unit id="rc.warnD"><source>If you are anonymous, this code and your PIN are the only way back to your case. We cannot recover them.</source><target state="new"></target><note from="reference-am">ስም-አልባ ከሆኑ፣ ወደ ጉዳይዎ የሚመልስዎ ይህ ኮድ እና ፒንዎ ብቻ ናቸው። ልናገኝልዎ አንችልም።</note></trans-unit>
+   <trans-unit id="rc.pin"><source>PIN</source><target state="new"></target><note from="reference-am">ፒን</note></trans-unit>
+   <trans-unit id="rc.pinD"><source>Choose a PIN or short passphrase. You will need it with your receipt code.</source><target state="new"></target><note from="reference-am">ፒን ወይም አጭር የይለፍ ሐረግ ይምረጡ። ከደረሰኝ ኮድዎ ጋር ያስፈልግዎታል።</note></trans-unit>
+   <trans-unit id="rc.pin1"><source>New PIN</source><target state="new"></target><note from="reference-am">አዲስ ፒን</note></trans-unit>
+   <trans-unit id="rc.pin2"><source>Repeat PIN</source><target state="new"></target><note from="reference-am">ፒኑን ይድገሙ</note></trans-unit>
+   <trans-unit id="rc.done"><source>Save PIN and view my case</source><target state="new"></target><note from="reference-am">ፒኑን አስቀምጥና ጉዳዬን አሳይ</note></trans-unit>
+   <trans-unit id="rc.next"><source>What happens next: an officer reviews your grievance, normally within 3 working days.</source><target state="new"></target><note from="reference-am">ቀጣዩ ደረጃ፦ አንድ ኃላፊ ቅሬታዎን በአብዛኛው በ3 የሥራ ቀናት ውስጥ ይመለከታል።</note></trans-unit>
+   <trans-unit id="tr.title"><source>Track my grievance</source><target state="new"></target><note from="reference-am">ቅሬታዬን ይከታተሉ</note></trans-unit>
+   <trans-unit id="tr.lead"><source>Enter your receipt code and PIN.</source><target state="new"></target><note from="reference-am">የደረሰኝ ኮድዎን እና ፒንዎን ያስገቡ።</note></trans-unit>
+   <trans-unit id="tr.open"><source>Open my case</source><target state="new"></target><note from="reference-am">ጉዳዬን ክፈት</note></trans-unit>
+   <trans-unit id="tr.forgot"><source>I lost my PIN</source><target state="new"></target><note from="reference-am">ፒኔን ጠፋብኝ</note></trans-unit>
+   <trans-unit id="tr.locked"><source>Too many attempts</source><target state="new"></target><note from="reference-am">በጣም ብዙ ሙከራዎች</note></trans-unit>
+   <trans-unit id="tr.lockedD"><source>For your safety, please try again in {min} minutes.</source><target state="new"></target><note from="reference-am">ለደህንነትዎ ሲባል እባክዎ ከ{min} ደቂቃ በኋላ እንደገና ይሞክሩ።</note></trans-unit>
+   <trans-unit id="tr.lost"><source>Lost your receipt or PIN?</source><target state="new"></target><note from="reference-am">ደረሰኝዎ ወይም ፒንዎ ጠፍቷል?</note></trans-unit>
+   <trans-unit id="tr.lostD"><source>For anonymous grievances we cannot recover them — this protects you. You may file again and mention the earlier date. If you signed in with your phone, sign in again to see your cases.</source><target state="new"></target><note from="reference-am">ለስም-አልባ ቅሬታዎች መልሰን ልናገኛቸው አንችልም — ይህ እርስዎን ይጠብቃል። ቀደም ያለውን ቀን ጠቅሰው እንደገና ማቅረብ ይችላሉ። በስልክዎ ከገቡ ግን እንደገና ገብተው ጉዳዮችዎን ማየት ይችላሉ።</note></trans-unit>
+   <trans-unit id="st.submitted"><source>Submitted &amp; registered</source><target state="new"></target><note from="reference-am">ቀርቧል እና ተመዝግቧል</note></trans-unit>
+   <trans-unit id="st.submittedD"><source>We have your grievance and a receipt was issued.</source><target state="new"></target><note from="reference-am">ቅሬታዎ ደርሶናል፤ ደረሰኝ ተሰጥቷል።</note></trans-unit>
+   <trans-unit id="st.review"><source>Initial review</source><target state="new"></target><note from="reference-am">የመጀመሪያ ግምገማ</note></trans-unit>
+   <trans-unit id="st.reviewD"><source>An officer checks it and sends it to the right office.</source><target state="new"></target><note from="reference-am">አንድ ኃላፊ ይመረምረዋል፤ ወደ ትክክለኛው ተቋም ይልከዋል።</note></trans-unit>
+   <trans-unit id="st.invest"><source>Investigation</source><target state="new"></target><note from="reference-am">ማጣራት</note></trans-unit>
+   <trans-unit id="st.investD"><source>The responsible office is looking into it.</source><target state="new"></target><note from="reference-am">ኃላፊነት ያለበት ተቋም እያጣራው ነው።</note></trans-unit>
+   <trans-unit id="st.action"><source>Resolution / action taken</source><target state="new"></target><note from="reference-am">ውሳኔ / የተወሰደ እርምጃ</note></trans-unit>
+   <trans-unit id="st.actionD"><source>A decision is made and explained to you.</source><target state="new"></target><note from="reference-am">ውሳኔ ተሰጥቶ ይብራራልዎታል።</note></trans-unit>
+   <trans-unit id="st.closed"><source>Closed</source><target state="new"></target><note from="reference-am">ተዘግቷል</note></trans-unit>
+   <trans-unit id="st.closedD"><source>You can rate the result and appeal once.</source><target state="new"></target><note from="reference-am">ውጤቱን መገምገም እና አንድ ጊዜ ይግባኝ ማለት ይችላሉ።</note></trans-unit>
+   <trans-unit id="cv.sla"><source>Expected decision by {date}.</source><target state="new"></target><note from="reference-am">ውሳኔ የሚጠበቀው እስከ {date} ነው።</note></trans-unit>
+   <trans-unit id="cv.req"><source>The officer has asked you a question.</source><target state="new"></target><note from="reference-am">ኃላፊው ጥያቄ ጠይቀዎታል።</note></trans-unit>
+   <trans-unit id="cv.reqLink"><source>Reply now</source><target state="new"></target><note from="reference-am">አሁን ይመልሱ</note></trans-unit>
+   <trans-unit id="cv.msgs"><source>Messages</source><target state="new"></target><note from="reference-am">መልዕክቶች</note></trans-unit>
+   <trans-unit id="cv.msgsD"><source>Private conversation with the case officer.</source><target state="new"></target><note from="reference-am">ከጉዳዩ ኃላፊ ጋር የግል ውይይት።</note></trans-unit>
+   <trans-unit id="cv.add"><source>Add information or files</source><target state="new"></target><note from="reference-am">መረጃ ወይም ፋይል ያክሉ</note></trans-unit>
+   <trans-unit id="cv.upgrade"><source>Add my name to this case</source><target state="new"></target><note from="reference-am">ስሜን በዚህ ጉዳይ ላይ ጨምር</note></trans-unit>
+   <trans-unit id="cv.withdraw"><source>Withdraw my grievance</source><target state="new"></target><note from="reference-am">ቅሬታዬን አንሳ</note></trans-unit>
+   <trans-unit id="cv.history"><source>History</source><target state="new"></target><note from="reference-am">ታሪክ</note></trans-unit>
+   <trans-unit id="tl.1"><source>Grievance submitted (web)</source><target state="new"></target><note from="reference-am">ቅሬታ ቀርቧል (ድረ-ገጽ)</note></trans-unit>
+   <trans-unit id="tl.2"><source>Registered and receipt issued</source><target state="new"></target><note from="reference-am">ተመዝግቦ ደረሰኝ ተሰጥቷል</note></trans-unit>
+   <trans-unit id="tl.3"><source>Sent to the Land Administration Bureau</source><target state="new"></target><note from="reference-am">ወደ መሬት አስተዳደር ቢሮ ተልኳል</note></trans-unit>
+   <trans-unit id="tl.4"><source>Investigation started</source><target state="new"></target><note from="reference-am">ማጣራት ተጀምሯል</note></trans-unit>
+   <trans-unit id="msg.officer"><source>Case officer</source><target state="new"></target><note from="reference-am">የጉዳዩ ኃላፊ</note></trans-unit>
+   <trans-unit id="msg.you"><source>You</source><target state="new"></target><note from="reference-am">እርስዎ</note></trans-unit>
+   <trans-unit id="msg.1"><source>Thank you for your report. Do you have the receipt you got when you applied?</source><target state="new"></target><note from="reference-am">ስለ ሪፖርትዎ እናመሰግናለን። ሲያመለክቱ የተሰጠዎት ደረሰኝ አለዎት?</note></trans-unit>
+   <trans-unit id="msg.2"><source>Yes, I attached a photo of it.</source><target state="new"></target><note from="reference-am">አዎ፣ ፎቶውን አያይዤዋለሁ።</note></trans-unit>
+   <trans-unit id="msg.3"><source>Thank you. Can you tell us which day of the week you were last told to come back?</source><target state="new"></target><note from="reference-am">እናመሰግናለን። ለመጨረሻ ጊዜ «ተመለስ» የተባሉት በየትኛው ቀን እንደሆነ ሊነግሩን ይችላሉ?</note></trans-unit>
+   <trans-unit id="msg.write"><source>Write a message</source><target state="new"></target><note from="reference-am">መልዕክት ይጻፉ</note></trans-unit>
+   <trans-unit id="msg.attach"><source>Attach file</source><target state="new"></target><note from="reference-am">ፋይል አያይዝ</note></trans-unit>
+   <trans-unit id="ri.title"><source>Answer the officer's question</source><target state="new"></target><note from="reference-am">የኃላፊውን ጥያቄ ይመልሱ</note></trans-unit>
+   <trans-unit id="ri.answer"><source>Your answer</source><target state="new"></target><note from="reference-am">የእርስዎ መልስ</note></trans-unit>
+   <trans-unit id="ri.clock"><source>While we wait for your answer, the deadline is paused. It restarts when you reply.</source><target state="new"></target><note from="reference-am">መልስዎን እስክንጠብቅ ድረስ የጊዜ ገደቡ ቆሟል። ሲመልሱ እንደገና ይጀምራል።</note></trans-unit>
+   <trans-unit id="wd.title"><source>Withdraw this grievance?</source><target state="new"></target><note from="reference-am">ይህን ቅሬታ ማንሳት ይፈልጋሉ?</note></trans-unit>
+   <trans-unit id="wd.lead"><source>Your case will be closed. You can file a new one later.</source><target state="new"></target><note from="reference-am">ጉዳይዎ ይዘጋል። በኋላ አዲስ ማቅረብ ይችላሉ።</note></trans-unit>
+   <trans-unit id="wd.reason"><source>Reason</source><target state="new"></target><note from="reference-am">ምክንያት</note></trans-unit>
+   <trans-unit id="wd.r1"><source>The problem was solved</source><target state="new"></target><note from="reference-am">ችግሩ ተፈቷል</note></trans-unit>
+   <trans-unit id="wd.r2"><source>I no longer wish to continue</source><target state="new"></target><note from="reference-am">መቀጠል አልፈልግም</note></trans-unit>
+   <trans-unit id="wd.r3"><source>I was pressured to withdraw</source><target state="new"></target><note from="reference-am">እንዳነሳ ጫና ተደርጎብኛል</note></trans-unit>
+   <trans-unit id="wd.pressure"><source>If anyone pressured you, choose that reason. It is handled by an independent officer and protects you.</source><target state="new"></target><note from="reference-am">ማንም ጫና ካደረገብዎ ያንን ምክንያት ይምረጡ። ገለልተኛ ኃላፊ ያስተናግደዋል፤ እርስዎንም ይጠብቃል።</note></trans-unit>
+   <trans-unit id="wd.confirm"><source>Withdraw</source><target state="new"></target><note from="reference-am">አንሳ</note></trans-unit>
+   <trans-unit id="res.title"><source>Decision on your grievance</source><target state="new"></target><note from="reference-am">በቅሬታዎ ላይ የተሰጠ ውሳኔ</note></trans-unit>
+   <trans-unit id="res.text"><source>The Land Administration Bureau has issued your land holding certificate. The desk has changed its procedure so that applications get a written answer within 10 working days.</source><target state="new"></target><note from="reference-am">የመሬት አስተዳደር ቢሮ የይዞታ ማረጋገጫ ካርታዎን ሰጥቷል። ዴስኩ ማመልከቻዎች በ10 የሥራ ቀናት ውስጥ የጽሑፍ መልስ እንዲያገኙ አሠራሩን ቀይሯል።</note></trans-unit>
+   <trans-unit id="res.letter"><source>Download official letter</source><target state="new"></target><note from="reference-am">ይፋዊ ደብዳቤውን ያውርዱ</note></trans-unit>
+   <trans-unit id="res.rate"><source>How satisfied are you?</source><target state="new"></target><note from="reference-am">ምን ያህል ረክተዋል?</note></trans-unit>
+   <trans-unit id="res.r1"><source>Very poor</source><target state="new"></target><note from="reference-am">በጣም ደካማ</note></trans-unit>
+   <trans-unit id="res.r2"><source>Poor</source><target state="new"></target><note from="reference-am">ደካማ</note></trans-unit>
+   <trans-unit id="res.r3"><source>Okay</source><target state="new"></target><note from="reference-am">መካከለኛ</note></trans-unit>
+   <trans-unit id="res.r4"><source>Good</source><target state="new"></target><note from="reference-am">ጥሩ</note></trans-unit>
+   <trans-unit id="res.r5"><source>Very good</source><target state="new"></target><note from="reference-am">በጣም ጥሩ</note></trans-unit>
+   <trans-unit id="res.comment"><source>Comments (optional)</source><target state="new"></target><note from="reference-am">አስተያየት (አማራጭ)</note></trans-unit>
+   <trans-unit id="res.appealHint"><source>Not satisfied? You can appeal once within 30 days.</source><target state="new"></target><note from="reference-am">አልረኩም? በ30 ቀናት ውስጥ አንድ ጊዜ ይግባኝ ማለት ይችላሉ።</note></trans-unit>
+   <trans-unit id="res.appeal"><source>Lodge an appeal</source><target state="new"></target><note from="reference-am">ይግባኝ ያቅርቡ</note></trans-unit>
+   <trans-unit id="ap.title"><source>Lodge an appeal</source><target state="new"></target><note from="reference-am">ይግባኝ ያቅርቡ</note></trans-unit>
+   <trans-unit id="ap.lead"><source>A different senior officer, outside the original office, will review the decision.</source><target state="new"></target><note from="reference-am">ከመጀመሪያው ተቋም ውጪ ያለ ሌላ ከፍተኛ ኃላፊ ውሳኔውን ይመለከታል።</note></trans-unit>
+   <trans-unit id="ap.why"><source>Why are you appealing?</source><target state="new"></target><note from="reference-am">ለምን ይግባኝ ይላሉ?</note></trans-unit>
+   <trans-unit id="ap.w1"><source>The decision was not carried out</source><target state="new"></target><note from="reference-am">ውሳኔው አልተፈጸመም</note></trans-unit>
+   <trans-unit id="ap.w2"><source>The decision is unfair</source><target state="new"></target><note from="reference-am">ውሳኔው ፍትሐዊ አይደለም</note></trans-unit>
+   <trans-unit id="ap.w3"><source>Important facts were ignored</source><target state="new"></target><note from="reference-am">አስፈላጊ እውነታዎች ችላ ተብለዋል</note></trans-unit>
+   <trans-unit id="ap.explain"><source>Explain briefly</source><target state="new"></target><note from="reference-am">በአጭሩ ያብራሩ</note></trans-unit>
+   <trans-unit id="ap.sla"><source>You will get an appeal decision within {days} working days.</source><target state="new"></target><note from="reference-am">የይግባኝ ውሳኔ በ{days} የሥራ ቀናት ውስጥ ያገኛሉ።</note></trans-unit>
+   <trans-unit id="ap.submit"><source>Submit appeal</source><target state="new"></target><note from="reference-am">ይግባኙን አስገባ</note></trans-unit>
+   <trans-unit id="up.title"><source>Add your name to this case</source><target state="new"></target><note from="reference-am">ስምዎን በዚህ ጉዳይ ላይ ይጨምሩ</note></trans-unit>
+   <trans-unit id="up.lead"><source>Adding your identity can make investigation easier. Choose how it is protected.</source><target state="new"></target><note from="reference-am">ማንነትዎን መጨመር ማጣራቱን ሊያቀል ይችላል። እንዴት እንደሚጠበቅ ይምረጡ።</note></trans-unit>
+   <trans-unit id="up.oneway"><source>Once your identity is added, it cannot be removed from this case.</source><target state="new"></target><note from="reference-am">ማንነትዎ አንዴ ከተጨመረ ከዚህ ጉዳይ ሊወገድ አይችልም።</note></trans-unit>
+   <trans-unit id="rt.title"><source>A quick, private check-in</source><target state="new"></target><note from="reference-am">አጭር እና ሚስጥራዊ ክትትል</note></trans-unit>
+   <trans-unit id="rt.lead"><source>It has been {days} days since your case was closed. Have you faced any negative treatment because you complained?</source><target state="new"></target><note from="reference-am">ጉዳይዎ ከተዘጋ {days} ቀናት ሆኑ። ቅሬታ በማቅረብዎ ምክንያት መጥፎ አያያዝ ደርሶብዎታል?</note></trans-unit>
+   <trans-unit id="rt.no"><source>No, nothing happened</source><target state="new"></target><note from="reference-am">አይ፣ ምንም አልደረሰብኝም</note></trans-unit>
+   <trans-unit id="rt.yes"><source>Yes</source><target state="new"></target><note from="reference-am">አዎ</note></trans-unit>
+   <trans-unit id="rt.yesD"><source>An independent officer will contact you confidentially.</source><target state="new"></target><note from="reference-am">ገለልተኛ ኃላፊ በሚስጥር ያገኝዎታል።</note></trans-unit>
+   <trans-unit id="rt.unsure"><source>I'm not sure</source><target state="new"></target><note from="reference-am">እርግጠኛ አይደለሁም</note></trans-unit>
+   <trans-unit id="my.title"><source>My grievances</source><target state="new"></target><note from="reference-am">ቅሬታዎቼ</note></trans-unit>
+   <trans-unit id="my.settings"><source>Notification settings and devices</source><target state="new"></target><note from="reference-am">የማሳወቂያ ቅንብሮች እና መሣሪያዎች</note></trans-unit>
+   <trans-unit id="np.title"><source>Notifications</source><target state="new"></target><note from="reference-am">ማሳወቂያዎች</note></trans-unit>
+   <trans-unit id="np.safe"><source>Messages only say that your case has an update. They never include details of your grievance.</source><target state="new"></target><note from="reference-am">መልዕክቶቹ ጉዳይዎ አዲስ መረጃ እንዳለው ብቻ ይናገራሉ። የቅሬታዎን ዝርዝር በፍጹም አያካትቱም።</note></trans-unit>
+   <trans-unit id="np.sms"><source>SMS</source><target state="new"></target><note from="reference-am">SMS</note></trans-unit>
+   <trans-unit id="np.email"><source>Email</source><target state="new"></target><note from="reference-am">ኢሜይል</note></trans-unit>
+   <trans-unit id="np.push"><source>App notifications</source><target state="new"></target><note from="reference-am">የመተግበሪያ ማሳወቂያ</note></trans-unit>
+   <trans-unit id="np.tg"><source>Telegram</source><target state="new"></target><note from="reference-am">ቴሌግራም</note></trans-unit>
+   <trans-unit id="np.devices"><source>Signed-in devices</source><target state="new"></target><note from="reference-am">የገቡባቸው መሣሪያዎች</note></trans-unit>
+   <trans-unit id="np.signout"><source>Sign out</source><target state="new"></target><note from="reference-am">ውጣ</note></trans-unit>
+   <trans-unit id="np.lang"><source>Language</source><target state="new"></target><note from="reference-am">ቋንቋ</note></trans-unit>
+   <trans-unit id="rg.title"><source>Your rights &amp; our policies</source><target state="new"></target><note from="reference-am">መብቶችዎ እና ፖሊሲዎቻችን</note></trans-unit>
+   <trans-unit id="rg.q1"><source>You are protected from retaliation</source><target state="new"></target><note from="reference-am">ከበቀል ይጠበቃሉ</note></trans-unit>
+   <trans-unit id="rg.a1"><source>No one may punish, threaten or treat you worse because you filed a grievance in good faith. Tell us immediately if this happens.</source><target state="new"></target><note from="reference-am">በቅን ልቦና ቅሬታ በማቅረብዎ ማንም ሊቀጣዎት፣ ሊያስፈራራዎት ወይም ሊያገልልዎት አይችልም። ይህ ከተከሰተ ወዲያውኑ ይንገሩን።</note></trans-unit>
+   <trans-unit id="rg.q2"><source>What can I complain about?</source><target state="new"></target><note from="reference-am">ስለምን ቅሬታ ማቅረብ እችላለሁ?</note></trans-unit>
+   <trans-unit id="rg.a2"><source>Delays, refusals, unfair treatment, requests for bribes, or misconduct by regional, woreda or kebele public offices and their staff.</source><target state="new"></target><note from="reference-am">በክልል፣ በወረዳ ወይም በቀበሌ የመንግሥት ተቋማትና ሠራተኞቻቸው የሚፈጸሙ መዘግየቶች፣ መከልከሎች፣ ኢፍትሐዊ አያያዝ፣ የጉቦ ጥያቄ ወይም የሥነ ምግባር ጉድለት።</note></trans-unit>
+   <trans-unit id="rg.q3"><source>What can't this service handle?</source><target state="new"></target><note from="reference-am">ይህ አገልግሎት የማያስተናግደው ምንድን ነው?</note></trans-unit>
+   <trans-unit id="rg.a3"><source>Court cases, emergencies and federal offices. We will show you where to go instead.</source><target state="new"></target><note from="reference-am">የፍርድ ቤት ጉዳዮች፣ የአደጋ ጊዜ ሁኔታዎች እና የፌዴራል ተቋማት። ወዴት መሄድ እንዳለብዎ እናሳይዎታለን።</note></trans-unit>
+   <trans-unit id="rg.q4"><source>How do you protect my information?</source><target state="new"></target><note from="reference-am">መረጃዬን እንዴት ትጠብቃላችሁ?</note></trans-unit>
+   <trans-unit id="rg.a4"><source>Your data is encrypted and stored in Ethiopia. Only authorised officers can see it, and every access is recorded.</source><target state="new"></target><note from="reference-am">መረጃዎ ተመስጥሮ በኢትዮጵያ ውስጥ ይቀመጣል። ሊያዩት የሚችሉት የተፈቀደላቸው ኃላፊዎች ብቻ ናቸው፤ እያንዳንዱ እይታ ይመዘገባል።</note></trans-unit>
+   <trans-unit id="rg.q5"><source>How long do you keep it?</source><target state="new"></target><note from="reference-am">ለምን ያህል ጊዜ ታቆዩታላችሁ?</note></trans-unit>
+   <trans-unit id="rg.a5"><source>Only as long as the law and our retention schedule allow. Then it is securely deleted.</source><target state="new"></target><note from="reference-am">ሕጉ እና የማቆያ መርሐ-ግብራችን እስከሚፈቅደው ብቻ። ከዚያ በደህንነት ይሰረዛል።</note></trans-unit>
+   <trans-unit id="rg.dsr"><source>Request access to or deletion of my data</source><target state="new"></target><note from="reference-am">መረጃዬን ለማየት ወይም ለማስሰረዝ ይጠይቁ</note></trans-unit>
+   <trans-unit id="dsr.title"><source>Your personal data rights</source><target state="new"></target><note from="reference-am">የግል መረጃ መብቶችዎ</note></trans-unit>
+   <trans-unit id="dsr.lead"><source>Under Ethiopia's personal data protection law you can ask us to:</source><target state="new"></target><note from="reference-am">በኢትዮጵያ የግል መረጃ ጥበቃ ሕግ መሠረት የሚከተሉትን መጠየቅ ይችላሉ፦</note></trans-unit>
+   <trans-unit id="dsr.access"><source>Show me the data you hold about me</source><target state="new"></target><note from="reference-am">ስለ እኔ የያዛችሁትን መረጃ አሳዩኝ</note></trans-unit>
+   <trans-unit id="dsr.correct"><source>Correct my data</source><target state="new"></target><note from="reference-am">መረጃዬን አስተካክሉ</note></trans-unit>
+   <trans-unit id="dsr.erase"><source>Delete my data</source><target state="new"></target><note from="reference-am">መረጃዬን ሰርዙ</note></trans-unit>
+   <trans-unit id="dsr.object"><source>Stop a particular use of my data</source><target state="new"></target><note from="reference-am">የመረጃዬን የተወሰነ አጠቃቀም አቁሙ</note></trans-unit>
+   <trans-unit id="dsr.note"><source>Some data must be kept while a case is open or under legal hold. We will explain any limits.</source><target state="new"></target><note from="reference-am">ጉዳይ ክፍት ሆኖ ወይም በሕግ እገዳ ሥር እያለ አንዳንድ መረጃ መቀመጥ አለበት። ማንኛውንም ገደብ እናብራራለን።</note></trans-unit>
+   <trans-unit id="ps.title"><source>Public statistics</source><target state="new"></target><note from="reference-am">የሕዝብ መረጃ</note></trans-unit>
+   <trans-unit id="ps.lead"><source>Figures for this quarter. Small numbers are hidden so no one can be identified.</source><target state="new"></target><note from="reference-am">የዚህ ሩብ ዓመት አሃዞች። ማንም እንዳይለይ ትናንሽ ቁጥሮች ተደብቀዋል።</note></trans-unit>
+   <trans-unit id="ps.received"><source>Grievances received</source><target state="new"></target><note from="reference-am">የደረሱ ቅሬታዎች</note></trans-unit>
+   <trans-unit id="ps.resolved"><source>Resolved</source><target state="new"></target><note from="reference-am">የተፈቱ</note></trans-unit>
+   <trans-unit id="ps.ontime"><source>Answered on time</source><target state="new"></target><note from="reference-am">በጊዜው የተመለሱ</note></trans-unit>
+   <trans-unit id="ps.days"><source>Average days to decision</source><target state="new"></target><note from="reference-am">ለውሳኔ አማካይ ቀናት</note></trans-unit>
+   <trans-unit id="ps.byCat"><source>By type of problem</source><target state="new"></target><note from="reference-am">በችግሩ ዓይነት</note></trans-unit>
+   <trans-unit id="ps.ysww"><source>You said, we did</source><target state="new"></target><note from="reference-am">እርስዎ ተናገሩ፣ እኛ ፈጸምን</note></trans-unit>
+   <trans-unit id="ps.s1"><source>Land certificates took too long.</source><target state="new"></target><note from="reference-am">የመሬት ካርታዎች በጣም ዘገዩ።</note></trans-unit>
+   <trans-unit id="ps.s1d"><source>The Land Bureau added two surveyors and a weekly sign-off day. Waiting time fell from 70 to 25 days.</source><target state="new"></target><note from="reference-am">የመሬት ቢሮ ሁለት ቀያሾችን እና ሳምንታዊ የፊርማ ቀን ጨመረ። የመጠበቂያ ጊዜ ከ70 ወደ 25 ቀናት ወረደ።</note></trans-unit>
+   <trans-unit id="ps.done"><source>Completed</source><target state="new"></target><note from="reference-am">ተጠናቋል</note></trans-unit>
+   <trans-unit id="ps.k"><source>Groups smaller than 5 are not shown.</source><target state="new"></target><note from="reference-am">ከ5 ያነሱ ቡድኖች አይታዩም።</note></trans-unit>
+   <trans-unit id="help.title"><source>Help &amp; accessibility</source><target state="new"></target><note from="reference-am">እገዛ እና ተደራሽነት</note></trans-unit>
+   <trans-unit id="help.a11y"><source>Make this site easier to use</source><target state="new"></target><note from="reference-am">ይህን ድረ-ገጽ ለመጠቀም ቀላል ያድርጉት</note></trans-unit>
+   <trans-unit id="help.text"><source>Text size</source><target state="new"></target><note from="reference-am">የፊደል መጠን</note></trans-unit>
+   <trans-unit id="help.contrast"><source>High contrast</source><target state="new"></target><note from="reference-am">ከፍተኛ ንፅፅር</note></trans-unit>
+   <trans-unit id="help.faq"><source>Common questions</source><target state="new"></target><note from="reference-am">የተለመዱ ጥያቄዎች</note></trans-unit>
+   <trans-unit id="help.f1"><source>Do I need an account?</source><target state="new"></target><note from="reference-am">መለያ ያስፈልገኛል?</note></trans-unit>
+   <trans-unit id="help.f1a"><source>No. You can file anonymously and track with your receipt code and PIN.</source><target state="new"></target><note from="reference-am">አያስፈልግም። ስም-አልባ ማቅረብና በደረሰኝ ኮድ እና ፒን መከታተል ይችላሉ።</note></trans-unit>
+   <trans-unit id="help.f2"><source>Can I write in Harari?</source><target state="new"></target><note from="reference-am">በሐረሪ መጻፍ እችላለሁ?</note></trans-unit>
+   <trans-unit id="help.f2a"><source>Yes. You can write in Harari, Afaan Oromoo, Amharic or English.</source><target state="new"></target><note from="reference-am">አዎ። በሐረሪ፣ በአፋን ኦሮሞ፣ በአማርኛ ወይም በእንግሊዝኛ መጻፍ ይችላሉ።</note></trans-unit>
+   <trans-unit id="help.f3"><source>Does it cost anything?</source><target state="new"></target><note from="reference-am">ክፍያ አለው?</note></trans-unit>
+   <trans-unit id="help.f3a"><source>No. Filing and tracking are free.</source><target state="new"></target><note from="reference-am">የለውም። ማቅረብም መከታተልም ነፃ ነው።</note></trans-unit>
+   <trans-unit id="help.walk"><source>Get help in person</source><target state="new"></target><note from="reference-am">በአካል እገዛ ያግኙ</note></trans-unit>
+   <trans-unit id="help.walkD"><source>Any kebele office can help you file and print your receipt. You enter your PIN yourself.</source><target state="new"></target><note from="reference-am">ማንኛውም የቀበሌ ጽሕፈት ቤት ለማቅረብና ደረሰኝዎን ለማተም ይረዳዎታል። ፒንዎን ራስዎ ያስገባሉ።</note></trans-unit>
+   <trans-unit id="off.offline"><source>You are offline</source><target state="new"></target><note from="reference-am">ከመስመር ውጪ ነዎት</note></trans-unit>
+   <trans-unit id="off.offlineD"><source>Your grievance is saved on this device and will be sent automatically when you are back online.</source><target state="new"></target><note from="reference-am">ቅሬታዎ በዚህ መሣሪያ ተቀምጧል፤ ግንኙነት ሲመለስ በራስ-ሰር ይላካል።</note></trans-unit>
+   <trans-unit id="off.outbox"><source>Waiting to send</source><target state="new"></target><note from="reference-am">ለመላክ በመጠባበቅ ላይ</note></trans-unit>
+   <trans-unit id="off.waiting"><source>Will send when connected</source><target state="new"></target><note from="reference-am">ሲገናኝ ይላካል</note></trans-unit>
+   <trans-unit id="off.queued"><source>Queued</source><target state="new"></target><note from="reference-am">በወረፋ</note></trans-unit>
+   <trans-unit id="off.retry"><source>Try again now</source><target state="new"></target><note from="reference-am">አሁን እንደገና ሞክር</note></trans-unit>
+   <trans-unit id="off.privacy"><source>Drafts are encrypted on this device. On a shared phone, clear them in Settings after sending.</source><target state="new"></target><note from="reference-am">ረቂቆች በዚህ መሣሪያ ተመስጥረዋል። የጋራ ስልክ ከሆነ ከላኩ በኋላ በቅንብሮች ውስጥ ያጽዷቸው።</note></trans-unit>
+   <trans-unit id="err.server"><source>Something went wrong on our side</source><target state="new"></target><note from="reference-am">በእኛ በኩል ችግር ተፈጥሯል</note></trans-unit>
+   <trans-unit id="err.serverD"><source>Your text is safe. Please try again in a moment.</source><target state="new"></target><note from="reference-am">የጻፉት ጽሑፍ ደህና ነው። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።</note></trans-unit>
+   <trans-unit id="err.empty"><source>No grievances yet</source><target state="new"></target><note from="reference-am">እስካሁን ቅሬታ የለም</note></trans-unit>
+   <trans-unit id="err.emptyD"><source>When you file a grievance, it will appear here.</source><target state="new"></target><note from="reference-am">ቅሬታ ሲያቀርቡ እዚህ ይታያል።</note></trans-unit>
+   <trans-unit id="err.loading"><source>Loading…</source><target state="new"></target><note from="reference-am">በመጫን ላይ…</note></trans-unit>
+   <trans-unit id="err.file"><source>Upload failed.</source><target state="new"></target><note from="reference-am">መጫን አልተሳካም።</note></trans-unit>
+   <trans-unit id="err.fileD"><source>The connection dropped. We will continue from where it stopped.</source><target state="new"></target><note from="reference-am">ግንኙነቱ ተቋርጧል። ካቆመበት እንቀጥላለን።</note></trans-unit>
+   <trans-unit id="app.tab.home"><source>Home</source><target state="new"></target><note from="reference-am">መነሻ</note></trans-unit>
+   <trans-unit id="app.tab.file"><source>File</source><target state="new"></target><note from="reference-am">አቅርብ</note></trans-unit>
+   <trans-unit id="app.tab.cases"><source>My cases</source><target state="new"></target><note from="reference-am">ጉዳዮቼ</note></trans-unit>
+   <trans-unit id="app.tab.more"><source>More</source><target state="new"></target><note from="reference-am">ተጨማሪ</note></trans-unit>
+   <trans-unit id="app.hello"><source>Welcome</source><target state="new"></target><note from="reference-am">እንኳን ደህና መጡ</note></trans-unit>
+   <trans-unit id="app.what"><source>What would you like to do?</source><target state="new"></target><note from="reference-am">ምን ማድረግ ይፈልጋሉ?</note></trans-unit>
+   <trans-unit id="app.sos"><source>Emergency call</source><target state="new"></target><note from="reference-am">የአደጋ ጊዜ ጥሪ</note></trans-unit>
+   <trans-unit id="app.sosD"><source>Police 991 · tap to call</source><target state="new"></target><note from="reference-am">ፖሊስ 991 · ለመደወል ይንኩ</note></trans-unit>
+   <trans-unit id="app.updates"><source>Updates</source><target state="new"></target><note from="reference-am">አዳዲስ መረጃዎች</note></trans-unit>
+   <trans-unit id="app.photo"><source>Take photo</source><target state="new"></target><note from="reference-am">ፎቶ አንሳ</note></trans-unit>
+   <trans-unit id="app.exif"><source>Location and camera details are removed from photos before upload.</source><target state="new"></target><note from="reference-am">የቦታና የካሜራ መረጃ ከመጫኑ በፊት ከፎቶዎች ይወገዳል።</note></trans-unit>
+   <trans-unit id="app.addReceipt"><source>Add a receipt code</source><target state="new"></target><note from="reference-am">የደረሰኝ ኮድ ያክሉ</note></trans-unit>
+   <trans-unit id="app.secure"><source>Screenshots are blocked on this screen to protect you.</source><target state="new"></target><note from="reference-am">እርስዎን ለመጠበቅ በዚህ ገጽ ላይ ስክሪንሾት ታግዷል።</note></trans-unit>
+   <trans-unit id="app.notifs"><source>Notifications</source><target state="new"></target><note from="reference-am">ማሳወቂያዎች</note></trans-unit>
+   <trans-unit id="ob.title"><source>Your safety comes first</source><target state="new"></target><note from="reference-am">ደህንነትዎ ይቀድማል</note></trans-unit>
+   <trans-unit id="ob.1"><source>You can report without your name.</source><target state="new"></target><note from="reference-am">ያለ ስምዎ ሪፖርት ማድረግ ይችላሉ።</note></trans-unit>
+   <trans-unit id="ob.2"><source>Notifications never show what your grievance is about.</source><target state="new"></target><note from="reference-am">ማሳወቂያዎች ቅሬታዎ ስለምን እንደሆነ በፍጹም አያሳዩም።</note></trans-unit>
+   <trans-unit id="ob.3"><source>No advertising or tracking. Your data stays in Ethiopia.</source><target state="new"></target><note from="reference-am">ማስታወቂያም መከታተያም የለም። መረጃዎ በኢትዮጵያ ይቆያል።</note></trans-unit>
+   <trans-unit id="ob.4"><source>Lock the app with a PIN or fingerprint.</source><target state="new"></target><note from="reference-am">መተግበሪያውን በፒን ወይም በጣት አሻራ ይቆልፉ።</note></trans-unit>
+   <trans-unit id="lock.title"><source>Enter app PIN</source><target state="new"></target><note from="reference-am">የመተግበሪያ ፒን ያስገቡ</note></trans-unit>
+   <trans-unit id="lock.lead"><source>Or use your fingerprint.</source><target state="new"></target><note from="reference-am">ወይም የጣት አሻራዎን ይጠቀሙ።</note></trans-unit>
+   <trans-unit id="lock.bio"><source>Use fingerprint</source><target state="new"></target><note from="reference-am">የጣት አሻራ ተጠቀም</note></trans-unit>
+   <trans-unit id="fa.title"><source>Verify with Fayda</source><target state="new"></target><note from="reference-am">በፋይዳ ያረጋግጡ</note></trans-unit>
+   <trans-unit id="fa.lead"><source>Optional. Verifying makes follow-up easier.</source><target state="new"></target><note from="reference-am">አማራጭ ነው። ማረጋገጥ ክትትሉን ያቀላል።</note></trans-unit>
+   <trans-unit id="fa.share"><source>We will receive only:</source><target state="new"></target><note from="reference-am">የምንቀበለው እነዚህን ብቻ ነው፦</note></trans-unit>
+   <trans-unit id="fa.not"><source>We never receive your biometrics. Your ID number is not shown to case staff.</source><target state="new"></target><note from="reference-am">ባዮሜትሪክ መረጃዎን በፍጹም አንቀበልም። የመታወቂያ ቁጥርዎ ለጉዳይ ሠራተኞች አይታይም።</note></trans-unit>
+   <trans-unit id="fa.skip"><source>Skip for now</source><target state="new"></target><note from="reference-am">ለአሁን እለፍ</note></trans-unit>
+   <trans-unit id="set.lock"><source>App lock</source><target state="new"></target><note from="reference-am">የመተግበሪያ መቆለፊያ</note></trans-unit>
+   <trans-unit id="set.shot"><source>Block screenshots</source><target state="new"></target><note from="reference-am">ስክሪንሾትን አግድ</note></trans-unit>
+   <trans-unit id="set.loc"><source>Allow location</source><target state="new"></target><note from="reference-am">ቦታ ፍቀድ</note></trans-unit>
+   <trans-unit id="set.cal"><source>Calendar</source><target state="new"></target><note from="reference-am">የቀን አቆጣጠር</note></trans-unit>
+   <trans-unit id="set.clear"><source>Clear data on this phone</source><target state="new"></target><note from="reference-am">በዚህ ስልክ ያለውን መረጃ አጽዳ</note></trans-unit>
+   <trans-unit id="notif.generic"><source>Your case has an update. Open the app or website to view it.</source><target state="new"></target><note from="reference-am">ጉዳይዎ አዲስ መረጃ አለው። ለማየት መተግበሪያውን ወይም ድረ-ገጹን ይክፈቱ።</note></trans-unit>
+   <trans-unit id="notif.sms"><source>Harari GMS: your case ending D6WP has an update. Log in to view. Do not share your PIN.</source><target state="new"></target><note from="reference-am">ሐረሪ GMS፦ በD6WP የሚያበቃው ጉዳይዎ አዲስ መረጃ አለው። ለማየት ይግቡ። ፒንዎን ለማንም አያጋሩ።</note></trans-unit>
+   <trans-unit id="notif.emailSubj"><source>Update on your case</source><target state="new"></target><note from="reference-am">ስለ ጉዳይዎ አዲስ መረጃ</note></trans-unit>
+   <trans-unit id="sms.menu"><source>Harari GMS. Reply: 1 File a grievance, 2 Check status, 3 Language.</source><target state="new"></target><note from="reference-am">ሐረሪ GMS። ይመልሱ፦ 1 ቅሬታ ለማቅረብ፣ 2 ሁኔታ ለማየት፣ 3 ቋንቋ።</note></trans-unit>
+   <trans-unit id="sms.describe"><source>Briefly describe the problem and the office (one SMS). An officer may call you back.</source><target state="new"></target><note from="reference-am">ችግሩን እና ተቋሙን በአጭሩ ይግለጹ (በአንድ SMS)። ኃላፊ መልሶ ሊደውልልዎ ይችላል።</note></trans-unit>
+   <trans-unit id="sms.sample"><source>Kebele office refuses to stamp my form for 3 weeks</source><target state="new"></target><note from="reference-am">የቀበሌ ጽሕፈት ቤት ቅጼን ለ3 ሳምንት ማህተም አላደረገም</note></trans-unit>
+   <trans-unit id="sms.receipt"><source>Received. Receipt: HR7K-Q4MX-92TB-D6WP. Reply with a 6-digit PIN to protect it. Keep this code.</source><target state="new"></target><note from="reference-am">ደርሷል። ደረሰኝ፦ HR7K-Q4MX-92TB-D6WP። ለመጠበቅ ባለ 6 አሃዝ ፒን ይመልሱ። ይህን ኮድ ያስቀምጡ።</note></trans-unit>
+   <trans-unit id="sms.status"><source>Case D6WP: Investigation. Expected decision by Tahsas 8. Log in to read messages.</source><target state="new"></target><note from="reference-am">ጉዳይ D6WP፦ ማጣራት ላይ። ውሳኔ እስከ ታኅሣሥ 8 ይጠበቃል። መልዕክቶችን ለማንበብ ይግቡ።</note></trans-unit>
+   <trans-unit id="tg.hello"><source>Welcome to the Harari grievance service. Choose a language:</source><target state="new"></target><note from="reference-am">ወደ ሐረሪ የቅሬታ አገልግሎት እንኳን ደህና መጡ። ቋንቋ ይምረጡ፦</note></trans-unit>
+   <trans-unit id="tg.privacy"><source>For your privacy, this chat will remove your complaint text after it is submitted. Telegram is run by a foreign company.</source><target state="new"></target><note from="reference-am">ለግላዊነትዎ ሲባል ቅሬታዎ ከገባ በኋላ ጽሑፉ ከዚህ ውይይት ይወገዳል። ቴሌግራም የውጭ ኩባንያ ነው።</note></trans-unit>
+   <trans-unit id="let.ref"><source>Ref</source><target state="new"></target><note from="reference-am">ቁጥር</note></trans-unit>
+   <trans-unit id="let.date"><source>Date</source><target state="new"></target><note from="reference-am">ቀን</note></trans-unit>
+   <trans-unit id="let.subject"><source>Decision on your grievance</source><target state="new"></target><note from="reference-am">በቅሬታዎ ላይ የተሰጠ ውሳኔ</note></trans-unit>
+   <trans-unit id="let.body1"><source>We have completed the review of your grievance.</source><target state="new"></target><note from="reference-am">የቅሬታዎን ግምገማ አጠናቀናል።</note></trans-unit>
+   <trans-unit id="let.body2"><source>If you are not satisfied, you may appeal within 30 days using your receipt code.</source><target state="new"></target><note from="reference-am">ካልረኩ በደረሰኝ ኮድዎ በ30 ቀናት ውስጥ ይግባኝ ማለት ይችላሉ።</note></trans-unit>
+   <trans-unit id="let.sign"><source>Head, Grievance Hearing Office</source><target state="new"></target><note from="reference-am">የቅሬታ ሰሚ ጽሕፈት ቤት ኃላፊ</note></trans-unit>
+   <trans-unit id="let.verify"><source>Scan to verify this letter</source><target state="new"></target><note from="reference-am">ደብዳቤውን ለማረጋገጥ ይቃኙ</note></trans-unit>
+   <trans-unit id="paper.title"><source>Grievance form (paper)</source><target state="new"></target><note from="reference-am">የቅሬታ ቅጽ (በወረቀት)</note></trans-unit>
+   <trans-unit id="paper.mode"><source>Identity</source><target state="new"></target><note from="reference-am">ማንነት</note></trans-unit>
+   <trans-unit id="paper.note"><source>Staff scan this form into the system. Your receipt is printed for you. You choose your PIN yourself.</source><target state="new"></target><note from="reference-am">ሠራተኞች ይህን ቅጽ ወደ ሥርዓቱ ይቃኙታል። ደረሰኝዎ ታትሞ ይሰጥዎታል። ፒንዎን ራስዎ ይመርጣሉ።</note></trans-unit>
+   <trans-unit id="org.land"><source>Land Administration Bureau</source><target state="new"></target><note from="reference-am">የመሬት አስተዳደር ቢሮ</note></trans-unit>
+   <trans-unit id="geo.amirnur"><source>Amir-Nur woreda</source><target state="new"></target><note from="reference-am">አሚር ኑር ወረዳ</note></trans-unit>
+   <trans-unit id="geo.abadir"><source>Abadir woreda</source><target state="new"></target><note from="reference-am">አባድር ወረዳ</note></trans-unit>
+   <trans-unit id="geo.sofi"><source>Sofi woreda</source><target state="new"></target><note from="reference-am">ሶፊ ወረዳ</note></trans-unit>
+   <trans-unit id="geo.keb"><source>Kebele {n}</source><target state="new"></target><note from="reference-am">ቀበሌ {n}</note></trans-unit>
+  </body>
+ </file>
+</xliff>
