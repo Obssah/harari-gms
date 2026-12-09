@@ -22,6 +22,7 @@ After Gate 0 approval: Phase 1A system design, then 1B API, then Phase 2 applica
 
 ## Layout
 ```
+docs/00-work-plan.md        phases, gates and how we work
 docs/00-open-questions.md   questions for the client (never blocking)
 docs/00-assumptions.md      assumptions in force
 docs/01-research/           Phase 0 research, feature matrix, risks
