@@ -45,6 +45,7 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0015](0015-observability.md) | Observability: self-hosted, no third-party SDKs | Proposed |
 | [0016](0016-telegram-channel.md) | Telegram channel: off at launch; limited mode only after legal clearance | Proposed (needs client approval) |
 | [0017](0017-receipt-credential.md) | Anonymous receipt credential: 16 chars + PIN vs ASVS 128-bit rule | Proposed (**Ramin decides at Gate 0**) |
+| [0018](0018-ci-cd.md) | Source hosting and CI/CD: GitHub + Actions; deploys only from an in-country runner | Proposed |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 

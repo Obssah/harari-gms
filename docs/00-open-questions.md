@@ -41,6 +41,7 @@ Running log. Each question has an owner, the assumption we use until it is answe
 | Q26 | Will woreda and bureau staff reach the GMS over **WoredaNet or its successor**, or only over the public internet? | Staff keep working during public-internet shutdowns. | Public internet with VPN; WoredaNet if available. | Network design | Open |
 | Q27 | **Receipt format (ADR-0017):** should the receipt stay at 16 characters plus PIN (≈80 bits) with a documented OWASP ASVS deviation, or grow to 20 or 26 characters? | ASVS 5.0 §11.5.1 asks for 128 bits; a longer code is harder for citizens to copy. | 16 characters plus PIN, with compensating controls. **Ramin decides at Gate 0.** | Screens A15/A16, security pack | Open |
 | Q28 | Who staffs the **Harari translator queue** for incoming Harari text and voice notes, and with what turnaround? | No AI model supports Harari (ADR-0012). | 2 part-time translators; 2 business days, inside the SLA. | Harari intake | Open |
+| Q29 | May the **source code** (no citizen data) be hosted on **GitHub** (a private repository), or must it sit in-country? | ADR-0018. | GitHub private repository; production deploys run only from an in-country runner. | — | Open |
 
 ## Questions for the client's legal counsel (LQ-01 … LQ-21)
 

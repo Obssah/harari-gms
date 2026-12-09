@@ -35,4 +35,5 @@ const path = require('path');
   console.log(`visits=${visits} screens*langs*widths; problems=${problems.length}; external requests=${external.size}`);
   console.log([...new Set(problems)].slice(0, 60).join('\n'));
   if (external.size) console.log('EXTERNAL:', [...external].join('\n'));
-})();
+  if (problems.length || external.size) process.exitCode = 1;
+})().catch(e => { console.error(e); process.exit(1); });

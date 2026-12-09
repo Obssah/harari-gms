@@ -7,6 +7,9 @@
     "axe": "node axe-scan.js en,am,om,hr",
     "i18n-kit": "node build-translation-kit.js"
   },
-  "devDependencies": { "axe-core": "4.10.2" },
-  "comment": "Playwright is pre-installed in the dev container; otherwise add playwright as a devDependency."
+  "devDependencies": {
+    "axe-core": "4.10.2",
+    "playwright": "1.63.0"
+  },
+  "engines": { "node": ">=22" }
 }

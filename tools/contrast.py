@@ -21,5 +21,8 @@ PAIRS = [  # (use, fg, bg, min)
 ]
 if __name__ == "__main__":
     print("| Use | FG | BG | Ratio | Needs | Result |\n|---|---|---|---|---|---|")
+    failed = 0
     for use, fg, bg, need in PAIRS:
         r = ratio(fg, bg); print(f"| {use} | `{fg}` | `{bg}` | {r:.2f}:1 | {need}:1 | {'✅' if r >= need else '❌'} |")
+        failed += r < need
+    raise SystemExit(1 if failed else 0)
