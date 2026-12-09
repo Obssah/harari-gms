@@ -265,7 +265,7 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
      - the VPN-only host
   3. Record the exception in the ASVS mapping (V3.4.3 `partial`) and re-check it at each Filament major release.
 
-### 6.6 Deadline tampering (from the SLA design, PR #39 §10)
+### 6.6 Deadline tampering (from the [SLA design](sla-escalation.md) §10)
 
 | Lever | Abuse | Control |
 |---|---|---|
