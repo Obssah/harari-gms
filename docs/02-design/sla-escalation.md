@@ -1,0 +1,182 @@
+# SLA and escalation design
+
+- **Deliverable:** Phase 1A, work-plan item 8 (issue #17). **Lane 2.**
+- **Builds on:** the case states, transitions and clocks in [`domain-model.md`](domain-model.md) §1 (Lane 1, #9). This page sets the **numbers** that §1.10 hands to Lane 2, and the rules for counting, pausing, extending and escalating.
+- **Sources:**
+  - [benchmark report](../01-research/benchmark-report.md) §2.1 (CPGRAMS: 21 days, an interim reply, an appeal decided in 30 days, one appeal) and §2.8 (PHSO: acknowledgement within 3 working days)
+  - [feature matrix](../01-research/feature-matrix.md) FM-034 to FM-041, FM-048 and FM-049
+  - Gate D screens C05, C07, C10, D05, D06 and D07
+- **Status:** design only. Every number here is a **default in a versioned `SlaPolicy`** (domain model §6), which an administrator changes on screen D05 without a deploy. Until the client sets local targets (Q08, Q10, Q36), the defaults below are the working assumptions A09 and A28.
+
+## 1. The numbers
+
+### 1.1 Clocks (domain model §1.6)
+
+| Clock | Standard | Urgent | Unit | Source | Status |
+|---|---|---|---|---|---|
+| Acknowledgement, digital channels (web, app, SMS) | Immediate (the receipt) | Immediate | — | Domain model T1 | Fixed |
+| Acknowledgement, **paper and assisted intake** | **3** | **1** | Working days from the date stamped on the form to `registered` | PHSO (benchmark §2.8); A09 | A09 |
+| First response (entering `assigned` → `investigation`) | **3** | **1** | Working days. Restarts at each assignment, including a transfer | Gate D D05 | A28 |
+| **Resolution** (`registered` → `resolved` or `closed`) | **21** | **5** | Calendar days | CPGRAMS (benchmark §2.1); A09 | A09 |
+| Appeal decision (`appeal` → `assigned` or `closed`) | **30** | **10** | Calendar days | CPGRAMS (benchmark §2.1); FM-049 | A09, Q10 |
+| Resolution after an upheld appeal (T17) | **21** | **5** | Calendar days, **a new clock** | Domain model T17 | A28 |
+
+### 1.2 Periods named in the domain model (§1.10)
+
+| Period | Default | Rule | Status |
+|---|---|---|---|
+| **Transfer cap** (T6) | **2** transfers | The case may visit at most 3 offices. After the second transfer, only the Grievance Office supervisor can transfer, and the office they name becomes the **fixed lead office**: it cannot transfer again, and it answers for the outcome (§4) | A28 |
+| **No-reply period** (T20) | **14** calendar days if the citizen has a contact channel; **28** if not (receipt-only anonymous filers, who must check in themselves) | At least two reminders where there is a channel (day 5 and day 10). Closing needs supervisor approval (domain model T20) | A28 |
+| **Rating window** (T14, T15) | **14** calendar days from `resolved` | If the citizen rates "Poor" within the window, an appeal opens (T14). Any other rating closes the case at once. No rating means it closes when the window ends (T15) | A28 |
+| **Appeal window** after `redirected` or `not_accepted` (T16) | **30** calendar days from `closed` | One appeal per case | A09, Q10 |
+| **Reopen period** (T22) | **90** calendar days from `closed` | Only to correct an error; never after `withdrawn` (domain model T22) | A28 |
+| **On-hold review** (T9, T10) | A review date ≤ **30** calendar days ahead (domain model S6) | The officer is reminded on the review date. If no action is taken within 3 working days, the case escalates to the supervisor (§5) | Domain model |
+| **Retaliation check-ins** (v1.1) | 30, 90 and 180 days after closure | Scheduled tasks; not a clock | Domain model §1.2 |
+
+### 1.3 Thresholds
+
+| Threshold | Default |
+|---|---|
+| SLA health **at risk** | 75 % of the clock's allowed time used |
+| SLA health **breached** | 100 % used |
+| **First extension** (§3) | Up to **21** calendar days, approved by the supervisor |
+| **Further extensions** | Up to 21 days each, approved by the **office head**. At most **2** extensions in total. After that, only the President's Office escalation level (L3, §5) can extend |
+
+## 2. How clocks count
+
+### 2.1 Time and days
+- **Instants are stored in UTC** (`timestamptz`). **Days are local days in Africa/Addis_Ababa** (i18n design §6.1, PR #27).
+- **Calendar-day clocks** (resolution, appeal, the periods in §1.2) end at **23:59:59 local time** on the last day. Day 1 is the day after the clock starts. Weekends and holidays count. A deadline that falls on a holiday **does not move**: the clock is short, and staff plan around it.
+- **Working-day clocks** (acknowledgement of paper intake, first response) count Monday to Friday, minus holidays from the holiday calendar (§6). They end at 23:59:59 local time on the last working day.
+- Display: the **date only**, in the citizen's calendar. Staff see the date and the time left, e.g. "4 days 6 h".
+
+### 2.2 Pauses
+A clock is paused:
+- in `awaiting_citizen` (resolution clock only)
+- in `on_hold` (resolution clock only)
+- during a **declared shutdown** (§7): every running clock and period
+
+How a pause is counted:
+- **Paused time is counted to the minute and added to the deadline.** For calendar clocks the deadline then rounds **up** to the end of that local day, so a pause never shortens anyone's time. For working-day clocks the deadline moves by the number of working days the pause covered, rounded up.
+- **Overlapping pauses count once.** For example, a shutdown while the case is `awaiting_citizen` adds the overlapping time only once.
+- Each pause is a row on the `CaseClock` (start, end, reason: state or shutdown id). Its effect is never hidden: staff see "+3 days paused (awaiting citizen)".
+
+### 2.3 What never changes a clock
+- **A transfer** (T6) does not restart the resolution clock (domain model §1.3; benchmark F02). It does start a new first-response clock at the receiving office.
+- **Escalation** changes who is alerted, not the deadline.
+- **Changing the category or the urgent flag** after registration changes the clock only if a supervisor confirms it with a reason. The deadline is then recomputed from the original start, never from the change.
+- **A policy change** applies to new cases only. A case keeps the `SlaPolicy` version it started with (domain model §6).
+
+### 2.4 Which policy a case gets
+- **Policies are set per category and priority** (urgent or standard), as on screen D05. A category with no policy of its own uses the region's default.
+- **The urgent flag** is set at triage or by the officer, with a reason. It may be suggested by AI in v1.1 (FM-038), but a person always sets it. Removing it needs a supervisor.
+- **Senior-official cases** (the independent queue, domain model §5) use the same numbers. Their escalation ladder is different (§5.2).
+
+## 3. Interim replies and extensions (FM-035)
+1. **An extension needs an interim reply first.** The officer cannot move a deadline without sending the citizen an interim reply with:
+   - a **reason code**, from a list on D05: waiting for another office, field visit needed, complex matter, legal advice needed, high volume
+   - a **public explanation** in the case language
+   - the **new expected date**
+2. **Approval:** the first extension is approved by the supervisor, and further extensions by the office head (§1.3). Each is an audited action, with step-up for the second and later ones.
+3. **The citizen sees the new date** on screen A17 and gets a content-free notification (#18). The reason is shown on the case page, not in the SMS.
+4. **Reports count both:** "met the original deadline" and "met the extended deadline". An extension never turns a breach into a success in the statistics (FM-080).
+5. **A breach with no interim reply** escalates one level higher than a breach with one (§5.1).
+
+## 4. Transfers and the lead office (FM-041)
+1. **Each transfer needs a reason code** (not our mandate, another office's mandate, wrong woreda, conflict of interest) and a note to the receiving office.
+2. **The resolution clock keeps running** (§2.3). The receiving office sees the time already used.
+3. **The cap:**
+   - **Transfers 1 and 2:** by the officer or supervisor of the current lead office.
+   - **After the second transfer:** only the **Grievance Office supervisor** can transfer, after checking the case. The office they name becomes the **fixed lead office**. It may ask other offices for help through tasks (v1.1, FM-042), but it cannot hand the case on.
+4. **A transfer because of a conflict of interest does not count towards the cap.** The exclusion rules (domain model §5) must never be blocked by the cap.
+5. **The citizen gets a content-free "update" notice** (domain model T6). The public stage stays P3.
+6. **"Not our office" is never a closure reason** (benchmark §2.1, CPGRAMS §7.1). A case outside the GMS's scope is closed as `redirected`, with a referral from the directory (T4).
+
+## 5. Escalation ladder (FM-039, screen D06)
+
+### 5.1 Standard ladder
+
+| Level | Who is alerted | Triggered when (any of) |
+|---|---|---|
+| **L0** | The assigned officer | 50 % of resolution time used: a reminder only |
+| **L1** | The officer's **supervisor** | 75 % of resolution time used (at risk); the first-response clock breached; an on-hold review date passed by 3 working days; an information request unanswered after the second reminder |
+| **L2** | The lead office's **office head** | The resolution clock breached **with** an interim reply; L1 open for 3 working days with no action logged |
+| **L3** | The **Grievance Office head** in the President's Office | The resolution clock breached **without** an interim reply; breached by more than 7 days; the transfer cap reached; any breach on an urgent case |
+
+- **What escalation does:**
+  - it raises `escalation_level` on the case (an attribute, not a state, domain model §1.1)
+  - it alerts that person in the staff site, and by SMS or email if they choose (#18)
+  - it shows the case in that person's escalation queue
+
+  It never changes the state or the deadline.
+- **The level only goes up.** It returns to L0 only when the case leaves the breach condition, for example after an approved extension. Every change is audited.
+- **"No action logged"** means none of these: a state change, a message to the citizen, an internal note or a task.
+
+### 5.2 Exclusions come first
+- **An excluded person is skipped.** Before each alert, the recipient is checked against the case's exclusion set (domain model §5). If they are excluded (for example, the office head is the reported official's supervisor), the alert goes to the **next level up**. The skip is audited, without naming why to the skipped person.
+- **Senior-official cases** escalate inside the independent queue: the queue handler, then the queue supervisor, then the Grievance Office head. They never go to the reported official's own line.
+- **Unassigned and triage cases** escalate to the triage supervisor at L1 and to the Grievance Office head at L2.
+
+### 5.3 The President's Office view
+The **President's Office viewer** role (domain model §7) sees L3 counts and ageing on the dashboard (C17), with k ≥ 5. It sees no case text and gets no per-case alerts.
+
+## 6. Holiday calendar (screen D07)
+- **One calendar per Ethiopian year** (Meskerem 1 to Pagume 5 or 6), applying to the whole region. Working days are Monday to Friday minus the listed holidays (working assumption A28; ⚠ whether regional offices work on Saturday is asked in Q36).
+- **Fixed holidays** are entered once, as Ethiopian dates, and repeat each year. These include Enkutatash (New Year), Meskel, Genna, Timket, Adwa Victory Day, Labour Day, Patriots' Victory Day and the Downfall of the Derg. ⚠ The list is checked each year against the federal list, plus any Harari regional holidays (Q36).
+- **Movable holidays** (Siklet, Fasika, Eid al-Fitr, Eid al-Adha, Mawlid) are entered **each year** by a content owner and **confirmed by a second person**. The Islamic holidays depend on moon sighting, so the calendar allows their date to be **corrected up to the day itself**.
+- **What a change recomputes:** it recomputes the working-day deadlines of open cases whose clock covers that date. The deadline **never moves earlier** than the one already shown to the citizen. Past dates are read-only.
+- **An alert goes to the administrators** 60 days before Meskerem 1 if next year's movable holidays are not yet entered. Until they are, those dates count as working days, which is the stricter reading for staff, not the citizen.
+
+## 7. Shutdown pauses (FM-037, Q25)
+1. **Declared by the Grievance Office head**, or a deputy they name (working assumption in Q25), on screen D05, with:
+   - the type: internet, SMS, or both
+   - the start, which **may be backdated up to 72 hours**, with a reason, because a shutdown may stop anyone from declaring it at once
+   - a public note in four languages
+2. **Scope:** region-wide in the MVP. Per-woreda declarations are v1.1.
+3. **Effect:** **every running clock and period pauses**: first response, resolution, appeal, the rating window and the no-reply period. Citizens cannot reach the system, so they must not lose time either (§2.2).
+4. **Ending:** the head declares the end time, which cannot be in the future and cannot be backdated more than 72 hours. A shutdown open for 7 days sends a daily reminder to confirm it is still on.
+5. **The citizen sees it:** every open case shows "Time limits were paused from <date> to <date> because of a network shutdown", in the case language.
+6. **Audit:** declaring, editing and ending are step-up actions (ADR-0023), each with a reason. A backdated start is shown as backdated in reports.
+
+## 8. What the citizen sees
+- **The expected decision date** on A17 is the resolution deadline, including pauses and approved extensions. It shows in the citizen's calendar (i18n §6.1).
+- When a date moves because of a pause, an extension or a shutdown, **the reason is shown** in the case timeline. Notifications carry no reasons (#18).
+- The citizen never sees SLA health, escalation levels or the names of the people alerted.
+
+## 9. Rules that become tests in Phase 1B
+1. For a resolution clock started at local 2026-09-11 10:00, with no pauses, the deadline is local 2026-10-02 23:59:59 (21 days, day 1 = 12 September).
+2. A transfer does not change the resolution deadline, and does start a new first-response clock.
+3. Any pause, however short, moves a calendar deadline to the end of a later local day: 3 h 10 min adds 1 day, 25 h adds 2 days.
+4. Overlapping pauses (a shutdown during `awaiting_citizen`) count once.
+5. A holiday added inside a working-day clock moves its deadline later; deleting a holiday never moves a shown deadline earlier.
+6. An extension without an interim reply is refused; a third extension without L3 is refused.
+7. "Met the original deadline" stays false after an extension.
+8. An alert to an excluded person goes to the next level instead, and the excluded person gets nothing.
+9. After 2 transfers, `TransferCase` is refused for everyone except the Grievance Office supervisor; a conflict-of-interest transfer is allowed and does not count.
+10. A case keeps its `SlaPolicy` version after the policy changes.
+11. Every boundary is tested at 20:59 and 21:00 UTC, the local midnight.
+
+## 10. For other lanes and issues
+- **#18 Notifications (Lane 2):**
+  - reminders to the citizen on day 5 and day 10 of an information request
+  - the interim reply and its new date
+  - the shutdown note on each open case
+  - staff alerts for L0–L3
+  - the reminder that next year's holiday calendar is missing
+- **#16 Staff console map (Lane 2):**
+  - screens D05 (policies, shutdowns), D06 (ladders) and D07 (holidays)
+  - the actions `ExtendDeadline`, `DeclareShutdown`, `EndShutdown`, `SetUrgent` and `ClearUrgent`
+  - the escalation queues
+  - the clock panel on C05
+- **#12 Data model (Lane 1):** `SlaPolicy` (versioned per category × priority), `CaseClock` with pause rows, `InterimReply`, `Extension`, `EscalationEvent`, `ShutdownDeclaration`, `HolidayCalendar`. `escalation_level` and `transfer_count` on the case.
+- **#13 Threat model (Lane 1):** backdating shutdowns and editing holidays are ways to move deadlines, which is why both need step-up, a second person or an audit trail.
+
+## 11. Open points
+
+| # | Point | Owner | Logged as |
+|---|---|---|---|
+| 1 | Local SLA targets per category | Client | Q08, A09 |
+| 2 | Appeal window and appellate officer | Client | Q10, A09 |
+| 3 | Transfer cap, no-reply, rating and reopen periods, first-response target, extension limits; Saturday working; regional holidays | Client | **Q36**, **A28** |
+| 4 | Who declares shutdowns, and whether clocks pause | Client | Q25 |
+| 5 | Whether a withdrawn serious allegation continues | Client | Q32 (Lane 1) |
