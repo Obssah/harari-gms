@@ -112,10 +112,10 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 | `messaging.threads` | `case_id`; `filer_ref` | One public thread per case per filer, so merged cases keep each filer's messages apart (domain model §3.3) |
 | `messaging.messages` | `thread_id`; `author_kind` (`citizen`/`staff`/`system`); `author_staff_id`; `body`; `language`; `read_at` | Staff shown by role unless configured. Append-only |
 | `messaging.information_requests` | `case_id`; `message_id`; `reminders_sent`; `answered_at`; `cancelled_at` | Opens T7, closes with T8 |
-| `messaging.notification_outbox` | `case_id` (or `staff_user_id`); `channel` (`sms`/`email`/`push`/`in_app`/`telegram`); `recipient_ref` (opaque: an account, device or `vault_contacts` id, **never a phone number in clear**); `template_version_id`; `locale`; `payload jsonb` (**ids and codes only**, e.g. the notice tag); `coalesce_key`; `discreet boolean`; `status` (`queued`/`sending`/`sent`/`failed`/`merged`); `available_at` (quiet hours) | Written in the same transaction as its cause. Rows with the same `coalesce_key` within 15 minutes are merged (notifications design §4). The sender resolves the recipient at send time and keeps nothing |
+| `messaging.notification_outbox` | `case_id` (or `staff_user_id`); `channel` (`sms`/`email`/`push`/`in_app`/`telegram`); `recipient_ref` (opaque: an account, device or `vault_contacts` id, **never a phone number in clear**); `template_version_id`; `locale`; `payload jsonb` (**ids and codes only**, e.g. the notice tag); `coalesce_key`; `discreet boolean`; `status` (`queued`/`sending`/`sent`/`failed`/`merged`/`cancelled`); `available_at` (quiet hours) | Written in the same transaction as its cause. Rows with the same `coalesce_key` within 15 minutes are merged (notifications design §4). The sender resolves the recipient at send time and keeps nothing. A row is `cancelled`, never deleted, when the citizen switches discreet mode on or turns the channel off (§5.3) |
 | `messaging.delivery_attempts` | `outbox_id`; `provider`; `provider_message_id`; `status`; `error_code` | No message content stored |
 | `messaging.templates`, `messaging.template_versions` | `key`; per version: `locale`, `channel`, `body`, `status` (`draft`/`approved`) | SMS and push bodies are content-free by rule (#18). Approved by a language reviewer |
-| `messaging.contact_preferences` | `account_id`; `channel`; `enabled` | Identified and confidential filers only |
+| `messaging.contact_preferences` | `account_id` or `case_id` (exactly one); `channel`; `enabled`; `discreet boolean` | One row per channel. A case row overrides the account row. Anonymous filers have case rows only (app push to their device). Changed only through `citizen.set_notice_preferences` (§5.3) |
 | `messaging.devices` | `device_ref`; `push_token_enc`; `receipt_id` or `account_id`; `last_seen_date date` | Day only, no time and no IP. Tokens encrypted |
 
 ### 3.5 `evidence` (M6)
@@ -255,6 +255,7 @@ CREATE POLICY staff_read ON cases.cases FOR SELECT TO gms_staff USING (cases.sta
 | `citizen.receipt_lookup(lookup_hash)` | Returns the PIN hash and lock state for **one** receipt. The PIN is verified in PHP (Argon2id); the result is reported back with `citizen.receipt_attempt(receipt_id, ok)` |
 | `citizen.case_view(case_id, proof)` | The citizen view of one case: public stage, due date, closure label and the filer's own thread. **No** internal notes, staff names (unless configured), exclusions or other filers' messages |
 | `citizen.post_message`, `answer_request`, `withdraw`, `rate`, `lodge_appeal` | The citizen's transitions and messages, each checking state and rules |
+| `citizen.set_notice_preferences(proof, case_id or all, channel, enabled, discreet)` | Screen A26. In the same transaction, sets the preference and marks `cancelled` every `queued` outbox row for the affected cases that the new setting no longer allows: a non-discreet row when discreet mode goes on, any row on a channel turned off (notifications design §3) |
 
 - **`proof`** is a short-lived token the citizen site gets from `receipt_attempt` (or from a signed-in account check). It is an HMAC of `(receipt_id or account_id, case_id, expiry)` under a key held by the database function's role, not by the site.
 - A compromised citizen site can therefore act only on cases whose receipt and PIN it has, and only through these functions.
@@ -272,7 +273,8 @@ CREATE POLICY staff_read ON cases.cases FOR SELECT TO gms_staff USING (cases.sta
 
 **The contact path** (notifications design §3) is the one routine read of vault data:
 - `identity.notification_contact(outbox_id)` is the only function that returns a `vault_contacts` row. `gms_worker` may `EXECUTE` it.
-- It returns the wrapped contact only if the outbox row is `sending`, its channel matches, and its `recipient_ref` is that contact.
+- It returns the wrapped contact only if the outbox row is `sending`, its channel matches, its `recipient_ref` is that contact, and its `discreet` flag still matches the case's current preference.
+- The sender claims a row (`queued` to `sending`) in one statement that re-checks the current preference, so a row cannot be claimed in the old form after the citizen's switch. A notice the gateway has already accepted cannot be recalled; that is the only one that can still arrive in the old form.
 - It writes an audit event, `contact.resolved` (outbox id, channel, no value), in the same transaction.
 - The sender unwraps it with the **contact KEK**, sends, and keeps nothing. It never holds the vault KEK.
 - So a compromised sender can read only contacts that have a queued notice, never names, and the audit chain records every read. The threat model (#13) covers the rest.
@@ -387,6 +389,9 @@ audit.events
     - `identity.notification_contact` fails for an outbox row that is not `sending`, or that points to another contact
     - every successful call writes `contact.resolved`
     - `gms_worker` cannot select `vault_entries` or `vault_contacts`
+14. **Discreet switch (threat model §6.9):**
+    - after `citizen.set_notice_preferences` turns discreet mode on, no `queued` non-discreet row remains for the affected cases, and each such row is `cancelled`, not deleted
+    - a row claimed as non-discreet before the switch fails at `identity.notification_contact` after it
 
 ## 12. Hand-offs and open points
 - **#13 threat model:**
