@@ -42,13 +42,20 @@ We will build one deployable backend (ADR-0002), split internally into modules w
 - Admin & Config
 - Audit
 
-All clients — including our own web front-ends — use the same versioned REST API (OpenAPI 3.1, written in Phase 1B). Asynchronous work (notifications, scanning, AI, SLA timers) runs in queue workers from the same codebase. Two components run as separate processes:
+**Amended 2026-12-09 (ADR-0020 … ADR-0022):** every entry point calls the same **application layer** — actions, policies and the audit writer:
+- the citizen Blade pages (ADR-0021)
+- the Filament staff and admin panels (ADR-0022)
+- the versioned REST API (OpenAPI 3.1, written in Phase 1B), used by the mobile app, the SMS channel and any partner
+
+No entry point writes to the database on its own; architecture tests enforce this. The one codebase runs as two sites, citizen and staff (ADR-0020). Asynchronous work (notifications, scanning, AI, SLA timers) runs in queue workers from the same codebase. Two components run as separate processes:
 - the **AI sidecar** (ADR-0012), because it is Python/GPU-bound
-- **Keycloak** (ADR-0010)
+- **ClamAV** (ADR-0011)
+
+Keycloak (ADR-0010) was dropped: staff identity is built in (ADR-0023).
 
 ## Consequences
 - Positive: simple deployment and backups; one security model; cheap to run; clean module seams allow later extraction if load demands it.
-- Negative: module discipline has to be enforced in code review. Mitigation: architecture tests (Pest arch tests / deptrac) in CI from Phase 1B.
+- Negative: module discipline has to be enforced in code review. Mitigation: architecture tests (Pest arch tests / deptrac) in CI from Phase 1B, including "no direct model writes outside actions" and "a policy for every Filament resource" (ADR-0022).
 - Follow-ups: the module map and domain model in Phase 1A; the OpenAPI spec in Phase 1B; the AsyncAPI spec for domain events (case.filed, sla.breached …).
 
 ## Sources

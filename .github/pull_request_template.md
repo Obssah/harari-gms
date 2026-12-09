@@ -6,7 +6,10 @@
 - [ ] CI is green (docs/ADRs/policy, prototype screens + axe, secret scan)
 - [ ] Synthetic data only — no real names, phone numbers, Fayda numbers or cases
 - [ ] No third-party trackers, analytics, CAPTCHA SaaS, CDNs or banned tech (Drupal, CiviCRM, S3, Azure Blob, Cloudflare); no USSD
-- [ ] Significant decision? → new or updated ADR in `docs/adr/`
+- [ ] Significant decision? → new ADR in `docs/adr/`; a changed decision supersedes the old ADR, never rewrites it
 - [ ] `docs/00-open-questions.md` / `docs/00-assumptions.md` updated if this answers or raises a question
 - [ ] Generated files rebuilt if their sources changed (`tools/build_feature_matrix.py`, `tools/bundle_prototype.py`)
 - [ ] User-facing text uses translation keys; Harari strings come from translators, never machine-generated
+- [ ] Ported code? → own `port:` commit, source header (repo, path, commit), listed in `docs/02-design/port-list.md`, nothing from the "never ported" list in ADR-0019
+- [ ] No IP addresses or user agents stored or logged for citizens
+- [ ] Every commit authored by Obssa, with no co-author or tool trailers

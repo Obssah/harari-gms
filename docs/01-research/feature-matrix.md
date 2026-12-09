@@ -23,7 +23,7 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 
 | ID | Feature | Priority | Change | Gate D | Screens | Evidence | Note |
 |---|---|---|---|---|---|---|---|
-| FM-001 | Citizen web portal (PWA), 4 languages, /{lang}/ URLs | MVP | Confirm | MVP | Area A | F01; ADR-0007 |  |
+| FM-001 | Citizen web portal (PWA), 4 languages, /{lang}/ URLs | MVP | Confirm | MVP | Area A | F01; ADR-0021 |  |
 | FM-002 | Android-first mobile app (iOS optional) | MVP | Confirm | MVP | Area B | EFPApp profile; ADR-0009 |  |
 | FM-003 | Assisted / walk-in / call-centre filing, 'filed on behalf of', free of charge notice | MVP | Extend | MVP | C14 | F52 | Add a visible 'this service is free' notice: CPGRAMS had to forbid intermediary fees |
 | FM-004 | Printable paper intake form for kebele offices, later data entry | MVP | Confirm | MVP | E05 | F52; INT §9 | Shutdown fallback |
@@ -152,8 +152,8 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 | ID | Feature | Priority | Change | Gate D | Screens | Evidence | Note |
 |---|---|---|---|---|---|---|---|
 | FM-089 | Org directory, geography, categories, questionnaires, SLA, ladders, holidays, templates, referrals, retention, flags, translations | MVP | Confirm | MVP | D01–D10, D13, D14 |  |  |
-| FM-090 | Users, roles + ABAC; mandatory MFA (TOTP / passkeys); step-up | MVP | Confirm | MVP | D11, C01, C01b | ADR-0010 |  |
-| FM-091 | Joiner / mover / leaver | v1.1 | Confirm | v1.1 | D12 | ADR-0010 |  |
+| FM-090 | Users, roles + ABAC; mandatory MFA (TOTP; passkeys v1.1); step-up | MVP | Confirm | MVP | D11, C01, C01b | ADR-0023 |  |
+| FM-091 | Joiner / mover / leaver | v1.1 | Confirm | v1.1 | D12 | ADR-0023 |  |
 | FM-092 | Referral directory incl. FEACC (corruption) and the Ombudsman (maladministration) | MVP | Extend | MVP | A03, D09 | F56; LQ-15 |  |
 | FM-093 | Reasonable-adjustment record per case | v1.1 | Extend | — | C05 | F53 |  |
 | FM-094 | Audit-chain integrity status; audit log of every view/edit/close; confidentiality-breach sanctions | MVP | Confirm | MVP | D17, C05g, C20 | F39; LEG |  |

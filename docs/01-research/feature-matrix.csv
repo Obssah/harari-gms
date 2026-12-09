@@ -1,5 +1,5 @@
 id,area,feature,priority,change_vs_gate_d,gate_d_priority,screens,evidence,note
-FM-001,Intake,"Citizen web portal (PWA), 4 languages, /{lang}/ URLs",MVP,Confirm,MVP,Area A,F01; ADR-0007,
+FM-001,Intake,"Citizen web portal (PWA), 4 languages, /{lang}/ URLs",MVP,Confirm,MVP,Area A,F01; ADR-0021,
 FM-002,Intake,Android-first mobile app (iOS optional),MVP,Confirm,MVP,Area B,EFPApp profile; ADR-0009,
 FM-003,Intake,"Assisted / walk-in / call-centre filing, 'filed on behalf of', free of charge notice",MVP,Extend,MVP,C14,F52,Add a visible 'this service is free' notice: CPGRAMS had to forbid intermediary fees
 FM-004,Intake,"Printable paper intake form for kebele offices, later data entry",MVP,Confirm,MVP,E05,F52; INT §9,Shutdown fallback
@@ -88,8 +88,8 @@ FM-086,Analytics,Annual published learning report,v1.1,Extend,—,C19,F44,
 FM-087,Analytics,"Disaggregated reporting (gender, age, disability, location, language), optional questions",v1.1,Extend,—,"A08, C17",F45,Optional fields only; never for anonymous inference
 FM-088,Analytics,Public case map,Later,Challenge,—,—,F57,Only for non-sensitive infrastructure categories; re-identification risk in a small region
 FM-089,Admin,"Org directory, geography, categories, questionnaires, SLA, ladders, holidays, templates, referrals, retention, flags, translations",MVP,Confirm,MVP,"D01–D10, D13, D14",,
-FM-090,Admin,"Users, roles + ABAC; mandatory MFA (TOTP / passkeys); step-up",MVP,Confirm,MVP,"D11, C01, C01b",ADR-0010,
-FM-091,Admin,Joiner / mover / leaver,v1.1,Confirm,v1.1,D12,ADR-0010,
+FM-090,Admin,"Users, roles + ABAC; mandatory MFA (TOTP; passkeys v1.1); step-up",MVP,Confirm,MVP,"D11, C01, C01b",ADR-0023,
+FM-091,Admin,Joiner / mover / leaver,v1.1,Confirm,v1.1,D12,ADR-0023,
 FM-092,Admin,Referral directory incl. FEACC (corruption) and the Ombudsman (maladministration),MVP,Extend,MVP,"A03, D09",F56; LQ-15,
 FM-093,Admin,Reasonable-adjustment record per case,v1.1,Extend,—,C05,F53,
 FM-094,Admin,Audit-chain integrity status; audit log of every view/edit/close; confidentiality-breach sanctions,MVP,Confirm,MVP,"D17, C05g, C20",F39; LEG,

@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
-- **Related:** ADR-0007; screens B01–B14; benchmark: EFPApp
+- **Related:** ADR-0021 (was ADR-0007); screens B01–B14; benchmark: EFPApp
 
 ## Context
 The app is Android-first, with iOS as an option, and must support:
@@ -32,6 +32,8 @@ React Native and native Kotlin tie at 83. The tie-breakers are:
 - Kotlin shares no code with the web apps.
 - React Native shares the TypeScript API client, validation schemas and translation catalogue with ADR-0007/0008.
 
+> **Note, 2026-12-09:** ADR-0007 and ADR-0008 are superseded; the web is now Laravel Blade and Filament (ADR-0021, ADR-0022). The third tie-breaker is therefore weaker: the app now shares only the OpenAPI-generated TypeScript client and the translation strings exported from Laravel. The first tie-breaker (iOS from one codebase) still decides it, and the team's React skills (C8) still apply. Revisit at the Phase 1B spike.
+
 A native Kotlin app remains the fallback if the Phase 1B spike shows React Native cannot meet the security requirements (FLAG_SECURE, secure storage, background upload) on low-end devices.
 
 No source directly compares Ethiopic rendering in React Native and Flutter. Font choice (Noto Sans Ethiopic) matters more than the framework ([Fedora bug 2009807](https://bugzilla.redhat.com/show_bug.cgi?id=2009807)). We will prove it with a rendering spike in Phase 1B on a low-end Android device.
@@ -41,7 +43,7 @@ We will build the app in **React Native with Expo (bare workflow / development b
 - builds run locally or on our own CI, **not on EAS cloud**
 - **no EAS Update and no Expo Push Service**
 - push goes through FCM directly with **content-free payloads** ("Your case has an update"); a UnifiedPush/self-hosted option will be checked in the integrations research
-- shared TypeScript API client and translation catalogue with the web apps
+- an OpenAPI-generated TypeScript API client; translation strings exported from the Laravel language files (ADR-0021)
 
 ## Consequences
 - Positive: one language (TS) across web, staff and mobile; faster delivery.

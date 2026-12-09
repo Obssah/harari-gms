@@ -1,6 +1,8 @@
 # ADR-0010: Staff identity, MFA, passkeys: Keycloak
 
-- **Status:** Proposed
+> **Superseded by ADR-0023.** Staff sign in with Laravel + Filament built-in MFA (required), with step-up; Keycloak stays the fallback if directory sign-in is needed (Q21). This record is kept unchanged below for history.
+
+- **Status:** Superseded by [ADR-0023](0023-staff-identity.md) (2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin; client IT
 - **Related:** ADR-0008; screens C01, C01b, D11, D12

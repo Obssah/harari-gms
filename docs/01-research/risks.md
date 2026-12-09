@@ -18,7 +18,7 @@
 | R10 | **Abuse of the anonymous channel.** Spam floods, malicious false accusations against officials, malware in uploads, SMS-pumping fraud. | 4 | 3 | **12** | Rate limits, WAF and adaptive proof-of-work. Review queue, never auto-delete. File pipeline (AV + metadata strip + CDR). OTP budget and prefix rules. Fair-process rules: the accused is never named publicly, and a decision needs evidence. | Spam share > 10%. OTP spend spikes. | R | ADR-0011, ADR-0014 |
 
 ## Also tracked (below the top 10)
-- **R11 Sustainability and skills:** the region cannot run Keycloak, SeaweedFS or Ceph, or the AI sidecar, after handover. Mitigation: runbooks, a training plan in Phase 2, a managed-service clause in the hosting contract.
+- **R11 Sustainability and skills:** the region cannot run SeaweedFS or Ceph, or the AI sidecar, after handover. (Keycloak was removed in ADR-0023, and one Laravel codebase serves both sites, ADR-0020, which lowers this risk.) Mitigation: runbooks, a training plan in Phase 2, a managed-service clause in the hosting contract.
 - **R12 Framework end of support:** Laravel 13 security support ends in Q1 2028; ClamAV 1.4 patches end on 15 Aug 2027. Mitigation: budget a yearly upgrade.
 - **R13 Emblem and brand rights:** the official vector is not yet supplied (Q02).
 - **R14 Receipt usability vs the security standard:** see ADR-0017 and Q27.

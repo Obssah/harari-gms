@@ -1,6 +1,8 @@
 # ADR-0008: Staff + admin console: React SPA (Vite) sharing one design system
 
-- **Status:** Proposed
+> **Superseded by ADR-0022.** Staff and admin consoles are Filament 5 panels on the staff site. This record is kept unchanged below for history.
+
+- **Status:** Superseded by [ADR-0022](0022-staff-admin-console.md) (2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** ADR-0007, ADR-0010; screens C01–C21, D01–D18

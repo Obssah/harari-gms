@@ -18,7 +18,7 @@ Safest reasonable assumptions, made so work never blocks. Each one links to an o
 | A12 | All data in the prototype is synthetic. No real names, phone numbers or cases are used. | Prompt rule 7. | — |
 | A13 | The Ethiopian calendar is the default display; storage is UTC ISO-8601. Times are shown in East Africa Time (UTC+3). | Prompt §3.2. | — |
 | A14 | Fonts are self-hosted (Noto Sans Ethiopic, Noto Sans) with no Google Fonts calls. | Privacy by default, low bandwidth. | — |
-| A15 | Work is saved in a local git repository at `/home/user/harari-gms` until a GitHub remote is named. | No repository was given. | — |
+| A15 | ~~Work is saved in a local git repository until a GitHub remote is named.~~ **Closed 2026-12-09:** the repository is `github.com/Obssah/harari-gms`. | Obssa created it. | Q29 |
 | A16 | PHP/Laravel, JavaScript/TypeScript and PostgreSQL developers are easier to hire and hand over to in Ethiopia than Dart/Flutter, Java or Ceph specialists. | Judgement. No reliable Ethiopian labour-market data was found. Used for criterion C7 in the ADRs. | — |
 | A17 | Volume: up to about 30,000 grievances a year at launch, with peaks 5× the daily average. Fewer than 200k cases in the first five years. | Order-of-magnitude estimate for a region of a few hundred thousand people (exact population not verified). Sizes the database, search and AI capacity. | Q08 |
 | A18 | DR targets: RPO ≤ 15 minutes, RTO ≤ 4 hours. | Usual for a citizen-facing government service. | Q15a |
@@ -26,3 +26,6 @@ Safest reasonable assumptions, made so work never blocks. Each one links to an o
 | A20 | The **strictest reading of data localisation** applies: all personal data, backups, logs and DR copies stay in Ethiopia, and keys are held locally. | PDPP scope is unclear (⚠ LQ-02). | LQ-02 |
 | A21 | The whole system is built to **OWASP ASVS 5.0 Level 2**. Level 3 applies to: identity protection, evidence, staff access, audit logs, and retention and keys. | `docs/01-research/legal-and-standards.md` §C3. | — |
 | A22 | Proclamation 1183/2020 (Federal Administrative Procedure) applies by analogy: written, reasoned decisions; an internal remedy before judicial review. | Confirmed as the Administrative Procedure Proclamation. Its application to a regional body is ⚠ LQ-10. | LQ-10 |
+| A23 | Staging (ADR-0024) may run outside Ethiopia **only** while it holds synthetic data. Real data never reaches staging, wherever it runs. | Rule 5 of the brief concerns citizen data; synthetic data is not personal data. | Q30 |
+| A24 | Code from the two Harari portals may be reused in the GMS, with each ported file listed with its source (ADR-0019). | The same lead engineer built both portals. ⚠ needs legal confirmation | Q31 |
+| A25 | Staff reach the staff site (ADR-0020) over office networks or a VPN, not the open internet. | Reduces exposure of break-glass powers. | Q26 |

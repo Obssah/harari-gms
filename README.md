@@ -18,7 +18,7 @@ The Gate D design is in:
 - `design/prototype/index.html` — a clickable prototype of all 97 screens in Harari, Afaan Oromoo, Amharic and English. Open it from the folder; it runs offline.
 - `docs/13-ux-design/` — brand (emblem redraw, "Jugol" palette), information architecture, feature → screen map, components, accessibility, content guide, Harari translator kit.
 
-After Gate 0 approval: Phase 1A system design, then 1B API, then Phase 2 applications, as set out in the agent prompt.
+After Gate 0 approval: Phase 1A system design, then 1B API, then Phase 2 applications. The stack direction (one Laravel 13 codebase serving a Blade citizen site and a Filament staff site, with parts ported from the Harari portals) was approved on 2026-12-09; see [`docs/00-work-plan.md`](docs/00-work-plan.md) and ADR-0019 … ADR-0024.
 
 ## Layout
 ```
@@ -41,7 +41,7 @@ tests/prototype/            screen/language/viewport checks, axe-core scan, i18n
   - generated files kept up to date
   - every prototype screen × 4 languages × 2 viewports, plus an axe-core WCAG 2.2 AA scan
   - gitleaks secret scan
-- **CD:** pushing a tag `gate-*` or `v*` re-runs CI, then publishes a GitHub Release with the offline prototype bundle, a docs snapshot and SHA-256 sums. Server deployments come in Phase 1B/2, and only from a self-hosted runner inside the in-country hosting. GitHub never holds production secrets or citizen data.
+- **CD:** pushing a tag `gate-*` or `v*` re-runs CI, then publishes a GitHub Release with the offline prototype bundle, a docs snapshot and SHA-256 sums. From Phase 1B, `main` deploys to a staging server holding synthetic data only (ADR-0024). Production deploys run only from a self-hosted runner inside the in-country hosting. GitHub never holds production secrets or citizen data.
 
 Run the same checks locally:
 ```bash

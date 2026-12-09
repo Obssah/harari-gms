@@ -3,7 +3,8 @@
 - **Status:** Proposed
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
-- **Related:** ADR-0002, ADR-0005, ADR-0006
+- **Related:** ADR-0002, ADR-0005, ADR-0006, ADR-0020, ADR-0022
+- **Amended:** 2026-12-09 — database roles and the RLS role of Filament (see "Amendment" below)
 
 ## Context
 Needs:
@@ -33,9 +34,26 @@ We will use **PostgreSQL 18**, with:
 - **Row-Level Security** policies as a second line of defence for the "reported official never sees the case" rule; the primary enforcement stays in application policies
 - WAL archiving + streaming replica to the DR site; point-in-time recovery (PITR) tested quarterly
 
+## Amendment, 2026-12-09: database roles and row-level security
+Filament reads models directly (ADR-0022), so RLS is no longer only a "second line": it is the backstop if a query scope or policy is missed. The application connects with a **different role per site and process** (ADR-0020):
+
+| Role | Used by | Can | Cannot |
+|---|---|---|---|
+| `gms_owner` | Nobody at runtime | Owns the schema | Log in from the app servers |
+| `gms_migrator` | The deploy step only | Run migrations (DDL) | Be used by web or worker processes |
+| `gms_citizen` | Citizen site and API | Insert cases, messages and evidence metadata; read a case only through a function that checks the receipt hash or the signed-in citizen | Read staff tables, notes, audit log or other citizens' cases |
+| `gms_staff` | Staff site (Filament) | Read and write case data **under RLS** | Bypass RLS; update or delete audit rows |
+| `gms_worker` | Queue workers | What jobs need: SLA timers, notifications, scanning results | Read identity fields unless the job needs them |
+| `gms_audit` | The audit writer | `INSERT` into the audit log | `UPDATE` or `DELETE` it |
+| `gms_report` | Dashboards, open data | Read aggregated, de-identified views | Read raw case tables |
+
+**How RLS knows the user:** at the start of each request or job, inside a transaction, the app runs `SET LOCAL app.staff_id = …`. Policies check this against the assignment and conflict-of-interest tables. With no `app.staff_id`, `gms_staff` sees no case rows. If a connection pooler is added, it runs in transaction mode, so `SET LOCAL` cannot leak between requests.
+
+**Tests (Phase 1B):** each role's "cannot" column becomes a test that must fail with a permission error. The "official never sees own case" leak tests run through the app **and** directly as `gms_staff` in SQL.
+
 ## Consequences
 - Positive: one data store covers relational, JSON, search (ADR-0005) and vectors at our scale (tens of thousands of cases/year — ⚠ volume assumption A17).
-- Negative: RLS adds complexity to migrations and testing. Mitigation: RLS covers a few sensitive tables only (cases, case_parties, messages, evidence metadata).
+- Negative: RLS adds complexity to migrations and testing. Mitigation: RLS covers the sensitive tables only (cases, case_parties, messages, internal notes, evidence metadata, identity vault).
 - Follow-ups: field-level encryption scheme (envelope encryption with keys outside the DB) in Phase 1A security pack.
 
 ## Sources

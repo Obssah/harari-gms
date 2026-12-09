@@ -1,6 +1,8 @@
 # ADR-0007: Citizen web portal: Next.js (server-rendered PWA)
 
-- **Status:** Proposed
+> **Superseded by ADR-0021.** The citizen site is server-rendered Laravel Blade, reusing parts ported from the Harari portals (ADR-0019). This record is kept unchanged below for history.
+
+- **Status:** Superseded by [ADR-0021](0021-citizen-web.md) (2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** ADR-0001, ADR-0008; prototype `design/prototype/`; screens A01–A30
