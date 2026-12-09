@@ -71,15 +71,17 @@ Each of these must be accepted in writing in the quote.
 | Object store (SeaweedFS), if the host does not offer Ceph RGW | 3 | 4 | 8 | 2 TB usable in total at start, expandable to 4 TB | See §4.3 |
 | AI sidecar, MVP (CPU only) | 2 | 16 | 64 | 200 GB | No internet route (ADR-0012) |
 | Observability (Prometheus, Loki, Grafana, GlitchTip) | 1 | 4 | 16 | 1 TB | |
-| Secrets and keys (OpenBao, or the host's HSM if offered) | 3 | 2 | 4 | 40 GB | Key design is in Lane 1's security pack |
+| Secrets and keys (OpenBao, or the host's HSM if offered) | 3 | 2 | 4 | 40 GB | Key design is in the threat model (#13) §7.1. If the host has an HSM, OpenBao uses it for auto-unseal (checklist 18) |
 | Deploy runner + image registry | 1 | 4 | 8 | 300 GB | The self-hosted runner and in-country registry (ADR-0018) |
-| Mail relay (outbound only) | 1 | 2 | 2 | 40 GB | SPF, DKIM and DMARC on the GMS domain (research §6) |
+| Mail relay (outbound only) + egress forward proxy | 1 | 2 | 2 | 40 GB | SPF, DKIM and DMARC on the GMS domain (research §6). The same VM runs the **egress forward proxy**, with a hostname allow-list: all outbound HTTPS from the app tier goes through it (§7) |
 | Push server (ntfy, for UnifiedPush) | 1 | 2 | 4 | 40 GB | Content-free notices (research §5) |
 | Bastion (admin access) | 1 | 2 | 2 | 20 GB | |
 | **Total, MVP** | **28** | **≈ 122** | **≈ 344** | **≈ 6 TB usable** | |
 | AI GPU node, **v1.1** | 1 | 16 | 64 | 500 GB | **One GPU with 24 GB or more**. Quote it as an option, with the price and delivery time. |
 
 Bidders may propose fewer, larger VMs if they keep the isolation between the public edge, the app tier, the data tier and the AI sidecar.
+
+**Option: confidential-computing VMs.** Quote, as a priced option and not a requirement, the PostgreSQL VMs and the app-tier VMs (citizen web, staff web, workers) as confidential VMs with **AMD SEV-SNP or Intel TDX**, so that their memory is encrypted against the host. This closes the ASVS V11.7.1 gap in the threat model (#13). State the CPU generation, attestation support and the price difference.
 
 ### 4.3 Storage
 - **Block storage** for each VM, as above. SSD or NVMe for the database. Snapshots must be available but are **not** the backup (§5).
@@ -118,8 +120,9 @@ The GMS team runs its own WAF (OWASP Coraza with Core Rule Set v4), rate limits 
 | Public addresses | At least **4 public IPv4 addresses** (2 citizen edge, 1 staff VPN, 1 spare). IPv6 preferred if available. |
 | Bandwidth | **50 Mbps committed, burstable to 200 Mbps**, with national and international transit. Most users are in Ethiopia, so the quote must state the national peering at the Ethiopian Internet Exchange, if any. |
 | Inbound | Only TCP 443 (and 80 for the redirect) to the citizen edge; the VPN port to the staff edge. Everything else is closed. |
-| Outbound (allow-list, set by the GMS team) | The SMS aggregator; Fayda eSignet; an in-country NTP source; OS and package mirrors (an in-country mirror preferred); outbound SMTP from the mail relay only. **The AI sidecar and the file-scanning VMs have no internet route.** |
+| Outbound (allow-list, set by the GMS team) | The SMS aggregators; Fayda eSignet; Firebase Cloud Messaging; an in-country NTP source; OS and package mirrors (an in-country mirror preferred); outbound SMTP from the mail relay only. All outbound HTTPS from the app tier goes through the GMS **egress forward proxy** (§4.2), which allows only those hostnames. **The AI sidecar and the file-scanning VMs have no internet route.** |
 | Private network | A private network between all GMS VMs, not shared with other customers, with at least 1 Gbps between VMs. |
+| Network zones | The private network must support **eight zones, Z1–Z8** (citizen edge, staff edge, application, data, isolated processing, keys, egress, management; architecture `docs/02-design/architecture.md` §5). Each zone is **its own subnet or VLAN** with **default-deny** rules between zones, set by the GMS team through the host's firewall or security groups (D6). State how many subnets or VLANs are included. |
 | Staff connectivity | A link to **WoredaNet** or its successor, if the host can offer one, so staff keep working during public-internet shutdowns (Q26). State whether it is possible and what it costs. |
 | DNS | DNS for the GMS domain run **in-country** with **DNSSEC** (Q22). If the host offers this, quote it; otherwise the GMS team runs it. |
 
@@ -162,6 +165,9 @@ Bidders answer each line: **Yes**, **No** or **Partly**, with details.
 | 14 | Data return, deletion certificate, exit assistance | §9 |
 | 15 | Birr pricing fixed for 3 years; unit prices | §9 |
 | 16 | Time to deliver the environment after signing | — |
+| 17 | Eight private subnets or VLANs (Z1–Z8) with default-deny rules between them | §7 |
+| 18 | An HSM, if offered: its interface (PKCS#11 or a KMS API), certification and price | §4.2 |
+| 19 | Confidential-computing VMs (AMD SEV-SNP or Intel TDX) for the database and app tier, priced as an option | §4.2 |
 
 ## 11. Staging server (ADR-0024, Q30)
 One small server for Phase 1B onwards. It holds **synthetic data only**, so it may run abroad if no in-country VM can be had quickly (A23). In-country is preferred: if the production bidder can provide it at once, take it there.
@@ -189,4 +195,4 @@ One small server for Phase 1B onwards. It holds **synthetic data only**, so it m
 | 6 | Staging location and who pays | Client | Q30 |
 | 7 | Volume and DR targets behind the sizing | Client | A17, A18 |
 | 8 | Scope of data localisation (backups, logs, DR copies) | Client's counsel | LQ-02 |
-| 9 | Key management: the host's HSM or OpenBao | Lane 1 (security pack, #13) | §4.2 |
+| 9 | Key management: the host's HSM (PKCS#11 or KMS API, for OpenBao auto-unseal) or OpenBao alone | Lane 1 (threat model #13 §7.1) | §4.2, checklist 18 |
