@@ -265,7 +265,7 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
      - the VPN-only host
   3. Record the exception in the ASVS mapping (V3.4.3 `partial`) and re-check it at each Filament major release.
 
-### 6.6 Deadline tampering (from the SLA design, PR #30 §10)
+### 6.6 Deadline tampering (from the SLA design, PR #39 §10)
 
 | Lever | Abuse | Control |
 |---|---|---|
@@ -354,7 +354,7 @@ Covered by TM-8.1, TM-9.1 and TM-9.3. One more rule: **a citizen can switch disc
 The latest audit hash is anchored every day (data model §8) in three places that a database administrator cannot all reach:
 1. **A signed anchor file** (`audit-anchor` key), stored with the backups at DR and offline in Harar.
 2. **A digest e-mail to the DPO** through the GMS mail relay. The DPO keeps it outside the GMS.
-3. **Proposed:** the daily hash, published on the public transparency page (A28). A hash reveals nothing. Anyone who saved an old page can then prove that history was rewritten. This is a product decision for the transparency page (Lane 2).
+3. **Proposed:** the daily hash, published on the public transparency page (screen A28). A hash reveals nothing. Anyone who saved an old page can then prove that history was rewritten. This is a product decision for the transparency page (Lane 2).
 
 `audit.verify` runs nightly and compares the recomputed chain with all three.
 
