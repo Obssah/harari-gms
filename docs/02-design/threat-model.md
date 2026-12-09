@@ -1,0 +1,432 @@
+# Threat model
+
+**Phase 1A · Lane 1 (`obssa`) · issue #13.** This is a STRIDE analysis of each trust boundary in the [architecture](architecture.md), plus the special topics named in the work plan:
+- Filament's direct model access
+- break-glass unseal
+- the receipt deviation (ADR-0017)
+- the staff second factor (LEG-39 vs ADR-0023)
+- the staff CSP
+- deadline tampering
+- the notification contact path
+
+It also covers the key-management design and the inventories ASVS asks for. The requirement-by-requirement [ASVS 5.0.0 mapping](asvs-mapping.md) is generated from the official CSV and points back here.
+
+It builds on:
+- the [architecture](architecture.md) (zones, processes, roles and keys)
+- the [data model](data-model.md) (RLS, encryption classes, audit chain, retention)
+- the [domain model](domain-model.md) (exclusion, identity modes, unseal)
+- the [risk register](../01-research/risks.md) (R1 de-anonymisation, R2 conflict-of-interest leak, R6 shutdowns, R10 abuse)
+- [legal and standards](../01-research/legal-and-standards.md) §C3 (LEG-35 to LEG-41)
+
+Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **Test** below into code.
+
+## 1. Method
+- **Boundaries** come from the architecture's zones (§5 there) and from the people who use the system.
+- **STRIDE** is applied to each boundary: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.
+- **Rating:** likelihood × impact, each 1–3. A score of 6–9 is **High**, 3–4 **Medium** and 1–2 **Low**. The rating is of the risk **after** the listed controls (residual). Impact 3 means someone can be put in physical danger, or the whole system fails.
+- **Each threat** has an ID (`TM-<boundary>.<n>`), its controls with their sources, and a test. The test is the evidence the control exists.
+
+## 2. Assets
+
+| # | Asset | Why it matters | Where it lives |
+|---|---|---|---|
+| AS1 | **Identity of a confidential filer** (name, representative) | Disclosure can lead to retaliation or violence (R1) | `identity.vault_entries`, vault KEK |
+| AS2 | **Contact of a confidential filer** | It can identify the filer | `identity.vault_contacts`, contact KEK |
+| AS3 | **Receipt + PIN** of anonymous filers | The only way back to the case. A guessed receipt exposes the case and lets someone act as the filer | `identity.receipts` (HMAC, Argon2id); the citizen's paper or phone |
+| AS4 | **Case content**: descriptions, messages, internal notes | It names officials and events, and can identify the filer by its content | `cases`, `messaging` (P1) |
+| AS5 | **Evidence files** | As AS4, plus metadata (GPS, author) | Object store, envelope-encrypted |
+| AS6 | **That a person complained at all** | A shared phone, an SMS or a notice can reveal it (FM-032) | Notices, the app, the device |
+| AS7 | **The audit log** | Proves who saw and did what. Tampering hides abuse | `audit.events`, anchors |
+| AS8 | **Staff accounts and step-up grants** | They unlock everything above | `access`, Valkey sessions |
+| AS9 | **Keys**: KEKs, pepper, blind-index keys, `proof` secret, anchor signing key, backup key | Each one unlocks a class of data | OpenBao, offline copies |
+| AS10 | **Deadlines and outcomes**: SLA clocks, decisions, statistics | Tampering hides breaches or bends outcomes | `sla`, `cases`, `analytics` |
+| AS11 | **Availability** | Citizens must be able to file, especially during unrest | All |
+
+## 3. Adversaries
+
+| # | Adversary | Wants | Typical access |
+|---|---|---|---|
+| AD1 | **The reported official** | To read the case, learn who filed it, delay or bend it | A staff account, colleagues, influence over IT staff |
+| AD2 | **The official's colleagues or supervisor** | The same, on their behalf | Staff accounts in the same office |
+| AD3 | **A curious or corrupt staff member** | To browse cases, sell information, help someone | A staff account with real scopes |
+| AD4 | **A rogue administrator or operator** | To read data and cover their tracks | Admin roles, SSH, backups |
+| AD5 | **An outside attacker** | Data, defacement, ransom | The internet |
+| AD6 | **A person with the citizen's phone**: a family member, an abuser, an employer | To find out that the citizen complained, and what about | The device, its SMS inbox, its notifications |
+| AD7 | **A spammer or flooder** | Noise, false accusations, denial of service | The internet, SMS |
+| AD8 | **A compromised supplier**: the host, an SMS aggregator, FCM, a package, GitHub | Data in transit or at rest, code injection | Their own systems |
+| AD9 | **Coercion**: pressure on staff or the operator to reveal an identity outside the law | AS1, AS2 | Legal or physical pressure |
+
+## 4. Trust boundaries
+
+| # | Boundary | Crosses | Architecture |
+|---|---|---|---|
+| TB1 | Internet → citizen edge → `citizen-web` | Anonymous and signed-in citizens, the mobile app, inbound SMS webhooks | §3, §5 (Z1→Z3) |
+| TB2 | `citizen-web` → PostgreSQL (`citizen.*` functions) | Every citizen read and write | Data model §5.3 |
+| TB3 | Office network or VPN → staff edge → `staff-web` | Staff sign-in and all staff work | §6 |
+| TB4 | `staff-web` → PostgreSQL under RLS | Every staff read and write | Data model §5.2 |
+| TB5 | Processes → OpenBao | Key operations | §7.2 |
+| TB6 | Uploads → object store → `scanner` | Untrusted files | §3.2, ADR-0011 |
+| TB7 | `workers` → `ai-sidecar` | Case text out, suggestions back | §3.2, ADR-0012 |
+| TB8 | `sender` → SMS aggregators, FCM, ntfy, mail | Notices leaving the GMS | §3.1, notifications design |
+| TB9 | The citizen's device: PWA storage, the mobile app, the SMS inbox | Drafts, receipts, notices | ADR-0009, ADR-0021 |
+| TB10 | CI/CD and the supply chain → production | Code and images | ADR-0018 |
+| TB11 | Host and operators → VMs, disks, backups | Physical and administrative access | Hosting annex |
+| TB12 | Fayda eSignet → `citizen-web` | Identity assertions | ADR-0019 (FaydaClient) |
+
+## 5. STRIDE by boundary
+
+### 5.1 TB1: internet → citizen site
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-1.1 | I | Logs at the edge, in the app or in error tracking record a filer's IP or user agent, which can identify them (R1) | No IP passed past the edge; nginx `access_log off` on citizen paths, or a format without addresses; log scrubber; `source_ip` CHECK (ADR-0015, data model §10, architecture §4.1 rule 8) | Low | Architecture §11 test 7 |
+| TM-1.2 | D | A flood stops filing | Host DDoS scrubbing (hosting annex), edge rate limits, adaptive ALTCHA (ADR-0014), static pages cacheable at the edge, offline drafts on the device | Medium (a large volumetric attack depends on the host) | Load test on staging |
+| TM-1.3 | T/E | Injection, XSS or mass assignment through the filing forms or `/api/v1` | Form Requests, bound queries, Blade escaping, strict CSP, Coraza CRS (ASVS V1, V3, V15.3) | Low | Larastan, Semgrep, Pest, ZAP baseline scan on staging |
+| TM-1.4 | S | A forged inbound SMS webhook files fake cases or reads statuses | Path allow-listed to the aggregators' addresses at the edge; aggregator signature checked; status replies carry no content (notifications design §1) | Low | Webhook signature tests |
+| TM-1.5 | I | A third-party script or font reveals who visits | No third-party origins at all (project rule, `check_docs.py`, CSP) | Low | `check_docs.py`; CSP tests |
+| TM-1.6 | S | Fake look-alike sites or apps harvest receipts | A `.gov.et` domain with DNSSEC (ADR-0013), the app in official stores only, public guidance "we never ask for your PIN by phone" | Medium (social engineering) | Content check |
+| TM-1.7 | D | False accusations flood an official or an office (R10) | Spam review queue; nothing auto-closed; duplicates hinted; officers see volume patterns (ADR-0014, ADR-0012) | Medium | — |
+
+### 5.2 TB2: `citizen-web` → database
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-2.1 | E/I | A compromised citizen site reads other cases, the vault or staff data | `gms_citizen` has no table rights. It reaches data only through `citizen.*` functions, which need a `proof` for one case (data model §5.3) | Low | Data model §11 tests 1, 9 |
+| TM-2.2 | S | A forged or replayed `proof` opens another case | HMAC under a secret the site never holds; bound to receipt or account, case and expiry (§7.5) | Low | Data model §11 test 9 |
+| TM-2.3 | T | The citizen site writes a state change or audit event it should not | Transitions only through `cases.transition`, called by the `citizen.*` functions with the citizen's allowed actions; audit in the same transaction | Low | Data model §11 test 4 |
+
+### 5.3 Citizen authentication (TB1, TB2, TB12)
+
+**Pathways** (ASVS V6.1.3). There are exactly four, and no others:
+1. **Receipt + PIN** (anonymous and confidential filers): ADR-0017 and §6.1.
+2. **Phone OTP** (identified filers): 6 digits, 5 minutes, single use, bound to the request. Ethiopian `+2519`/`+2517` numbers only. Limits per phone, per prefix and per day (ADR-0014).
+3. **Fayda eSignet** (identified filers): the ported FaydaClient with PKCE S256, `private_key_jwt`, and nonce and JWKS checks. The account is keyed by the pairwise `sub` (domain model §4.1).
+4. **The mobile app** uses pathways 1–3 through `/api/v1`. It holds a session token in the OS keystore, behind the app lock.
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-3.1 | S | Online guessing of receipts | ≈80-bit receipts, PIN, lockout, global failure-rate alert (DEV-1, §6.1) | Low | §6.1 tests |
+| TM-3.2 | I | **Enumeration:** "this receipt is locked" reveals that the receipt exists | Unknown receipts behave like known ones: same message, same timing (Argon2id against a dummy hash), same lockout counter kept in Valkey by lookup hash | Low | Timing and message equality tests |
+| TM-3.3 | S | SIM swap or a shared phone takes over an identified account (AD6) | OTP only on validated numbers; Fayda as the stronger option; after a correct PIN or OTP, the citizen sees the failed attempts since their last visit | Medium | — |
+| TM-3.4 | S | A forged or replayed Fayda token | Signature against the pinned JWKS, plus `iss`, `aud`, `exp`, `nonce` and `acr` checks (ASVS V9, V10.5) | Low | Forged-token tests |
+| TM-3.5 | I | OTP SMS bombing costs money and harasses a person | Per-phone, per-prefix and daily budgets with an alert (ADR-0014) | Low | Budget tests |
+
+### 5.4 TB3: staff network → staff site
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-4.1 | S | A stolen password signs in from anywhere | VPN or office network only, edge allow-list, `RestrictStaffNetwork`, required TOTP, lockout (architecture §6, ADR-0023) | Low | Architecture §11 test 6 |
+| TM-4.2 | S | **Phishing of TOTP codes**: a fake staff site relays the code in real time | The staff host is not reachable without the VPN, so a phishing site cannot complete the relay from outside; step-up for sensitive actions; hardware keys proposed for privileged roles (DEV-2, §6.2) | Medium | — |
+| TM-4.3 | E | A leaver keeps access | Same-day disable, WireGuard peer removed, sessions revoked (ADR-0023, D12) | Low | Leaver tests |
+| TM-4.4 | S | Session theft on a shared office PC | 15-minute idle and 10-hour absolute timeouts; `__Host-` cookies; sessions listed and revocable | Medium | Session tests |
+| TM-4.5 | D | Internet shutdown cuts staff off (R6) | WoredaNet if available (Q26); outbox and clock pauses (SLA design §7) | Medium | — |
+
+### 5.5 TB4: `staff-web` → database (the conflict-of-interest boundary)
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-5.1 | I | **The reported official, or their supervisor, sees the case** (AD1, AD2, R2) | Exclusion three times: query scope, policy, RLS (ADR-0022 rule 3); senior-official cases in the independent queue; sensitive fields behind reveal actions | Low | Leak tests through the app and in raw SQL (data model §11 test 2) |
+| TM-5.2 | I | **A Filament feature bypasses the policy**: global search, relation managers, table filters, exports, `Select` option lists, notifications, attachments | §6.3 | Medium (new Filament features can add paths) | Architecture tests; per-feature leak tests |
+| TM-5.3 | I | An exclusion is missing because the directory changed (a new supervisor) | The exclusion set is recomputed in the same action as the directory change, and re-checked nightly with an alert on drift (§6.8) | Low | Exclusion recompute tests |
+| TM-5.4 | I | **Bulk browsing** by a curious staff member (AD3) | Office scopes; every case view is an audit event (`case.viewed`); unusual-volume alert to the DPO; no bulk export without step-up and an action (ADR-0022 rule 4) | Medium | Audit tests |
+| TM-5.5 | T/R | A staff member changes a decision or a deadline and denies it | State only through `cases.transition`; append-only tables; hash-chained audit with anchors (data model §6, §8) | Low | Data model §11 tests 4, 7 |
+| TM-5.6 | E | Mass assignment or IDOR in a Filament form | Writes only through actions with explicit fields (ADR-0022 rule 2); `$fillable` empty | Low | Architecture tests |
+
+### 5.6 TB6: uploads → object store → scanner
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-6.1 | E | A malicious file exploits libvips, ClamAV or a PDF parser | Parsing only in the scanner (Z5): no database, no internet, its own queue and bucket rights (architecture §3.2) | Medium (parsers will have bugs; the blast radius is small) | Zone scan; scanner fixture suite |
+| TM-6.2 | I | Photo GPS or document metadata identifies the filer (R1) | Images re-encoded by libvips (ADR-0011). **Proposed for MVP:** strip PDF and Office document properties with a metadata tool in the scanner, instead of waiting for the v1.1 CDR | Medium until the proposal is adopted | Metadata fixtures |
+| TM-6.3 | I | Staff open a malicious original | Safe copy by default; the original only by an audited, step-up download with a warning (ADR-0011, ADR-0023) | Low | Download action tests |
+| TM-6.4 | D | Zip bombs, pixel floods, quota exhaustion | Allow-list (no archives), unpacked-size and pixel limits, per-case and per-day quotas (ASVS V5.2) | Low | Fixture suite |
+| TM-6.5 | T | Evidence is replaced after upload | SHA-256 of the original and the safe copy, recorded in custody events; write-once by policy; hashes shown to staff (ADR-0006) | Low | Custody tests |
+
+### 5.7 TB7: workers → AI sidecar
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-7.1 | I | The sidecar leaks case text | No internet, no database, mTLS from workers only; no logging of inputs (ADR-0012, architecture §3.2) | Low | Zone scan |
+| TM-7.2 | T | A crafted complaint (prompt or data poisoning) steers routing or hides duplicates | Suggestions only, never decisions; staff accept or reject; acceptance rates watched (D15); no generative models in MVP | Low | — |
+| TM-7.3 | I | A suggestion reveals a link between cases to someone excluded from one of them | Duplicate hints are computed and shown under the same RLS as the cases | Low | Leak tests include `ai.suggestions` |
+
+### 5.8 TB8: notices leaving the GMS (AD6, AD8)
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-8.1 | I | An SMS, push or email reveals what the case is about | One generic, content-free template; a deny-list linter; discreet mode with a neutral sender (notifications design §1, §3, §5.2) | Low | Template linter in CI |
+| TM-8.2 | I | **The notice tag weakens the receipt** | The tag is random and separate from the receipt (data model §3.1, notifications design §1.3) | Low | Tag generator test |
+| TM-8.3 | I | A compromised sender reads every contact | It reads only contacts with a queued notice, through `identity.notification_contact`, and every read is audited (§6.7) | Low | Data model §11 test 13 |
+| TM-8.4 | I | An aggregator or FCM keeps or leaks metadata (phone number + "GMS" sender) | Discreet mode; FCM carries only `{"t":"sync"}`; ntfy as an alternative; no content in any notice. The aggregator still knows that a number got a message from the GMS ⚠ needs legal confirmation (the DPIA covers the contract terms) | Medium | — |
+
+### 5.9 TB9: the citizen's device
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-9.1 | I | Someone with the phone opens the app and reads the case (AD6) | App lock (PIN or biometric), screenshot protection, no lock-screen preview, badge off in discreet mode (ADR-0009, notifications design §3) | Medium (a person who knows the app PIN) | App tests |
+| TM-9.2 | I | A PWA draft is read from browser storage | Drafts encrypted with an in-memory key and cleared after submit; no receipt or PIN in storage (ADR-0021) | Low | Browser tests |
+| TM-9.3 | I | The receipt copy SMS is read by someone else | Opt-in only, with a warning; never in discreet mode; useless without the PIN (notifications design §5.4) | Medium | — |
+
+### 5.10 TB5, TB10, TB11: keys, supply chain, host
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-10.1 | I | A process uses a key it should not | Per-process OpenBao policies (architecture §7.2); keys never leave OpenBao | Low | Architecture §11 test 4 |
+| TM-10.2 | E | A malicious dependency or a compromised CI injects code (AD8) | Lockfiles; Dependabot; SBOM; images signed; production deploys only from the in-country runner with two-person approval; GitHub holds no production secrets (ADR-0018) | Medium | CI checks |
+| TM-10.3 | I | The host reads disks or backups (AD8, TB11) | LUKS disks; app-level encryption for P2/P3/evidence with keys the host never holds; backups encrypted with an offline key (H4, §7) | Medium (a host with hypervisor access can read memory: ASVS V11.7.1 gap) | — |
+| TM-10.4 | T/R | A rogue admin deletes audit rows or edits the database directly (AD4) | Append-only grants; the audit chain with daily anchors kept **outside** the database (§7.7); OpenBao audit device; bastion sessions logged; two people for production deploys | Medium | `audit.verify` tests |
+| TM-10.5 | I | Coercion to reveal an identity outside the law (AD9) | Unseal needs two people with step-up, and every attempt is audited; disclosure to outside bodies only through the two-person workflow and a legal order checked by counsel (LEG-21, LEG-41) ⚠ needs legal confirmation | Medium | Unseal tests |
+
+## 6. Special topics
+
+### 6.1 DEV-1: the receipt deviation (ADR-0017)
+**Deviation entry for the ASVS register:**
+
+| Field | Value |
+|---|---|
+| Requirements | **V11.5.1** (128-bit non-guessable strings). **V6.5.2** for the receipt half: the PIN half is met with Argon2id and a salt |
+| What we do instead | 16 Crockford base32 characters from a CSPRNG (≈80 bits) + a check character + a PIN |
+| Why | Citizens copy the receipt by hand, and many have low literacy; a lost receipt cannot be recovered (ADR-0017 context) |
+| Accepted by | Obssa at Gate 0 (2026-12-09), ADR-0017 |
+| Review | At each yearly security review, and at once if the alert in control 5 fires |
+
+**The six compensating controls and their tests:**
+
+| # | Control (ADR-0017) | Implementation | Tests (Phase 1B) |
+|---|---|---|---|
+| 1 | CSPRNG, 16 characters, check character | `random_bytes`, Crockford alphabet, check character mod 37 | 1a. 10⁶ generated receipts: no duplicates, and the character frequencies pass a chi-square test. 1b. Every single-character typo and every swap of adjacent characters is caught by the check character. 1c. Semgrep: no `rand`/`mt_rand` in receipt code |
+| 2 | Lookup by HMAC-SHA256 with a pepper in the key manager | OpenBao Transit `hmac` with key `receipt-pepper`; the pepper never leaves OpenBao; the hash stores the key version (§7.4) | 2a. A database dump alone cannot confirm a known receipt: test that no stored column equals a plain SHA-256 of it. 2b. Only `citizen-web` may call `hmac` on that key (policy test) |
+| 3 | PIN with Argon2id and a per-record salt | `password_hash(PASSWORD_ARGON2ID)` with parameters tuned to about 250 ms on the production VM | 3a. The stored PIN hash has the Argon2id prefix and parameters. 3b. A wrong PIN takes the same time as a right one (±10 %) |
+| 4 | Lockout: 5 failures → 15 minutes, then exponential; staff cannot unlock | Counter in `identity.receipts` (known) or Valkey (unknown, TM-3.2) | 4a. The 6th attempt is refused even with the right PIN. 4b. The lock lifts after 15 minutes and doubles after the next 5 failures. 4c. No staff action or route can reset a lock. 4d. Unknown receipts lock the same way, with the same message |
+| 5 | A deviation-monitoring alert on distributed guessing | A global PIN-failure rate and a count of receipt lookups that match nothing, per 5 minutes; alert at 5× the 7-day baseline | 5a. Synthetic guessing on staging raises the alert within 10 minutes. 5b. The alert reaches the on-call officer (Alertmanager) |
+| 6 | Help citizens keep the receipt | Save as image or PDF; opt-in SMS or email copy; storage in the app (notifications design §5.4) | 6a. The PDF and the image contain only the receipt, the notice tag and instructions, with no case content. 6b. The SMS copy is never offered in discreet mode |
+
+**Residual:** an attacker needs both a database copy and use of OpenBao's `receipt-pepper` key to attempt offline guessing, and then still faces about 2⁸⁰ receipts per PIN combination. Online guessing is bounded by control 4. Rated **Low**.
+
+### 6.2 DEV-2: the staff second factor (LEG-39 vs ADR-0023)
+- **The conflict.** ASVS **V6.3.3** at L3 requires that one factor is **hardware-based**, and LEG-39 asks for a phishing-resistant factor for admins and identity-vault roles. ADR-0023 ships **TOTP** at launch, with passkeys in v1.1.
+- **The risk.** A TOTP code can be phished in real time (TM-4.2). Here that is harder than usual, because the staff host is reachable only through the VPN.
+- **Proposal (Q38):** issue **FIDO2 hardware security keys** before go-live to the roles that can do the most harm:
+  - administrators
+  - the DPO
+  - unseal approvers
+  - the Grievance Office head and their deputy
+
+  That is about 10–20 keys. Everyone else keeps TOTP (L2) until passkeys arrive in v1.1. This needs:
+  - a maintained WebAuthn package that passes review in the Phase 1B skeleton
+  - the client's agreement to buy the keys
+
+  If both are in place, a new ADR supersedes ADR-0023 on this point. If not, DEV-2 stands as a recorded deviation, with these compensating controls:
+  - the VPN-only staff host
+  - step-up for every sensitive action
+  - two people for unseal, export and purge
+  - an alert on step-up from a new network
+
+### 6.3 Filament's direct model access (TM-5.2)
+Filament reads Eloquent models directly, not through our API. Every place Filament can query is a possible leak:
+
+| Filament feature | Risk | Rule |
+|---|---|---|
+| Resource tables and filters | Rows from cases the user is excluded from | The global exclusion scope on every case-linked model, plus RLS underneath |
+| **Global search** | Titles and snippets of excluded or senior-official cases | Global search **off** for case-linked resources; staff use the search page, which runs through the same scope (ADR-0005) |
+| Relation managers | Child rows (notes, messages, evidence) through a parent | Child models carry the same scope; RLS joins to the case (data model §5.2) |
+| `Select` and option lists | Names of officials or cases in dropdowns | Option queries go through the scope; official lists come from the directory, not from cases |
+| Exports and bulk actions | Mass extraction | Off by default (ADR-0022 rule 4); allowed only as actions with step-up and audit |
+| Database notifications | A notification about an excluded case | The sender checks exclusion (notifications design §6) |
+| Attachments and file columns | Direct object URLs | No public URLs; downloads only through the audited action |
+| Livewire component state | Hidden model data in the page payload | Properties hold ids only; sensitive fields are loaded by the reveal action |
+
+**Architecture tests** (architecture §11) fail if a case-linked resource enables global search or a bulk action without an allow-listed action class. The **leak tests** run each feature above against a seeded case with an excluded user.
+
+### 6.4 Break-glass unseal (AS1)
+The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
+
+| Threat | Control | Test |
+|---|---|---|
+| One person unseals alone | Supervisor + DPO approvals, neither the requester, each with a fresh TOTP step-up (DEV-2: hardware keys proposed) | Data model §11 test 6 |
+| Approvers rubber-stamp | The request carries a reason code and free text, shown to both approvers. Every unseal is listed on the DPO's monthly report and the D17 audit screen | — |
+| The revealed identity spreads | Shown once on C12; never stored in a session, log, export or notification; the page is `no-store`; copying is not blocked (it cannot be), but the view is audited | Pest tests on C12 |
+| Reuse of an approval | The request is single-use and expires 24 hours after the second approval | Data model §11 test 6 |
+| A colluding supervisor and DPO | Both are named in the audit; the chain is anchored outside the database. ⚠ needs legal confirmation: whether unseal also needs a written order (LQ-12, LEG-21) | — |
+
+### 6.5 The staff site's CSP (`unsafe-eval`)
+- **The citizen site** runs a strict CSP: nonces, `'self'` only, no `unsafe-eval`, no `unsafe-inline`.
+- **The staff site** runs Filament, which uses Livewire and Alpine.js. Alpine's standard build evaluates expressions with `new Function`, which needs `unsafe-eval`. Alpine also offers a CSP build that avoids it. ⚠ Whether Filament 5's components work with a CSP-safe Alpine has to be verified in the Phase 1B skeleton.
+- **Decision rule:**
+  1. Use the CSP-safe build if the Filament components we use work with it.
+  2. If not, allow `unsafe-eval` **on the staff host only**, with:
+     - nonces for every script
+     - no `unsafe-inline` for scripts
+     - no third-party origins
+     - `frame-ancestors 'none'`
+     - output escaping by Blade and Filament
+     - no user-supplied HTML anywhere in Filament views (rich text sanitised, Markdown subset)
+     - the VPN-only host
+  3. Record the exception in the ASVS mapping (V3.4.3 `partial`) and re-check it at each Filament major release.
+
+### 6.6 Deadline tampering (from the SLA design, PR #30 §10)
+
+| Lever | Abuse | Control |
+|---|---|---|
+| Declaring a shutdown | Pausing every clock to hide breaches | Grievance Office head or named deputy only, with step-up; backdating capped at 72 hours (CHECK); backdated starts shown as such in reports; a daily reminder after 7 days (SLA design §7, data model §3.3) |
+| Editing holidays | Adding a "holiday" to stretch working-day clocks | A second person confirms (CHECK); deadlines never move earlier than the date shown; every change audited |
+| Extensions | Repeated extensions to avoid a breach | An interim reply is required first; approver levels enforced by CHECK and trigger; at most 2 without L3; `met_original` never changes, so statistics still show the original miss |
+| Changing urgency or category | Moving a case onto a slower clock | Supervisor confirmation with a reason; the deadline is recomputed from the original start |
+| Editing clocks directly | — | `sla` tables written only through actions; `gms_staff` has no `UPDATE` on `due_at` outside them (data model §5.1) |
+
+### 6.7 The notification contact path (AS2)
+- **Design:** data model §5.4 and architecture §8.2. The `sender` alone holds `contact-kek`. `identity.notification_contact` returns a contact only for a row that is `sending`, and every read is an audit event.
+- **Residual threats:**
+  - **A sender bug that loops** would read many contacts. Mitigation: a per-hour cap on `contact.resolved` events, with an alert and an automatic pause of the queue.
+  - **An insider who can insert outbox rows** could make the sender read a chosen contact. Mitigation: `gms_staff` cannot insert outbox rows directly; only actions do, and each row ties to an audited event on its case.
+
+### 6.8 RLS performance and the exclusion re-check
+- **Performance:** `cases.staff_can_see` runs per row.
+  - **Indexes:** `case_exclusions (case_id, staff_id)` as the primary key; `staff_scopes (staff_user_id, office_id)`; `role_assignments (staff_user_id, scope_kind)`.
+  - **Target:** a 50-row case list over **200,000** synthetic cases at p95 < 200 ms on staging-class hardware (A17).
+  - **If that fails:** a `cases.visibility (staff_id, case_id)` table kept by triggers, with RLS reading only that table. That is a data model change, recorded in a follow-up.
+- **Re-check:** exclusions are recomputed:
+  - in the same transaction as any directory change that affects them: a new supervisor, an official moving offices, a new conflict declaration
+  - nightly, by a full re-check that compares the stored sets with recomputed ones and alerts the DPO on any difference
+
+### 6.9 The shared phone and discreet mode (AS6, AD6)
+Covered by TM-8.1, TM-9.1 and TM-9.3. One more rule: **a citizen can switch discreet mode on at any time**, and doing so immediately cancels any queued external notice for their cases that is not in discreet form.
+
+## 7. Keys
+
+### 7.1 The key manager
+**Choice: OpenBao** (the open-source fork of HashiCorp Vault, under the Linux Foundation, MPL-2.0), as a 3-node Raft cluster in zone Z6 (architecture §5).
+- **Why:** it is self-hosted and in-country (D3). It has a Transit engine for wrap, unwrap, HMAC and sign, so keys never leave it (ASVS V13.3.3). It has per-path policies, so one process can be "wrap only" (architecture §7.2), and audit devices.
+- **Unsealing** uses Shamir's scheme, 3 of 5 shares, held by named people (§7.3). If the host offers an **HSM**, OpenBao can use it for auto-unseal. ⚠ Check that the OpenBao release we deploy supports the host HSM's interface (PKCS#11 or a cloud KMS API) before relying on it.
+- **Fallback:** if OpenBao cannot be operated, use the host's HSM directly through PKCS#11 for the KEKs. That would need a new adapter behind the `KeyManager` port, and no other code change.
+
+### 7.2 Inventory (ASVS V11.1.2)
+
+| Key | Type | Location | Used by (architecture §7.2) | Protects |
+|---|---|---|---|---|
+| `receipt-pepper` | HMAC-SHA256, 256-bit | OpenBao Transit | `citizen-web` (hmac) | AS3 |
+| `blind-index` | HMAC-SHA256, 256-bit | OpenBao Transit | `citizen-web`, `staff-web` (hmac) | P2 lookups |
+| `p2-kek` | AES-256-GCM | OpenBao Transit | `citizen-web`, `staff-web`, `sender` | P2 fields |
+| `vault-kek` | AES-256-GCM | OpenBao Transit | `citizen-web` (wrap), `staff-web` unseal (unwrap) | AS1 |
+| `contact-kek` | AES-256-GCM | OpenBao Transit | `citizen-web` (wrap), `sender` (unwrap) | AS2 |
+| `evidence-kek` | AES-256-GCM | OpenBao Transit | `citizen-web`, `staff-web`, `scanner` | AS5 |
+| `audit-anchor` | Ed25519 | OpenBao Transit | `workers` (sign) | AS7 |
+| `proof` secret | HMAC-SHA256, 256-bit | A table readable only by the `citizen.*` owner role, set by the deploy step from OpenBao | PostgreSQL functions | `proof` tokens |
+| `backup` | age X25519 | Public key on the database host; private key offline (§7.3) | Backup job | Backups |
+| TLS keys | ECDSA P-256 | Edges; internal CA in OpenBao PKI | nginx, services | Transport |
+| Staff TOTP secrets | 160-bit random | `access` (P2) | `staff-web` | AS8 |
+| Data keys | AES-256-GCM, one per row or object | Wrapped next to the data | All, after unwrap | Everything above |
+
+**Discovery (V11.1.3):** a Semgrep rule set lists every call to `openssl_*`, `sodium_*`, `hash_hmac`, `random_bytes`, `password_hash` and the `KeyManager` port. CI fails if a call appears outside the allowed classes.
+
+### 7.3 Custodians
+- **OpenBao unseal shares:** 5 people, 3 needed, with no two from the same chain of command (Q40). Suggested holders: the lead engineer, a second engineer, the DPO, the client's ICT head, and a sealed copy in the President's Office safe.
+- **Backup private key:** two sealed copies, held by two of the same people, stored apart (one in Addis, one in Harar).
+- **Changes of custodian** re-key the shares (`operator rekey`) and are recorded in the audit log by the DPO.
+
+### 7.4 Rotation (ASVS V13.3.4, V13.1.4)
+
+| Key | Rotation | How |
+|---|---|---|
+| `p2-kek`, `vault-kek`, `contact-kek`, `evidence-kek` | Yearly, and at once on suspected compromise | New Transit key version; new writes use it; a background job rewraps data keys (`rewrap`). Old versions are retired once nothing uses them. Data is never decrypted in bulk |
+| `receipt-pepper`, `blind-index` | Only on suspected compromise | HMACs cannot be recomputed without the plain value. New lookups store the new version; at each successful sign-in the stored hash is replaced. Both versions are tried during lookup until the old one has no rows left or its cases reach retention |
+| `proof` secret | Monthly | Two secrets are active at once, so tokens issued under the old one stay valid until they expire (≤ 15 minutes) |
+| `audit-anchor` | Yearly | The new public key is written into the next anchor; old public keys stay published with the anchors |
+| `backup` | When a custodian changes, and every 2 years | New recipient for new backups; the old private key is kept until the old backups expire |
+| TLS | 90 days (automated) | Internal CA; public certificates by ACME or the domain's CA |
+| Service credentials (database, Valkey, object store) | Short-lived from OpenBao where possible, otherwise every 90 days | OpenBao database secrets engine |
+
+### 7.5 The `proof` secret
+- `proof = HMAC(secret, receipt_id or account_id ‖ case_id ‖ expiry)`, with a 15-minute expiry.
+- The secret lives only where the `citizen.*` functions can read it, so the citizen site cannot mint proofs (TM-2.2).
+- If the database itself is compromised, the attacker already has the data, so the secret adds nothing for them.
+
+### 7.6 Cryptographic agility and post-quantum plan (V11.1.4, V11.2.2)
+- **Every wrapped value and hash stores its `key_id` and version** (data model §4). An algorithm can then change per key without a flag day.
+- **Symmetric choices** (AES-256, SHA-256, HMAC-SHA256, Argon2id) are already considered adequate against quantum attacks at these sizes.
+- **Exposed to quantum attack:** TLS key exchange, and Ed25519 and ECDSA signatures (the anchors and the internal CA).
+  - **Plan:** enable hybrid ML-KEM key exchange at the edges once the OpenSSL and nginx versions we run support it.
+  - Move anchor signatures to ML-DSA when OpenBao supports it.
+  - Re-check yearly.
+
+### 7.7 Anchoring the audit chain
+The latest audit hash is anchored every day (data model §8) in three places that a database administrator cannot all reach:
+1. **A signed anchor file** (`audit-anchor` key), stored with the backups at DR and offline in Harar.
+2. **A digest e-mail to the DPO** through the GMS mail relay. The DPO keeps it outside the GMS.
+3. **Proposed:** the daily hash, published on the public transparency page (A28). A hash reveals nothing. Anyone who saved an old page can then prove that history was rewritten. This is a product decision for the transparency page (Lane 2).
+
+`audit.verify` runs nightly and compares the recomputed chain with all three.
+
+## 8. Resource-heavy features (ASVS V15.1.3)
+
+| Feature | Why heavy | Defence |
+|---|---|---|
+| Uploads and scanning | Large files, CPU-bound parsing | Size and quota limits; the scan queue with fixed concurrency; scanner VMs separate |
+| Search (full-text, trigram, vector) | Wide queries over all cases | Minimum query length; result caps; per-user rate limit; statement timeout for `gms_staff` |
+| Exports and reports | Large reads | Only as queued actions with step-up; nightly analytics read models (`analytics.*`) |
+| AI calls | CPU per call | Queued; per-capability switches; timeouts; the system works without AI (ADR-0012) |
+| Argon2id PIN checks | CPU per attempt | Lockout and rate limits; parameters sized to the VM |
+| Notification bursts after a shutdown | SMS route flooding | Coalescing and batched sending (notifications design §7.4) |
+| `audit.verify` | Full chain scan | Nightly, incremental from the last verified id |
+
+## 9. Log inventory (ASVS V16.1.1)
+
+| Log | Layer | Contents | Never contains | Where | Who reads | Kept |
+|---|---|---|---|---|---|---|
+| Audit chain | Application (PostgreSQL) | Who, what, which case, when; staff IP at sign-in and step-up | Citizen IP or user agent, case text, contact data | `audit.events` | Auditors, the DPO, supervisors for their scope (RLS) | Per case retention class (DPIA, #14) |
+| App log | Laravel | Errors and warnings, request ids, job ids | Citizen IP, user agent, receipt, PIN, names, phone numbers, case text (allow-list scrubber, ADR-0015) | Loki (Z8) | The GMS team | 30 days |
+| Error tracking | GlitchTip | Exceptions after scrubbing | As the app log | Z8 | The GMS team | 30 days |
+| Edge, citizen host | nginx | Status, path template, timing | Client IP, user agent, query strings | Loki | The GMS team | 14 days |
+| Edge, staff host and VPN | nginx, WireGuard | Client IP, path, peer | Request bodies | Loki | The GMS team, auditors | 90 days |
+| OpenBao audit | OpenBao | Operation, path, accessor (HMAC'd values) | Plain key material | Local file → Loki | The GMS team, auditors | 1 year |
+| Bastion | OS | SSH sessions, commands | — | Loki | Auditors | 1 year |
+| Delivery attempts | Application | Provider ids, status | Message text, full numbers | `messaging.delivery_attempts` | The GMS team | 90 days (notifications design §7.5) |
+
+The retention periods above are working values, to be confirmed in the DPIA (#14).
+
+## 10. Residual risks and decisions needed
+
+| # | Residual risk | Rating | Decision or action | Owner |
+|---|---|---|---|---|
+| 1 | TOTP phishing for privileged staff (DEV-2) | Medium | Hardware keys for privileged roles before go-live (Q38) | Client, Lane 1 |
+| 2 | PDF and Office metadata until v1.1 CDR (TM-6.2) | Medium | Strip document properties in the MVP scanner | Lane 1 (Phase 1B) |
+| 3 | Host access to VM memory (V11.7.1 gap) | Medium | Ask for confidential-computing VMs as a priced option in the quotes | Lane 2 (hosting annex) |
+| 4 | Aggregator metadata (TM-8.4) | Medium | DPIA and contract terms (#14) | Lane 1, client |
+| 5 | Unmanaged office devices (V8.4.2 partial) | Medium | Ask whether staff devices are managed (Q39) | Client |
+| 6 | New Filament features bypass the scope (TM-5.2) | Medium | Architecture tests + leak tests on each Filament upgrade | Lane 1 |
+| 7 | Volumetric DDoS beyond the host's scrubbing (TM-1.2) | Medium | Contractual scrubbing (hosting annex D-rows) | Lane 2 |
+| 8 | Coercion of unseal approvers (TM-10.5) | Medium | Legal order rule (LQ-12) | Client, counsel |
+
+## 11. Tests for Phase 1B (summary)
+Every **Test** column above, plus the [ASVS mapping](asvs-mapping.md) "Verification" lines. The new ones not already listed in the data model (§11) or the architecture (§11) are:
+1. receipt controls 1a–6b (§6.1)
+2. enumeration safety (TM-3.2)
+3. Filament feature leak tests (§6.3)
+4. unseal C12 `no-store` and single-use (§6.4)
+5. contact-read cap and auto-pause (§6.7)
+6. the exclusion drift check (§6.8)
+7. the crypto discovery rule (§7.2)
+8. the anchor comparison in `audit.verify` (§7.7)
+9. the discreet-mode switch cancelling queued notices (§6.9)
+
+## 12. Hand-offs
+- **#14 DPIA:**
+  - log retention (§9)
+  - aggregator and FCM metadata (TM-8.4)
+  - the custodians (§7.3)
+  - staff IP logging
+- **#16 staff console map (Lane 2):**
+  - global search off for case-linked resources (§6.3)
+  - C12 rules (§6.4)
+  - the step-up screens
+- **#20 hosting annex (Lane 2):**
+  - a confidential-computing option (residual 3)
+  - the HSM interface (§7.1)
+- **Transparency page (Lane 2):** the published daily anchor (§7.7).
+- **Port list (#15, Lane 2):** the security rows reviewed against this model in my review of PR #26: `RestrictAdminByIp` is replaced by `RestrictStaffNetwork` (architecture §6); `SecurityHeaders` follows §6.5.
+- **New questions:**
+  - **Q38:** hardware keys for privileged staff
+  - **Q39:** managed staff devices
+  - **Q40:** key custodians
+
+  These are added in a separate shared-file PR.
