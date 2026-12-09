@@ -131,6 +131,7 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-5.4 | I | **Bulk browsing** by a curious staff member (AD3) | Office scopes; every case view is an audit event (`case.viewed`); unusual-volume alert to the DPO; no bulk export without step-up and an action (ADR-0022 rule 4) | Medium | Audit tests |
 | TM-5.5 | T/R | A staff member changes a decision or a deadline and denies it | State only through `cases.transition`; append-only tables; hash-chained audit with anchors (data model §6, §8) | Low | Data model §11 tests 4, 7 |
 | TM-5.6 | E | Mass assignment or IDOR in a Filament form | Writes only through actions with explicit fields (ADR-0022 rule 2); `$fillable` empty | Low | Architecture tests |
+| TM-5.7 | I | **The intake clerk learns an anonymous filer's receipt** during assisted or paper filing (C14), and can later open the case as the filer | The receipt appears only on the citizen-facing handset or on a slip printed face-down; never on the clerk's screen, in the page payload or in a log; no reprint. The citizen types the PIN (staff console map C14) | Medium (a clerk who looks over the citizen's shoulder) | Pest: the C14 response and logs never contain the receipt |
 
 ### 5.6 TB6: uploads → object store → scanner
 
