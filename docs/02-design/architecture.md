@@ -236,7 +236,7 @@ Every web request and job that touches case data runs in a transaction that star
 | Module | citizen-web | staff-web | workers | sender | scanner | ai-sidecar |
 |---|---|---|---|---|---|---|
 | M1 Intake | Filing wizard, API, SMS webhook | Assisted intake (C14) | Draft clean-up | — | — | — |
-| M2 Identity & Anonymity | Receipt + PIN, OTP, Fayda | Unseal (C15) | — | Contact resolution | — | — |
+| M2 Identity & Anonymity | Receipt + PIN, OTP, Fayda | Unseal (C12) | — | Contact resolution | — | — |
 | M3 Cases & Workflow | Citizen transitions via `citizen.*` | Case workspace, triage, approvals | Auto-transitions (T15, T20) | — | — | — |
 | M4 SLA & Escalation | Shows the due date | Policies, extensions, shutdowns | Clock ticks, escalations | — | — | — |
 | M5 Messaging & Notifications | Thread, preferences | Thread, templates | Outbox writes | **Sends** | — | — |
@@ -412,7 +412,7 @@ sequenceDiagram
 ```
 
 ### 8.3 Unseal (break-glass)
-Requester → two approvers (supervisor + DPO), each with a fresh TOTP step-up → `identity.unseal_read` returns the wrapped data → `staff-web` asks OpenBao to unwrap with `vault-kek` → shown once on C15, never stored in a session or log → audit events at every step (domain model §4.2, data model §5.4).
+Requester → two approvers (supervisor + DPO), each with a fresh TOTP step-up → `identity.unseal_read` returns the wrapped data → `staff-web` asks OpenBao to unwrap with `vault-kek` → shown once on C12, never stored in a session or log → audit events at every step (domain model §4.2, data model §5.4).
 
 ## 9. Deployments
 
