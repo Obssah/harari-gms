@@ -121,7 +121,7 @@ The module comes across **without any machine translation**: Harari text comes f
 | Source | From | Verdict | Change on the way in | Status |
 |---|---|---|---|---|
 | Filament `AppAuthentication::make()->recoverable()` in `app/Providers/Filament/AdminPanelProvider.php` (the MFA lines only) | PP (= ITA) | Port + change | **Required for every staff user**, always (ADR-0023), not a Super Admin switch. Brand name "Harari GMS". | planned |
-| `app/Models/User.php`: the `HasAppAuthentication`, `HasAppAuthenticationRecovery` interfaces and traits only | PP (= ITA) | Port + change | Only the MFA traits come across. The rest of `User` is written for the GMS. **Never** port `last_login_ip`, which is in the portals' fillable list. | planned |
+| `app/Models/User.php`: the `HasAppAuthentication`, `HasAppAuthenticationRecovery` interfaces and traits only | PP (= ITA) | Port + change | Only the MFA traits come across. The rest of `User` is written for the GMS. **Never** port `last_login_ip`, which is in the portals' fillable list, as a column. Staff sign-in IPs **are** recorded (ADR-0023; staff are not anonymous), but in the hash-chained audit log (M12) as part of the login event, not on `User`. | planned |
 | `app/Http/Middleware/RequireMfaForPrivilegedRoles.php` (33) | — | **Rewrite** | Replace with a middleware that requires MFA for every staff user, plus the step-up check for sensitive actions (ADR-0023: break-glass, evidence download, export). | planned |
 
 ### 7. Fayda eSignet client 🔒
@@ -131,7 +131,7 @@ The module comes across **without any machine translation**: Harari text comes f
 | `app/Services/Fayda/FaydaClient.php` (264) | **PP only** | Port + change | Citizen site only. Keeps PKCE S256, `private_key_jwt`, the nonce and JWKS checks, and the `sub` match between the id_token and userinfo. **Claims:** PP asks for `name` (essential) and `phone_number`. The GMS asks only for what the DPIA (#14) allows; for an *Identified* filing, that is probably `sub` and `name`. Read the keys and endpoints from GMS config, not PP's `IntegrationSettings`. The OpenID configuration cache stays. | planned |
 | `app/Services/Fayda/FaydaException.php` (11) | PP only | Port | — | planned |
 | `tests/Feature/Membership/FaydaSignInTest.php` | PP only | Port + change | Keep the client cases (bad state, bad nonce, wrong `sub`, unsigned userinfo); drop the membership cases. | planned |
-| `app/Domain/Membership/Actions/SignInWithFayda.php`, `Http/Controllers/Public/FaydaController.php` | — | **Rewrite** | PP signs a party *member* in. The GMS links a verified identity to a case without creating a citizen account (identity vault, #12). | planned |
+| `app/Domain/Membership/Actions/SignInWithFayda.php`, `Http/Controllers/Public/FaydaController.php` | — | **Rewrite** | PP signs a party *member* in. In the GMS (domain model §4.1): an **identified** filer's Fayda sign-in finds or creates a `CitizenAccount` in M2, keyed by the **pairwise** `sub` only (FM-017); a **confidential** filer's verified identity goes into a sealed `VaultEntry`. The claims list stays with the DPIA (#14). | planned |
 
 ### 8. Deploy scripts
 
