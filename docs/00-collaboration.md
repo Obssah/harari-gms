@@ -1,6 +1,15 @@
 # Working together: two people, two Claude accounts, one source of truth
 
-Two people work on the GMS at the same time, each with their own Claude account. This page is how we avoid:
+Two people work on the GMS at the same time, each with their own Claude account:
+
+| Person | GitHub account | Git identity for commits | Role |
+|---|---|---|---|
+| Obssa (lead engineer) | [`obssa`](https://github.com/obssa) (id 28734207) | `obssa <28734207+obssa@users.noreply.github.com>` | Lane 1 owner; approves gates |
+| Repository owner | [`Obssah`](https://github.com/Obssah) (id 214679865) | `Obssa <214679865+Obssah@users.noreply.github.com>` | Lane 2 owner; owns the repository settings |
+
+The two names look alike, so **always identify people by GitHub account**, not by name. The first seven commits on `main` (up to `a0dccc2`) carry the `Obssah` identity but were made in `obssa`'s sessions; we leave that history as it is. Where older documents say "Obssa approved", they mean `obssa`.
+
+This page is how we avoid:
 - overwriting each other's work
 - doing the same thing twice
 - disagreeing about what is true
@@ -24,8 +33,8 @@ Work is split into **lanes**. A lane is a set of deliverables and the files that
 
 | Lane | Owner | Deliverables (work-plan numbers) | Files |
 |---|---|---|---|
-| **Lane 1: Core and security** | Obssa | 1 Architecture (C4) · 2 Domain model + case state machine · 3 Data model, DB roles, RLS · 6 Threat model + ASVS mapping (incl. the ADR-0017 deviation) · 7 DPIA draft | `architecture.md`, `domain-model.md`, `data-model.md`, `threat-model.md`, `dpia.md` |
-| **Lane 2: Experience and operations** | Second person (to be named) | 4 Port list · 5 Staff console map · 8 SLA and escalation · 9 Notifications · 10 i18n · 11 Hosting annex · 12 Replace `hr` with `har` in the UX docs | `port-list.md`, `staff-console-map.md`, `sla-escalation.md`, `notifications.md`, `i18n.md`, `hosting-annex.md`, `docs/13-ux-design/*` |
+| **Lane 1: Core and security** | `obssa` | 1 Architecture (C4) · 2 Domain model + case state machine · 3 Data model, DB roles, RLS · 6 Threat model + ASVS mapping (incl. the ADR-0017 deviation) · 7 DPIA draft | `architecture.md`, `domain-model.md`, `data-model.md`, `threat-model.md`, `dpia.md` |
+| **Lane 2: Experience and operations** | `Obssah` | 4 Port list · 5 Staff console map · 8 SLA and escalation · 9 Notifications · 10 i18n · 11 Hosting annex · 12 Replace `hr` with `har` in the UX docs | `port-list.md`, `staff-console-map.md`, `sla-escalation.md`, `notifications.md`, `i18n.md`, `hosting-annex.md`, `docs/13-ux-design/*` |
 
 Owners can be swapped by editing this table in a pull request.
 
@@ -86,17 +95,17 @@ Both people may need "the next number" at the same time.
 4. CI runs `tools/check_ids.py`, which fails on duplicate ADR numbers, a missing ADR index row, or duplicate Q, LQ, A or R IDs.
 
 ## 7. Authorship
-- **Each commit is authored by the person whose session made it,** with that person's own git identity. Obssa's is `Obssa <214679865+Obssah@users.noreply.github.com>`. The second person uses their own GitHub noreply address.
+- **Each commit is authored by the person whose session made it,** with that person's own git identity from the table at the top of this page.
 - **No AI attribution** in any commit or pull request: no `Co-Authored-By`, no session links, no "generated with" lines.
 - Check before every push: `git log origin/main..HEAD --format='%an <%ae>'` shows only your own name.
 
 ## 8. Gates
-- Only **Obssa** approves a gate. Before a gate, both lanes must be merged and CI green on `main`.
+- Only **`obssa`** approves a gate; `Obssah` sees the gate summary before the tag is pushed. Before a gate, both lanes must be merged and CI green on `main`.
 - The gate summary lists each lane's deliverables. After approval, the `gate-*` tag is pushed from `main`.
 
 ## 9. One-time set-up (repository owner)
-These need admin rights on `Obssah/harari-gms`; a Claude session cannot do them:
-1. **Add the second person** as a collaborator with write access, and add the repository to their Claude Code environment.
+These need admin rights, so `Obssah` does them; a Claude session cannot:
+1. **Collaborators:** `obssa` already has write access. Add the repository to `Obssah`'s own Claude Code environment, so their sessions can clone it.
 2. **Protect `main`** (Settings → Branches):
    - require a pull request with 1 approval
    - require the status checks *Docs, ADRs and policy*, *Prototype…* and *Secret scan*
@@ -105,4 +114,5 @@ These need admin rights on `Obssah/harari-gms`; a Claude session cannot do them:
    - block force pushes
 3. **Merge buttons:** allow "Rebase and merge" only.
 4. **Labels:** `lane-1`, `lane-2` and `shared` (already created).
-5. **Visibility:** make the repository private until Q02 and Q29 are answered.
+5. **Tags:** push `gate-*` tags from a computer; cloud Claude sessions cannot push tags.
+6. **Visibility:** make the repository private until Q02 and Q29 are answered.

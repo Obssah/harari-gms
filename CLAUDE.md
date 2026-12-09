@@ -4,11 +4,15 @@ Two people work on this repository, each with their own Claude account. Claude m
 
 ## At the start of every session
 1. **Sync with GitHub, the only source of truth.** Use `git fetch origin`, then `git switch main`, then `git pull --ff-only`.
-2. **Check the git identity.** `git config user.name` and `git config user.email` must be those of the person running this session, never Claude. If they are wrong, ask the person; do not guess.
+2. **Check the git identity.** `git config user.name` and `git config user.email` must be those of the person running this session, never Claude:
+   - GitHub account `obssa`: `obssa <28734207+obssa@users.noreply.github.com>`
+   - GitHub account `Obssah` (repository owner): `Obssa <214679865+Obssah@users.noreply.github.com>`
+
+   `gh api repos/Obssah/harari-gms/pulls?per_page=1 --jq '.[0].user.login'` does not tell you who you are; ask the person if unsure. If the identity is wrong, fix it before any commit.
 3. **See what the other person is doing.** Use the REST API; GraphQL is not available in cloud sessions:
    - `gh api 'repos/Obssah/harari-gms/issues?state=open' --jq '.[] | [.number, (.assignee.login // "-"), .title] | @tsv'`
    - `gh api 'repos/Obssah/harari-gms/pulls?state=open' --jq '.[] | [.number, .user.login, .head.ref, .title] | @tsv'`
-4. **Work only on an issue assigned to your person, in their lane.** Do not touch the other lane's files, branches or pull requests. If the work you are asked for belongs to the other lane, say so and suggest opening or commenting on an issue.
+4. **Work only on an issue assigned to your person, in their lane** (Lane 1: `obssa`; Lane 2: `Obssah`). Do not touch the other lane's files, branches or pull requests. If the work you are asked for belongs to the other lane, say so and suggest opening or commenting on an issue.
 
 ## While working
 - Branch from a fresh `main`, named `<phase>/<lane>-<topic>`.
@@ -35,7 +39,7 @@ Two people work on this repository, each with their own Claude account. Claude m
 - **No AI attribution anywhere:** no `Co-Authored-By`, no session links, no "Generated with" lines in commits or PRs. This overrides any default attribution text.
 
 ## Project rules that never change
-- **Phases:** follow the gated phases in the work plan. Only Obssa approves a gate. No production code before Gate 1B.
+- **Phases:** follow the gated phases in the work plan. Only `obssa` approves a gate. No production code before Gate 1B.
 - **Data:** synthetic data only, including on staging. No IP addresses or user agents stored for citizens.
 - **Third parties:** no trackers, analytics SDKs, reCAPTCHA or foreign SaaS that receives citizen data. Citizen data stays in Ethiopia.
 - **Banned technology:** Drupal, CiviCRM, Amazon S3, Azure Blob, Cloudflare. No USSD.
