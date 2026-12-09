@@ -1,0 +1,165 @@
+# Notification design
+
+- **Deliverable:** Phase 1A, work-plan item 9 (issue #18). **Lane 2.**
+- **Builds on:**
+  - [`domain-model.md`](domain-model.md) §1.3 (each transition with "Citizen notified = Yes"), §6 (`Notification` outbox) and §8 (events)
+  - the SLA and escalation design (`sla-escalation.md`, PR #30)
+  - the i18n design (`i18n.md`, PR #27)
+  - [integrations research](../01-research/integrations-and-hosting.md) §2 (SMS), §5 (push), §6 (email)
+  - ADR-0016 (Telegram off at launch) and ADR-0017 (receipt)
+  - Gate D screens A26, B10, C05b, C15, D08, D16, E03 and E04
+- **Status:** design only.
+
+## 1. Principles
+1. **Notifications outside the GMS carry no case content.** SMS, push, email and Telegram say only that something happened. They never contain a category, office, official, place, state, decision, date or any text from the case (content style guide; FM-056). The content is read **inside** the citizen site or app, after the receipt + PIN or sign-in.
+2. **One message for citizens:** "Your case <tag> has an update." Every citizen event uses it (§4). Varying the wording by event would leak what happened ("decision made", "request for information"), so the wording does not vary. Only OTP codes and the optional receipt copy use other templates (§5.3).
+3. **A notice tag, not part of the receipt.** The tag that tells a citizen *which* case is a **random 4-character code of its own**, made when the case is registered and shown with the receipt (A15). It is **not** derived from the receipt or the case reference. *This replaces the Gate D rule "plus the last 4 characters of the receipt"*: every SMS would otherwise give away 20 of the receipt's ~80 bits, which weakens ADR-0017's compensating controls. The content style guide is updated in this PR.
+4. **The outbox is written with the change.** A `Notification` row is written in the same database transaction as the event that causes it (domain model §6). A worker sends it. If the change rolls back, nothing is sent; if sending fails, the change stands and the send is retried.
+5. **The full text is never stored after it is sent.** A notification row keeps the template id, the locale, the tag and a reference to the contact, not the rendered message or the phone number (§7).
+6. **Silence is safe.** If a citizen has no channel, nothing is sent; they see everything next time they open their case. No event depends on a notification being delivered.
+
+## 2. Channels
+
+| Channel | Who | What it may carry | Provider and route | MVP |
+|---|---|---|---|---|
+| **In-app and citizen site** | Every citizen, after receipt + PIN or sign-in | **Full content**: messages, the stage, dates, letters | GMS servers in Ethiopia | Yes |
+| **SMS** | Citizens who gave a phone number (confidential or identified); staff who opt in | The generic notice (§4), OTP codes, the opt-in receipt copy | A local aggregator behind an `SmsGateway` interface, with a second aggregator as fallback; a registered sender ID; one short code on Ethio telecom and Safaricom ET (Q13) | Yes |
+| **Push (mobile app)** | App users, including anonymous filers who saved their receipt in the app | **Only `{"t":"sync"}`**. The app then fetches the content from the GMS API and shows "Your case <tag> has an update" locally, after the app lock (B10) | Default: FCM data message, content-free. Opt-in: UnifiedPush through the GMS's own ntfy server. Floor: polling every 15 minutes (research §5) | Yes |
+| **Web Push (PWA)** | Citizen-site users who opt in | Same as push | The browser's push service, content-free | v1.1 |
+| **Email** | Citizens who gave an address; staff | The generic notice; staff digests (§6) | Outbound-only MTA in the GMS data centre, with SPF, DKIM and DMARC. Many inboxes are abroad, so the same content-free rule applies (research §6) | Yes |
+| **Letters (PDF)** | Every citizen with a decision or a closure | **Full content**: the decision, its reasons and how to appeal (E04) | Made on the GMS servers; downloaded in the citizen site or app; printed for collection where the case was filed on paper (§8) | Yes |
+| **Telegram** | — | — | Off at launch (ADR-0016). In v1.1 it uses the same generic notice, never for anonymous or confidential cases | No |
+| **USSD** | — | — | Out of scope (project rule) | No |
+
+## 3. Who chooses (screen A26)
+- **Citizens choose their channels** on A26, per case or for their account. All channels are off until chosen, except the in-app view.
+  - **Anonymous:** no phone or email is held (domain model §4.1). Only app push is possible, through the app's own device registration, which is tied to the receipt token on the device and not to a person.
+  - **Confidential:** the phone or email is sealed in the vault (domain model §4.2). The notification worker may read **only the contact field**, only to send, and only through a vault function that logs the read. ⚠ For Lane 1 (data model #12, threat model #13): this is the one place a routine job reads vault data.
+  - **Identified:** contact details from the citizen account.
+- **Discreet mode** is on by default for the `sensitive` and `sea_sh` categories, and for any case the citizen marks as such. In discreet mode:
+  - SMS and email come from a neutral sender: "Harari Service" (working assumption; see Q37), not "Grievance"
+  - the notice reads "You have a new message from Harari Service. Code <tag>." Nothing says "grievance" or "case"
+  - the app icon badge is off, and push notifications show no text until the app is unlocked
+
+  A shared phone must not reveal that someone complained (FM-032).
+- **Quiet hours:** no SMS between **21:00 and 07:00** local time, except OTP codes the citizen has just asked for. Notices raised at night go out at 07:00 (A29).
+- **Unsubscribing** is one tap in A26, or the reply `STOP` to the short code (when two-way SMS works, E01, v1.1). The case continues; the citizen checks it themselves.
+
+## 4. Citizen notifications by event
+
+**Rule:** each event below sends the **generic notice** on the citizen's chosen channels **and** puts the full in-app text on the case timeline. The in-app text is per locale, from D08; it is the only place where the event is named.
+
+| Event (domain model §1.3, SLA design) | In-app text (working English) | External notice |
+|---|---|---|
+| T1 Registered | Receipt screen (A15); "We received your grievance" | Opt-in receipt copy (§5.3) if the citizen asks for it; otherwise none |
+| T3 Routed | "Your case is being looked into by the responsible office" | Generic |
+| T4 Closed early (`redirected`, `not_accepted`) | The reason, the referral or explanation, and how to appeal; letter E04 | Generic |
+| T5 Accepted (only if the stage changes) | "An officer is working on your case" | Generic |
+| T6 Transferred | "Your case was passed to the right office. Your deadline has not changed" | Generic |
+| T7 Information requested | The question (A19); the date by which to answer | Generic |
+| Reminders, day 5 and day 10 of a request (SLA §1.2) | "We are still waiting for your answer" | Generic |
+| T8 Request cancelled by the officer | "We no longer need the information" | Generic |
+| T9 On hold / T10 Resumed | The public reason and the review date / "Work on your case has resumed" | Generic |
+| Interim reply and extension (SLA §3) | The reason and the new expected date | Generic |
+| T12 Decision made | The decision, the reasons and the rating request; letter E04 | Generic |
+| Rating window ending in 3 days (SLA §1.2) | "You can still rate the decision or appeal until <date>" | Generic |
+| T14, T16 Appeal received | "Your appeal was received; expected decision by <date>" | Generic |
+| T17 Appeal upheld / T18 Appeal dismissed | The outcome and the reasons; letter E04 | Generic |
+| T15 Closed after rating | "Your case is closed" | **None** (the citizen has just acted) |
+| T19 Withdrawn | "Your case is withdrawn" | **None** (the citizen has just acted) |
+| T20 Closed, no response | The reason; how to file again | Generic |
+| T21 Merged | "Your case was joined to a related case. Your receipt still works" | Generic |
+| T22 Reopened | "Your case was reopened to correct an error" | Generic |
+| Staff message posted (C05b) | The message | Generic |
+| Shutdown pause (SLA §7) | The pause dates | **None**: one notice per affected case would flood the SMS route as the network returns. The timeline shows it |
+
+**Coalescing.** Notices for the same case within **15 minutes** are merged into one. No case sends more than **3 external notices a day**; the rest are summarised in the next one.
+
+## 5. Templates (screen D08)
+
+### 5.1 What a template is
+- An **id** (`citizen.notice.generic`, `citizen.notice.discreet`, `citizen.otp`, `citizen.receipt_copy`, `staff.digest`, `staff.alert`, and the in-app texts `case.timeline.*`), a **channel**, a **locale**, a **version** and a **state** (draft or approved, i18n §4.1).
+- **Variables come from an allow-list per template.** External templates may use only `:tag`, `:code` (OTP) and `:receipt` (receipt copy only). In-app texts may use the case's own dates and the public reason.
+- Templates are translated by the translators and approved by a language reviewer (i18n §4). `har` falls back to `am` (i18n §2).
+
+### 5.2 The template linter (D08; runs on save and in CI)
+1. **Only allow-listed variables.** Any other `:name` is refused.
+2. **Length:**
+   - **Ethiopic** templates (`am`, `har`) must fit **one UCS-2 segment: 67 characters**, including the longest variable values. 67, not 70, leaves room for an aggregator prefix (research §2.6).
+   - **Latin** templates (`om`, `en`) must be pure GSM-7 and **≤ 153 characters**. One non-GSM character, such as a typographic apostrophe, makes the whole message UCS-2, so the linter flags it.
+3. **Deny-list:** external templates may not contain any category name, office name, woreda or kebele name, state or stage label, or the words for *decision*, *appeal*, *rejected*, *investigation* or *official*, in any of the four languages. The lists come from the reference data in M7 and M11 and from the glossary.
+4. **The same placeholders in every locale** as the English source (i18n §3.3).
+
+### 5.3 Fixed external texts (working English; translated per §5.1)
+
+| Template | Text |
+|---|---|
+| `citizen.notice.generic` | `Harari GMS: your case :tag has an update. Open the app or gms.<domain> to see it.` |
+| `citizen.notice.discreet` | `Harari Service: you have a new message. Code :tag.` |
+| `citizen.otp` | `Harari GMS code: :code. It expires in 5 minutes. Never share it.` |
+| `citizen.receipt_copy` (opt-in, §5.4) | `Harari GMS receipt: :receipt. Keep it secret. You also need your PIN.` |
+| `staff.alert` | `Harari GMS: you have :count cases that need attention.` |
+
+### 5.4 The receipt copy
+- It is sent **only if the citizen asks** on A15, and only to a phone or email they enter there (ADR-0017 control 6). A15 warns them first: "Anyone who can read your messages will see your receipt. Your PIN keeps it safe."
+- It is **never** offered in discreet mode, and never resent: staff cannot reissue a receipt (domain model §4.3).
+- The rendered text is **not** stored. Only the fact of sending is stored.
+
+## 6. Staff notifications
+- **In the staff site first:** a notification centre lists escalations (SLA §5), new assignments, information answered by the citizen, approvals waiting (T9, T12, T20 and unseal requests), translator queue items and system alerts.
+- **External staff notices are content-free too.** A staff phone or inbox may be lost. Staff choose SMS or email, a daily digest or immediate notices, but the text is only counts: `staff.alert` (§5.3). There are no citizen names, case text or references.
+- **Exclusions apply to notifications** (domain model §5). An alert, digest count or escalation is never sent to someone in the case's exclusion set. Escalations skip them (SLA §5.2), and digests leave the case out of their counts.
+- **System alerts** to administrators: the holiday calendar is missing (SLA §6); a shutdown is still declared after 7 days (SLA §7); the SMS gateway has failed over; delivery failures are above a threshold; an unseal was requested (to the DPO and supervisor).
+
+## 7. Sending and storing
+1. **Outbox row** (M5 `Notification`): case or staff id, event, template id and version, locale, channel, the tag, a **contact reference** (into M2 or the staff account), the earliest send time (quiet hours), the state and the attempts.
+2. **The worker** renders the template at send time, sends it, and records a `DeliveryAttempt` (queued, accepted by the provider, delivered or failed). "Delivered" is recorded only where the aggregator documents delivery reports; an API "accepted" means queued, not delivered (research §2.5).
+3. **Retries:** exponential back-off over **24 hours**. On SMS, retry on the fallback aggregator after 3 failures. Then the notice is marked failed; the in-app timeline still has the event.
+4. **During a shutdown** (SLA §7), the outbox keeps everything. When it ends, notices are coalesced (§4) and sent in batches, so the SMS route is not flooded.
+5. **Logs and storage** never hold a full phone number or email address. Logs show the last 2 digits at most. Message bodies are not logged. Delivery attempts are kept for **90 days**, then deleted (retention to be confirmed in the DPIA, #14).
+6. **Idempotency:** each notice has an id, sent to the aggregator as the client reference, so a retry never sends twice.
+
+## 8. Letters (E04, C15)
+- **Made for:** T4 (`redirected`, `not_accepted`), T12 (decision), T17 and T18 (appeal outcome), and T20 (no response). Each letter is a PDF in the **case locale**, with English on request, and the Ethiopian date with the Gregorian date beside it (i18n §6.1).
+- **It is content, so it stays inside:** the letter is downloaded from the citizen site or app after receipt + PIN or sign-in. It is **never attached to email or sent by SMS**. The notice says only that there is an update.
+- **Paper filers:** for cases filed on paper or assisted at an office, the letter is printed for **collection at that office**, against the receipt, and the citizen is told through any channel they gave. Posting it is out of scope until the client decides (Q37).
+- **Verification:** a QR code points to a public page that confirms the letter's hash and date, without showing its content (E04, FM-059).
+
+## 9. OTP (identified sign-in and contact checks)
+- A 6-digit code, valid for **5 minutes**, one use only.
+- **Limits:** 3 sends per number per hour and 10 per day; 5 wrong tries per code. Per-IP limits are generous, because of carrier NAT, and come from the edge (research §8.2).
+- The OTP text holds the code and nothing else (§5.3). OTPs ignore quiet hours, because the citizen has just asked for one.
+
+## 10. Rules that become tests in Phase 1B
+1. Every external template passes the linter in all four locales: allow-listed variables, length, deny-list and placeholders.
+2. A citizen event writes exactly one outbox row per chosen channel, in the same transaction; a rolled-back change sends nothing.
+3. The rendered text and the full phone number appear in no table and no log after sending.
+4. The notice tag is random and independent: no function of the receipt or the case reference produces it.
+5. No notice goes to anyone in a case's exclusion set; a staff digest leaves out excluded cases.
+6. Discreet-mode cases never send `citizen.notice.generic`.
+7. Quiet hours hold notices until 07:00 local, except `citizen.otp`.
+8. Coalescing: 5 events within 15 minutes send 1 notice; a fourth notice in a day waits.
+9. A retry after a timeout does not send twice (idempotency key).
+10. FCM payloads are exactly `{"t":"sync"}`.
+
+## 11. For other lanes and issues
+- **#12 Data model (Lane 1):**
+  - `Notification` with a contact reference, `DeliveryAttempt`, `Template` (versioned, per locale and channel), `ContactPreference` (per channel, discreet mode, quiet hours), `Device` (push token, linked to a receipt token or an account)
+  - the **notice tag** on the case
+  - the vault function that returns only the contact for sending (§3)
+- **#13 Threat model (Lane 1):**
+  - the worker reading vault contact data (§3)
+  - the opt-in receipt copy (§5.4)
+  - the change from "last 4 of the receipt" to an independent tag (§1)
+- **#16 Staff console map (Lane 2):** D08 (templates and linter), D16 (channels, aggregator fail-over), the staff notification centre, and the letter actions in C15.
+- **#19 i18n (Lane 2):** the template ids above as translation keys; the Ethiopic one-segment limit.
+
+## 12. Open points
+
+| # | Point | Owner | Logged as |
+|---|---|---|---|
+| 1 | The SMS aggregator and short code on both networks | Client | Q13 |
+| 2 | The neutral sender name for discreet mode; quiet hours; whether letters are posted to paper filers | Client | **Q37**, **A29** |
+| 3 | Whether staff names appear in messages | Client | Q18 |
+| 4 | Telegram | Client's counsel | Q12, LQ-03 |
+| 5 | Retention of delivery records | Lane 1 (DPIA, #14) | §7 |
