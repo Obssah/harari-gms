@@ -337,7 +337,7 @@ audit.events
 - **Retention class.** Every case has a `retention_class`, set when it closes, from `config.retention_policies`. The periods come from the [DPIA](dpia.md) §5 (#14) and LQ-16; Q11's working assumption is 5 years after closure.
 - **What a deletion job does,** for each closed case past its period and without a legal hold:
   1. Delete the vault entry and destroy its data key.
-     - **Vault contacts** (`identity.vault_contacts`) go earlier: a separate job deletes them **90 days after closure**, once the reopen period has passed (DPIA §5.1).
+     - **Vault contacts** (`identity.vault_contacts`) go earlier: a separate job deletes them **90 days after the last closure** (an appeal or reopening restarts the count), once the reopen period has passed (DPIA §5.1).
   2. **Crypto-shred** the evidence: destroy each `wrapped_dek`, then delete the objects.
   3. Delete messages, notes, answers, translations, embeddings and suggestions.
   4. Replace the case row with a **tombstone**: reference, category, office, month of closure, closure reason and nothing else, or delete it, per the policy's `then`.
