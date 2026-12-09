@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
- <file source-language="en" target-language="hr-ET" datatype="plaintext" original="gms-ui">
+ <file source-language="en" target-language="har" datatype="plaintext" original="gms-ui">
   <body>
    <trans-unit id="brand.region"><source>HARARI REGION</source><target state="needs-review-translation">ሐረሪ ክልል</target><note from="reference-am">ሐረሪ ክልል</note></trans-unit>
    <trans-unit id="brand.system"><source>Public Grievance Portal</source><target state="new"></target><note from="reference-am">የሕዝብ ቅሬታ ማቅረቢያ መድረክ</note></trans-unit>

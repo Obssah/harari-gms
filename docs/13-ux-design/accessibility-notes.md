@@ -8,7 +8,7 @@
 - **Colour is never the only signal:** SLA chips carry words ("4 bd left", "breached 1 d"), and internal notes carry an "INTERNAL" label as well as yellow styling.
 - **No time-outs that lose data:** drafts autosave, and the PIN lockout (A16b) never clears typed text.
 - **Forms:** every control has a programmatic label (bound by the component contract in `app.js → a11yWire`). Errors are announced in words, not colour.
-- **Language:** each screen container carries `lang` (`am`, `om`, `hr-ET`, `en`), so screen readers switch voices. Language buttons carry their own `lang`.
+- **Language:** each screen container carries `lang` (`am`, `om`, `har`, `en`), so screen readers switch voices. Language buttons carry their own `lang`.
 - **Low literacy:** icons accompany every primary action; voice-note filing (v1.1); walk-in assisted filing (C14); one question per screen on mobile.
 - **Motion:** minimal; respects `prefers-reduced-motion`.
 - **Dark mode:** a full token set, verified separately (rows prefixed "Dark").
