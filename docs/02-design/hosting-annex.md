@@ -19,12 +19,12 @@ Each of these must be accepted in writing in the quote.
 
 | # | Requirement | Why |
 |---|---|---|
-| R1 | **All data stays in Ethiopia.** This covers primary data, replicas, backups, snapshots, logs, monitoring data and support copies. No remote access to the GMS environment from outside Ethiopia, including the host's own support staff. | Data localisation, strictest reading (A20; ⚠ LQ-02). |
-| R2 | **No services from Cloudflare, Amazon S3 or Azure Blob** anywhere in the path: no CDN, DNS, scrubbing, storage or backup. | Project rule. |
-| R3 | **The host does not inspect, log or keep the content or the client IP addresses of GMS traffic at layer 7.** If the host runs any proxy, load balancer or WAF in front of the GMS, its access logging is off. Network flow data kept for DDoS defence is limited to that use, kept no longer than 7 days, and never shared except under a legal order (⚠ LQ-11). | Anonymous filers must leave no IP trail (ADR-0015). |
-| R4 | **The client holds the keys.** Disks are encrypted at rest. The GMS encrypts evidence and backups with keys the host never holds (ADR-0006). | Defence against host-side access. |
-| R5 | **No lock-in.** Standard VMs with x86-64 Linux, and exportable disk images. On exit, every disk and object is returned in an open format, then deleted, with a written certificate of deletion. | Portability (research §7.4). |
-| R6 | **Volumetric DDoS scrubbing is in the contract** (§6). | Cloudflare is banned; large attacks can only be absorbed upstream (ADR-0013). |
+| H1 | **All data stays in Ethiopia.** This covers primary data, replicas, backups, snapshots, logs, monitoring data and support copies. No remote access to the GMS environment from outside Ethiopia, including the host's own support staff. | Data localisation, strictest reading (A20; ⚠ LQ-02). |
+| H2 | **No services from Cloudflare, Amazon S3 or Azure Blob** anywhere in the path: no CDN, DNS, scrubbing, storage or backup. | Project rule. |
+| H3 | **The host does not inspect, log or keep the content or the client IP addresses of GMS traffic at layer 7.** If the host runs any proxy, load balancer or WAF in front of the GMS, its access logging is off. Network flow data kept for DDoS defence is limited to that use, kept no longer than 7 days, and never shared except under a legal order (⚠ LQ-11). | Anonymous filers must leave no IP trail (ADR-0015). |
+| H4 | **The client holds the keys.** Disks are encrypted at rest. The GMS encrypts evidence and backups with keys the host never holds (ADR-0006). | Defence against host-side access. |
+| H5 | **No lock-in.** Standard VMs with x86-64 Linux, and exportable disk images. On exit, every disk and object is returned in an open format, then deleted, with a written certificate of deletion. | Portability (research §7.4). |
+| H6 | **Volumetric DDoS scrubbing is in the contract** (§6). | Cloudflare is banned; large attacks can only be absorbed upstream (ADR-0013). |
 
 ## 3. What runs where
 
@@ -60,7 +60,7 @@ Each of these must be accepted in writing in the quote.
 
 | Role | Count | vCPU | RAM (GB) | Disk | Notes |
 |---|---|---|---|---|---|
-| Edge, citizen site (nginx or HAProxy + Coraza WAF) | 2 | 2 | 4 | 40 GB | Public IPv4 address; a floating IP or a host load balancer **with logging off** (R3) |
+| Edge, citizen site (nginx or HAProxy + Coraza WAF) | 2 | 2 | 4 | 40 GB | Public IPv4 address; a floating IP or a host load balancer **with logging off** (H3) |
 | Edge, staff site (VPN gateway + proxy) | 1 | 2 | 4 | 40 GB | WireGuard or IPsec to offices (Q26) |
 | Citizen web + API | 2 | 4 | 8 | 60 GB | |
 | Staff web (Filament) | 2 | 4 | 8 | 60 GB | |
@@ -132,10 +132,10 @@ The GMS team runs its own WAF (OWASP Coraza with Core Rule Set v4), rate limits 
 - **Patching** of the virtualisation platform without downtime to GMS VMs.
 
 ## 9. Contract clauses to include
-1. **Residency and access** (R1, R3), including subcontractors. A list of all subcontractors with access to the facility or platform, and notice before any change.
+1. **Residency and access** (H1, H3), including subcontractors. A list of all subcontractors with access to the facility or platform, and notice before any change.
 2. **Audit rights:** the client, or an auditor it names (including INSA), may audit the controls that apply to the GMS once a year and after any incident (⚠ LQ-18).
 3. **Certificates:** Tier III, and ISO/IEC 27001 or CSA STAR if held. Kept valid for the contract term; the client is told if one lapses.
-4. **Data return and deletion** (R5), within 30 days of the end of the contract, and exit assistance for up to 90 days.
+4. **Data return and deletion** (H5), within 30 days of the end of the contract, and exit assistance for up to 90 days.
 5. **Pricing** in **Ethiopian birr**, fixed for 3 years, with the price per unit (vCPU, GB RAM, TB storage, Mbps, public IP, GPU) for growth.
 6. **Service credits** for missing the availability target (§5) and the DDoS response (§6).
 7. **Legal orders:** the host tells the client of any order to disclose GMS data, unless the law forbids it, and discloses only what the order requires (⚠ LQ-12).
@@ -146,7 +146,7 @@ Bidders answer each line: **Yes**, **No** or **Partly**, with details.
 
 | # | Item | Section |
 |---|---|---|
-| 1 | Accepts R1–R6 in writing | §2 |
+| 1 | Accepts H1–H6 in writing | §2 |
 | 2 | Tier III certificate (facility or design), with a copy | §5 |
 | 3 | The VM list in §4.2, priced per month; the GPU option priced separately | §4 |
 | 4 | Ceph RGW object storage in Ethiopia, offered as a service, or not | §4.3 |
@@ -172,7 +172,7 @@ One small server for Phase 1B onwards. It holds **synthetic data only**, so it m
 | OS | Ubuntu 24.04 LTS with unattended security updates |
 | Network | One public IPv4 address; two host names (citizen and staff); TLS from Let's Encrypt or the domain's CA |
 | Access | SSH keys only, from the GitHub-hosted deploy runner and named team members. Basic auth or an IP allow-list on both sites, so the public and search engines never reach them (ADR-0024). |
-| Provider | **No banned providers** (R2) and nothing from Cloudflare in front. Any reputable VM provider otherwise. |
+| Provider | **No banned providers** (H2) and nothing from Cloudflare in front. Any reputable VM provider otherwise. |
 | Data | Seeders only. No import feature enabled. A "Staging — test data only" banner. SMS and email go to a local catcher (ADR-0024). |
 | Backups | None needed beyond a weekly snapshot: the data is synthetic and can be re-seeded. |
 | Cost owner | To be decided by the client (Q30) |
