@@ -1,6 +1,6 @@
 # ADR-0020: One codebase, two sites: citizen and staff on separate hosts, sessions and database roles
 
-- **Status:** Proposed (direction approved by Obssa, 2026-12-09)
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Obssa
 - **Related:** ADR-0001, ADR-0003, ADR-0013, ADR-0021, ADR-0022, ADR-0023

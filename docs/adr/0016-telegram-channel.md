@@ -1,6 +1,6 @@
 # ADR-0016: Telegram channel: off at launch; "limited mode" only after legal clearance and client approval
 
-- **Status:** Proposed. **Client approval required** (brief rule 5; LQ-03, Q12)
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09): Telegram stays **off** at launch. Turning on the limited mode later still needs legal clearance and written client approval (brief rule 5; LQ-03, Q12).
 - **Date:** 2026-12-09
 - **Deciders:** Ramin; client (President's Office) and its legal counsel
 - **Related:** screens E02, D13, D16; [`../01-research/integrations-and-hosting.md`](../01-research/integrations-and-hosting.md) §3

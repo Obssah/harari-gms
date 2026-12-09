@@ -1,6 +1,6 @@
 # ADR-0019: Reuse strategy: a clean Laravel 13 app with named parts ported from the Harari portals
 
-- **Status:** Proposed (direction approved by Obssa, 2026-12-09; formal approval at Gate 0)
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09). ⚠ Client contract to confirm code reuse (Q31).
 - **Date:** 2026-12-09
 - **Deciders:** Obssa (lead engineer)
 - **Related:** ADR-0001, ADR-0002, ADR-0020 … ADR-0024; risks R11; rule "Harari text from human translators only"

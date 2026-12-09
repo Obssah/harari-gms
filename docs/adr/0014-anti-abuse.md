@@ -1,6 +1,6 @@
 # ADR-0014: Anti-abuse without reCAPTCHA: rate limits + WAF always, adaptive self-hosted proof-of-work
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** ADR-0013; screens A14 (submitting), A05 (OTP); [`../01-research/integrations-and-hosting.md`](../01-research/integrations-and-hosting.md) §8.3

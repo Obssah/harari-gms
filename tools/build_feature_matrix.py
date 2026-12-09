@@ -150,7 +150,7 @@ md = ["# Feature matrix (Phase 0)", "",
       "- **Challenge**: a priority or scope changed; the reason is in the Note column.", "",
       f"**Totals:** {len(rows)} features. " + " · ".join(f"{k} {cnt[k]}" for k in ["MVP","v1.1","Later","Excluded"]) +
       f". Change vs Gate D: " + " · ".join(f"{k} {chg[k]}" for k in ["Confirm","Extend","Challenge"]) + ".", "",
-      "**USSD is excluded** (FM-012).", ""]
+      "**USSD is excluded** (FM-012).", "", "**Gate 0 (2026-12-09):** Obssa approved these priorities, including the 11 challenges below.", ""]
 for area in dict.fromkeys(r["area"] for r in rows):
     md += [f"## {area}", "", "| ID | Feature | Priority | Change | Gate D | Screens | Evidence | Note |", "|---|---|---|---|---|---|---|---|"]
     for r in rows:

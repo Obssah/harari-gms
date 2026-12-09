@@ -1,6 +1,6 @@
 # ADR-0009: Mobile app: React Native (Expo, locally built)
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** ADR-0021 (was ADR-0007); screens B01–B14; benchmark: EFPApp

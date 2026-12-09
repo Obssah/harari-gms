@@ -1,6 +1,6 @@
 # ADR-0011: Upload scanning and disarm: ClamAV 1.4 LTS + re-rendering CDR
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** ADR-0006; screens A12, C05d; brief §2 (whitelist, AV scan, random rename, outside web root)

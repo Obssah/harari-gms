@@ -5,7 +5,7 @@ Status flow: **Proposed** → (Gate 0 approval) **Accepted** → later **Superse
 
 **Supersede rule:** a decision is never edited away. A new ADR records the new decision and says what changed. The old ADR keeps its text, gets a "Superseded by" status and a one-line banner, and stays in the index. Small clarifications that do not change the decision are added to the old ADR as a dated **Amendment**.
 
-All Phase 0 ADRs are **Proposed** until Ramin and the client approve them at Gate 0.
+**Gate 0 was approved by Obssa on 2026-12-09.** All Phase 0 ADRs are now **Accepted**, except 0007, 0008 and 0010, which are superseded. Some carry a client confirmation that is still open; it is named in the ADR's status line.
 
 ## How stack options were scored
 
@@ -30,30 +30,30 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 
 | ADR | Title | Status |
 |---|---|---|
-| [0001](0001-architecture-style.md) | Architecture style: API-first modular monolith (amended: one application layer for all entry points) | Proposed |
-| [0002](0002-backend-framework.md) | Backend framework: Laravel 13 on PHP 8.4 | Proposed |
-| [0003](0003-database.md) | Database: PostgreSQL 18 (amended: database roles, RLS) | Proposed |
-| [0004](0004-cache-and-queue.md) | Cache, sessions, queues: Valkey 8 | Proposed |
-| [0005](0005-search.md) | Search: PostgreSQL full-text + pgvector first | Proposed |
-| [0006](0006-object-storage.md) | Evidence/object storage: self-hosted S3 API (host-run Ceph RGW, else SeaweedFS), app-level encryption | Proposed |
+| [0001](0001-architecture-style.md) | Architecture style: API-first modular monolith (amended: one application layer for all entry points) | Accepted |
+| [0002](0002-backend-framework.md) | Backend framework: Laravel 13 on PHP 8.4 | Accepted |
+| [0003](0003-database.md) | Database: PostgreSQL 18 (amended: database roles, RLS) | Accepted |
+| [0004](0004-cache-and-queue.md) | Cache, sessions, queues: Valkey 8 | Accepted |
+| [0005](0005-search.md) | Search: PostgreSQL full-text + pgvector first | Accepted |
+| [0006](0006-object-storage.md) | Evidence/object storage: self-hosted S3 API (host-run Ceph RGW, else SeaweedFS), app-level encryption | Accepted |
 | [0007](0007-citizen-web.md) | ~~Citizen web portal: Next.js~~ | Superseded by 0021 |
 | [0008](0008-staff-admin-console.md) | ~~Staff + admin console: React SPA~~ | Superseded by 0022 |
-| [0009](0009-mobile-app.md) | Mobile app: React Native (Expo, locally built) | Proposed |
+| [0009](0009-mobile-app.md) | Mobile app: React Native (Expo, locally built) | Accepted |
 | [0010](0010-staff-identity.md) | ~~Staff identity: Keycloak~~ | Superseded by 0023 |
-| [0011](0011-file-scanning.md) | Upload scanning and disarm: ClamAV 1.4 LTS + re-rendering CDR | Proposed |
-| [0012](0012-ai-serving.md) | AI serving: self-hosted Python inference sidecar | Proposed |
-| [0013](0013-hosting-waf-ddos.md) | Hosting, WAF, DDoS: in-country, no Cloudflare | Proposed |
-| [0014](0014-anti-abuse.md) | Anti-abuse without reCAPTCHA: proof-of-work + rate limits | Proposed |
-| [0015](0015-observability.md) | Observability: self-hosted, no third-party SDKs | Proposed |
-| [0016](0016-telegram-channel.md) | Telegram channel: off at launch; limited mode only after legal clearance | Proposed (needs client approval) |
-| [0017](0017-receipt-credential.md) | Anonymous receipt credential: 16 chars + PIN vs ASVS 128-bit rule | Proposed (**Ramin decides at Gate 0**) |
-| [0018](0018-ci-cd.md) | Source hosting and CI/CD: GitHub + Actions; production deploys only from an in-country runner | Proposed |
-| [0019](0019-reuse-strategy.md) | Reuse: clean Laravel 13 app + named parts ported from the Harari portals | Proposed (direction approved 2026-12-09) |
-| [0020](0020-two-site-split.md) | One codebase, two sites: citizen and staff hosts, sessions, DB roles | Proposed (direction approved 2026-12-09) |
-| [0021](0021-citizen-web.md) | Citizen web: server-rendered Blade + progressive enhancement + JSON API | Proposed (direction approved 2026-12-09) |
-| [0022](0022-staff-admin-console.md) | Staff + admin console: Filament 5 panels | Proposed (direction approved 2026-12-09) |
-| [0023](0023-staff-identity.md) | Staff identity: Laravel + Filament built-in MFA, step-up, passkeys later | Proposed (direction approved 2026-12-09) |
-| [0024](0024-staging-environment.md) | Staging: one small server, synthetic data only, SSH deploy with rollback | Proposed (direction approved 2026-12-09) |
+| [0011](0011-file-scanning.md) | Upload scanning and disarm: ClamAV 1.4 LTS + re-rendering CDR | Accepted |
+| [0012](0012-ai-serving.md) | AI serving: self-hosted Python inference sidecar | Accepted |
+| [0013](0013-hosting-waf-ddos.md) | Hosting, WAF, DDoS: in-country, no Cloudflare | Accepted |
+| [0014](0014-anti-abuse.md) | Anti-abuse without reCAPTCHA: proof-of-work + rate limits | Accepted |
+| [0015](0015-observability.md) | Observability: self-hosted, no third-party SDKs | Accepted |
+| [0016](0016-telegram-channel.md) | Telegram channel: off at launch; limited mode only after legal clearance | Accepted (needs client approval to switch on) |
+| [0017](0017-receipt-credential.md) | Anonymous receipt credential: 16 chars + PIN vs ASVS 128-bit rule | Accepted: 16 chars + PIN |
+| [0018](0018-ci-cd.md) | Source hosting and CI/CD: GitHub + Actions; production deploys only from an in-country runner | Accepted |
+| [0019](0019-reuse-strategy.md) | Reuse: clean Laravel 13 app + named parts ported from the Harari portals | Accepted |
+| [0020](0020-two-site-split.md) | One codebase, two sites: citizen and staff hosts, sessions, DB roles | Accepted |
+| [0021](0021-citizen-web.md) | Citizen web: server-rendered Blade + progressive enhancement + JSON API | Accepted |
+| [0022](0022-staff-admin-console.md) | Staff + admin console: Filament 5 panels | Accepted |
+| [0023](0023-staff-identity.md) | Staff identity: Laravel + Filament built-in MFA, step-up, passkeys later | Accepted |
+| [0024](0024-staging-environment.md) | Staging: one small server, synthetic data only, SSH deploy with rollback | Accepted |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 

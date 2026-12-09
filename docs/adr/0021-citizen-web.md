@@ -1,6 +1,6 @@
 # ADR-0021: Citizen web: server-rendered Laravel Blade with progressive enhancement, plus a JSON API
 
-- **Status:** Proposed (direction approved by Obssa, 2026-12-09). **Supersedes ADR-0007.**
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09). **Supersedes ADR-0007.**
 - **Date:** 2026-12-09
 - **Deciders:** Obssa
 - **Related:** ADR-0001, ADR-0009, ADR-0019, ADR-0020; screens A01–A30; prototype `design/prototype/`

@@ -1,6 +1,6 @@
 # ADR-0012: AI serving: self-hosted Python inference sidecar, phased, system works without it
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin; client (licence questions, Q23)
 - **Related:** ADR-0001, ADR-0005; research [`../01-research/language-ai.md`](../01-research/language-ai.md); brief §4.7 ("AI suggests, humans decide")

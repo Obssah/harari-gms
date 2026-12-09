@@ -1,6 +1,6 @@
 # ADR-0002: Backend framework: Laravel 13 on PHP 8.4
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** ADR-0001, ADR-0003, ADR-0004

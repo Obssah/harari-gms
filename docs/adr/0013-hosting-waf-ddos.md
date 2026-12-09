@@ -1,6 +1,6 @@
 # ADR-0013: Hosting, WAF and DDoS protection: in-country Tier III primary, second Addis operator for DR, no Cloudflare
 
-- **Status:** Proposed (provider choice needs client procurement: Q15a–Q15c)
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09). The provider choice still needs client procurement (Q15a–Q15c).
 - **Date:** 2026-12-09
 - **Deciders:** Ramin; client IT and procurement; INSA, if a review is required (LQ-18)
 - **Related:** ADR-0006, ADR-0014, ADR-0015; [`../01-research/integrations-and-hosting.md`](../01-research/integrations-and-hosting.md) §7–§9; [`../01-research/legal-and-standards.md`](../01-research/legal-and-standards.md) (localisation, LEG-11)

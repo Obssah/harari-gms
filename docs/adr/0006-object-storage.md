@@ -1,6 +1,6 @@
 # ADR-0006: Evidence/object storage: self-hosted S3-compatible (SeaweedFS), app-level encryption
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin; client IT
 - **Related:** ADR-0011, ADR-0013; brief bans Amazon S3 and Azure Blob

@@ -1,6 +1,6 @@
 # ADR-0024: Staging environment: one small dedicated server, synthetic data only, SSH deploy with rollback
 
-- **Status:** Proposed (direction approved by Obssa, 2026-12-09)
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09). Location to be decided (Q30).
 - **Date:** 2026-12-09
 - **Deciders:** Obssa
 - **Related:** ADR-0013, ADR-0018, ADR-0019, ADR-0020; Q30

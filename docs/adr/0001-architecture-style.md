@@ -1,6 +1,6 @@
 # ADR-0001: Architecture style: API-first modular monolith
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin; client IT (hosting)
 - **Related:** ADR-0002, ADR-0013; brief §6 ("API-first modular monolith")

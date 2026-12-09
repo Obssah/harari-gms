@@ -1,6 +1,6 @@
 # ADR-0004: Cache, sessions, queues: Valkey 8
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** ADR-0002

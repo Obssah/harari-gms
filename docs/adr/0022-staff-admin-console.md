@@ -1,6 +1,6 @@
 # ADR-0022: Staff and admin console: Filament 5 panels on the staff site
 
-- **Status:** Proposed (direction approved by Obssa, 2026-12-09). **Supersedes ADR-0008.**
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09). **Supersedes ADR-0008.**
 - **Date:** 2026-12-09
 - **Deciders:** Obssa
 - **Related:** ADR-0001, ADR-0003, ADR-0019, ADR-0020, ADR-0023; screens C01–C21, D01–D18

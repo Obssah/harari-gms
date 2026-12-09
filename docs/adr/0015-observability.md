@@ -1,6 +1,6 @@
 # ADR-0015: Observability: self-hosted, no third-party SDKs
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** brief "privacy by default", ADR-0013

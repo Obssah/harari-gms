@@ -1,6 +1,6 @@
 # ADR-0003: Database: PostgreSQL 18
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** ADR-0002, ADR-0005, ADR-0006, ADR-0020, ADR-0022

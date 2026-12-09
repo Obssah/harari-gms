@@ -1,6 +1,6 @@
 # Phase 0: Research (Gate 0)
 
-**Status:** complete, **awaiting Gate 0 approval** (2026-12-09).
+**Status:** complete. **Gate 0 approved by Obssa on 2026-12-09.**
 
 ## Deliverables
 
@@ -36,7 +36,7 @@
    - Their exact scope is unverified at source (LQ-01…08).
    - We design to the strictest reading (A20).
 3. **Proclamation 1183/2020 is the Federal Administrative Procedure Proclamation.** It requires a complaint-handling body, written and reasoned decisions, and an internal remedy before judicial review (A22).
-4. **The receipt-code length conflicts with OWASP ASVS 5.0 §11.5.1** (128 bits). See ADR-0017. **Obssa decides (Q27).**
+4. **The receipt-code length conflicts with OWASP ASVS 5.0 §11.5.1** (128 bits). See ADR-0017. **Decided: 16 characters + PIN (Q27).**
 5. **SLA defaults are realigned to CPGRAMS:**
    - resolution within 21 *calendar* days
    - a mandatory interim reply before any extension
@@ -50,9 +50,9 @@
 10. **Reuse the team's Harari portals, carefully (added 2026-12-09).** Two working Laravel 13 + Filament 5 sites exist. We start a clean app and port named parts (ADR-0019). The portals also hold things the GMS must not inherit: IP capture in sessions, Cloudflare Turnstile, a hosted Sentry SDK, and machine translation. This decision moves the stack to one Laravel codebase serving two sites (ADR-0020): Blade for citizens (ADR-0021), Filament for staff (ADR-0022), built-in MFA instead of Keycloak (ADR-0023), plus a staging server (ADR-0024).
 11. **Language tag bug found.** The Gate D prototype tags Harari as `hr`, which is Croatian. The real system uses `har` (ISO 639-3), as the portals already do (ADR-0021).
 
-## Decisions needed at Gate 0
+## Decisions taken at Gate 0 (2026-12-09)
 
-1. Approve the stack (ADR-0001…0024, without the superseded 0007, 0008 and 0010) or change any layer. Obssa approved the direction of ADR-0019…0024 on 2026-12-09.
-2. **ADR-0017:** keep a 16-character receipt + PIN with a documented ASVS deviation, or move to 20 or 26 characters.
-3. Accept the 11 **challenged priorities** in the feature matrix.
-4. Send the LQ-01…LQ-21 list to the client's legal counsel, and start the long-lead applications: ECA registration, Fayda partner portal, SMS short code, and hosting quotes.
+1. ✅ The stack (ADR-0001…0024, without the superseded 0007, 0008 and 0010) is accepted.
+2. ✅ **ADR-0017:** a 16-character receipt + PIN, with a documented ASVS deviation.
+3. ✅ The 11 **challenged priorities** in the feature matrix are accepted.
+4. ⏳ Still to do, by Obssa: send the LQ-01…LQ-21 list to the client's legal counsel, and start the long-lead applications: ECA registration, Fayda partner portal, SMS short code, and hosting quotes.

@@ -19,6 +19,8 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 
 **USSD is excluded** (FM-012).
 
+**Gate 0 (2026-12-09):** Obssa approved these priorities, including the 11 challenges below.
+
 ## Intake
 
 | ID | Feature | Priority | Change | Gate D | Screens | Evidence | Note |

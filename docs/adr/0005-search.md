@@ -1,6 +1,6 @@
 # ADR-0005: Search: PostgreSQL full-text + pgvector first
 
-- **Status:** Proposed
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09)
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** ADR-0003, ADR-0012

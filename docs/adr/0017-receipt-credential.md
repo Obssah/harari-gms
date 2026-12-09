@@ -1,6 +1,6 @@
 # ADR-0017: Anonymous receipt credential: length vs ASVS 5.0 entropy rule
 
-- **Status:** Proposed. **Decision needed from Ramin at Gate 0** (changes assumption A10 and Gate D screens A15/A16)
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09): **Option A, 16 characters + PIN**, with a documented ASVS 11.5.1 deviation.
 - **Date:** 2026-12-09
 - **Deciders:** Ramin
 - **Related:** A10; screens A15, A16, A16b, E03; ADR-0014; [`../01-research/legal-and-standards.md`](../01-research/legal-and-standards.md) §C3
@@ -40,7 +40,7 @@ The design must also account for the people using it:
   Per-receipt lockout and the global rate limits (ADR-0014) hold the real guess rate far below 1,000 per second.
 - **Offline.** An attacker who stole the database would also need the pepper key, which is held in the key manager and never in the database.
 
-## Decision (recommended; Ramin to confirm)
+## Decision (confirmed by Obssa at Gate 0, 2026-12-09)
 **Option A**, recorded as a **formal ASVS deviation** with these compensating controls:
 1. The receipt comes from a CSPRNG: 16 Crockford base32 characters, with a check character added so typos are caught locally.
 2. **Lookup:** by `HMAC-SHA256(pepper, normalised receipt)`. The pepper lives in the key manager (KMS/HSM), never in the database.
@@ -52,12 +52,12 @@ The design must also account for the people using it:
 5. **Logging:** a deviation-monitoring alert fires on distributed guessing patterns, measured as the global failure rate.
 6. **Helping citizens keep the receipt:** save as an image or PDF, an optional SMS or email copy if the filer gives contact details, and storage inside the mobile app.
 
-Ramin can choose **C (20 characters)** if he prefers to be closer to the standard. Both A and C need the same deviation record. **B** is the only fully compliant option, but it raises the risk that citizens lose access.
+Options C (20 characters) and B (26 characters) were considered and not chosen. B is the only fully compliant option, but it raises the risk that citizens lose access, and C still needs the same deviation record as A.
 
 ## Consequences
-- **A or C:** the Phase 1A security pack carries a "documented deviation" entry, with the threat model and test cases.
-- **C or B:** screens A15, A16 and E03 in the prototype must be updated to show more groups.
-- Either way, **A10** is updated to reference this ADR.
+- The Phase 1A threat model carries a **documented deviation** entry for ASVS 11.5.1. It covers the six compensating controls above, with a test case for each.
+- Gate D screens A15, A16 and E03 stay as designed: 4 × 4 groups.
+- Assumption **A10** now points to this decision; Q27 is answered.
 
 ## Sources
 - [OWASP ASVS 5.0.0 — V11 Cryptography (11.5.1)](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x20-V11-Cryptography.md) — accessed 2026-12-09

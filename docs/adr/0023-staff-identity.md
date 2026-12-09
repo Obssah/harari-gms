@@ -1,6 +1,6 @@
 # ADR-0023: Staff identity: Laravel + Filament built-in MFA (required), step-up, passkeys later
 
-- **Status:** Proposed (direction approved by Obssa, 2026-12-09). **Supersedes ADR-0010.**
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09). **Supersedes ADR-0010.**
 - **Date:** 2026-12-09
 - **Deciders:** Obssa; client IT
 - **Related:** ADR-0020, ADR-0022; screens C01, C01b, D11, D12; Q21
