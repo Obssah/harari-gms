@@ -4,6 +4,7 @@
 - **Date:** 2026-12-09
 - **Deciders:** Obssa
 - **Related:** ADR-0001, ADR-0003, ADR-0019, ADR-0020, ADR-0023; screens C01–C21, D01–D18
+- **Erratum (2026-12-09):** the screen numbers in the Decision are wrong. The screen index has the identity unseal break-glass page as **C12** (C15 is the letter generator), and the executive dashboard as **C17** (C18 is the office scorecards). The decision itself does not change. Found in the staff console map review (#33).
 
 ## Context
 The staff console is a long-lived working tool. It has:
