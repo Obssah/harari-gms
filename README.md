@@ -30,6 +30,24 @@ docs/13-ux-design/          Gate D design pack
 design/prototype/           clickable prototype (design artefact, not production code)
 tools/                      emblem generator, contrast checker, ADR score checker, feature-matrix builder
 tests/prototype/            screen/language/viewport checks, axe-core scan, i18n kit builder
+.github/                    CI (ci.yml), release on gate tags (release.yml), Dependabot, PR template
 ```
+
+## CI/CD (ADR-0018)
+- **CI** runs on every push and pull request:
+  - ADR score arithmetic, relative links, and a privacy policy check (no external resources in the prototype, no trackers or CAPTCHA SaaS)
+  - WCAG contrast
+  - generated files kept up to date
+  - every prototype screen × 4 languages × 2 viewports, plus an axe-core WCAG 2.2 AA scan
+  - gitleaks secret scan
+- **CD:** pushing a tag `gate-*` or `v*` re-runs CI, then publishes a GitHub Release with the offline prototype bundle, a docs snapshot and SHA-256 sums. Server deployments come in Phase 1B/2, and only from a self-hosted runner inside the in-country hosting. GitHub never holds production secrets or citizen data.
+
+Run the same checks locally:
+```bash
+python3 tools/check_adr_scores.py && python3 tools/check_docs.py && python3 tools/contrast.py
+cd tests/prototype && npm ci && npx playwright install chromium && npm run check && npm run axe
+```
+
+**Repository settings (one-time, on GitHub):** protect `main`. Require a pull request, the status checks *Docs, ADRs and policy*, *Prototype…* and *Secret scan*, and linear history. Enable Dependabot alerts and secret-scanning push protection.
 
 Rules in force: synthetic data only · no third-party trackers · citizen data stays in Ethiopia · no Drupal/CiviCRM/S3/Azure/Cloudflare · **no USSD**.

@@ -1,0 +1,85 @@
+# Continuous integration for the Harari GMS repository.
+# Phase 0/1A: docs, ADRs, policy and the clickable prototype.
+# Backend/web/mobile jobs are added when code arrives in Phase 1B (see ADR-0018).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call: # used by release.yml so a release always passes full CI
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Docs, ADRs and policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ADR score arithmetic
+        run: python3 tools/check_adr_scores.py
+      - name: Relative links, no external resources, no trackers/CAPTCHA SaaS
+        run: python3 tools/check_docs.py
+      - name: Colour contrast (WCAG 2.2 AA)
+        run: python3 tools/contrast.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Generated files are up to date
+        run: |
+          python3 tools/build_feature_matrix.py
+          python3 tools/bundle_prototype.py
+          git diff --exit-code -- docs/01-research/feature-matrix.csv docs/01-research/feature-matrix.md design/harari-gms-prototype.html \
+            || { echo "::error::Generated files are stale. Run tools/build_feature_matrix.py and tools/bundle_prototype.py, then commit."; exit 1; }
+
+  prototype:
+    name: Prototype — every screen × language × viewport, axe WCAG 2.2 AA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tests/prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tests/prototype/package-lock.json
+      - run: npm ci
+      - name: Install Chromium for the pinned Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Screens (no console errors, overflow, missing keys or external requests)
+        run: npm run check
+      - name: Accessibility (axe-core, WCAG 2.2 AA)
+        run: npm run axe
+      - name: Upload offline prototype bundle
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: harari-gms-prototype
+          path: design/harari-gms-prototype.html
+          retention-days: 30
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Free for personal accounts. On an organisation account, add a free
+      # GITLEAKS_LICENSE repository secret (https://gitleaks.io).
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

@@ -1,0 +1,42 @@
+# Continuous delivery for the current phases: every gate tag (e.g. gate-0,
+# gate-1a) or version tag becomes a GitHub Release carrying the offline
+# prototype bundle and a snapshot of the docs, after the full CI passes.
+# Deployment to in-country servers is added in Phase 1B/2 through a
+# self-hosted runner in Ethiopia (ADR-0018); nothing here touches citizen data.
+name: Release
+
+on:
+  push:
+    tags: ["gate-*", "v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Publish release
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build release assets
+        run: |
+          python3 tools/bundle_prototype.py
+          mkdir -p dist
+          cp design/harari-gms-prototype.html dist/
+          tar -czf "dist/harari-gms-docs-${GITHUB_REF_NAME}.tar.gz" README.md docs
+          (cd dist && sha256sum * > SHA256SUMS)
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "Harari GMS ${GITHUB_REF_NAME}" \
+            --notes "Gate/version ${GITHUB_REF_NAME}. Offline prototype bundle (open the .html file directly, no network needed) and a docs snapshot. Synthetic data only." \
+            --verify-tag

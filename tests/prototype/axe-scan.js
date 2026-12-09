@@ -10,4 +10,4 @@ const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
     for (const v of r) { agg[v.id] = agg[v.id] || { n: 0, screens: new Set(), ex: v.ex }; agg[v.id].n += v.n; agg[v.id].screens.add(lang + '/' + id); }
   }
   for (const [k, v] of Object.entries(agg)) console.log(k, v.n, [...v.screens].slice(0, 8).join(','), '\n   e.g.', v.ex);
-  if (!Object.keys(agg).length) console.log('axe: 0 violations'); await b.close(); })();
+  if (!Object.keys(agg).length) console.log('axe: 0 violations'); else process.exitCode = 1; await b.close(); })().catch(e => { console.error(e); process.exit(1); });
