@@ -41,6 +41,11 @@ jobs:
           python3 tools/bundle_prototype.py
           git diff --exit-code -- docs/01-research/feature-matrix.csv docs/01-research/feature-matrix.md design/harari-gms-prototype.html \
             || { echo "::error::Generated files are stale. Run tools/build_feature_matrix.py and tools/bundle_prototype.py, then commit."; exit 1; }
+      - name: ASVS mapping is up to date
+        run: |
+          python3 tools/build_asvs_mapping.py
+          git diff --exit-code -- docs/02-design/asvs-mapping.md \
+            || { echo "::error::docs/02-design/asvs-mapping.md is stale. Run tools/build_asvs_mapping.py, then commit."; exit 1; }
 
   prototype:
     name: Prototype — every screen × language × viewport, axe WCAG 2.2 AA
