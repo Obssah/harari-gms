@@ -8,7 +8,7 @@
     "i18n-kit": "node build-translation-kit.js"
   },
   "devDependencies": {
-    "axe-core": "4.10.2",
+    "axe-core": "4.14.1",
     "playwright": "1.63.0"
   },
   "engines": { "node": ">=22" }
