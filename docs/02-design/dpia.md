@@ -12,7 +12,7 @@ It builds on:
 - the [data model](data-model.md) (protection classes, retention, no-IP rule)
 - the [architecture](architecture.md) (where data flows, which process holds what)
 - the [threat model](threat-model.md) (threats and controls)
-- the notification and SLA designs (issues #18 and #17; PR #39, which replaced #30 and #32)
+- the [notification design](notifications.md) and the [SLA design](sla-escalation.md)
 
 ## 0. Sign-off
 
