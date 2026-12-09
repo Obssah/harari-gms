@@ -12,7 +12,7 @@ It builds on:
 - the [data model](data-model.md) (protection classes, retention, no-IP rule)
 - the [architecture](architecture.md) (where data flows, which process holds what)
 - the [threat model](threat-model.md) (threats and controls)
-- the notification and SLA designs (issues #18 and #17; PRs #32 and #30)
+- the notification and SLA designs (issues #18 and #17; PR #39, which replaced #30 and #32)
 
 ## 0. Sign-off
 
@@ -85,7 +85,7 @@ Protection classes are from data model §4. **P1** is disk encryption + roles + 
 | Evidence files (originals and safe copies) | DS1, DS3, DS4 | All | Envelope-encrypted | Object store | As above; originals by audited download | Case period |
 | Receipt hash, PIN hash | DS1 | Anonymous, confidential | HMAC, Argon2id | `identity.receipts` | No person; used by `citizen.*` only | Case period |
 | **Name** of a confidential filer, represented person | DS1, DS2 | Confidential, representative | **P3** | `identity.vault_entries` | Nobody, except through a dual-approved unseal | Case period |
-| **Contact** of a confidential filer | DS1 | Confidential, if given | **P3c** | `identity.vault_contacts` | The notification sender only | **90 days after closure** (§5) |
+| **Contact** of a confidential filer | DS1 | Confidential, if given | **P3c** | `identity.vault_contacts` | The notification sender only | **90 days after the last closure** (§5) |
 | Name, phone, Fayda pairwise `sub` of an identified filer | DS1 | Identified | P2 | `identity.citizen_accounts` | Assigned staff (name and phone through a reveal action); never excluded staff | Account period |
 | Device push token, last-seen **day** | DS1 | App users | P2 | `messaging.devices` | The sender | 180 days inactive |
 | Notice outbox rows, delivery attempts | DS1, DS5 | Where notices are chosen | P1, no content | `messaging` | The GMS team | 90 days |
@@ -154,7 +154,7 @@ Every period below is a **working value** ⚠ needs legal confirmation (LQ-16, Q
 | Data | Working period | Then | Why this length |
 |---|---|---|---|
 | Case content, evidence, messages, notes, receipts, vault name | **5 years after closure** (Q11) | Crypto-shred and delete; tombstone kept | Appeals, reopening (90 days), audits and repeat-pattern analysis; Q11 assumption |
-| **Vault contact** of a confidential filer | **90 days after closure** | Delete and destroy its data key | Notices are no longer needed after the reopen period (SLA design §1.2). Earlier deletion means fewer people at risk |
+| **Vault contact** of a confidential filer | **90 days after the last closure** (an appeal or reopening moves the case out of `closed`, and the clock starts again when it closes again) | Delete and destroy its data key | Notices are no longer needed after the reopen period (SLA design §1.2). Earlier deletion means fewer people at risk |
 | Citizen account (identified) | 2 years after the last of its cases closes, or on request | Delete; cases keep only "identified filer" | Re-use for new filings |
 | Device tokens | 180 days with no activity | Delete | — |
 | Notice outbox and delivery attempts | 90 days | Delete | Notifications design §7.5 |
