@@ -44,6 +44,7 @@ Running log. Each question has an owner, the assumption we use until it is answe
 | Q29 | May the **source code** (no citizen data) be hosted on **GitHub** (a private repository), or must it sit in-country? | ADR-0018. | GitHub private repository; production deploys run only from an in-country runner. | — | Open |
 | Q30 | Where should the **staging server** run: an in-country VM (preferred) or a VM abroad? Who pays for it? | ADR-0024. Staging holds synthetic data only, so abroad is allowed, but in-country rehearses production better. | A small in-country VM if available within 4 weeks of Gate 0; otherwise abroad, synthetic data only. | Phase 1B staging deploys | Open |
 | Q31 | Does the client contract allow us to **reuse code** from the Harari ITA and President's Office portals in the GMS, and who owns the GMS code? | ADR-0019 ports named parts from both portals. | Yes: the same lead engineer owns both portals, and reused parts are listed with their source. ⚠ needs legal confirmation | Phase 1B ports | Open |
+| Q37 | **Notifications** (`docs/02-design/notifications.md`): (a) what neutral sender name should discreet SMS and email use, so a shared phone does not reveal a grievance; (b) may we hold non-urgent SMS between 21:00 and 07:00; (c) should decision letters be posted to citizens who filed on paper, or only collected at the office? | Safety of filers on shared phones; cost and reach of letters. | A29. | Notification templates, letters | Open |
 
 ## Questions for the client's legal counsel (LQ-01 … LQ-21)
 

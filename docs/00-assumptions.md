@@ -29,3 +29,4 @@ Safest reasonable assumptions, made so work never blocks. Each one links to an o
 | A23 | Staging (ADR-0024) may run outside Ethiopia **only** while it holds synthetic data. Real data never reaches staging, wherever it runs. | Rule 5 of the brief concerns citizen data; synthetic data is not personal data. | Q30 |
 | A24 | Code from the two Harari portals may be reused in the GMS, with each ported file listed with its source (ADR-0019). | The same lead engineer built both portals. ⚠ needs legal confirmation | Q31 |
 | A25 | Staff reach the staff site (ADR-0020) over office networks or a VPN, not the open internet. | Reduces exposure of break-glass powers. | Q26 |
+| A29 | Discreet-mode notices come from "Harari Service"; no SMS is sent between 21:00 and 07:00 local time except OTP codes; letters for paper filers are printed for collection at the office where they filed, not posted. | Filer safety and the content-free rule (`docs/02-design/notifications.md`). | Q37 |
