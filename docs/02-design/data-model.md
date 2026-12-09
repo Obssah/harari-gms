@@ -1,0 +1,379 @@
+# Data model
+
+**Phase 1A · Lane 1 (`obssa`) · issue #12.** It turns the [domain model](domain-model.md) into a PostgreSQL 18 design:
+- schemas and tables
+- database roles and grants
+- row-level security
+- encryption
+- search
+- the audit chain
+- retention
+
+It builds on [ADR-0003](../adr/0003-database.md) (including its amendment on database roles), [ADR-0005](../adr/0005-search.md), [ADR-0006](../adr/0006-object-storage.md), [ADR-0017](../adr/0017-receipt-credential.md) and [ADR-0020](../adr/0020-two-site-split.md). It adopts §7 of the i18n design (PR #27, issue #19).
+
+This is a design, not DDL. Phase 1B writes the migrations from it, with tests for every rule in §11. SQL here is a **sketch** to make a rule exact.
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| Engine | PostgreSQL 18 with `pgvector`, `pg_trgm` and `pgcrypto`. No other extensions without an ADR |
+| **Schemas** | **One PostgreSQL schema per module** (§2). Grants are given per schema, so a role that may not see the vault cannot even name its tables. Laravel models use schema-qualified table names |
+| Primary keys | `uuid` from PostgreSQL 18's `uuidv7()`. They are time-ordered, so indexes stay compact, and never shown to citizens. The audit chain uses `bigint` identity for strict order (§8) |
+| Time | `timestamptz`, stored in UTC. Date-only values (due dates, holidays) are `date` in the **local** day, Africa/Addis_Ababa (i18n §6.1) |
+| Locale | Domain `gms_locale` = `text` with `CHECK (value IN ('har','om','am','en'))`. Citizen-written text also allows `'und'` (unknown) through `gms_text_language` |
+| Enumerations | `text` with a `CHECK` list, not PostgreSQL `ENUM` types, so adding a value is a plain migration. The lists come from the domain model (§1.2, §1.4) |
+| Money, ratings | No money. A rating is `smallint` 1–5 with labels from i18n |
+| Deletes | **No soft deletes** on case data. Rows go only through retention (§9). Reference data uses `active boolean` + `valid_from` / `valid_to` |
+| Versioned config | SLA policies, questionnaires and templates are **immutable versions**. A case stores the version id it used |
+| Timestamps | `created_at`, `updated_at` on every mutable table. **No `ip_address`, `user_agent` or similar column on any table reachable from the citizen site** (§10) |
+| Naming | Tables in plural snake_case; foreign keys `<entity>_id`; boolean flags `is_` / `has_` |
+
+## 2. Schemas
+
+| Schema | Module (domain model §2) | Holds |
+|---|---|---|
+| `intake` | M1 Intake | `assisted_intakes` (the `Submission` lives only in memory and the queue) |
+| `identity` | M2 Identity & Anonymity | `receipts`, `receipt_cases`, `citizen_accounts`, `vault_entries`, `representations`, `unseal_requests`, `unseal_approvals` |
+| `cases` | M3 Cases & Workflow | `cases`, `case_parties`, `assignments`, `transfers`, `internal_notes`, `resolution_proposals`, `ratings`, `appeals`, `case_links`, `conflict_declarations`, `case_exclusions`, `case_answers`, `case_text_translations`, `tasks` (v1.1) |
+| `sla` | M4 SLA & Escalation | `sla_policies`, `sla_policy_versions`, `case_clocks`, `clock_pauses`, `interim_replies`, `escalation_ladders`, `escalation_events`, `shutdown_declarations`, `holidays` |
+| `messaging` | M5 Messaging & Notifications | `threads`, `messages`, `information_requests`, `notification_outbox`, `delivery_attempts`, `templates`, `template_versions`, `contact_preferences`, `devices` |
+| `evidence` | M6 Evidence | `evidence_items`, `custody_events` |
+| `directory` | M7 Directory & Geography | `offices`, `units`, `positions`, `officials`, `woredas`, `kebeles`, `referral_destinations` |
+| `analytics` | M8 Analytics & Transparency | `case_facts` (de-identified), `open_data_releases` |
+| `ai` | M9 AI Assist | `suggestions`, `case_embeddings`, `capability_switches` |
+| `access` | M10 Access | `staff_users`, `role_assignments`, `staff_scopes` (derived), `step_up_grants`, `mfa_recovery_codes` |
+| `config` | M11 Configuration & Localisation | `categories`, `questionnaires`, `questionnaire_versions`, `feature_flags`, `retention_policies`, `reference_translations`, `ui_translations`, `ui_translation_revisions`, `glossary_terms`, `translation_imports` |
+| `audit` | M12 Audit & Records | `events` (hash chain), `chain_anchors`, `legal_holds`, `data_subject_requests`, `deletion_certificates` |
+| `citizen` | — (interface) | **Views and functions only** for the citizen role (§5.3). No tables |
+| `app` | — (framework) | Laravel's `migrations`, `jobs`, `failed_jobs`, `cache_locks`. **No `sessions` table:** sessions live in Valkey (ADR-0004), so the framework's session table, with its `ip_address` and `user_agent` columns, never exists |
+
+## 3. Tables
+
+Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` are implied.
+
+### 3.1 `cases` (M3)
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `cases.cases` | `reference` (unique, e.g. `GMS-2019-000418`, the Ethiopian year + a sequence per year); `state`; `closure_reason`; `channel`; `filed_by` (`self`/`representative`/`group`); `identity_mode` (`anonymous`/`confidential`/`identified`); `filer_ref uuid` (opaque, points into `identity`, **no foreign key across schemas**); `locale gms_locale`; `category_id`; `questionnaire_version_id`; `description text`; `description_language gms_text_language`; `incident_date date`; `woreda_id`; `kebele_id`; `map_point` (only if `identity_mode = 'identified'`, CHECK); `lead_office_id`; `sensitivity` (`normal`/`sensitive`/`sea_sh`/`senior_official`); `is_urgent`; `escalation_level smallint`; `transfer_count smallint`; `flags text[]`; `sla_policy_version_id`; `appeal_count smallint CHECK (appeal_count <= 1)`; `primary_case_id` (when merged); `retention_class`; `closed_at` | `CHECK` that `closure_reason` is set only when `state = 'closed'`. `state` is changed only by the transition function (§6) |
+| `cases.case_parties` | `case_id`; `office_id`; `official_id` (nullable); `is_unknown_official` | Drives the exclusion set (§5.2) |
+| `cases.assignments` | `case_id`; `office_id`; `unit_id`; `officer_id` (nullable until T5); `assigned_at`; `accepted_at`; `ended_at` | One open assignment per case (partial unique index `WHERE ended_at IS NULL`) |
+| `cases.transfers` | `case_id`; `from_office_id`; `to_office_id`; `reason_code`; `reason_text`; `by_staff_id` | Append-only |
+| `cases.internal_notes` | `case_id`; `author_staff_id`; `body`; `language` | **Never granted to `gms_citizen`**. Append-only; a correction is a new note |
+| `cases.resolution_proposals` | `case_id`; `outcome_code`; `citizen_explanation`; `explanation_locale`; `corrective_action`; `root_cause_code`; `proposed_by`; `decided_by`; `decision` (`approved`/`returned`); `decided_at`; `step_up_grant_id` | `CHECK (decided_by <> proposed_by)` |
+| `cases.ratings` | `case_id` (unique); `score`; `comment` | One per case |
+| `cases.appeals` | `case_id` (unique); `lodged_at`; `grounds`; `appellate_officer_id`; `decision` (`upheld`/`dismissed`); `decision_reasons`; `decided_at` | Unique `case_id` = one appeal. The appellate officer's office ≠ the case's lead office at lodging time; checked in the action and by trigger |
+| `cases.case_links` | `case_id`; `linked_case_id`; `kind` (`link`/`merged_into`/`split_from`) | — |
+| `cases.conflict_declarations` | `staff_id`; `case_id` or `official_id`; `reason`; `cleared_by`; `cleared_at` | Clearing needs a supervisor ≠ declarer |
+| `cases.case_exclusions` | `case_id`; `staff_id`; `source` (`reported_official`/`line_manager`/`declaration`/`manual`) | **Derived** from parties, declarations and the directory (§5.2). Primary key `(case_id, staff_id, source)` |
+| `cases.case_answers` | `case_id`; `question_key`; `value jsonb` | Answers to the questionnaire version on the case. Free text is citizen text, so it has a `language` |
+| `cases.case_text_translations` | `source_table`; `source_id`; `target_locale`; `text`; `translated_by`; `method` (`human` only in MVP; `machine` allowed in v1.1 except for `har` source text, CHECK) | Never overwrites the original (i18n §7.4; ADR-0012 rule 5) |
+| `cases.tasks` (v1.1) | `case_id`; `kind` (`task`/`hearing`/`field_visit`); `assignee_staff_id`; `due_date`; `done_at` | — |
+
+### 3.2 `identity` (M2): the most protected schema
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `identity.receipts` | `lookup_hash bytea` (unique; `HMAC-SHA256(pepper, normalised receipt)`); `pin_hash text` (Argon2id with its salt); `failed_attempts`; `locked_until`; `lock_level` | **No receipt text is stored.** The pepper is in the key manager, never in the database (ADR-0017) |
+| `identity.receipt_cases` | `receipt_id`; `case_id` | One receipt may open several cases after a split |
+| `identity.citizen_accounts` | `kind` (`phone`/`fayda`); `phone_lookup bytea` (HMAC blind index); `phone_enc` (encrypted); `fayda_sub_enc` (pairwise `sub`, encrypted); `fayda_sub_lookup bytea`; `preferred_locale`; `verified_at` | Phone and Fayda `sub` are **encrypted fields** with blind indexes for lookup (§4) |
+| `identity.vault_entries` | `case_id`; `name_enc`; `contact_enc`; `represented_person_enc` (when filed by a representative); `key_id`; `wrapped_dek` | Encrypted under the **vault key**, which is separate from all other keys (§4). Read only through the unseal function (§5.4) |
+| `identity.representations` | `case_id`; `representative_account_id` or `representative_vault_id`; `consent_recorded_at` | — |
+| `identity.unseal_requests` | `case_id`; `requested_by`; `reason`; `legal_basis`; `status` (`pending`/`approved`/`rejected`/`used`/`expired`); `used_at` | Single use. Expires after 24 hours if not used |
+| `identity.unseal_approvals` | `request_id`; `approver_staff_id`; `role` (`supervisor`/`dpo`); `decision`; `step_up_grant_id` | Unique `(request_id, role)`; approver ≠ requester (CHECK through the function) |
+
+### 3.3 `sla` (M4)
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `sla.sla_policies`, `sla.sla_policy_versions` | Version: `ack_target`, `first_response_target`, `resolution_days`, `calendar_kind` (`calendar`/`business`), `interim_reply_every`, `appeal_days`, `rating_window_days`, `transfer_cap`, `no_reply_days`, `reopen_days` | The numbers come from #17. A version is never edited |
+| `sla.case_clocks` | `case_id`; `kind` (`acknowledgement`/`first_response`/`resolution`/`rating_window`/`appeal`); `started_at`; `due_at`; `stopped_at`; `paused_total interval`; `generation smallint` (a new resolution clock after T17) | One running clock per `(case_id, kind)` (partial unique) |
+| `sla.clock_pauses` | `clock_id`; `cause` (`awaiting_citizen`/`on_hold`/`shutdown`); `from_at`; `to_at` | Shutdown pauses are created for every running clock when a shutdown is declared |
+| `sla.interim_replies` | `case_id`; `reason`; `new_due_date`; `sent_at` | Required before `due_at` is moved (action check) |
+| `sla.escalation_ladders`, `sla.escalation_events` | Ladder steps with thresholds; events with `level`, `trigger` (`threshold`/`breach`/`manual`) | — |
+| `sla.shutdown_declarations` | `declared_by`; `reason`; `started_at`; `ended_at`; `ended_by` | Grievance office head only (domain model §7) |
+| `sla.holidays` | `date`; `name_key`; `is_movable` | Ethiopian holidays (D07); names through `config.reference_translations` |
+
+### 3.4 `messaging` (M5)
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `messaging.threads` | `case_id`; `filer_ref` | One public thread per case per filer, so merged cases keep each filer's messages apart (domain model §3.3) |
+| `messaging.messages` | `thread_id`; `author_kind` (`citizen`/`staff`/`system`); `author_staff_id`; `body`; `language`; `read_at` | Staff shown by role unless configured. Append-only |
+| `messaging.information_requests` | `case_id`; `message_id`; `reminders_sent`; `answered_at`; `cancelled_at` | Opens T7, closes with T8 |
+| `messaging.notification_outbox` | `channel` (`sms`/`email`/`push`/`in_app`/`telegram`); `recipient_ref` (opaque: an account or device id, **never a phone number in clear**); `template_version_id`; `locale`; `payload jsonb` (**ids and codes only**); `status`; `available_at` | Written in the same transaction as its cause. The sender resolves the recipient at send time and keeps nothing |
+| `messaging.delivery_attempts` | `outbox_id`; `provider`; `provider_message_id`; `status`; `error_code` | No message content stored |
+| `messaging.templates`, `messaging.template_versions` | `key`; per version: `locale`, `channel`, `body`, `status` (`draft`/`approved`) | SMS and push bodies are content-free by rule (#18). Approved by a language reviewer |
+| `messaging.contact_preferences` | `account_id`; `channel`; `enabled` | Identified and confidential filers only |
+| `messaging.devices` | `device_ref`; `push_token_enc`; `receipt_id` or `account_id`; `last_seen_date date` | Day only, no time and no IP. Tokens encrypted |
+
+### 3.5 `evidence` (M6)
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `evidence.evidence_items` | `case_id`; `message_id` (if attached to a message); `kind` (`file`/`voice_note`/`paper_scan`); `object_key` (random); `filename_enc`; `mime_type`; `size_bytes`; `sha256 bytea`; `scan_status` (`pending`/`clean`/`quarantined`); `metadata_stripped boolean`; `key_id`; `wrapped_dek`; `cdr_object_key` (v1.1) | The object store holds only ciphertext (ADR-0006). Deleting = destroying `wrapped_dek` (crypto-shredding, §9) |
+| `evidence.custody_events` | `evidence_id`; `event` (`uploaded`/`scanned`/`viewed`/`downloaded`/`exported`/`shredded`); `actor_kind`; `actor_staff_id`; `reason`; `step_up_grant_id` | Append-only. Downloads need a step-up grant (CHECK when `event = 'downloaded'`) |
+
+### 3.6 `directory` and `config` (M7, M11)
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `directory.offices`, `units`, `positions` | Hierarchy: office → unit → position; `rank` on positions (for Q35's senior threshold); `parent_position_id` (line management) | English canonical name on the row; other locales in `reference_translations` |
+| `directory.officials` | `position_id`; `display_name`; `staff_user_id` (nullable) | An official may have no staff account |
+| `directory.woredas`, `kebeles` | Code, name, parent | Synthetic until Q06 is answered (A08) |
+| `directory.referral_destinations` | Name, kind (FEACC, Ombudsman, police, …), contact, hours | — |
+| `config.categories` | Tree (`parent_id`); `routing_office_id` default; `default_sensitivity` | — |
+| `config.questionnaires`, `questionnaire_versions` | Version: `schema jsonb` (fields, conditions), `status`, `published_at` | Immutable once published |
+| `config.reference_translations` | `entity_table`; `entity_id`; `field`; `locale`; `text`; `status` (`draft`/`approved`); `translated_by`; `approved_by`; `approved_at` | **One translation table for all reference data**: categories, offices, referrals, holidays, reason codes. It feeds the same translator queue as UI strings (i18n §4). `CHECK (approved_by IS NULL OR approved_by <> translated_by)` |
+| `config.ui_translations` + `ui_translation_revisions`, `glossary_terms`, `translation_imports` | As ported (port list part 3), plus `status`, `approved_by`, `approved_at`; **no `machine_translated_at`** | i18n §7.2 |
+| `config.feature_flags` | `key`, `enabled`, `changed_by` | Audited |
+| `config.retention_policies` | `retention_class`, `keep_for interval`, `then` (`delete`/`anonymise`) | Numbers from the DPIA (#14) and LQ-16 |
+
+### 3.7 `access` (M10)
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `access.staff_users` | `name`, `email`, `password_hash`, `app_authentication_secret_enc`, `mfa_confirmed_at`, `status` (`active`/`disabled`), `disabled_at` | **No `last_login_ip` column**: staff sign-in IPs go into the audit event (ADR-0023, port list part 6) |
+| `access.mfa_recovery_codes` | `staff_user_id`, `code_hash`, `used_at` | Hashed |
+| `access.role_assignments` | `staff_user_id`; `role` (domain model §7); `scope_kind` (`region`/`office`/`unit`/`locale`/`independent_queue`); `scope_id` or `scope_locale`; `granted_by`; `approved_by`; `valid_from`; `valid_to` | Joiner needs an approver ≠ granter |
+| `access.staff_scopes` | `staff_user_id`; `office_id` | **Derived** from role assignments, for fast RLS checks (§5.2) |
+| `access.step_up_grants` | `staff_user_id`; `action`; `case_id`; `granted_at`; `expires_at` (+5 min); `used_at` | Single use (ADR-0023) |
+
+Staff sessions live in Valkey. "See and end my sessions" reads Valkey, not the database.
+
+### 3.8 `ai`, `analytics`, `audit` (M9, M8, M12)
+
+| Table | Key columns | Rules |
+|---|---|---|
+| `ai.suggestions` | `case_id`; `capability` (`category`/`office`/`duplicate`/`spam`/`redaction`/`language_hint`/`translation`/`transcription`); `model`; `model_version`; `input_hash`; `output jsonb`; `decision` (`accepted`/`rejected`/`ignored`); `decided_by`; `decided_at` | Output never holds more citizen text than the case already holds. Harari text is never sent for translation or transcription (CHECK in the action) |
+| `ai.case_embeddings` | `case_id`; `model`; `embedding vector(n)` | `n` follows the chosen model (ADR-0012: e5 or LaBSE, 768). HNSW index. Deleted with the case |
+| `ai.capability_switches` | `capability`, `enabled`, `changed_by` | Kill switches (D13) |
+| `analytics.case_facts` | `case_id_hash`; `month`; `woreda_id`; `category_id`; `office_id`; `channel`; `state`; `days_to_decision`; `on_time`; `appealed`; `rating`; optional disaggregation fields (FM-087, only if the citizen answered) | **No text, no identity, no exact dates** (month only). Built from events. Public outputs apply k ≥ 5 |
+| `audit.events` | §8 | Append-only, hash-chained |
+| `audit.chain_anchors` | `up_to_event_id`, `hash`, `anchored_at`, `anchor_ref` | Daily anchor (§8) |
+| `audit.legal_holds` | `case_id` or `scope`, `reason`, `placed_by`, `released_by` | Blocks retention (§9) |
+| `audit.data_subject_requests` | `account_id`, `kind` (`access`/`correction`), `status`, `due_date`, `handled_by` | FM-068 |
+| `audit.deletion_certificates` | `case_reference`, `retention_class`, `deleted_at`, `items` (counts only), `hash` | Proof of deletion without the content |
+
+## 4. Encryption
+
+There are three protection classes, applied by column.
+
+| Class | What | How | Searchable |
+|---|---|---|---|
+| **P1: Database at rest** | All case data: descriptions, messages, notes, answers | Disk encryption (LUKS) on every database and backup volume. Backups encrypted again before they leave the server (port list part 5). TLS between the app and the database | Yes: full-text and trigram (§7) |
+| **P2: Field encryption** | Citizen identity and contact: `citizen_accounts.phone_enc`, `fayda_sub_enc`, `devices.push_token_enc`, `evidence_items.filename_enc`, staff MFA secrets | AES-256-GCM in the application, with a per-row data key wrapped by a **key-encryption key** (KEK) held in the key manager. Lookups use a separate HMAC **blind index** (`*_lookup`) with its own key | Exact match only, through the blind index |
+| **P3: Vault** | `identity.vault_entries` | As P2, but under the **vault KEK**. Only the unseal function's service path can unwrap it (§5.4). The vault KEK is never loaded by the citizen site | No |
+
+- **Evidence files** use object-level envelope encryption (ADR-0006), the same scheme as P2, with one data key per object.
+- **Why case text is not field-encrypted:**
+  - Staff must search it (ADR-0005) and AI must embed it (ADR-0012), and both need the plaintext in the database.
+  - Its protection is P1 + database roles + RLS (§5) + audit.
+  - The **identity** of the filer, which is what endangers a whistleblower, is never stored with it (domain model §3.2 rule 6).
+- **Keys:** KEKs, the receipt pepper and the blind-index keys live in the key manager (HSM, or OpenBao on its own host). The choice, rotation and backup of keys are in the threat model (#13). Each wrapped value stores its `key_id`, so keys can rotate without rewriting everything at once.
+
+## 5. Roles, grants and row-level security
+
+### 5.1 Database roles
+These are the roles of the ADR-0003 amendment. Each Laravel connection uses exactly one role (ADR-0020).
+
+| Role | Connection | Schemas: rights |
+|---|---|---|
+| `gms_owner` | None at runtime (NOLOGIN) | Owns every schema and table |
+| `gms_migrator` | Deploy step only | DDL through `SET ROLE gms_owner` |
+| `gms_citizen` | Citizen site and `/api/v1` | `citizen`: `SELECT` on views and `EXECUTE` on functions. **No direct rights** on `cases`, `identity`, `messaging`, `evidence` and the rest; all reads and writes go through `citizen.*` functions (§5.3) |
+| `gms_staff` | Staff site (Filament) | `cases`, `sla`, `messaging`, `evidence`, `directory`, `config`, `access` (read), `ai`: `SELECT`/`INSERT`/`UPDATE` as each table allows, **under RLS**. `identity`: **none**, except `EXECUTE` on the unseal functions. `audit.events`: `SELECT` only, under RLS |
+| `gms_worker` | Queue workers | What jobs need: outbox, clocks, scan results, suggestions, facts. `identity`: `EXECUTE` on the notification-resolution function only |
+| `gms_audit` | The audit writer (used through `SET ROLE` inside the transaction) | `INSERT` on `audit.events` only |
+| `gms_report` | Dashboards, open data | `SELECT` on `analytics.*` only |
+
+Rules for every role:
+- No role except `gms_owner` owns a table, so **no runtime role can bypass RLS** (owners bypass it by default, and every RLS table also has `FORCE ROW LEVEL SECURITY`).
+- `UPDATE` and `DELETE` are **revoked** on the append-only tables (`transfers`, `internal_notes`, `messages`, `custody_events`, `audit.events`) for every runtime role.
+
+### 5.2 RLS for staff
+Each request or job runs inside a transaction that starts with:
+
+```sql
+SET LOCAL app.staff_id = '<uuid>';     -- from the authenticated staff session
+SET LOCAL app.purpose  = 'case_work';  -- or 'report', 'audit_review'
+```
+
+With no `app.staff_id`, `gms_staff` sees **no** case rows. A sketch of the policy on `cases.cases`:
+
+```sql
+CREATE FUNCTION cases.staff_can_see(p_case cases.cases) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT
+    -- 1. never an excluded person (domain model §5)
+    NOT EXISTS (SELECT 1 FROM cases.case_exclusions e
+                WHERE e.case_id = p_case.id
+                  AND e.staff_id = current_setting('app.staff_id', true)::uuid)
+    AND (
+      -- 2. senior-official cases: independent queue only
+      CASE WHEN p_case.sensitivity = 'senior_official'
+        THEN EXISTS (SELECT 1 FROM access.role_assignments r
+                     WHERE r.staff_user_id = current_setting('app.staff_id', true)::uuid
+                       AND r.scope_kind = 'independent_queue'
+                       AND now() <@ tstzrange(r.valid_from, r.valid_to))
+      -- 3. otherwise: a regional role, or a scope covering the lead office
+        ELSE EXISTS (SELECT 1 FROM access.staff_scopes s
+                     WHERE s.staff_user_id = current_setting('app.staff_id', true)::uuid
+                       AND (s.office_id = p_case.lead_office_id OR s.office_id IS NULL))
+      END)
+$$;
+
+ALTER TABLE cases.cases ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cases.cases FORCE ROW LEVEL SECURITY;
+CREATE POLICY staff_read ON cases.cases FOR SELECT TO gms_staff USING (cases.staff_can_see(cases));
+```
+
+- **Child tables** carry `case_id` and use the same function through a join to their case, so one rule covers them all. These are `case_parties`, `assignments`, `transfers`, `internal_notes`, `resolution_proposals`, `appeals`, `messaging.threads/messages`, `evidence.*`, `ai.suggestions`, `sla.case_clocks`, `case_text_translations`, and the `audit.events` rows that carry a `case_id`.
+- **RLS is the backstop, not the only check.** Laravel policies and the global query scope apply the same three rules first (ADR-0022). RLS catches a missed scope, a raw query or an injection.
+- `staff_scopes.office_id IS NULL` means a regional scope: the President's Office, auditors and the DPO. Even these roles go through rule 1, so **nobody is above the exclusion set**.
+- **Exclusions are recomputed** by one function, `cases.refresh_exclusions(case_id)`. It runs in the same transaction as any change to parties or declarations. A directory change (mover or leaver) triggers it for each affected case through an event. A nightly job re-derives every open case's exclusions and alerts on any difference.
+- **Q35** sets how many levels of line management `line_manager` rows cover. The default is one level (the direct supervisor).
+
+### 5.3 The citizen path
+`gms_citizen` reads and writes only through `citizen.*`. These are `SECURITY DEFINER` functions owned by a dedicated role with exactly the rights each one needs, and `search_path` fixed:
+
+| Function | Does |
+|---|---|
+| `citizen.register_case(...)` | T1 in one call: case, answers, receipt or account link, evidence records, thread, clocks, outbox, audit event |
+| `citizen.receipt_lookup(lookup_hash)` | Returns the PIN hash and lock state for **one** receipt. The PIN is verified in PHP (Argon2id); the result is reported back with `citizen.receipt_attempt(receipt_id, ok)` |
+| `citizen.case_view(case_id, proof)` | The citizen view of one case: public stage, due date, closure label and the filer's own thread. **No** internal notes, staff names (unless configured), exclusions or other filers' messages |
+| `citizen.post_message`, `answer_request`, `withdraw`, `rate`, `lodge_appeal` | The citizen's transitions and messages, each checking state and rules |
+
+- **`proof`** is a short-lived token the citizen site gets from `receipt_attempt` (or from a signed-in account check). It is an HMAC of `(receipt_id or account_id, case_id, expiry)` under a key held by the database function's role, not by the site.
+- A compromised citizen site can therefore act only on cases whose receipt and PIN it has, and only through these functions.
+- It can never select internal notes, the vault, staff data or the audit log, because the role has no grant on them.
+
+### 5.4 The vault path
+- `identity.unseal_read(request_id)` is the **only** function that returns vault plaintext material, as wrapped data keys and ciphertext. It checks that:
+  - the request is `approved` by both a supervisor and the DPO
+  - neither approver is the requester
+  - each approval carries a valid step-up grant
+  - the caller is the requester
+  - the request has not been used
+- It marks the request `used` and writes the audit event in the same transaction.
+- The application unwraps the data key with the vault KEK. Only the staff site's unseal service has that KEK, and only in memory.
+
+## 6. State changes in the database
+- `cases.state` and `closure_reason` can be changed only by `cases.transition(case_id, action, actor, reason_code, ...)`. It is a function holding the table of allowed transitions T1–T22 from domain model §1.3.
+- A trigger on `cases.cases` rejects any `UPDATE` of `state` that does not come from that function. The function sets `SET LOCAL app.in_transition = 'on'`, and the trigger checks it.
+- The function also:
+  - inserts the `case.state_changed` audit event
+  - opens, pauses and stops the clocks (§1.6 of the domain model)
+  - writes the outbox rows
+
+  It does all of this in the same transaction.
+- The rules that need people are checked by the application layer **and** repeated here where a column can express them: four-eyes (`decided_by <> proposed_by`), one appeal, and step-up present.
+
+## 7. Search
+- **Per-language normalisation**, as a generated column built from `(text, language)`:
+  - `am` folds the homophone letters (ሀ/ሐ/ኀ/ኸ → ሀ, ሰ/ሠ → ሰ, አ/ዐ → አ, ጸ/ፀ → ጸ, and their orders)
+  - `har`: **no folding** until the translators answer Q19
+  - `om`, `en`, `und`: lower-case only
+
+  The folding function is `IMMUTABLE` and versioned; changing it means re-indexing.
+- **Indexes:**
+  - `tsvector` with the `simple` configuration (ADR-0005) on the normalised text
+  - a `pg_trgm` GIN index for partial and misspelt matches
+- **What is indexed:**
+  - case `description`, free-text answers, messages and internal notes, each in its own index
+  - **reference and receipt data are never indexed with case text**
+  - identity data is not in these schemas at all
+- **Exclusions apply to search:** every search query runs as `gms_staff` under RLS (§5.2), so an excluded person cannot even get a hit count.
+- **Embeddings** (`ai.case_embeddings`) support duplicate and routing suggestions. They are read only by the worker role and the staff role under the same RLS.
+
+## 8. The audit chain
+
+```text
+audit.events
+  id            bigint generated always as identity   -- strict order
+  occurred_at   timestamptz
+  actor_kind    text   -- citizen | staff | system
+  actor_ref     uuid   -- staff_user_id; NULL for citizens (never an identity)
+  actor_role    text
+  action        text   -- e.g. case.state_changed, evidence.downloaded, auth.login
+  case_id       uuid   -- when the event concerns a case (RLS uses it)
+  subject       text   -- table:id
+  data          jsonb  -- codes, ids, from/to; never citizen text or contact data
+  source_ip     inet   -- ONLY for actor_kind = 'staff' (CHECK); never for citizens
+  prev_hash     bytea
+  hash          bytea  -- SHA-256(prev_hash || canonical_json(row without hash))
+```
+
+- **One writer:** the `gms_audit` role, through `audit.append(...)`. That function takes a transaction-level advisory lock, reads the last hash and inserts the new row, so the chain has exactly one order. At about 30,000 cases a year (A17), a single chain is far within capacity.
+- **Same transaction** as the change it records (ADR-0001). If the change rolls back, so does its audit event.
+- **Anchoring:** a daily job writes the latest hash to `audit.chain_anchors`, and also exports it **outside the database**: a signed file kept with the backups, and a printed or e-mailed digest to the DPO. D17 shows the chain status.
+- **Verification:** `audit.verify(from_id, to_id)` recomputes the hashes; it runs nightly and on demand.
+- **Partitioning:** by year (range on `occurred_at`). The chain runs across partitions.
+- **Login events** are the only place staff IP addresses are kept (ADR-0023). A `CHECK (actor_kind = 'staff' OR source_ip IS NULL)` enforces it.
+
+## 9. Retention and deletion
+- **Retention class.** Every case has a `retention_class`, set when it closes, from `config.retention_policies`. The periods come from the DPIA (#14) and LQ-16; Q11's working assumption is 5 years after closure.
+- **What a deletion job does,** for each closed case past its period and without a legal hold:
+  1. Delete the vault entry and destroy its data key.
+  2. **Crypto-shred** the evidence: destroy each `wrapped_dek`, then delete the objects.
+  3. Delete messages, notes, answers, translations, embeddings and suggestions.
+  4. Replace the case row with a **tombstone**: reference, category, office, month of closure, closure reason and nothing else, or delete it, per the policy's `then`.
+  5. Write a `deletion_certificate` and an audit event.
+- **Audit events are kept longer** than case content. They hold no citizen text or identity, so they stay useful without being personal data. ⚠ Confirm the period with counsel (LQ-16).
+- **Backups:** deleted data stays in encrypted backups until they expire. Backup retention is set no longer than needed, and the DPIA records it.
+- **Legal hold** stops every step above for the cases it covers.
+
+## 10. The no-IP rule, made checkable
+1. No table in any schema has a column named like `ip`, `ip_address`, `user_agent`, `remote_addr` or `x_forwarded_for`. The **one exception** is `audit.events.source_ip`, which has its staff-only `CHECK`.
+2. There is no framework `sessions` table (§2).
+3. `messaging.devices` stores the day it was last seen, not a time, address or agent string.
+4. A **schema test** in CI reads `information_schema.columns` and fails on any column that breaks rule 1 (Phase 1B).
+
+## 11. Rules that become tests in Phase 1B
+1. **Role "cannot" tests:** for every role in §5.1, each forbidden `SELECT`, `INSERT`, `UPDATE` or `DELETE` fails with a permission error.
+2. **The leak tests run through the app and as raw SQL** under `gms_staff` with `app.staff_id` set to:
+   - the reported official
+   - their supervisor
+   - a declarer
+   - a regional role on the exclusion list
+
+   They must return no case rows, child rows, search hits, counts or audit rows for that case.
+3. **Without `app.staff_id`,** `gms_staff` sees zero case rows.
+4. **State changes:**
+   - an `UPDATE cases.cases SET state = …` outside `cases.transition` fails
+   - every transition writes exactly one audit event
+   - illegal transitions fail
+5. **Four-eyes, one appeal and step-up** fail at the database when the application check is bypassed.
+6. **Unseal:** `identity.unseal_read` fails without two valid approvals, on reuse, after expiry and for anyone but the requester.
+7. **Audit:**
+   - `UPDATE` and `DELETE` on `audit.events` fail
+   - `audit.verify` detects a changed row
+   - a citizen event with a `source_ip` fails
+8. **No-IP schema test** (§10).
+9. **Citizen functions:**
+   - `case_view` never returns internal notes or other filers' messages
+   - a `proof` for case A does not open case B
+   - an expired `proof` fails
+10. **Translation tables:**
+    - `approved_by = translated_by` fails
+    - a `machine` translation of `har` source text fails
+11. **Retention:** after the deletion job, no row in any schema refers to the case except the tombstone, the certificate and audit events, and the evidence objects are gone.
+
+## 12. Hand-offs and open points
+- **#13 threat model:**
+  - the key manager choice and key rotation (§4)
+  - the `proof` key (§5.3)
+  - the anchoring channel (§8)
+  - RLS performance and the nightly exclusion re-check (§5.2)
+  - LEG-39 for the unseal approvers
+- **#14 DPIA:**
+  - retention periods per class (§9)
+  - the Fayda claims kept in `citizen_accounts` (only the pairwise `sub`, encrypted)
+  - disaggregation fields in `analytics.case_facts`
+  - backup retention
+- **#10 architecture:** which process holds which database role and which keys (§4, §5.1).
+- **#16 staff console map (Lane 2):** each Filament resource maps to one schema's tables and runs as `gms_staff`. `identity` is never a Filament resource; only the unseal page calls its functions.
+- **#17 SLA (Lane 2):** fills the columns of `sla.sla_policy_versions` (§3.3).
+- **#19 i18n (Lane 2):** §1 (locale domain), §3.6 (`reference_translations`, `ui_translations`), §3.1 (`case_text_translations`), §7 (per-language normalisation). This is the proposal in my review of #27.
+- **Open:** Q19 (Harari letter folding), Q35 (exclusion depth), LQ-16 (retention periods).
