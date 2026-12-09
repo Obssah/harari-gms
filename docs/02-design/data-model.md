@@ -47,7 +47,7 @@ This is a design, not DDL. Phase 1B writes the migrations from it, with tests fo
 | `messaging` | M5 Messaging & Notifications | `threads`, `messages`, `information_requests`, `notification_outbox`, `delivery_attempts`, `templates`, `template_versions`, `contact_preferences`, `devices` |
 | `evidence` | M6 Evidence | `evidence_items`, `custody_events` |
 | `directory` | M7 Directory & Geography | `offices`, `units`, `positions`, `officials`, `woredas`, `kebeles`, `referral_destinations` |
-| `analytics` | M8 Analytics & Transparency | `case_facts` (de-identified), `open_data_releases` |
+| `analytics` | M8 Analytics & Transparency | `case_facts` (de-identified), `disaggregation`, `open_data_releases` |
 | `ai` | M9 AI Assist | `suggestions`, `case_embeddings`, `capability_switches` |
 | `access` | M10 Access | `staff_users`, `role_assignments`, `staff_scopes` (derived), `step_up_grants`, `mfa_recovery_codes` |
 | `config` | M11 Configuration & Localisation | `categories`, `questionnaires`, `questionnaire_versions`, `feature_flags`, `retention_policies`, `reference_translations`, `ui_translations`, `ui_translation_revisions`, `glossary_terms`, `translation_imports` |
@@ -84,7 +84,7 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 |---|---|---|
 | `identity.receipts` | `lookup_hash bytea` (unique; `HMAC-SHA256(pepper, normalised receipt)`); `pin_hash text` (Argon2id with its salt); `failed_attempts`; `locked_until`; `lock_level` | **No receipt text is stored.** The pepper is in the key manager, never in the database (ADR-0017) |
 | `identity.receipt_cases` | `receipt_id`; `case_id` | One receipt may open several cases after a split |
-| `identity.citizen_accounts` | `kind` (`phone`/`fayda`); `phone_lookup bytea` (HMAC blind index); `phone_enc` (encrypted); `fayda_sub_enc` (pairwise `sub`, encrypted); `fayda_sub_lookup bytea`; `preferred_locale`; `verified_at` | Phone and Fayda `sub` are **encrypted fields** with blind indexes for lookup (§4) |
+| `identity.citizen_accounts` | `kind` (`phone`/`fayda`); `phone_lookup bytea` (HMAC blind index); `phone_enc` (encrypted); `fayda_sub_enc` (pairwise `sub`, encrypted); `fayda_sub_lookup bytea`; `display_name_enc` (the identified filer's name, P2; from Fayda only if the citizen chooses "use my verified name", DPIA §4.2); `preferred_locale`; `verified_at` | Phone and Fayda `sub` are **encrypted fields** with blind indexes for lookup (§4) |
 | `identity.vault_entries` | `case_id`; `name_enc`; `represented_person_enc` (when filed by a representative); `key_id`; `wrapped_dek` | Encrypted under the **vault KEK**, which is separate from all other keys (§4). Read only through the unseal function (§5.4) |
 | `identity.vault_contacts` | `case_id`; `channel` (`sms`/`email`); `contact_enc`; `key_id`; `wrapped_dek` | The confidential filer's contact, split from the name so a notice can be sent without an unseal. Encrypted under the **contact KEK** (§4). Read only through `identity.notification_contact` (§5.4) |
 | `identity.representations` | `case_id`; `representative_account_id` or `representative_vault_id`; `consent_recorded_at` | — |
@@ -159,7 +159,8 @@ Staff sessions live in Valkey. "See and end my sessions" reads Valkey, not the d
 | `ai.suggestions` | `case_id`; `capability` (`category`/`office`/`duplicate`/`spam`/`redaction`/`language_hint`/`translation`/`transcription`); `model`; `model_version`; `input_hash`; `output jsonb`; `decision` (`accepted`/`rejected`/`ignored`); `decided_by`; `decided_at` | Output never holds more citizen text than the case already holds. Harari text is never sent for translation or transcription (CHECK in the action) |
 | `ai.case_embeddings` | `case_id`; `model`; `embedding vector(n)` | `n` follows the chosen model (ADR-0012: e5 or LaBSE, 768). HNSW index. Deleted with the case |
 | `ai.capability_switches` | `capability`, `enabled`, `changed_by` | Kill switches (D13) |
-| `analytics.case_facts` | `case_id_hash`; `month`; `woreda_id`; `category_id`; `office_id`; `channel`; `state`; `days_to_decision`; `on_time`; `appealed`; `rating`; optional disaggregation fields (FM-087, only if the citizen answered) | **No text, no identity, no exact dates** (month only). Built from events. Public outputs apply k ≥ 5 |
+| `analytics.case_facts` | `case_id_hash`; `month`; `woreda_id`; `category_id`; `office_id`; `channel`; `state`; `days_to_decision`; `on_time`; `appealed`; `rating` | **No text, no identity, no exact dates** (month only). Built from events. Public outputs apply k ≥ 5 |
+| `analytics.disaggregation` | `case_id_hash`; `gender`; `age_band`; `disability` (each nullable, with `prefer_not_to_say`) | v1.1, FM-087. Written **only** by `citizen.*` functions, straight into `analytics`, never into `cases`, so case handlers cannot see the answers (DPIA §4.3). Never for anonymous filers. Ethnicity and religion are not collected. Disability aggregates are published at region level only |
 | `audit.events` | §8 | Append-only, hash-chained |
 | `audit.chain_anchors` | `up_to_event_id`, `hash`, `anchored_at`, `anchor_ref` | Daily anchor (§8) |
 | `audit.legal_holds` | `case_id` or `scope`, `reason`, `placed_by`, `released_by` | Blocks retention (§9) |
@@ -333,9 +334,10 @@ audit.events
 - **Login events** are the only place staff IP addresses are kept (ADR-0023). A `CHECK (actor_kind = 'staff' OR source_ip IS NULL)` enforces it.
 
 ## 9. Retention and deletion
-- **Retention class.** Every case has a `retention_class`, set when it closes, from `config.retention_policies`. The periods come from the DPIA (#14) and LQ-16; Q11's working assumption is 5 years after closure.
+- **Retention class.** Every case has a `retention_class`, set when it closes, from `config.retention_policies`. The periods come from the [DPIA](dpia.md) §5 (#14) and LQ-16; Q11's working assumption is 5 years after closure.
 - **What a deletion job does,** for each closed case past its period and without a legal hold:
   1. Delete the vault entry and destroy its data key.
+     - **Vault contacts** (`identity.vault_contacts`) go earlier: a separate job deletes them **90 days after closure**, once the reopen period has passed (DPIA §5.1).
   2. **Crypto-shred** the evidence: destroy each `wrapped_dek`, then delete the objects.
   3. Delete messages, notes, answers, translations, embeddings and suggestions.
   4. Replace the case row with a **tombstone**: reference, category, office, month of closure, closure reason and nothing else, or delete it, per the policy's `then`.
