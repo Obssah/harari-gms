@@ -34,7 +34,7 @@
 ## 3. Who chooses (screen A26)
 - **Citizens choose their channels** on A26, per case or for their account. All channels are off until chosen, except the in-app view.
   - **Anonymous:** no phone or email is held (domain model §4.1). Only app push is possible, through the app's own device registration, which is tied to the receipt token on the device and not to a person.
-  - **Confidential:** the phone or email is sealed in the vault (domain model §4.2). The notification worker may read **only the contact field**, only to send, and only through a vault function that logs the read. ⚠ For Lane 1 (data model #12, threat model #13): this is the one place a routine job reads vault data.
+  - **Confidential:** the phone or email is sealed in the vault (domain model §4.2). The notification sender may read **only the contact field**, only to send, and only through a vault function that logs the read. The contact is wrapped under its own **contact key**, held only by the sender process; the name stays under the vault key, which only the unseal page can use. `identity.notification_contact(outbox_id)` returns the contact for one outbox row that is being sent and writes a `contact.resolved` audit event with no value. ⚠ Data model follow-up (Lane 1), with the threat model (#13): this is the one place a routine job reads vault data.
   - **Identified:** contact details from the citizen account.
 - **Discreet mode** is on by default for the `sensitive` and `sea_sh` categories, and for any case the citizen marks as such. In discreet mode:
   - SMS and email come from a neutral sender: "Harari Service" (working assumption; see Q37), not "Grievance"
