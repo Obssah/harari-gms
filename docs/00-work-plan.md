@@ -1,6 +1,6 @@
 # Work plan
 
-How the Harari GMS is delivered. The plan follows the gated process in the agent prompt. **Work stops at every gate until Obssa approves it explicitly.**
+How the Harari GMS is delivered. The plan follows the gated process in the agent prompt. **Work stops at every gate until `obssa` approves it explicitly.** Two people work on it in parallel: `obssa` and the repository owner `Obssah` (see [`00-collaboration.md`](00-collaboration.md)).
 
 ## Phases and gates
 
@@ -31,7 +31,7 @@ We start clean and **port named parts** from the Harari ITA and President's Offi
 | Date | Decision | Record |
 |---|---|---|
 | 2026-12-09 | Gate D design approved | `docs/13-ux-design/` |
-| 2026-12-09 | GitHub repository `Obssah/harari-gms` with CI; Obssa is the sole author of every commit | ADR-0018, README |
+| 2026-12-09 | GitHub repository `Obssah/harari-gms` with CI; each person authors their own commits, with no AI attribution | ADR-0018, README |
 | 2026-12-09 | Start a clean Laravel app and port named parts from the portals (not fork-and-cut) | ADR-0019 |
 | 2026-12-09 | One codebase, two sites | ADR-0020 |
 | 2026-12-09 | Citizen web in Blade (supersedes Next.js, ADR-0007) | ADR-0021 |
@@ -42,8 +42,9 @@ We start clean and **port named parts** from the Harari ITA and President's Offi
 | 2026-12-09 | Receipt: 16 characters + PIN, with a documented ASVS 11.5.1 deviation | ADR-0017 |
 | 2026-12-09 | The 11 challenged feature priorities accepted | `01-research/feature-matrix.md` |
 | 2026-12-09 | **Gate 0 approved**; all Phase 0 ADRs accepted | `docs/adr/README.md` |
+| 2026-12-09 | Two people, two lanes: Lane 1 `obssa`, Lane 2 `Obssah` | `00-collaboration.md` |
 
-## Actions after Gate 0 (Obssa, with the client)
+## Actions after Gate 0 (`obssa`, with the client)
 1. **Send to the client:**
    - LQ-01 … LQ-21 to the client's counsel
    - Q29 (GitHub hosting), Q30 (staging location), Q31 (code reuse)
@@ -94,7 +95,7 @@ Two people work in parallel, in lanes. The full rules for claiming work, branche
 
 **Repository and authorship**
 - The repository is `github.com/Obssah/harari-gms`.
-- Each commit is authored by the person whose session made it. Obssa's identity is `Obssa <214679865+Obssah@users.noreply.github.com>`.
+- Each commit is authored by the person whose session made it, with their own identity (table in [`00-collaboration.md`](00-collaboration.md)).
 - No co-author or tool trailers in commits; no "generated with" lines in pull requests.
 
 **Branches and pull requests**
