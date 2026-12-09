@@ -5,7 +5,7 @@
   - [ADR-0022](../adr/0022-staff-admin-console.md): two Filament 5 panels, policies everywhere, writes only through actions, exclusions applied three times
   - [ADR-0020](../adr/0020-two-site-split.md) (staff site only) and [ADR-0023](../adr/0023-staff-identity.md) (MFA and step-up)
   - [`domain-model.md`](domain-model.md): transitions T1–T22 (§1.3), modules (§2), roles (§7)
-  - the data model (`data-model.md`, PR #31): schemas, `gms_staff`, RLS and `app.purpose`
+  - the [data model](data-model.md): schemas, `gms_staff`, RLS and `app.purpose`
   - the SLA design (PR #30), the notification design (PR #32), the i18n design (PR #27) and the port list (PR #26)
   - Gate D screens C01–C21 and D01–D18 ([screen index](../13-ux-design/screen-index.md))
 - **Status:** design only. The Gate D mock-ups are the reference for content and flows, not for pixels (ADR-0022).
