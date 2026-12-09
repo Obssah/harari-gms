@@ -29,6 +29,8 @@ jobs:
           python-version: "3.12"
       - name: ADR score arithmetic
         run: python3 tools/check_adr_scores.py
+      - name: Unique ADR numbers and question, assumption and risk IDs
+        run: python3 tools/check_ids.py
       - name: Relative links, no external resources, no trackers/CAPTCHA SaaS
         run: python3 tools/check_docs.py
       - name: Colour contrast (WCAG 2.2 AA)

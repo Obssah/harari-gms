@@ -2,8 +2,12 @@
 
 <!-- One or two sentences. Link the requirement, ADR, open question (Qnn) or risk (Rnn). -->
 
+Closes #
+Lane: lane-1 / lane-2 / shared
+
 ## Checklist
-- [ ] CI is green (docs/ADRs/policy, prototype screens + axe, secret scan)
+- [ ] Rebased on the latest `main`; CI is green (docs/ADRs/policy, IDs, prototype screens + axe, secret scan)
+- [ ] Only files in my lane, or shared files with append-only changes (see `docs/00-collaboration.md`); the other person approved if this touches ADRs, shared files or the other lane
 - [ ] Synthetic data only — no real names, phone numbers, Fayda numbers or cases
 - [ ] No third-party trackers, analytics, CAPTCHA SaaS, CDNs or banned tech (Drupal, CiviCRM, S3, Azure Blob, Cloudflare); no USSD
 - [ ] Significant decision? → new ADR in `docs/adr/`; a changed decision supersedes the old ADR, never rewrites it

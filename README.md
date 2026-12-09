@@ -3,7 +3,7 @@
 Client: Office of the President, Harari People's National Regional State.
 Deliverables: a citizen web portal (PWA), a mobile app (Android-first), a staff case console and an admin console, all on one versioned API.
 
-## Status — Phase 0 (research) complete, Gate 0 awaiting approval
+## Status — Gate 0 approved (2026-12-09); Phase 1A (system design) in progress
 - **Gate D (UI/UX design): approved.**
 - **Phase 0: done.** Start at [`docs/01-research/README.md`](docs/01-research/README.md), which has the findings and the decisions needed at Gate 0. It covers:
   - the benchmark report
@@ -12,17 +12,19 @@ Deliverables: a citizen web portal (PWA), a mobile app (Android-first), a staff 
   - integrations and hosting
   - language AI
   - the top-10 risks
-  - 17 stack ADRs in [`docs/adr/`](docs/adr/README.md)
+  - 24 stack ADRs in [`docs/adr/`](docs/adr/README.md)
 
 The Gate D design is in:
 - `design/prototype/index.html` — a clickable prototype of all 97 screens in Harari, Afaan Oromoo, Amharic and English. Open it from the folder; it runs offline.
 - `docs/13-ux-design/` — brand (emblem redraw, "Jugol" palette), information architecture, feature → screen map, components, accessibility, content guide, Harari translator kit.
 
-After Gate 0 approval: Phase 1A system design, then 1B API, then Phase 2 applications. The stack direction (one Laravel 13 codebase serving a Blade citizen site and a Filament staff site, with parts ported from the Harari portals) was approved on 2026-12-09; see [`docs/00-work-plan.md`](docs/00-work-plan.md) and ADR-0019 … ADR-0024.
+Next: Phase 1A system design (in progress, split into two lanes; see [`docs/00-collaboration.md`](docs/00-collaboration.md)), then 1B API, then Phase 2 applications. The stack (one Laravel 13 codebase serving a Blade citizen site and a Filament staff site, with parts ported from the Harari portals) was approved at Gate 0 on 2026-12-09; see [`docs/00-work-plan.md`](docs/00-work-plan.md) and ADR-0019 … ADR-0024.
 
 ## Layout
 ```
+CLAUDE.md                   rules every Claude session follows (both accounts)
 docs/00-work-plan.md        phases, gates and how we work
+docs/00-collaboration.md    two people, lanes, claiming work, merging, IDs
 docs/00-open-questions.md   questions for the client (never blocking)
 docs/00-assumptions.md      assumptions in force
 docs/01-research/           Phase 0 research, feature matrix, risks

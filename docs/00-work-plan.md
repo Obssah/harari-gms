@@ -7,8 +7,8 @@ How the Harari GMS is delivered. The plan follows the gated process in the agent
 | Step | What | Output | Status |
 |---|---|---|---|
 | Gate D | UI/UX design first: all 97 screens, brand, 4 languages | `design/prototype/`, `docs/13-ux-design/` | ✅ Approved |
-| Phase 0 → **Gate 0** | Research: benchmarks, feature matrix, legal and standards, integrations and hosting, language AI, risks, stack ADRs | `docs/01-research/`, `docs/adr/` | ⏳ **Awaiting approval** (stack direction approved 2026-12-09; two items open, below) |
-| Phase 1A → Gate 1A | System design. **No production code.** | See "Phase 1A deliverables" | Not started |
+| Phase 0 → **Gate 0** | Research: benchmarks, feature matrix, legal and standards, integrations and hosting, language AI, risks, stack ADRs | `docs/01-research/`, `docs/adr/` | ✅ Approved 2026-12-09 (tag `gate-0`) |
+| Phase 1A → **Gate 1A** | System design. **No production code.** | See "Phase 1A deliverables" | ⏳ **In progress**, split into two lanes ([`00-collaboration.md`](00-collaboration.md)) |
 | Phase 1B → Gate 1B | Backend, API and both sites' foundations | See "Phase 1B order of work" | Not started |
 | Phase 2 | Applications and pilot | Citizen site screens A01–A30 (Blade), staff and admin panels C01–C21, D01–D18 (Filament), mobile app (React Native), SMS channel, pilot deployment in Ethiopia | Not started |
 
@@ -39,15 +39,16 @@ We start clean and **port named parts** from the Harari ITA and President's Offi
 | 2026-12-09 | Built-in staff MFA and step-up (supersedes Keycloak, ADR-0010) | ADR-0023 |
 | 2026-12-09 | PostgreSQL with per-site roles and RLS | ADR-0003 (amended) |
 | 2026-12-09 | A small staging server with synthetic data only | ADR-0024 |
+| 2026-12-09 | Receipt: 16 characters + PIN, with a documented ASVS 11.5.1 deviation | ADR-0017 |
+| 2026-12-09 | The 11 challenged feature priorities accepted | `01-research/feature-matrix.md` |
+| 2026-12-09 | **Gate 0 approved**; all Phase 0 ADRs accepted | `docs/adr/README.md` |
 
-## Still open at Gate 0
-1. **ADR-0017, receipt length (Q27):** either 16 characters + PIN with a documented ASVS deviation, or 20 or 26 characters.
-2. **The 11 challenged priorities** in [`01-research/feature-matrix.md`](01-research/feature-matrix.md).
-3. **Send to the client:**
+## Actions after Gate 0 (Obssa, with the client)
+1. **Send to the client:**
    - LQ-01 … LQ-21 to the client's counsel
    - Q29 (GitHub hosting), Q30 (staging location), Q31 (code reuse)
-4. **Long-lead items to start:** ECA registration, Fayda partner portal, SMS short code, hosting quotes.
-5. **Repository visibility:** the repository is public. We recommend making it private until Q02 (emblem and name) and Q29 are answered.
+2. **Long-lead items to start:** ECA registration, Fayda partner portal, SMS short code, hosting quotes.
+3. **Repository visibility:** the repository is public. We recommend making it private until Q02 (emblem and name) and Q29 are answered.
 
 ## Phase 1A deliverables (design only, in `docs/02-design/`)
 
@@ -58,7 +59,7 @@ We start clean and **port named parts** from the Harari ITA and President's Offi
 | 3 | Data model | Tables, field-level encryption, the identity vault, **database roles and RLS policies** (ADR-0003 amendment) |
 | 4 | **Port list** (`port-list.md`) | File by file from ITA@9b1af65 and PP@6af9413: what is ported, what changes, what is never ported (ADR-0019) |
 | 5 | **Staff console map** (`staff-console-map.md`) | Each screen C01–C21, D01–D18 → a Filament resource or custom page (ADR-0022) |
-| 6 | Threat model + ASVS 5.0 mapping | STRIDE per trust boundary; special focus on Filament's direct model access, break-glass and the receipt |
+| 6 | Threat model + ASVS 5.0 mapping | STRIDE per trust boundary; special focus on Filament's direct model access, break-glass and the receipt; the ADR-0017 deviation entry with its test cases |
 | 7 | DPIA draft | Uses the LQ answers as they arrive |
 | 8 | SLA and escalation design | 21 calendar days, interim reply, transfer cap, shutdown pauses (Q25) |
 | 9 | Notification design | Content-free SMS and push; templates per language |
@@ -88,13 +89,16 @@ Each step is one or more pull requests. Each must have CI green before the next 
 
 ## How we work
 
+Two people work in parallel, in lanes. The full rules for claiming work, branches, shared files, IDs and merging are in [`00-collaboration.md`](00-collaboration.md); every Claude session reads them through [`CLAUDE.md`](../CLAUDE.md). In short:
+
+
 **Repository and authorship**
 - The repository is `github.com/Obssah/harari-gms`.
-- **Obssa is the sole author** of every commit: `Obssa <214679865+Obssah@users.noreply.github.com>`.
+- Each commit is authored by the person whose session made it. Obssa's identity is `Obssa <214679865+Obssah@users.noreply.github.com>`.
 - No co-author or tool trailers in commits; no "generated with" lines in pull requests.
 
 **Branches and pull requests**
-- One branch per piece of work, named `phase-<n>/<topic>`, e.g. `phase-1a/threat-model`.
+- One issue and one branch per piece of work, named `<phase>/<lane>-<topic>`, e.g. `phase-1a/l1-threat-model`. Assign the issue to yourself before you start.
 - Changes merge into `main` by pull request, only when CI is green. The PR template's checklist covers the rules below.
 
 **CI and gates**
