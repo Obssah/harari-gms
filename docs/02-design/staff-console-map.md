@@ -1,0 +1,199 @@
+# Staff console map: every staff and admin screen as Filament
+
+- **Deliverable:** Phase 1A, work-plan item 5 (issue #16). **Lane 2.**
+- **Builds on:**
+  - [ADR-0022](../adr/0022-staff-admin-console.md): two Filament 5 panels, policies everywhere, writes only through actions, exclusions applied three times
+  - [ADR-0020](../adr/0020-two-site-split.md) (staff site only) and [ADR-0023](../adr/0023-staff-identity.md) (MFA and step-up)
+  - [`domain-model.md`](domain-model.md): transitions T1–T22 (§1.3), modules (§2), roles (§7)
+  - the [data model](data-model.md): schemas, `gms_staff`, RLS and `app.purpose`
+  - the SLA design (PR #30), the notification design (PR #32), the i18n design (PR #27) and the port list (PR #26)
+  - Gate D screens C01–C21 and D01–D18 ([screen index](../13-ux-design/screen-index.md))
+- **Status:** design only. The Gate D mock-ups are the reference for content and flows, not for pixels (ADR-0022).
+
+## 1. Rules every screen follows
+1. **Two panels on the staff host only** (ADR-0020, ADR-0022):
+   - **`staff`** at `/`: case work and oversight (C screens)
+   - **`admin`** at `/admin`: configuration (D screens)
+
+   A staff route on the citizen host answers 404.
+2. **Sign-in:** every user signs in with MFA (C01). Actions marked **step-up** need a fresh TOTP, valid for one action on one case for 5 minutes (C01b; data model `access.step_up_grants`).
+3. **Every resource, page and action has a policy.** A resource or action without one fails CI (architecture test, ADR-0022).
+4. **Writes go only through application actions.** Filament forms call the domain actions named in the tables below. **No resource has a default Edit, Delete or bulk action on case data.** `CreateAction`, `EditAction` and `DeleteAction` appear only on configuration resources in the admin panel, and even there they call actions that write the audit log.
+5. **Exclusions come first, three times** (domain model §5): the global query scope, the policy, and RLS for `gms_staff`. **Nobody is above the exclusion set**, including administrators, auditors and the DPO (data model §5.2).
+6. **Each panel and page sets `app.purpose`** for RLS (data model §5.2):
+   - `case_work` for C02–C16
+   - `report` for C17–C19
+   - `audit_review` for C20 and D17
+7. **`identity` is never a Filament resource.** Only the unseal page (C12) calls the vault functions (data model hand-off to #16). Sensitive fields never appear in table columns or in global search; they appear only behind an audited **reveal** action.
+8. **No export or bulk action without a named action**, step-up and an audit entry (ADR-0022 rule 4).
+9. **Filament global search** is on only for configuration resources, which hold no personal data. Case search is the permission-filtered C04 page.
+10. **Staff are shown to citizens by role**, unless the client decides otherwise (Q18). Staff see each other by name.
+
+## 2. Screen map: the `staff` panel
+
+**Kinds:**
+- **Resource:** a Filament resource with list and view pages. There is no edit page for case data.
+- **Page:** a custom Filament page.
+- **Modal:** an action modal opened from another screen.
+- **Widget:** a dashboard widget.
+
+| Screen | Filament kind and name | Who (domain model §7) | Policy | Actions (domain action, transition) | Step-up | MVP |
+|---|---|---|---|---|---|---|
+| **C01** Staff sign-in + MFA | Filament auth pages, with `AppAuthentication` required (port list part 6) | Every staff user | — | Sign in; set up MFA; use a recovery code. "My sessions" reads Valkey (data model §3.7) | — | MVP |
+| **C01b** Step-up dialog | Modal `StepUpModal`, used by every step-up action | Every staff user | — | Issues a `StepUpGrant` for one action on one case | — | MVP |
+| **C02** My work | Page `MyWorkDashboard`, with widgets: today's actions, my SLA list, interim replies due, my escalations | Case officer, supervisor, office head, triage officer | `viewOwnWork` | Links into C05 only | — | MVP |
+| **C03** Queues and inbox | Resource `CaseResource`, list page with queue tabs (§4) | Every case role, filtered by scope | `CasePolicy::viewAny` + query scope + RLS | Opens C05. **No bulk actions** in MVP (§6) | — | MVP |
+| **C04** Search | Page `CaseSearch`, over the permission-filtered index (ADR-0005; data model §7) | Every case role | `CasePolicy::search` | — | — | MVP |
+| **C05** Case workspace | `CaseResource` view page, with tabs as relation managers or infolists: Overview, Messages (C05b), Evidence (C05d), Timeline, Notes, Audit (C05g) | Whoever can view the case | `CasePolicy::view` | Header actions: one per transition T2–T22 (§3), plus SLA, messaging, evidence and conflict actions (§3.2) | As in §3 | MVP |
+| **C05b** Public messages | Relation manager `MessagesRelationManager` on C05 | Assigned officer, supervisor | `MessagePolicy::create` | `PostMessage`; `RequestInformation` (T7); template picker per locale (D08). The composer is marked "PUBLIC: the citizen will read this" | — | MVP |
+| **C06** Triage | Page `TriageCase`: a guided form over one case | Triage officer | `CasePolicy::triage` | `StartTriage` (T2), `RouteCase` (T3), `CloseEarly` (T4), `SetSensitivity`, `SetUrgent`, `MarkDuplicateSuspected`; AI suggestions accept or reject (M9) | — | MVP |
+| **C07** Transfer and escalate | Modals `TransferCaseModal` and `EscalateCaseModal` on C05 | Officer, supervisor; after the cap only the Grievance Office supervisor (SLA §4) | `CasePolicy::transfer`, `::escalate` | `TransferCase` (T6), `EscalateManually` | — | MVP |
+| **C08** Merge, split, link | Modals on C05 | Supervisor | `CasePolicy::merge` | `MergeCase` (T21), `SplitCase`, `LinkCases` | Merge: step-up | v1.1 (link: MVP) |
+| **C09** Resolution and approval | Modal `ProposeResolution` (officer); page `ApproveResolution` (supervisor), showing the proposal, the citizen explanation and the letter preview side by side | Officer; supervisor ≠ proposer | `ResolutionPolicy::propose`, `::approve` | `ProposeResolution` (T11), `ApproveResolution` (T12), `ReturnProposal` (T13) | Approve: step-up | MVP |
+| **C10** Appeal review | Page `ReviewAppeal`: the original decision and the citizen's reasons side by side | Appellate officer: not from the original office, not the original approver | `AppealPolicy::decide` | `UpholdAppeal` (T17), `DismissAppeal` (T18) | Both: step-up | MVP |
+| **C11** Conflict of interest | Modal `DeclareConflict` (on C05, and in the user menu for a named official); `ClearConflict` (supervisor) | Every staff user; clearing: supervisor | `ConflictPolicy::declare`, `::clear` | `DeclareConflict` (takes effect at once), `ClearConflict` (reason required) | Clear: step-up | MVP |
+| **C12** Identity unseal (break-glass) | Page `UnsealRequest`: **the only screen that calls `identity.*` functions** | Requester (case officer or supervisor); approvers: a supervisor and the DPO | `UnsealPolicy::request`, `::approve` | `RequestUnseal`, `ApproveUnseal` (supervisor, DPO), `ViewUnsealed` (shown once, requester only) | Every step: step-up | MVP |
+| **C14** Assisted and walk-in filing | Page `AssistedIntake`: the citizen form (same field keys as E05), plus "filed on behalf of", the paper scan and a receipt slip to print; the PIN is typed by the citizen on a keypad or handset | Intake clerk | `IntakePolicy::create` | `RegisterCase` (T1, channel `assisted` or `paper`) | — | MVP |
+| **C15** Letter generator | Action `GenerateLetter` on C05 and C09, with a preview modal; templates from D08 | Officer (preview), supervisor (issue) | `LetterPolicy::issue` | Generated with T4, T12, T17, T18, T20 (notifications §8); `ReissueLetter` (reason) | Reissue: step-up | MVP |
+| **C16** Root causes and corrective actions | Relation manager on C05 + resource `CorrectiveActionResource` | Officer, supervisor, office head | `CorrectiveActionPolicy` | `TagRootCause`, `TrackCorrectiveAction` | — | v1.1 |
+| **C17** Executive dashboard | Page `ExecutiveDashboard`, widgets over `analytics.*` read models only; k ≥ 5 | President's Office viewer, office head | `ReportPolicy::viewRegional` | — (read only) | — | MVP |
+| **C18** Office scorecards | Page `OfficeScorecards` | Office head, President's Office viewer | `ReportPolicy::viewOffice` | — | — | v1.1 |
+| **C19** Scheduled reports | Resource `ScheduledReportResource` | Office head, President's Office viewer | `ReportPolicy::schedule` | `ScheduleReport` (no personal data, C19) | — | v1.1 |
+| **C20** Audit log | Page `AuditLog`: query by actor, case, action and time; chain status | Auditor | `AuditPolicy::view` | `ExportAudit` | Export: step-up | MVP |
+| **C21** Data protection | Pages `DataSubjectRequests`, `LegalHolds`, `RetentionRuns`, `BreachRegister` | DPO | `DataProtectionPolicy` | `FulfilSubjectRequest`, `PlaceLegalHold`, `ReleaseLegalHold`, `RecordBreach` | Hold release: step-up | v1.1 |
+
+**C13** is not used: the Gate D index skips from C12 to C14.
+
+## 3. Actions
+
+### 3.1 One Filament action per transition (domain model §1.3)
+
+| # | Domain action | Filament action, where | Shown when | Confirm and inputs |
+|---|---|---|---|---|
+| T1 | `RegisterCase` | C14 page | — | The full intake form |
+| T2 | `StartTriage` | C06, C03 triage tab | `registered` | — |
+| T3 | `RouteCase` | C06 | `triage` | Lead office, category, sensitivity, urgent |
+| T4 | `CloseEarly` | C06 | `registered`, `triage` | Reason `redirected` (referral picker, D09) or `not_accepted` (reason code + citizen explanation) |
+| T5 | `AcceptCase` | C05 header, C03 "my unit" tab | `assigned`, the user's unit | — |
+| T6 | `TransferCase` | C07 modal | `assigned`, `investigation` | Office, reason code, note; the cap warning (SLA §4) |
+| T7 | `RequestInformation` | C05b | `investigation` | Question (public) |
+| T8 | `CancelRequest` | C05 header | `awaiting_citizen` | Reason. `ProvideInformation` is the citizen's action |
+| T9 | `PutOnHold` → supervisor `ApproveHold` | C05 header; approval in C03 "approvals" tab | `investigation` | Reason code, public reason, review date ≤ 30 days |
+| T10 | `ResumeCase` | C05 header | `on_hold` | — |
+| T11 | `ProposeResolution` | C09 modal | `investigation` | Outcome code, citizen explanation (case locale), corrective action, root-cause tag |
+| T12 | `ApproveResolution` | C09 page | `pending_approval`, approver ≠ proposer | Step-up |
+| T13 | `ReturnProposal` | C09 page | `pending_approval` | Comment |
+| T14, T16 | `LodgeAppeal` | — (citizen action) | — | — |
+| T15 | `CloseAfterRating` | — (system) | — | — |
+| T17 | `UpholdAppeal` | C10 | `appeal`, appellate officer | Reason, new lead office or officer; step-up |
+| T18 | `DismissAppeal` | C10 | `appeal`, appellate officer | Written reasons; step-up |
+| T19 | `WithdrawCase` | — (citizen action) | — | — |
+| T20 | `CloseNoResponse` → supervisor approval | C05 header; approval tab | `awaiting_citizen`, after the no-reply period and one reminder (SLA §1.2) | — |
+| T21 | `MergeCase` | C08 | Any open state | Primary case; step-up |
+| T22 | `ReopenCase` | C05 header on a closed case | `closed`, within 90 days, not `withdrawn` (SLA §1.2) | Reason; step-up |
+
+A button is **shown** only when the transition is allowed from the current state and the policy passes. The action checks both again on submit; the database checks the transition again (data model §6).
+
+### 3.2 Other case actions
+
+| Action | Where | Who | Step-up | Source |
+|---|---|---|---|---|
+| `ExtendDeadline` (with an interim reply) | C05 SLA panel | Officer proposes; supervisor, then office head, approves | 2nd extension and later | SLA §3 |
+| `SetUrgent`, `ClearUrgent` | C06, C05 | Triage officer, officer (set); supervisor (clear) | — | SLA §2.4 |
+| `EscalateManually` | C07 | Officer, supervisor | — | SLA §5 |
+| `AddInternalNote` | C05 Notes tab | Whoever can view the case | — | Domain model §3.1 |
+| `UploadEvidence`, `ViewSafeCopy` | C05 Evidence tab (C05d) | Assigned officer, supervisor | — | ADR-0011 |
+| `DownloadOriginal` | C05 Evidence tab | Assigned officer, supervisor | **Step-up** | ADR-0011, ADR-0023 |
+| `RevealContact` (identified filers only) | C05 Overview | Assigned officer | **Step-up**; audited | ADR-0022 rule 5 |
+| `RequestTranslation` (citizen text → staff language) | C05 | Officer | — | i18n §3.1; Harari goes to the human translator queue (A19) |
+| `AcceptSuggestion`, `RejectSuggestion` | C05 AI panel, C06 | Whoever sees the suggestion | — | ADR-0012 |
+
+## 4. Queues (C03) are filters, not states
+Every tab is a query on state and attributes (domain model §1.10), inside the exclusion scope and RLS.
+
+| Tab | Filter | Who sees it |
+|---|---|---|
+| Triage | `state IN (registered, triage)` | Triage officers |
+| My cases | Current assignment = me | Officers |
+| My unit, not accepted | `state = assigned` and lead office in my scope | Officers, supervisors |
+| Awaiting citizen | `state = awaiting_citizen`, my cases or unit | Officers, supervisors |
+| On hold, review due | `state = on_hold` and review date ≤ today | Officers, supervisors |
+| At risk / breached | SLA health at risk or breached, my scope (SLA §1.3) | Officers, supervisors, office heads |
+| Escalated to me | `escalation_level` routes to me (SLA §5); excluded people never | Supervisors, office heads, Grievance Office head |
+| Approvals | Pending T9, T12, T20 and extensions, **excluding my own proposals** | Supervisors, office heads |
+| Appeals | `state = appeal`, assigned to me; never cases from my own office | Appellate officers |
+| Independent queue | `sensitivity = senior_official` | Independent-queue handlers only (data model §5.2 rule 2) |
+| Translation requests | Citizen text waiting for a human translation, per locale | Translators of that locale |
+
+## 5. Screen map: the `admin` panel
+
+**Administrators cannot read case content by role alone** (domain model §7). The admin panel has no case resource.
+
+| Screen | Filament kind and name | Who | Notes | MVP |
+|---|---|---|---|---|
+| **D01** Org directory | Resources `OfficeResource`, `UnitResource`, `PositionResource`, `OfficialResource` (schema `directory`) | Content owner; administrator links an official to a staff user | Changing a link or a position triggers exclusion recomputation (data model §5.2) | MVP |
+| **D02** Geography | Resources `WoredaResource`, `KebeleResource` | Content owner | Names in four locales; ⚠ official list from the client (Q06) | MVP |
+| **D03** Categories | Resource `CategoryResource` (tree) | Content owner | Stable keys; labels per locale with draft/approved state (i18n §3.1); links questionnaire, SLA policy, default route | MVP |
+| **D04** Questionnaires | Resource `QuestionnaireResource`, with a custom builder page; versions are read-only once published | Content owner | A case keeps its version (domain model §6) | MVP |
+| **D05** SLA policies and shutdowns | Resource `SlaPolicyResource` (versioned; publishing creates a new version) + page `Shutdowns` | Administrator (policies); Grievance Office head (shutdowns) | `DeclareShutdown`, `EndShutdown`: **step-up** (SLA §7) | MVP |
+| **D06** Escalation ladders | Resource `EscalationLadderResource` | Administrator | Levels L0–L3 (SLA §5) | MVP |
+| **D07** Holiday calendar | Resource `HolidayCalendarResource` (one per Ethiopian year) | Content owner enters; a second person confirms movable holidays | Past dates read-only; uses the ported `CalendarDate` (port list part 1) | MVP |
+| **D08** Templates | Resource `TemplateResource` (per id, channel, locale, version) | Content owner; language reviewer approves | The linter runs on save (notifications §5.2) | MVP |
+| **D09** Referral directory | Resource `ReferralDestinationResource` | Content owner | Four locales | MVP |
+| **D10** Retention policies | Resource `RetentionPolicyResource` | DPO | ⚠ periods need legal confirmation (LQ-16) | v1.1 |
+| **D11** Users, roles and scopes | Resource `StaffUserResource` + relation manager `RoleAssignments` | Administrator grants; **a second administrator approves** (data model §3.7) | Shows MFA status, sessions and last sign-in (from the audit log, not a column). Never shows case data | MVP |
+| **D12** Joiner, mover, leaver | Actions on D11: `MoveStaff`, `DisableStaff` | Administrator | Revokes sessions; recomputes exclusions; reassigns open cases | v1.1 |
+| **D13** Feature flags and AI kill switches | Page `FeatureFlags` | Administrator | Per capability and per language (ADR-0012) | MVP |
+| **D14** Translation editor | Page `ManageTranslations` + widget `TranslationCoverage` (**ported**, port list part 3) | Translator (per locale); language reviewer approves | No machine translation; XLIFF, xlsx and csv import and export | MVP |
+| **D15** AI governance | Page `AiGovernance` | Administrator, DPO | Acceptance rates per capability and language | v1.1 |
+| **D16** Channels | Page `ChannelSettings` | Administrator | SMS aggregator and fallback, sender IDs, short code; Telegram stays off (ADR-0016); no USSD | MVP |
+| **D17** Audit integrity | Page `AuditIntegrity` | Auditor | Chain verification and anchoring status (data model §8); `app.purpose = audit_review` | MVP |
+| **D18** System health | Page `SystemHealth` (**ported** health checks, port list part 5) | Administrator | Every outbound network call listed (data-residency check) | MVP |
+
+## 6. What Filament must not do
+These become architecture tests (§8).
+- **No `EditAction`, `DeleteAction`, `ReplicateAction` or bulk action** on any resource over the `cases`, `messaging`, `evidence`, `sla` (case clocks) or `audit` schemas.
+- **No `ExportAction` or `ExportBulkAction`** anywhere except the named, step-up actions (`ExportAudit`; reports in v1.1).
+- **No table column, filter or global-search attribute** over contact details, names of filers, evidence filenames, or citizen text longer than a 120-character preview. The preview is hidden on sensitive cases.
+- **No relation manager that lists `identity` data.**
+- **No Livewire property holding a decrypted sensitive value** after the reveal modal closes.
+
+## 7. Roles across the panels (summary)
+
+| Role (domain model §7) | `staff` panel | `admin` panel |
+|---|---|---|
+| Intake clerk | C14 | — |
+| Triage officer | C02–C06, C11 | — |
+| Case officer | C02–C05, C07, C09 (propose), C11, C15 (preview) | — |
+| Supervisor | As officer, + approvals, C08, C09 (approve), C12 (approve), C15 (issue) | — |
+| Office head | C02, C03 (escalated), C17, extensions | — |
+| Appellate officer | C10 | — |
+| Independent-queue handler | C03 (independent queue), C05–C09 for those cases | — |
+| President's Office viewer | C17 (k ≥ 5); C18, C19 in v1.1 | — |
+| Auditor | C20 | D17 |
+| DPO | C12 (approve), C21 | D10, D15 |
+| Translator, language reviewer | C03 (translation requests) | D14, D08 (review) |
+| Content owner | — | D01–D04, D07–D09 |
+| Administrator | — | D05, D06, D11–D13, D16, D18; **no case content** |
+| Grievance Office head | As office head, + L3 escalations | D05 shutdowns |
+
+A user with several roles sees the union, always inside the exclusion set.
+
+## 8. Rules that become tests in Phase 1B
+1. **Every Filament resource, page and action has a policy** (architecture test).
+2. **No resource over the case, messaging, evidence, SLA-clock or audit schemas** registers Edit, Delete, Replicate, bulk or export actions (§6).
+3. **Every case action calls a domain action;** no Filament class calls `Model::create()`, `update()`, `save()` or `delete()` on case data.
+4. **Leak tests per screen:** for a case naming official X, X sees nothing on C02–C05, C03 tabs, C04, the C17 counts (below k), notifications or the audit view; and nor does X's supervisor (Q35 default).
+5. **The administrator role** opening any `staff` panel URL for a case gets 403, and RLS returns no rows.
+6. **Step-up:** each action marked step-up fails without a fresh grant, and a grant works once.
+7. **Transitions:** each button appears only in its allowed states (§3.1), and a forged request for another state is refused.
+
+## 9. Findings and open points
+
+| # | Point | Owner | Logged as |
+|---|---|---|---|
+| 1 | ADR-0022 names the unseal page "C15" and the dashboard "C18". The screen index has them as **C12** and **C17**; C15 is the letter generator and C18 the scorecards. This map follows the screen index. The ADR's text should be corrected with an amendment note, not rewritten | Lane 1 (ADR owner) | — |
+| 2 | Whether staff names appear to citizens | Client | Q18 |
+| 3 | How far up the line management the exclusion goes | Client | Q35 |
+| 4 | The staff console in four languages, or Amharic and English first | Client | Q16 |
+| 5 | Bulk actions in C03 (Gate D shows them with step-up): left out of the MVP until a use case is agreed | Lane 2 | §6 |
