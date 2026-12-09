@@ -1,10 +1,20 @@
 # Domain model
 
-**Phase 1A · Lane 1 (`obssa`).** This file grows in two steps:
-1. **§1, case states and public stages:** issue #9. This is the interface Lane 2 needs, and it is merged first.
-2. **The rest of the domain model:** entities, aggregates and module boundaries, in issue #11.
+**Phase 1A · Lane 1 (`obssa`).** Issues #9 (§1, merged first as the interface for Lane 2) and #11 (§2–§9).
 
-Until §1 is merged, Lane 2 treats the open pull request as a draft.
+| § | Contents |
+|---|---|
+| 1 | Case states, transitions, public stages, clocks |
+| 2 | Modules (bounded contexts) and the rules between them |
+| 3 | The Case aggregate |
+| 4 | Identity and anonymity |
+| 5 | Conflict of interest and the independent queue |
+| 6 | Other aggregates, module by module |
+| 7 | Actors and roles |
+| 8 | Domain events |
+| 9 | Glossary, open points and hand-offs |
+
+This file is **conceptual**: it names things, their rules and who owns them. Tables, columns, keys and encryption are in the data model (#12, `data-model.md`).
 
 ---
 
@@ -191,3 +201,226 @@ The Gate D public stages are unchanged, apart from the added P5 Appeal.
 - **#18 Notifications:** one template per "Citizen notified = Yes" row in §1.3, all content-free on SMS and push.
 - **#16 Staff console map:** one Filament action per transition T2–T22. The queues are filters on state + attributes.
 - **#19 i18n:** keys for P5 and for each closure-reason label in §1.4.
+
+---
+
+## 2. Modules (bounded contexts)
+
+ADR-0001 named eleven modules and left the module map to Phase 1A. This section fixes it, with one change: **Admin & Config is split in two.**
+- **Access** holds staff accounts, roles and MFA: the security-critical part.
+- **Configuration & Localisation** holds everything else that admins edit.
+
+That makes **twelve modules**.
+
+| # | Module | Owns (aggregates, §3–§6) | Main screens |
+|---|---|---|---|
+| M1 | **Intake** | `Submission` (short-lived), `AssistedIntake` record | A02–A15, B05–B07, C14, E01, E05 |
+| M2 | **Identity & Anonymity** | `ReceiptCredential`, `CitizenAccount`, `VaultEntry`, `UnsealRequest`, `Representation` | A04–A06, A15–A16b, A23, B11, C12 |
+| M3 | **Cases & Workflow** | `Case` (with `ReportedParty`, `Assignment`, `Transfer`, `InternalNote`, `ResolutionProposal`, `Rating`, `Appeal`), `CaseLink`, `ConflictDeclaration`, `Task` (v1.1) | A17, A20–A22, A24, C03–C11, C16 |
+| M4 | **SLA & Escalation** | `SlaPolicy` (versioned), `CaseClock`, `InterimReply`, `EscalationLadder`, `ShutdownDeclaration`, `HolidayCalendar` | C05, D05–D07 |
+| M5 | **Messaging & Notifications** | `Thread` + `Message`, `InformationRequest`, `Notification` (outbox) + `DeliveryAttempt`, `Template`, `ContactPreference`, `Device` | A18, A19, A26, B09, B10, C05b, D08, D16, E03 |
+| M6 | **Evidence** | `EvidenceItem` (file, voice note, scanned paper), `CustodyEvent` | A12, C05d |
+| M7 | **Directory & Geography** | `Office`, `Unit`, `Position`, `Official`, `Woreda`, `Kebele`, `ReferralDestination` | A03, A09, A10, D01, D02, D09 |
+| M8 | **Analytics & Transparency** | Read models only: `CaseFact`, `OpenDataRelease` | A28, C17–C19 |
+| M9 | **AI Assist** | `Suggestion`, `CapabilitySwitch` | C05 AI panel, D13, D15 |
+| M10 | **Access** (staff) | `StaffUser`, `RoleAssignment`, `StepUpGrant`, `StaffSession` | C01, C01b, D11, D12 |
+| M11 | **Configuration & Localisation** | `Category` tree, `Questionnaire` (versioned), `FeatureFlag`, `RetentionPolicy`, `UiTranslation` (ported, see i18n §7) | D03, D04, D10, D13, D14 |
+| M12 | **Audit & Records** | `AuditEvent` (hash chain), `LegalHold`, `DataSubjectRequest`, `DeletionCertificate` | C05g, C20, C21, D17 |
+
+### 2.1 Rules between modules
+1. **A module changes only its own data.** It reads another module's data only through that module's public application service, or from a domain event (§8). It never reads another module's tables. Phase 1B architecture tests enforce this (ADR-0001).
+2. **Cases & Workflow is the centre.** Other modules refer to a case by its `case_id`; only M3 changes a case's state.
+3. **AI Assist (M9) never changes anything.** It writes `Suggestion`s. A person accepts or rejects them through the owning module's action. Everything works with every AI capability switched off (FM-078).
+4. **Analytics (M8) only reads.** It builds its own read models from events and writes back to no other module. Small numbers are hidden (k ≥ 5, screen A28).
+5. **Identity & Anonymity (M2) is the only module that holds who the citizen is.** Every other module sees an `identity_mode` and an opaque reference (§4).
+6. **Audit (M12) is written through one audit writer** in the same database transaction as the change it records (ADR-0001). There is no other way to write an audit event.
+
+```mermaid
+flowchart LR
+  M1[M1 Intake] --> M3[M3 Cases & Workflow]
+  M1 --> M2[M2 Identity & Anonymity]
+  M1 --> M6[M6 Evidence]
+  M3 --> M4[M4 SLA & Escalation]
+  M3 --> M5[M5 Messaging & Notifications]
+  M3 -.reads.-> M7[M7 Directory & Geography]
+  M3 -.reads.-> M11[M11 Configuration & Localisation]
+  M9[M9 AI Assist] -.suggests.-> M3
+  M3 -- events --> M8[M8 Analytics]
+  M10[M10 Access] -.who may act.-> M3
+  M3 & M2 & M6 & M10 --> M12[M12 Audit & Records]
+```
+
+## 3. The Case aggregate (M3)
+
+A **Case** is one grievance from one filer (or one representative or group) about one matter. It is the unit of SLA, routing, appeal and audit.
+
+### 3.1 What a case holds
+
+| Part | Contents | Notes |
+|---|---|---|
+| Identity of the case | Internal `case_id` (random, never shown), **case reference** (e.g. `GMS-2019-000418`) | The reference is **not a secret** and is never accepted as a credential; only receipt + PIN (M2) or a signed-in account opens a case. The year is the Ethiopian year |
+| How it came in | `channel` (web, app, sms, assisted, paper, telegram), `filed_by` (self, representative, group), `assisted_by` staff reference | One case model for every channel (FM-011) |
+| Who filed | `identity_mode` (anonymous, confidential, identified) + opaque `filer_ref` into M2 | Never a name or phone number (§4) |
+| What it is about | `category` + `questionnaire_version` + answers; description (original text + `language`); incident date; woreda and kebele; optional map pin (identified only) | The original text is the record. Translations are separate and never overwrite it (i18n §7.4) |
+| Who it is about | `ReportedParty` rows: an office, and optionally an official or "unknown official" | Drives the conflict-of-interest exclusion (§5) |
+| Handling | `state` and `closure_reason` (§1); `lead_office`; current `Assignment`; `sensitivity` (normal, sensitive, sea_sh, senior_official); `urgent`; `escalation_level`; `transfer_count`; flags (duplicate suspected, retaliation reported, reasonable adjustment needed) | Escalation, SLA health and flags are attributes, not states (§1.1) |
+| History inside the case | `Transfer`s, `InternalNote`s (staff only), `ResolutionProposal`s with their approval, `Rating`, `Appeal` (at most one) | Internal notes are a separate entity and never reach the citizen (FM-055) |
+| Preferred language | `locale` (har, om, am, en) for letters and notifications | From the citizen's choice, never auto-detected for Harari (A19) |
+
+### 3.2 Rules the aggregate always keeps
+1. **State changes go only through the transitions T1–T22** (§1.3), each as one action.
+2. **One lead office at a time.** Other offices may help through tasks (v1.1, FM-042), but one office answers for the clock.
+3. **At most one appeal**, and once it is decided the case stays closed except for a supervisor's reopen (T22).
+4. **A resolution needs an approved proposal:** outcome code, citizen explanation in the case `locale`, and corrective action (FM-046).
+5. **Sensitivity only goes up** without a supervisor's recorded reason. Senior-official cases can only be handled in the independent queue (§5).
+6. **Nothing that identifies the filer lives on the case.** Contact details, Fayda subject, phone and names are in M2 only.
+7. **Deleting is not an action.** Cases end in `closed`; removal happens only under a retention policy (M12) with a deletion certificate.
+
+### 3.3 Merge, split and link (v1.1, C08)
+- **Link:** two cases point at each other. Both continue on their own.
+- **Merge** (T21): the secondary case closes as `merged` and points to the primary. Messages and evidence stay attached to the case they came in on. Each filer sees **only their own** messages, and the public stage of the primary case. Both receipts keep working.
+- **Split:** a multi-issue case becomes two or more new cases, each with a copy of the original text and a pointer back. The filer's receipt opens all of them.
+
+## 4. Identity and anonymity (M2)
+
+### 4.1 Three modes, chosen by the citizen (A04)
+
+| Mode | What staff see | What the system holds | How the citizen gets back in |
+|---|---|---|---|
+| **Anonymous** | "Anonymous filer" | Nothing about the person. **No IP address or user agent** (FM-022). Messages go only through the case thread | Receipt + PIN (ADR-0017) |
+| **Confidential** | "Confidential filer". The name and contact are **sealed** | A `VaultEntry` with name and contact, encrypted under the vault's own key, separate from case data | Receipt + PIN; or the signed-in account |
+| **Identified** | Name and contact, to assigned staff only. **Never** to an excluded official (§5) | A `CitizenAccount` (phone OTP, or Fayda pairwise subject in v1.1) and its contact details | Signed-in account (A25), or receipt + PIN |
+
+- **Moving between modes is one-way, towards more identity:** anonymous → confidential → identified (A23, v1.1). The citizen does this, never staff.
+- **A representative** (A06) is recorded as a `Representation`: the representative's own identity mode and contact, plus the represented person's details in the vault, and the represented person's consent.
+- **Group filing** (v1.1) names one contact person, held the same way.
+
+### 4.2 The vault and unsealing (C12)
+- `VaultEntry` lives in M2 under its own database role and encryption key. The data model (#12) gives the detail. A case holds only an opaque `filer_ref`.
+- **Unsealing a confidential filer** is an `UnsealRequest`:
+  1. A staff member requests it, with a reason and a legal basis (LQ-12, ⚠ needs legal confirmation).
+  2. **Two other people** approve: a supervisor and the DPO, each with step-up (ADR-0023).
+  3. The identity is shown **once, to the requester only, for that case**. It is not stored anywhere else.
+
+  Every step is audited. The unseal does not change the case state.
+- Whether and when the citizen is told about an unseal depends on LQ-12. The working assumption is that they are told, unless a court order forbids it.
+
+### 4.3 The receipt credential
+- `ReceiptCredential` belongs to M2 and points to one or more cases (after a split).
+- The receipt is shown once. The citizen chooses the PIN. The lookup and lockout rules are in ADR-0017.
+- No staff action can reset or reissue it, because that would need an identity the system does not have.
+
+## 5. Conflict of interest and the independent queue (M3)
+
+The brief's hardest rule: **the official a grievance is about must never see it.** The rule is applied in the application layer, again in query scopes, and again in PostgreSQL row-level security (ADR-0003, ADR-0022).
+
+1. **Exclusion set.** For each case, the system works out the staff who may not see it:
+   - the staff account linked to each named `ReportedParty` official
+   - their direct supervisor in the org directory (M7)
+   - anyone with a `ConflictDeclaration` on the case or the official
+   - for "unknown official", nobody is excluded automatically; triage may add names
+
+   How far up the line management the exclusion goes is open: **Q35**.
+2. **The exclusion covers everything:** viewing, search, queues, dashboards, notifications, exports, AI suggestions and the case's audit trail. Counts in dashboards follow the k ≥ 5 rule, so a small office cannot infer that a case about it exists.
+3. **Recomputed when facts change:** a new reported party, a new declaration, or an org-directory change (mover or leaver, D12).
+4. **Senior-official cases** go to the **independent queue**, handled by a unit outside the line of the reported official. A senior official is someone at office-head rank or above (the working assumption in Q35). That queue's handlers are themselves checked against the exclusion set.
+5. **Staff declare conflicts** (C11) at any time. A declaration excludes them at once, and only a supervisor can clear it, with a reason.
+
+## 6. Other aggregates, module by module
+
+| Module | Aggregate | Key rules |
+|---|---|---|
+| M1 Intake | `Submission` | Exists only during submission. A valid submission creates the Case (M3), the receipt or account link (M2) and the evidence (M6) in **one transaction**, or nothing at all. Proof-of-work is checked (ADR-0014). Anonymous drafts never reach the server (ADR-0021) |
+| M1 | `AssistedIntake` | Records who filed on the citizen's behalf, where, and that the free-of-charge notice was given (FM-003). Paper forms keep the scanned page as evidence |
+| M4 SLA | `SlaPolicy` | Versioned. A case keeps the version it started with. Numbers are set in #17 |
+| M4 | `CaseClock` | One per clock in §1.6. Driven only by M3 events and shutdown declarations. Computes SLA health |
+| M4 | `InterimReply` | Required before an extension. Gives a reason and a new date; the citizen sees both (FM-035) |
+| M4 | `ShutdownDeclaration` | Declared and ended by the grievance office head; audited; pauses all running clocks (Q25) |
+| M5 Messaging | `Thread` + `Message` | One public thread per case per filer. Survives closure (FM-054). Attachments go through M6. Staff are shown by role, not name, unless configured |
+| M5 | `InformationRequest` | Opens T7 and closes with T8; carries the question and reminders |
+| M5 | `Notification` | Written to an outbox in the same transaction as its cause. **Content-free** on SMS, push and Telegram: "Your case has an update". Templates come per locale (D08, #18) |
+| M6 Evidence | `EvidenceItem` | SHA-256 at upload; scan status (pending, clean, quarantined); metadata stripped; encrypted with its own data key (ADR-0006). The original filename is encrypted metadata. Never deleted except by retention |
+| M6 | `CustodyEvent` | Every upload, scan, view, download and export, with actor and reason. Downloads need step-up (ADR-0023) |
+| M7 Directory | `Office`, `Unit`, `Position`, `Official` | An official may or may not have a staff account. Movers and leavers update exclusion sets (§5). Names are translated in four locales |
+| M7 | `Woreda`, `Kebele`, `ReferralDestination` | Reference data in four locales; referrals include FEACC and the Ombudsman (FM-092) |
+| M9 AI | `Suggestion` | Type (category, office, duplicate, spam, redaction, language hint), model and version, input hash, output, and who accepted or rejected it and when. Never stores more citizen text than the case already holds |
+| M10 Access | `StaffUser`, `RoleAssignment` | Roles are scoped to an office or unit, and translator roles to a locale (§7). MFA is required (ADR-0023) |
+| M10 | `StepUpGrant` | A fresh TOTP, valid for **one** named action on **one** case for 5 minutes |
+| M11 Config | `Category`, `Questionnaire` | Questionnaires are versioned. A case keeps the version it was filed with, so old answers always render |
+| M12 Records | `AuditEvent` | Append-only and hash-chained. Written with the change, in the same transaction. Holds roles and ids, never a citizen's identity |
+| M12 | `LegalHold`, `RetentionPolicy` (M11), `DeletionCertificate` | A hold blocks deletion. Deletion produces a certificate (v1.1, FM-067) |
+| M12 | `DataSubjectRequest` | Access and correction for identified users (FM-068, MVP). Anonymous filers cannot be identified, so their rights are exercised through the receipt |
+
+## 7. Actors and roles
+
+These are the conceptual roles. Permissions per action and the ABAC rules are in the data model (#12). Lane 2 maps them to Filament in #16.
+
+| Role | Site | Scope | Can (in short) |
+|---|---|---|---|
+| Citizen | Citizen | Own cases (receipt or account) | File, track, message, answer requests, withdraw, rate, appeal |
+| Representative | Citizen | Cases filed for someone | As citizen, for those cases |
+| Intake clerk | Staff | Office | Assisted and paper intake (C14) |
+| Triage officer | Staff | Grievance Office | T2–T4; sensitivity; duplicate checks |
+| Case officer | Staff | Unit | T5–T11, T20 request; messages; evidence; tasks |
+| Supervisor | Staff | Unit or office | Approve T9, T12, T20; T13; T21, T22; clear conflict declarations; approve unseal |
+| Office head | Staff | Office | Escalation target; declares shutdowns (grievance office head); office reports |
+| Appellate officer | Staff | Outside the original office | T17, T18 |
+| Independent-queue handler | Staff | Senior-official cases | As case officer and supervisor, for that queue only |
+| President's Office viewer | Staff | Region | Dashboards and reports (k ≥ 5); no case text |
+| Auditor | Staff | Region | Read the audit log and integrity status (C20, D17); no case text unless granted per case |
+| DPO | Staff | Region | Data-subject requests, retention, legal hold; approves unseal |
+| Translator (per locale) | Staff | One locale | Draft UI and reference-data strings (i18n §4); translate citizen text for staff |
+| Language reviewer (per locale) | Staff | One locale | Approve another person's strings |
+| Content owner | Staff | Reference data | Categories, questionnaires, templates, referral directory |
+| Administrator | Staff | System | Users and roles, flags, channels. **Cannot read case content** by role alone |
+
+Rules:
+- **Separation of duties:** proposer ≠ approver (T12); requester ≠ approvers (unseal); translator ≠ reviewer for the same string.
+- **Every role is subject to the exclusion set** (§5), including administrators and auditors.
+
+## 8. Domain events
+
+These are the events the AsyncAPI spec will describe in Phase 1B. Payloads carry **ids, codes and timestamps only**: no citizen text, names or contact details.
+
+| Event | Emitted by | Used by |
+|---|---|---|
+| `case.registered` | M3 (T1) | M4 clocks, M5 acknowledgement, M8, M9 suggestions |
+| `case.state_changed` | M3 (every transition) | M4, M5, M8 |
+| `case.transferred`, `case.escalated` | M3, M4 | M5, M8 |
+| `case.sla_at_risk`, `case.sla_breached` | M4 | M3 escalation, M5 staff alerts, M8 |
+| `case.exclusions_changed` | M3 (§5) | RLS helper tables, search index |
+| `message.posted`, `information.requested` | M5 | M5 notifications, M8 |
+| `evidence.uploaded`, `evidence.scanned` | M6 | M3 workspace, M9 |
+| `identity.unseal_requested`, `identity.unsealed` | M2 | M12, M5 (staff alerts) |
+| `rating.recorded`, `appeal.lodged` | M3 | M4, M5, M8 |
+| `shutdown.declared`, `shutdown.ended` | M4 | M4 clocks, M5 |
+| `suggestion.created`, `suggestion.decided` | M9 | M8 (AI governance, D15) |
+
+## 9. Glossary, open points and hand-offs
+
+### 9.1 Glossary
+English working terms, used in code and docs. Translations go through the translators (#19).
+
+| Term | Meaning |
+|---|---|
+| Case | One grievance; the unit of SLA, routing, appeal and audit |
+| Case reference | The human-readable number (`GMS-2019-000418`). Not a secret |
+| Receipt | The secret 16-character code that, with the PIN, opens an anonymous or confidential case |
+| Filer | Whoever filed: the aggrieved person, a representative or a group |
+| Reported party | The office and, optionally, the official a case is about |
+| Lead office | The one office answerable for the case's clock |
+| Exclusion set | Staff who must never see a case (§5) |
+| Public stage | What the citizen sees (§1.5); computed, never typed |
+| Closure reason | How a case ended (§1.4) |
+| Vault | Where confidential identities are sealed (§4.2) |
+| Unseal | The break-glass act of revealing a sealed identity |
+
+### 9.2 Open points
+- **Q35:** how far up the line management the conflict exclusion goes, and who counts as a senior official. Working assumption: the named official and their direct supervisor are excluded; office-head rank and above goes to the independent queue. ⚠ client policy.
+- **LEG-39 vs ADR-0023:** LEG-39 asks for a phishing-resistant or hardware factor for admins and vault roles (supervisor and DPO approving unseal). ADR-0023 has TOTP at MVP and passkeys in v1.1. This is for the threat model (#13) to weigh: either bring passkeys forward for those roles or record a deviation.
+
+### 9.3 Hand-offs
+- **#12 data model (Lane 1):** tables for every aggregate in §3–§6; the vault's separate role and key; the RLS helper for exclusion sets; the locale type and translation storage from i18n §7.
+- **#13 threat model (Lane 1):** the vault and unseal (§4.2), exclusion sets (§5), receipt (§4.3), LEG-39.
+- **#16 staff console map (Lane 2):** roles in §7; one Filament action per transition; the independent queue.
+- **#18 notifications (Lane 2):** the events in §8 that notify someone.
