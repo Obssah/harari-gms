@@ -15,7 +15,7 @@
    - **`staff`** at `/`: case work and oversight (C screens)
    - **`admin`** at `/admin`: configuration (D screens)
 
-   A staff route on the citizen host answers 404.
+   A staff route on the citizen host answers 404. **Every panel route runs behind `RestrictStaffNetwork`** (architecture §6), which replaces the portals' `RestrictAdminByIp` and **fails closed**: if the network check cannot decide, the request is refused.
 2. **Sign-in:** every user signs in with MFA (C01). Actions marked **step-up** need a fresh TOTP, valid for one action on one case for 5 minutes (C01b; data model `access.step_up_grants`).
 3. **Every resource, page and action has a policy.** A resource or action without one fails CI (architecture test, ADR-0022).
 4. **Writes go only through application actions.** Filament forms call the domain actions named in the tables below. **No resource has a default Edit, Delete or bulk action on case data.** `CreateAction`, `EditAction` and `DeleteAction` appear only on configuration resources in the admin panel, and even there they call actions that write the audit log.
@@ -27,7 +27,8 @@
 7. **`identity` is never a Filament resource.** Only the unseal page (C12) calls the vault functions (data model hand-off to #16). Sensitive fields never appear in table columns or in global search; they appear only behind an audited **reveal** action.
 8. **No export or bulk action without a named action**, step-up and an audit entry (ADR-0022 rule 4).
 9. **Filament global search** is on only for configuration resources, which hold no personal data. Case search is the permission-filtered C04 page.
-10. **Staff are shown to citizens by role**, unless the client decides otherwise (Q18). Staff see each other by name.
+10. **Jobs started from a screen run as a system actor.** A queued job that a page or action starts runs as a purpose-limited **system actor** (architecture §4.2), never as the user who clicked. The audit log records both: the user who started it and the actor that ran it.
+11. **Staff are shown to citizens by role**, unless the client decides otherwise (Q18). Staff see each other by name.
 
 ## 2. Screen map: the `staff` panel
 
@@ -52,8 +53,8 @@
 | **C09** Resolution and approval | Modal `ProposeResolution` (officer); page `ApproveResolution` (supervisor), showing the proposal, the citizen explanation and the letter preview side by side | Officer; supervisor ≠ proposer | `ResolutionPolicy::propose`, `::approve` | `ProposeResolution` (T11), `ApproveResolution` (T12), `ReturnProposal` (T13) | Approve: step-up | MVP |
 | **C10** Appeal review | Page `ReviewAppeal`: the original decision and the citizen's reasons side by side | Appellate officer: not from the original office, not the original approver | `AppealPolicy::decide` | `UpholdAppeal` (T17), `DismissAppeal` (T18) | Both: step-up | MVP |
 | **C11** Conflict of interest | Modal `DeclareConflict` (on C05, and in the user menu for a named official); `ClearConflict` (supervisor) | Every staff user; clearing: supervisor | `ConflictPolicy::declare`, `::clear` | `DeclareConflict` (takes effect at once), `ClearConflict` (reason required) | Clear: step-up | MVP |
-| **C12** Identity unseal (break-glass) | Page `UnsealRequest`: **the only screen that calls `identity.*` functions** | Requester (case officer or supervisor); approvers: a supervisor and the DPO | `UnsealPolicy::request`, `::approve` | `RequestUnseal`, `ApproveUnseal` (supervisor, DPO), `ViewUnsealed` (shown once, requester only) | Every step: step-up | MVP |
-| **C14** Assisted and walk-in filing | Page `AssistedIntake`: the citizen form (same field keys as E05), plus "filed on behalf of", the paper scan and a receipt slip to print; the PIN is typed by the citizen on a keypad or handset | Intake clerk | `IntakePolicy::create` | `RegisterCase` (T1, channel `assisted` or `paper`) | — | MVP |
+| **C12** Identity unseal (break-glass) | Page `UnsealRequest`: **the only screen that calls `identity.*` functions** | Requester (case officer or supervisor); approvers: a supervisor and the DPO | `UnsealPolicy::request`, `::approve` | `RequestUnseal`, `ApproveUnseal` (supervisor, DPO), `ViewUnsealed` (shown once, requester only) | Every step: step-up | MVP. Threat model §6.4: the request **expires 24 h** after the second approval; the page is sent with `Cache-Control: no-store`; **every unseal is listed on the DPO's monthly report** |
+| **C14** Assisted and walk-in filing | Page `AssistedIntake`: the citizen form (same field keys as E05), plus "filed on behalf of", the paper scan and a receipt slip to print; the PIN is typed by the citizen on a keypad or handset | Intake clerk | `IntakePolicy::create` | `RegisterCase` (T1, channel `assisted` or `paper`) | — | MVP. **The clerk never sees or keeps an anonymous filer's receipt:** it appears only on the citizen's handset, or on a slip printed face-down or folded. It is never on the clerk's screen, in the page payload or in a log, and there is no "Reprint" |
 | **C15** Letter generator | Action `GenerateLetter` on C05 and C09, with a preview modal; templates from D08 | Officer (preview), supervisor (issue) | `LetterPolicy::issue` | Generated with T4, T12, T17, T18, T20 (notifications §8); `ReissueLetter` (reason) | Reissue: step-up | MVP |
 | **C16** Root causes and corrective actions | Relation manager on C05 + resource `CorrectiveActionResource` | Officer, supervisor, office head | `CorrectiveActionPolicy` | `TagRootCause`, `TrackCorrectiveAction` | — | v1.1 |
 | **C17** Executive dashboard | Page `ExecutiveDashboard`, widgets over `analytics.*` read models only; k ≥ 5 | President's Office viewer, office head | `ReportPolicy::viewRegional` | — (read only) | — | MVP |
@@ -183,16 +184,20 @@ A user with several roles sees the union, always inside the exclusion set.
 1. **Every Filament resource, page and action has a policy** (architecture test).
 2. **No resource over the case, messaging, evidence, SLA-clock or audit schemas** registers Edit, Delete, Replicate, bulk or export actions (§6).
 3. **Every case action calls a domain action;** no Filament class calls `Model::create()`, `update()`, `save()` or `delete()` on case data.
-4. **Leak tests per screen:** for a case naming official X, X sees nothing on C02–C05, C03 tabs, C04, the C17 counts (below k), notifications or the audit view; and nor does X's supervisor (Q35 default).
+4. **Leak tests per screen:** for a case naming official X, X sees nothing on C02–C05, C03 tabs, C04, the C17 counts (below k), notifications, **`ai.suggestions`** (a duplicate hint that links to the excluded case), **escalation alerts and digests** (SLA §5.2, notifications §6) or the audit view; and nor does X's supervisor (Q35 default).
 5. **The administrator role** opening any `staff` panel URL for a case gets 403, and RLS returns no rows.
 6. **Step-up:** each action marked step-up fails without a fresh grant, and a grant works once.
 7. **Transitions:** each button appears only in its allowed states (§3.1), and a forged request for another state is refused.
+8. **Network guard:** every panel route is behind `RestrictStaffNetwork`, and a request it cannot decide is refused.
+9. **System actor:** a job started from a page runs as the system actor, and the audit log records both the user and the actor.
+10. **Anonymous receipt (C14):** the receipt never appears in the clerk's page HTML, Livewire payload or logs, and no reprint route exists.
+11. **Unseal (C12):** a request expires 24 h after the second approval; the response has `Cache-Control: no-store`; every unseal appears in the DPO's monthly report.
 
 ## 9. Findings and open points
 
 | # | Point | Owner | Logged as |
 |---|---|---|---|
-| 1 | ADR-0022 names the unseal page "C15" and the dashboard "C18". The screen index has them as **C12** and **C17**; C15 is the letter generator and C18 the scorecards. This map follows the screen index. The ADR's text should be corrected with an amendment note, not rewritten | Lane 1 (ADR owner) | — |
+| 1 | ADR-0022 names the unseal page "C15" and the dashboard "C18". The screen index has them as **C12** and **C17**; C15 is the letter generator and C18 the scorecards. This map follows the screen index. The ADR's text should be corrected with an amendment note, not rewritten | Lane 1 (ADR owner) | Erratum in PR #38 |
 | 2 | Whether staff names appear to citizens | Client | Q18 |
 | 3 | How far up the line management the exclusion goes | Client | Q35 |
 | 4 | The staff console in four languages, or Amharic and English first | Client | Q16 |
