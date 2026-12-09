@@ -13,6 +13,13 @@ It builds on [ADR-0003](../adr/0003-database.md) (including its amendment on dat
 
 This is a design, not DDL. Phase 1B writes the migrations from it, with tests for every rule in §11. SQL here is a **sketch** to make a rule exact.
 
+**Follow-up (after #31):** §3.1, §3.3, §3.4, §4, §5.4, §11 and §12 were amended to fit the SLA design (PR #30, issue #17) and the notification design (PR #32, issue #18). The changes are:
+- SLA policies are set per category × priority
+- deadline extensions get their own table
+- shutdown and holiday control columns are added
+- the notice tag is added
+- the vault is split, so the notification sender can read a confidential filer's contact but never their name
+
 ## 1. Conventions
 
 | Topic | Rule |
@@ -56,7 +63,7 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 
 | Table | Key columns | Rules |
 |---|---|---|
-| `cases.cases` | `reference` (unique, e.g. `GMS-2019-000418`, the Ethiopian year + a sequence per year); `state`; `closure_reason`; `channel`; `filed_by` (`self`/`representative`/`group`); `identity_mode` (`anonymous`/`confidential`/`identified`); `filer_ref uuid` (opaque, points into `identity`, **no foreign key across schemas**); `locale gms_locale`; `category_id`; `questionnaire_version_id`; `description text`; `description_language gms_text_language`; `incident_date date`; `woreda_id`; `kebele_id`; `map_point` (only if `identity_mode = 'identified'`, CHECK); `lead_office_id`; `sensitivity` (`normal`/`sensitive`/`sea_sh`/`senior_official`); `is_urgent`; `escalation_level smallint`; `transfer_count smallint`; `flags text[]`; `sla_policy_version_id`; `appeal_count smallint CHECK (appeal_count <= 1)`; `primary_case_id` (when merged); `retention_class`; `closed_at` | `CHECK` that `closure_reason` is set only when `state = 'closed'`. `state` is changed only by the transition function (§6) |
+| `cases.cases` | `reference` (unique, e.g. `GMS-2019-000418`, the Ethiopian year + a sequence per year); `notice_tag char(4)` (random Crockford base32, made at T1 and shown with the receipt; the only case marker in external notices, never derived from the receipt or the reference, notifications design §1.3); `state`; `closure_reason`; `channel`; `filed_by` (`self`/`representative`/`group`); `identity_mode` (`anonymous`/`confidential`/`identified`); `filer_ref uuid` (opaque, points into `identity`, **no foreign key across schemas**); `locale gms_locale`; `category_id`; `questionnaire_version_id`; `description text`; `description_language gms_text_language`; `incident_date date`; `woreda_id`; `kebele_id`; `map_point` (only if `identity_mode = 'identified'`, CHECK); `lead_office_id`; `sensitivity` (`normal`/`sensitive`/`sea_sh`/`senior_official`); `is_urgent`; `escalation_level smallint`; `transfer_count smallint`; `flags text[]`; `sla_policy_version_id`; `appeal_count smallint CHECK (appeal_count <= 1)`; `primary_case_id` (when merged); `retention_class`; `closed_at` | `CHECK` that `closure_reason` is set only when `state = 'closed'`. `state` is changed only by the transition function (§6) |
 | `cases.case_parties` | `case_id`; `office_id`; `official_id` (nullable); `is_unknown_official` | Drives the exclusion set (§5.2) |
 | `cases.assignments` | `case_id`; `office_id`; `unit_id`; `officer_id` (nullable until T5); `assigned_at`; `accepted_at`; `ended_at` | One open assignment per case (partial unique index `WHERE ended_at IS NULL`) |
 | `cases.transfers` | `case_id`; `from_office_id`; `to_office_id`; `reason_code`; `reason_text`; `by_staff_id` | Append-only |
@@ -78,7 +85,8 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 | `identity.receipts` | `lookup_hash bytea` (unique; `HMAC-SHA256(pepper, normalised receipt)`); `pin_hash text` (Argon2id with its salt); `failed_attempts`; `locked_until`; `lock_level` | **No receipt text is stored.** The pepper is in the key manager, never in the database (ADR-0017) |
 | `identity.receipt_cases` | `receipt_id`; `case_id` | One receipt may open several cases after a split |
 | `identity.citizen_accounts` | `kind` (`phone`/`fayda`); `phone_lookup bytea` (HMAC blind index); `phone_enc` (encrypted); `fayda_sub_enc` (pairwise `sub`, encrypted); `fayda_sub_lookup bytea`; `preferred_locale`; `verified_at` | Phone and Fayda `sub` are **encrypted fields** with blind indexes for lookup (§4) |
-| `identity.vault_entries` | `case_id`; `name_enc`; `contact_enc`; `represented_person_enc` (when filed by a representative); `key_id`; `wrapped_dek` | Encrypted under the **vault key**, which is separate from all other keys (§4). Read only through the unseal function (§5.4) |
+| `identity.vault_entries` | `case_id`; `name_enc`; `represented_person_enc` (when filed by a representative); `key_id`; `wrapped_dek` | Encrypted under the **vault KEK**, which is separate from all other keys (§4). Read only through the unseal function (§5.4) |
+| `identity.vault_contacts` | `case_id`; `channel` (`sms`/`email`); `contact_enc`; `key_id`; `wrapped_dek` | The confidential filer's contact, split from the name so a notice can be sent without an unseal. Encrypted under the **contact KEK** (§4). Read only through `identity.notification_contact` (§5.4) |
 | `identity.representations` | `case_id`; `representative_account_id` or `representative_vault_id`; `consent_recorded_at` | — |
 | `identity.unseal_requests` | `case_id`; `requested_by`; `reason`; `legal_basis`; `status` (`pending`/`approved`/`rejected`/`used`/`expired`); `used_at` | Single use. Expires after 24 hours if not used |
 | `identity.unseal_approvals` | `request_id`; `approver_staff_id`; `role` (`supervisor`/`dpo`); `decision`; `step_up_grant_id` | Unique `(request_id, role)`; approver ≠ requester (CHECK through the function) |
@@ -87,13 +95,15 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 
 | Table | Key columns | Rules |
 |---|---|---|
-| `sla.sla_policies`, `sla.sla_policy_versions` | Version: `ack_target`, `first_response_target`, `resolution_days`, `calendar_kind` (`calendar`/`business`), `interim_reply_every`, `appeal_days`, `rating_window_days`, `transfer_cap`, `no_reply_days`, `reopen_days` | The numbers come from #17. A version is never edited |
-| `sla.case_clocks` | `case_id`; `kind` (`acknowledgement`/`first_response`/`resolution`/`rating_window`/`appeal`); `started_at`; `due_at`; `stopped_at`; `paused_total interval`; `generation smallint` (a new resolution clock after T17) | One running clock per `(case_id, kind)` (partial unique) |
-| `sla.clock_pauses` | `clock_id`; `cause` (`awaiting_citizen`/`on_hold`/`shutdown`); `from_at`; `to_at` | Shutdown pauses are created for every running clock when a shutdown is declared |
-| `sla.interim_replies` | `case_id`; `reason`; `new_due_date`; `sent_at` | Required before `due_at` is moved (action check) |
-| `sla.escalation_ladders`, `sla.escalation_events` | Ladder steps with thresholds; events with `level`, `trigger` (`threshold`/`breach`/`manual`) | — |
-| `sla.shutdown_declarations` | `declared_by`; `reason`; `started_at`; `ended_at`; `ended_by` | Grievance office head only (domain model §7) |
-| `sla.holidays` | `date`; `name_key`; `is_movable` | Ethiopian holidays (D07); names through `config.reference_translations` |
+| `sla.sla_policies` | `category_id` (null = the region's default); `priority` (`standard`/`urgent`) | Unique on `(category_id, priority)`. A category with no policy of its own uses the default (SLA design §2.4) |
+| `sla.sla_policy_versions` | `policy_id`; `version`; `ack_paper_working_days`; `first_response_working_days`; `resolution_days`; `appeal_days`; `rating_window_days`; `transfer_cap`; `no_reply_days_with_channel`; `no_reply_days_without_channel`; `reopen_days`; `at_risk_pct`; `extension_max_days`; `extension_max_count` | The numbers come from the SLA design §1 (A09, A28). A version is never edited. A case stores the version it started with (`cases.sla_policy_version_id`) |
+| `sla.case_clocks` | `case_id`; `kind` (`acknowledgement`/`first_response`/`resolution`/`appeal`/`rating_window`/`no_reply`/`reopen`); `started_at`; `due_at`; `original_due_at`; `stopped_at`; `paused_total interval`; `generation smallint`; `met_original boolean` | One running clock per `(case_id, kind)` (partial unique). `generation` counts restarts: a first-response clock at each assignment, a resolution clock after T17. `met_original` is set once when the clock stops and is never changed by an extension (SLA design §3.4) |
+| `sla.clock_pauses` | `clock_id`; `cause` (`awaiting_citizen`/`on_hold`/`shutdown`); `shutdown_id`; `from_at`; `to_at` | Shutdown pauses are created for every running clock when a shutdown is declared. Overlaps are merged when `due_at` is computed, so they count once (SLA design §2.2) |
+| `sla.interim_replies` | `case_id`; `reason_code`; `message_id` (the public explanation); `new_due_date`; `sent_at` | Sent to the citizen before any extension |
+| `sla.extensions` | `clock_id`; `interim_reply_id` **NOT NULL**; `seq smallint`; `days smallint`; `approved_by`; `approver_level` (`supervisor`/`office_head`/`l3`); `step_up_grant_id` | `CHECK ((seq = 1 AND approver_level = 'supervisor') OR (seq > 1 AND approver_level IN ('office_head','l3')))`. A trigger refuses `seq > extension_max_count` unless `approver_level = 'l3'`. A step-up grant is required for `seq > 1` (SLA design §3) |
+| `sla.escalation_ladders`, `sla.escalation_events` | Ladder steps with thresholds; events with `level`, `trigger` (`threshold`/`breach`/`no_action`/`transfer_cap`/`manual`), `alerted_staff_id`, `skipped_staff_id` | `skipped_staff_id` records an excluded person who was passed over (SLA design §5.2). It is readable under `app.purpose = 'audit_review'` only, never in case work |
+| `sla.shutdown_declarations` | `kind` (`internet`/`sms`/`both`); `declared_by`; `declared_at`; `started_at`; `backdated boolean`; `reason`; `public_note_key`; `ended_at`; `ended_by`; `step_up_grant_id` | `CHECK (started_at >= declared_at - interval '72 hours')`, the same CHECK for `ended_at`, and `ended_at <= now()` when set. Grievance Office head or a named deputy only (SLA design §7) |
+| `sla.holidays` | `eth_month`, `eth_day` (fixed holidays) **or** `gregorian_date` + `eth_year` (movable); `name_key`; `entered_by`; `confirmed_by` | `CHECK (confirmed_by <> entered_by)`. Only confirmed rows count as holidays. A change recomputes working-day deadlines, which never move earlier than the date already shown (SLA design §6) |
 
 ### 3.4 `messaging` (M5)
 
@@ -102,7 +112,7 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 | `messaging.threads` | `case_id`; `filer_ref` | One public thread per case per filer, so merged cases keep each filer's messages apart (domain model §3.3) |
 | `messaging.messages` | `thread_id`; `author_kind` (`citizen`/`staff`/`system`); `author_staff_id`; `body`; `language`; `read_at` | Staff shown by role unless configured. Append-only |
 | `messaging.information_requests` | `case_id`; `message_id`; `reminders_sent`; `answered_at`; `cancelled_at` | Opens T7, closes with T8 |
-| `messaging.notification_outbox` | `channel` (`sms`/`email`/`push`/`in_app`/`telegram`); `recipient_ref` (opaque: an account or device id, **never a phone number in clear**); `template_version_id`; `locale`; `payload jsonb` (**ids and codes only**); `status`; `available_at` | Written in the same transaction as its cause. The sender resolves the recipient at send time and keeps nothing |
+| `messaging.notification_outbox` | `case_id` (or `staff_user_id`); `channel` (`sms`/`email`/`push`/`in_app`/`telegram`); `recipient_ref` (opaque: an account, device or `vault_contacts` id, **never a phone number in clear**); `template_version_id`; `locale`; `payload jsonb` (**ids and codes only**, e.g. the notice tag); `coalesce_key`; `discreet boolean`; `status` (`queued`/`sending`/`sent`/`failed`/`merged`); `available_at` (quiet hours) | Written in the same transaction as its cause. Rows with the same `coalesce_key` within 15 minutes are merged (notifications design §4). The sender resolves the recipient at send time and keeps nothing |
 | `messaging.delivery_attempts` | `outbox_id`; `provider`; `provider_message_id`; `status`; `error_code` | No message content stored |
 | `messaging.templates`, `messaging.template_versions` | `key`; per version: `locale`, `channel`, `body`, `status` (`draft`/`approved`) | SMS and push bodies are content-free by rule (#18). Approved by a language reviewer |
 | `messaging.contact_preferences` | `account_id`; `channel`; `enabled` | Identified and confidential filers only |
@@ -165,6 +175,7 @@ There are three protection classes, applied by column.
 | **P1: Database at rest** | All case data: descriptions, messages, notes, answers | Disk encryption (LUKS) on every database and backup volume. Backups encrypted again before they leave the server (port list part 5). TLS between the app and the database | Yes: full-text and trigram (§7) |
 | **P2: Field encryption** | Citizen identity and contact: `citizen_accounts.phone_enc`, `fayda_sub_enc`, `devices.push_token_enc`, `evidence_items.filename_enc`, staff MFA secrets | AES-256-GCM in the application, with a per-row data key wrapped by a **key-encryption key** (KEK) held in the key manager. Lookups use a separate HMAC **blind index** (`*_lookup`) with its own key | Exact match only, through the blind index |
 | **P3: Vault** | `identity.vault_entries` | As P2, but under the **vault KEK**. Only the unseal function's service path can unwrap it (§5.4). The vault KEK is never loaded by the citizen site | No |
+| **P3c: Vault contact** | `identity.vault_contacts` | As P2, but under the **contact KEK**, held only by the notification sender. It unwraps contacts for queued notices, never names (§5.4) | No |
 
 - **Evidence files** use object-level envelope encryption (ADR-0006), the same scheme as P2, with one data key per object.
 - **Why case text is not field-encrypted:**
@@ -184,7 +195,7 @@ These are the roles of the ADR-0003 amendment. Each Laravel connection uses exac
 | `gms_migrator` | Deploy step only | DDL through `SET ROLE gms_owner` |
 | `gms_citizen` | Citizen site and `/api/v1` | `citizen`: `SELECT` on views and `EXECUTE` on functions. **No direct rights** on `cases`, `identity`, `messaging`, `evidence` and the rest; all reads and writes go through `citizen.*` functions (§5.3) |
 | `gms_staff` | Staff site (Filament) | `cases`, `sla`, `messaging`, `evidence`, `directory`, `config`, `access` (read), `ai`: `SELECT`/`INSERT`/`UPDATE` as each table allows, **under RLS**. `identity`: **none**, except `EXECUTE` on the unseal functions. `audit.events`: `SELECT` only, under RLS |
-| `gms_worker` | Queue workers | What jobs need: outbox, clocks, scan results, suggestions, facts. `identity`: `EXECUTE` on the notification-resolution function only |
+| `gms_worker` | Queue workers | What jobs need: outbox, clocks, scan results, suggestions, facts. `identity`: `EXECUTE` on `identity.notification_contact` only (§5.4) |
 | `gms_audit` | The audit writer (used through `SET ROLE` inside the transaction) | `INSERT` on `audit.events` only |
 | `gms_report` | Dashboards, open data | `SELECT` on `analytics.*` only |
 
@@ -258,6 +269,13 @@ CREATE POLICY staff_read ON cases.cases FOR SELECT TO gms_staff USING (cases.sta
   - the request has not been used
 - It marks the request `used` and writes the audit event in the same transaction.
 - The application unwraps the data key with the vault KEK. Only the staff site's unseal service has that KEK, and only in memory.
+
+**The contact path** (notifications design §3) is the one routine read of vault data:
+- `identity.notification_contact(outbox_id)` is the only function that returns a `vault_contacts` row. `gms_worker` may `EXECUTE` it.
+- It returns the wrapped contact only if the outbox row is `sending`, its channel matches, and its `recipient_ref` is that contact.
+- It writes an audit event, `contact.resolved` (outbox id, channel, no value), in the same transaction.
+- The sender unwraps it with the **contact KEK**, sends, and keeps nothing. It never holds the vault KEK.
+- So a compromised sender can read only contacts that have a queued notice, never names, and the audit chain records every read. The threat model (#13) covers the rest.
 
 ## 6. State changes in the database
 - `cases.state` and `closure_reason` can be changed only by `cases.transition(case_id, action, actor, reason_code, ...)`. It is a function holding the table of allowed transitions T1–T22 from domain model §1.3.
@@ -359,6 +377,16 @@ audit.events
     - `approved_by = translated_by` fails
     - a `machine` translation of `har` source text fails
 11. **Retention:** after the deletion job, no row in any schema refers to the case except the tombstone, the certificate and audit events, and the evidence objects are gone.
+12. **SLA (from the SLA design §9):**
+    - an extension with no interim reply fails at the database
+    - an extension beyond `extension_max_count` fails unless it is `l3`
+    - a holiday confirmed by the person who entered it fails
+    - a shutdown start more than 72 hours before its declaration fails
+    - `met_original` does not change after an extension
+13. **Contact path:**
+    - `identity.notification_contact` fails for an outbox row that is not `sending`, or that points to another contact
+    - every successful call writes `contact.resolved`
+    - `gms_worker` cannot select `vault_entries` or `vault_contacts`
 
 ## 12. Hand-offs and open points
 - **#13 threat model:**
@@ -374,6 +402,7 @@ audit.events
   - backup retention
 - **#10 architecture:** which process holds which database role and which keys (§4, §5.1).
 - **#16 staff console map (Lane 2):** each Filament resource maps to one schema's tables and runs as `gms_staff`. `identity` is never a Filament resource; only the unseal page calls its functions.
-- **#17 SLA (Lane 2):** fills the columns of `sla.sla_policy_versions` (§3.3).
+- **#17 SLA (Lane 2):** fills the columns of `sla.sla_policy_versions` (§3.3). Its rules for extensions, shutdowns and holidays are in §3.3 and §11 test 12.
+- **#18 Notifications (Lane 2):** the notice tag (§3.1), the outbox (§3.4) and the contact path (§4, §5.4).
 - **#19 i18n (Lane 2):** §1 (locale domain), §3.6 (`reference_translations`, `ui_translations`), §3.1 (`case_text_translations`), §7 (per-language normalisation). This is the proposal in my review of #27.
 - **Open:** Q19 (Harari letter folding), Q35 (exclusion depth), LQ-16 (retention periods).
