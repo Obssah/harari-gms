@@ -42,6 +42,8 @@
   - the app icon badge is off, and push notifications show no text until the app is unlocked
 
   A shared phone must not reveal that someone complained (FM-032).
+
+  **The citizen can switch discreet mode on at any time** (A26), for one case or all of them. Switching it on **cancels at once every queued external notice** for those cases that is not in discreet form; the next notice is rendered from `citizen.notice.discreet` (threat model §6.9).
 - **Quiet hours:** no SMS between **21:00 and 07:00** local time, except OTP codes the citizen has just asked for. Notices raised at night go out at 07:00 (A29).
 - **Unsubscribing** is one tap in A26, or the reply `STOP` to the short code (when two-way SMS works, E01, v1.1). The case continues; the citizen checks it themselves.
 
@@ -141,6 +143,7 @@
 8. Coalescing: 5 events within 15 minutes send 1 notice; a fourth notice in a day waits.
 9. A retry after a timeout does not send twice (idempotency key).
 10. FCM payloads are exactly `{"t":"sync"}`.
+11. Switching discreet mode on cancels every queued non-discreet notice for the affected cases before the next send.
 
 ## 11. For other lanes and issues
 - **#12 Data model (Lane 1):**
