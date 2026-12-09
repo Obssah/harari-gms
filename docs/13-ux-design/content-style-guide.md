@@ -9,7 +9,7 @@
 - **Numbers in digits.** Dates follow the active calendar (Ethiopian by default).
 
 ## Rules that protect people
-- Notifications (SMS, email, push, Telegram) **never** contain case details. The only allowed form is "Your case has an update" plus the last 4 characters of the receipt. The template linter in D08 enforces this.
+- Notifications (SMS, email, push, Telegram) **never** contain case details. The only allowed form is "Your case has an update" plus the case's **notice tag**: a random 4-character code shown with the receipt, not part of it (`docs/02-design/notifications.md` §1). The template linter in D08 enforces this. *Changed in Phase 1A: Gate D used the last 4 characters of the receipt, which would give away part of a secret in every SMS.*
 - Never show the full receipt code once the citizen leaves the receipt screen. Mask it (`HR7K-••••-••••-D6WP`).
 - Staff appear to citizens by **role**, not name, unless the client decides otherwise (Q18).
 - Never say "rejected" without a reason and a next step (a referral or an appeal).
