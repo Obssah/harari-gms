@@ -269,7 +269,7 @@ def compact_mark():
 
 
 LOCKUP_LANGS = [
-    ("hr · subtitle pending translator", "ሐረሪ ክልል", "ጌይ ሲናን — · · ·", "Noto Sans Ethiopic"),
+    ("har · subtitle pending translator", "ሐረሪ ክልል", "ጌይ ሲናን — · · ·", "Noto Sans Ethiopic"),
     ("om", "NAANNOO HARARII", "Sirna Bulchiinsa Komii Uummataa", "Noto Sans"),
     ("am", "ሐረሪ ክልል", "የሕዝብ ቅሬታ አስተዳደር ሥርዓት", "Noto Sans Ethiopic"),
     ("en", "HARARI REGION", "Public Grievance Management System", "Noto Sans"),
