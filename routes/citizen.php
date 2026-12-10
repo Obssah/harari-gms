@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AppStringsController;
+use App\Http\Controllers\Api\V1\CaseController;
 use App\Http\Controllers\Api\V1\FileCaseController;
 use App\Http\Controllers\Api\V1\GeographyController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
@@ -55,5 +56,16 @@ Route::prefix('api/v1')
             // Filing and receipts (issue #110): never cached, rate-limited.
             Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->name('api.v1.cases.file');
             Route::post('receipts/open', OpenReceiptController::class)->middleware('throttle:citizen-receipt')->name('api.v1.receipts.open');
+
+            // A filer's case, opened with its proof as a bearer token (issue #112).
+            Route::prefix('cases/{caseId}')->whereUuid('caseId')->group(function (): void {
+                Route::get('/', [CaseController::class, 'view'])->name('api.v1.cases.view');
+                Route::middleware('throttle:citizen-case')->group(function (): void {
+                    Route::post('withdraw', [CaseController::class, 'withdraw'])->name('api.v1.cases.withdraw');
+                    Route::post('rating', [CaseController::class, 'rate'])->name('api.v1.cases.rate');
+                    Route::post('appeal', [CaseController::class, 'appeal'])->name('api.v1.cases.appeal');
+                    Route::post('evidence', [CaseController::class, 'evidence'])->name('api.v1.cases.evidence');
+                });
+            });
         });
     });

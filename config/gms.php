@@ -128,6 +128,7 @@ return [
     'rate_limits' => [
         'filing_per_minute' => (int) env('GMS_RATE_FILING_PER_MINUTE', 600),
         'receipt_per_minute' => (int) env('GMS_RATE_RECEIPT_PER_MINUTE', 1200),
+        'case_per_minute' => (int) env('GMS_RATE_CASE_PER_MINUTE', 1200),
     ],
 
 ];
