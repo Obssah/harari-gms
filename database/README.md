@@ -726,3 +726,24 @@ Migration `2026_12_10_003000_use_case_policy_numbers.php` makes three numbers co
 - No runtime role calls the new functions directly.
 
 `tests/Database/SlaCasePolicyTest.php` and a new test in `CaseStateMachineTest.php` cover these rules. 13 of 13 mutations of the migration are caught.
+
+## Case threads and messages (issue #133)
+Migration `2026_12_10_003100_create_messaging_threads.php` adds `messaging.threads` and `messaging.messages` (domain-model.md §3.3, M5; data-model.md §3.4; screens A18, C05b).
+
+- **One public thread per case**, made with its first message. It survives closure (FM-054). A merged case keeps its own thread, so each filer sees only their own messages.
+- **Append-only:**
+  - a message is never changed or deleted;
+  - `read_at` (when the other side first read it) is set once;
+  - the body and its language are cleared when the case is tombstoned (#84), and at no other time.
+- **The citizen**, with the proof of the case:
+  - `citizen.post_message(case, proof, body, language)`: while the case is open, and for the policy's `reopen_days` after it closed; at most 20 citizen messages per case per local day (Q51).
+  - `citizen.case_messages(case, proof)`: the thread, oldest first. Staff are shown by role (`author_role`), never by name or id. Reading marks the staff messages read.
+- **Staff:**
+  - `messaging.post_message(case, body, language, source_ip)`: a case officer, a supervisor or the independent-queue handler who can see the case.
+  - `messaging.mark_read(case)` marks the citizen's messages read.
+  - Staff read threads and messages of the cases they can see (RLS). Nobody writes to the tables directly.
+- **Texts:** 1 to 4,000 characters after trimming, with their language (`har`, `om`, `am`, `en` or `und`).
+- **Audit:** `message.posted`, with the author kind and, for staff, the source address. Never the text.
+- **Later slices:** the notification outbox (the generic notice for a staff message), information requests (T7/T8), attachments, and the `/api/v1` endpoints.
+
+`tests/Database/MessagingThreadsTest.php` covers these rules. 29 of 29 mutations of the migration are caught.
