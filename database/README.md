@@ -767,3 +767,31 @@ Migration `2026_12_10_003200_create_information_requests.php` adds `messaging.in
 - **Later slices:** reminders on day 5 and day 10 and the T20 no-reply checks come with the outbox, and the `/api/v1` endpoints come separately.
 
 `tests/Database/InformationRequestsTest.php` covers these rules, and the walk in `CaseStateMachineTest.php` now asks its question through `messaging.request_information`. Of 34 mutations of the migration, 30 are caught. The 4 that survive are equivalent, because the state machine refuses the same requests on its own: the two role checks, the state check on an answer, and the end trigger's `OLD.state` condition.
+
+## The notification outbox (issue #141)
+Migration `2026_12_10_003300_create_notification_outbox.php` adds `messaging.notice_preferences` and `messaging.notification_outbox` (notifications.md §1, §3, §4, §7; data-model.md §3.4, §5.3; screen A26).
+
+- **Preferences, one row per case,** made when the citizen first chooses:
+  - SMS, email and push are off until chosen;
+  - SMS and email need the sealed contact for that channel (`identity.vault_contacts`), checked by a trigger;
+  - `discreet` NULL means the default: on for `sensitive` and `sea_sh` cases, off otherwise. An explicit choice wins over the default.
+- **The citizen**, with the proof of the case:
+  - `citizen.notice_preferences(case, proof)`: the settings in force, whether discreet mode is the default, and which sealed contacts exist;
+  - `citizen.set_notice_preferences(case, proof, sms, email, push, discreet)`: NULL keeps a setting. In the same transaction it cancels the queued notices the new setting no longer allows (a channel turned off; a generic notice when discreet mode goes on), and writes `notice.preferences_changed` with the settings and the number cancelled, never a contact.
+- **The outbox: one row per notice and channel.** It holds the template (`citizen.notice.generic` or `citizen.notice.discreet`), the case locale (`am` if the case has none), the events it covers, `available_at` and the status (`queued`, `sending`, `sent`, `failed`, `cancelled`). No text and no contact.
+- **What queues a notice.** A trigger on the audit log, in the transaction of the cause:
+  - `case.state_changed` for T3, T4, T6, T7, T8 (only `cancel_request`), T9, T10, T12, T14, T16, T17, T18, T20, T21 and T22;
+  - `message.posted` by staff;
+  - nothing for T2, T5, T11, T13, T15, T19, the citizen's answer or the citizen's own messages.
+
+  The audit event is the one record that names both the transition and the action, so `cases.apply_transition` is not copied again. T7 and its question give one notice with both events.
+- **Rules** (`messaging.queue_notice`, `messaging.notice_slot`):
+  - a new notice waits 15 minutes; every later event joins the queued notice of its case and channel. So a case and channel get at most one notice in 15 minutes, and five events in that time send one;
+  - at most 3 notices a local day per case and channel, not counting cancelled ones; the rest wait for the next day;
+  - no SMS from 21:00 to 07:00 local; push and email go on time.
+- **Discreet mode.** Switching it on, or a case becoming `sensitive` or `sea_sh` while discreet mode is the default, cancels every queued generic notice; the next one is discreet. Switching it off leaves queued discreet notices as they are.
+- **Guards:** a notice is never deleted; it keeps its case, channel, template and locale; its status moves `queued` → `sending` or `cancelled`, `sending` → `sent`, `failed` or back to `queued`, and each change carries its time; only a queued notice gains events or waits longer. A notice goes in, or is claimed (`queued` → `sending`), only while its channel is open and its form matches discreet mode now (data-model.md §5.4).
+- **Reads:** the worker reads both tables. Nobody writes to them directly.
+- **Later slices:** the sending worker and delivery attempts, `identity.notification_contact`, templates and the linter, devices, the reminders on day 5 and day 10, preferences on a citizen account, and the `/api/v1` endpoints.
+
+`tests/Database/NotificationOutboxTest.php` covers these rules and notifications.md §10 rules 2, 6, 7, 8 and 11, and rolls the migration back and forward.
