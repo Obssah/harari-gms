@@ -30,6 +30,7 @@ The first routes are in `routes/citizen.php`, under `api/v1`, with no session, c
 | `withdrawCase`, `rateDecision`, `lodgeAppeal` | `POST /api/v1/cases/{caseId}/withdraw`, `/rating`, `/appeal` | Issue #112. `CitizenCaseActions`. 409 when the case's state or windows do not allow the step. |
 | `addEvidence` | `POST /api/v1/cases/{caseId}/evidence` | Issue #112. `AddEvidence`, multipart. 413 over 5 MB, 422 for a file type not accepted, 409 once the case holds the most files. |
 | `listMessages`, `postMessage` | `GET`, `POST /api/v1/cases/{caseId}/messages` | Issue #135. `CaseMessages` over `citizen.case_messages` and `citizen.post_message` (#133). Staff are shown by role, never by name; reading marks their messages read. 409 once the case has been closed longer than the reopen window; 429 at 20 messages a local day (Q51), with `Retry-After` set to the next local midnight. |
+| `provideInformation` | `POST /api/v1/cases/{caseId}/answer` | Issue #139. `CaseMessages::answer` over `citizen.provide_information` (#137): answers the open information request (T8), not held to the daily cap. 409 when no request is open. `listMessages` also says which message asks, in `open_request`. |
 
 Reference answers are `Cache-Control: public, max-age=300` with `Vary: Accept-Language`: they are the same for everyone who asks in one language.
 

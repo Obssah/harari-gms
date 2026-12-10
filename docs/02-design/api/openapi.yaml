@@ -481,12 +481,17 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [messages]
+                required: [messages, open_request]
                 properties:
                   messages:
                     type: array
                     items:
                       $ref: '#/components/schemas/Message'
+                  open_request:
+                    description: The open information request (T7), answered with `provideInformation`; null when none is open.
+                    oneOf:
+                      - $ref: '#/components/schemas/InformationRequest'
+                      - type: 'null'
         '404':
           $ref: '#/components/responses/NotFound'
     post:
@@ -522,6 +527,58 @@ paths:
       responses:
         '201':
           description: Sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message_id]
+                properties:
+                  message_id:
+                    type: string
+                    format: uuid
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /cases/{caseId}/answer:
+    post:
+      operationId: provideInformation
+      tags: [case]
+      summary: Answer the open information request (screen A19)
+      description: |
+        T8. The answer is a message in the thread, and the case and its
+        clock resume. Not held to the daily message limit. An ordinary
+        message (`postMessage`) does not answer the request (Q52).
+      x-status: live
+      x-action: App\Actions\Citizen\CaseMessages::answer
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                  description: Leading and trailing spaces and line breaks are dropped.
+                body_language:
+                  $ref: '#/components/schemas/TextLanguage'
+      responses:
+        '201':
+          description: Answered.
           content:
             application/json:
               schema:
@@ -892,5 +949,17 @@ components:
             - $ref: '#/components/schemas/TextLanguage'
             - type: 'null'
         created_at:
+          type: string
+          format: date-time
+
+    InformationRequest:
+      type: object
+      required: [question_message_id, asked_at]
+      properties:
+        question_message_id:
+          type: string
+          format: uuid
+          description: The staff message in `messages` that asks.
+        asked_at:
           type: string
           format: date-time

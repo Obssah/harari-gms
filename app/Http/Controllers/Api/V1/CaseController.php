@@ -132,13 +132,34 @@ final class CaseController
 
     public function messages(Request $request, string $caseId, CaseMessages $messages): SymfonyResponse
     {
-        return self::guard(fn (): SymfonyResponse => NoStore::json([
-            'messages' => array_map(function (array $message): array {
+        return self::guard(function () use ($request, $caseId, $messages): SymfonyResponse {
+            $proof = self::proof($request);
+            $thread = array_map(function (array $message): array {
                 $message['created_at'] = CarbonImmutable::parse($message['created_at'])->toIso8601String();
 
                 return $message;
-            }, $messages->list($caseId, self::proof($request))),
-        ]));
+            }, $messages->list($caseId, $proof));
+
+            $open = $messages->openRequest($caseId, $proof);
+            if ($open !== null) {
+                $open['asked_at'] = CarbonImmutable::parse($open['asked_at'])->toIso8601String();
+            }
+
+            return NoStore::json(['messages' => $thread, 'open_request' => $open]);
+        });
+    }
+
+    public function answer(Request $request, string $caseId, CaseMessages $messages): SymfonyResponse
+    {
+        /** @var array{body: string, body_language?: ?string} $input */
+        $input = $request->validate([
+            'body' => ['required', 'string', 'max:4000'],
+            'body_language' => ['nullable', Rule::in(Submission::TEXT_LANGUAGES)],
+        ]);
+
+        return self::guard(fn (): SymfonyResponse => NoStore::json([
+            'message_id' => $messages->answer($caseId, self::proof($request), $input['body'], $input['body_language'] ?? 'und'),
+        ], 201));
     }
 
     public function postMessage(Request $request, string $caseId, CaseMessages $messages): SymfonyResponse

@@ -67,6 +67,7 @@ Route::prefix('api/v1')
                     Route::post('appeal', [CaseController::class, 'appeal'])->name('api.v1.cases.appeal');
                     Route::post('evidence', [CaseController::class, 'evidence'])->name('api.v1.cases.evidence');
                     Route::post('messages', [CaseController::class, 'postMessage'])->name('api.v1.cases.messages.post');
+                    Route::post('answer', [CaseController::class, 'answer'])->name('api.v1.cases.answer');
                 });
             });
         });
