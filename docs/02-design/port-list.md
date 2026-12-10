@@ -47,10 +47,10 @@ The file-by-file check found these differences from the candidate table in ADR-0
 
 | Source file | From | Verdict | Change on the way in | Status |
 |---|---|---|---|---|
-| `app/Services/Calendar/EthiopianCalendar.php` (151 lines) | PP (= ITA) | Port | Namespace `App\Support\Calendar`. Add tests against known EC/GC pairs, including Pagume 6 in leap years and the year change on 11 or 12 September. Check that holidays feed screen D07 (holiday calendar). | planned |
-| `app/Services/Calendar/EthiopianDate.php` (28) | PP (= ITA) | Port | Same namespace. | planned |
-| `app/Filament/Support/CalendarDate.php` (33) | PP (= ITA) | Port + change | Staff site only (ADR-0020). It formats dates for Filament tables; keep the Gregorian date beside the Ethiopian one in exports. | planned |
-| `tests/Feature/Calendar/EthiopianCalendarTest.php` | PP (= ITA) | Port | Runs as a unit test with no database. | planned |
+| `app/Services/Calendar/EthiopianCalendar.php` (151 lines) | PP (= ITA) | Port | Namespace `App\Support\Calendar`. Add tests against known EC/GC pairs, including Pagume 6 in leap years and the year change on 11 or 12 September. Check that holidays feed screen D07 (holiday calendar). | `app/Support/Calendar/EthiopianCalendar.php`, #90; holidays feed D07 when the holiday calendar lands |
+| `app/Services/Calendar/EthiopianDate.php` (28) | PP (= ITA) | Port | Same namespace. | `app/Support/Calendar/EthiopianDate.php`, #90 |
+| `app/Filament/Support/CalendarDate.php` (33) | PP (= ITA) | Port + change | Staff site only (ADR-0020). It formats dates for Filament tables; keep the Gregorian date beside the Ethiopian one in exports. | `app/Filament/Support/CalendarDate.php` with `forExport()`, #90 |
+| `tests/Feature/Calendar/EthiopianCalendarTest.php` | PP (= ITA) | Port | Runs as a unit test with no database. | `tests/Unit/EthiopianCalendarTest.php`, plus `tests/Database/EthiopianYearTest.php` against `cases.ethiopian_year()`, #90 |
 
 ### 2. Locale handling
 

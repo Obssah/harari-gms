@@ -91,4 +91,16 @@ return [
         'en' => 'English',
     ],
 
+    /*
+    | Dates (i18n.md §6). Stored in UTC; shown on the local day of
+    | Africa/Addis_Ababa, Ethiopian first with the Gregorian date beside it.
+    */
+
+    'timezone' => 'Africa/Addis_Ababa',
+
+    'calendar' => [
+        'primary' => 'ethiopian',
+        'show_secondary' => true,
+    ],
+
 ];
