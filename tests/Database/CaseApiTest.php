@@ -14,7 +14,15 @@ use Illuminate\Testing\TestResponse;
 | database role, with the proof as a bearer token. Synthetic data only.
 */
 
-const CASE_API_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
+/** A 2×2 PNG, drawn here rather than kept as an encoded string. */
+function caseApiPng(): string
+{
+    $image = imagecreatetruecolor(2, 2);
+    ob_start();
+    imagepng($image);
+
+    return (string) ob_get_clean();
+}
 
 beforeEach(function () {
     Bus::fake([ScanEvidenceJob::class]);
@@ -144,7 +152,7 @@ describe('evidence', function () {
     }
 
     it('takes a file into quarantine and queues its scan', function () {
-        $response = caseApiUpload(UploadedFile::fake()->createWithContent('notice.png', base64_decode(CASE_API_PNG)))
+        $response = caseApiUpload(UploadedFile::fake()->createWithContent('notice.png', caseApiPng()))
             ->assertCreated()
             ->assertJsonStructure(['evidence_id']);
 
@@ -167,24 +175,24 @@ describe('evidence', function () {
     });
 
     it('answers 422 for a kind a citizen cannot send', function () {
-        caseApiUpload(UploadedFile::fake()->createWithContent('notice.png', base64_decode(CASE_API_PNG)), ['kind' => 'paper_scan'])
+        caseApiUpload(UploadedFile::fake()->createWithContent('notice.png', caseApiPng()), ['kind' => 'paper_scan'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('kind');
     });
 
     it('answers 409 once the case holds the most files', function () {
         for ($i = 0; $i < 3; $i++) {
-            caseApiUpload(UploadedFile::fake()->createWithContent("notice-{$i}.png", base64_decode(CASE_API_PNG)))->assertCreated();
+            caseApiUpload(UploadedFile::fake()->createWithContent("notice-{$i}.png", caseApiPng()))->assertCreated();
         }
 
-        caseApiUpload(UploadedFile::fake()->createWithContent('notice-4.png', base64_decode(CASE_API_PNG)))
+        caseApiUpload(UploadedFile::fake()->createWithContent('notice-4.png', caseApiPng()))
             ->assertStatus(409)
             ->assertJsonPath('message', __('api.evidence.too_many', [], 'en'));
     });
 
     it('answers 404 without the proof', function () {
         test()->call('POST', '/api/v1/cases/'.test()->case.'/evidence', [], [], [
-            'file' => UploadedFile::fake()->createWithContent('notice.png', base64_decode(CASE_API_PNG)),
+            'file' => UploadedFile::fake()->createWithContent('notice.png', caseApiPng()),
         ], ['HTTP_ACCEPT' => 'application/json'])->assertNotFound();
     });
 });
