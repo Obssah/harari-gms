@@ -204,3 +204,28 @@ Not here yet:
 
 `tests/Unit/ReceiptCodeTest.php` and `tests/Database/ReceiptCredentialTest.php` cover DEV-1 controls 1–4.
 
+## Registering a case: T1 (issue #66)
+Migration `2026_12_10_001000_create_case_registration.php` adds the rest of `cases.cases` (data-model.md §3.1), `cases.case_answers` and the citizen's T1.
+
+- **Columns:** notice tag, channel, filed by, identity mode, filer reference, locale, category, questionnaire version, description and its language, incident date, woreda, kebele, map point, urgency, escalation level, flags, SLA policy version and retention class.
+  - Directory and configuration ids have no foreign key yet: those tables are Lane 2's.
+  - A map point is allowed only on an identified case, and an anonymous case has no filer reference (CHECKs).
+- **The reference** is `GMS-<Ethiopian year>-<6 digits>`.
+  - `cases.ethiopian_year()` takes the local day (Africa/Addis_Ababa, i18n.md §6.1). Meskerem 1 falls on 11 September, or on 12 September before a Gregorian leap year. It is right for 1901–2099.
+  - `cases.reference_counters` keeps one row per year. The row stays locked until the registration commits, so the numbers have no gaps.
+- **The notice tag:** 4 random Crockford characters, independent of the receipt and the reference (notifications.md §1.3).
+- **`citizen.register_case(submission, lookup_hash, pin_hash)`** does T1 in one transaction:
+  1. checks the submission: anonymous, a citizen channel, a description with its language, no incident date in the future, no map point
+  2. writes the case and its answers
+  3. writes the receipt (keyed hash and PIN hash only) and its link to the case
+  4. writes the T1 `case.state_changed` audit event, as a citizen with no reference or address
+
+  It returns the reference, the notice tag and a 15-minute proof.
+- **`App\Actions\Intake\RegisterCase`** checks the PIN rules (Q43), makes the receipt code and hashes the PIN. The receipt leaves only in the returned `RegisteredCase`, for screen A15: it is never stored, logged or sent to the database in clear.
+
+Not here yet:
+- Confidential filing (the vault) and identified filing (citizen accounts) are refused with SQLSTATE `0A000` until they land.
+- Assisted and paper intake (C14), evidence, the message thread, the clocks and the outbox come with their own modules.
+
+`tests/Database/RegisterCaseTest.php` covers these rules.
+

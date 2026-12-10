@@ -78,6 +78,11 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 | `cases.case_text_translations` | `source_table`; `source_id`; `target_locale`; `text`; `translated_by`; `method` (`human` only in MVP; `machine` allowed in v1.1 except for `har` source text, CHECK) | Never overwrites the original (i18n §7.4; ADR-0012 rule 5) |
 | `cases.tasks` (v1.1) | `case_id`; `kind` (`task`/`hearing`/`field_visit`); `assignee_staff_id`; `due_date`; `done_at` | — |
 
+- **Result (2026-12-10, #66): registration.** Built in Phase 1B: `database/README.md`, "Registering a case: T1". Three refinements:
+  - The locale lists are column CHECKs, not the `gms_locale` and `gms_text_language` domains, because a domain would have to live in one module's schema.
+  - `map_point` is the built-in `point` type: no PostGIS (§1 allows no other extensions).
+  - The Ethiopian year for references is computed in the database (`cases.ethiopian_year`). The PHP calendar (port list part 1, Lane 2) must give the same year; a shared test vector is in `tests/Database/RegisterCaseTest.php`.
+
 ### 3.2 `identity` (M2): the most protected schema
 
 | Table | Key columns | Rules |
