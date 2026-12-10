@@ -107,12 +107,12 @@ The module comes across **without any machine translation**: Harari text comes f
 | `app/Domain/Health/Checks/MailCheck.php`, `Mail/TestMail.php` | ITA (= PP) | Port + change | Only if the GMS sends email; the notification design (#18) decides. | waits for the notification design (#18) |
 | `app/Domain/Health/Notifications/HealthFailingNotice.php`, `Listeners/NotifyAboutFailingCheck.php`, `Listeners/NotifyAboutBackupProblems.php` | ITA (= PP) | Port + change | Notices go to staff in the panel only. No Slack or other foreign channels. | waits for the admin panel's health page; package notifications are off (#102) |
 | `config/health.php` (170) | ITA (= PP) | Port + change | Result store on the in-country object store, not the `s3` disk name. **Remove** the `slack` channel. | `config/health.php`, #102: results in the cache store; no channels, endpoints or heartbeat URLs |
-| `app/Domain/Health/Backups/BackupArchive.php` (98) | ITA (= PP) | Port + change | Backups encrypted (AES-256, key held outside the server) and kept in Ethiopia (ADR-0013). | planned |
-| `config/backup.php` (129) | ITA | Port + change | `BACKUP_NAME` `harari-gms`. Default connection `pgsql`. **Remove** the `slack` block. The off-site disk must be in-country. Retention follows the DPIA (#14). | planned |
-| `app/Console/Commands/BackupBeforeMigrateCommand.php` | ITA | Port | Rename the command `gms:backup-before-migrate`. | planned |
-| `app/Domain/Health/Backups/RestoreDatabase.php` (71) | — | **Rewrite** | MySQL-only (finding 6). Write it for PostgreSQL 18 with `pg_restore`, restoring into a scratch database for drills. | planned |
-| `app/Domain/Health/Backups/RestoreDrill.php` (104) | ITA (= PP) | Port + change | Calls the new PostgreSQL restore. | planned |
-| `tests/Feature/Health/HealthChecksTest.php`, `BackupsTest.php` | ITA | Port + change | Run against PostgreSQL. | planned |
+| `app/Domain/Health/Backups/BackupArchive.php` (98) | ITA (= PP) | Port + change | Backups encrypted (AES-256, key held outside the server) and kept in Ethiopia (ADR-0013). | not ported: backups run on the database host (ADR-0025, proposed) |
+| `config/backup.php` (129) | ITA | Port + change | `BACKUP_NAME` `harari-gms`. Default connection `pgsql`. **Remove** the `slack` block. The off-site disk must be in-country. Retention follows the DPIA (#14). | not ported: backups run on the database host (ADR-0025, proposed) |
+| `app/Console/Commands/BackupBeforeMigrateCommand.php` | ITA | Port | Rename the command `gms:backup-before-migrate`. | not ported: backups run on the database host (ADR-0025, proposed) |
+| `app/Domain/Health/Backups/RestoreDatabase.php` (71) | — | **Rewrite** | MySQL-only (finding 6). Write it for PostgreSQL 18 with `pg_restore`, restoring into a scratch database for drills. | not ported: backups run on the database host (ADR-0025, proposed) |
+| `app/Domain/Health/Backups/RestoreDrill.php` (104) | ITA (= PP) | Port + change | Calls the new PostgreSQL restore. | not ported: backups run on the database host (ADR-0025, proposed) |
+| `tests/Feature/Health/HealthChecksTest.php`, `BackupsTest.php` | ITA | Port + change | Run against PostgreSQL. | `tests/Feature/Health/HealthChecksTest.php`, #102; `BackupsTest.php` not ported (ADR-0025, proposed) |
 | `app/Domain/Health/Checks/EdgeCacheCheck.php` | — | **Never** | Cloudflare. | — |
 | `app/Domain/Health/Support/LaunchCheck.php` (ITA only) | — | **Never** | Checks Turnstile and Cloudflare keys. A GMS launch checklist is written fresh in Phase 2. | — |
 

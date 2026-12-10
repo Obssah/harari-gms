@@ -420,6 +420,7 @@ Requester → two approvers (supervisor + DPO), each with a fresh TOTP step-up �
 - **Primary**, in an Addis Ababa Tier III facility (ADR-0013), sized in the hosting annex §4.2.
 - **DR**, at a different operator in Addis: a PostgreSQL streaming replica, object replication and one VM per app role on standby. The rest starts on failover (hosting annex).
 - **Backups:** encrypted with the `backup` age key on the database host, kept at DR and offline in Harar.
+  - The tooling (pgBackRest for point-in-time recovery, `age`-encrypted dumps for the offline copy) is proposed in [ADR-0025](../adr/0025-database-backups.md).
 - **Releases:** images built in CI, pushed to the in-country registry, signed. The self-hosted runner deploys with two-person approval (ADR-0018). The same image runs every Laravel container; `GMS_SITE` and the process type are set per VM.
 
 ### 9.2 Staging (ADR-0024)

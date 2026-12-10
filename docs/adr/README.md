@@ -54,6 +54,7 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0022](0022-staff-admin-console.md) | Staff + admin console: Filament 5 panels | Accepted |
 | [0023](0023-staff-identity.md) | Staff identity: Laravel + Filament built-in MFA, step-up, passkeys later | Accepted |
 | [0024](0024-staging-environment.md) | Staging: one small server, synthetic data only, SSH deploy with rollback | Accepted |
+| [0025](0025-database-backups.md) | Database backups on the database host: pgBackRest for recovery, age-encrypted dumps offline | Proposed |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 

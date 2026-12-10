@@ -9,6 +9,7 @@ use App\Support\Health\Checks\ErrorLogCheck;
 use App\Support\Health\Checks\FailedJobsCheck;
 use App\Support\Health\Checks\QueueBacklogCheck;
 use App\Support\Health\Checks\StorageSizeCheck;
+use App\Support\Health\Checks\WalArchivingCheck;
 use Spatie\Health\Checks\Checks\CacheCheck;
 use Spatie\Health\Checks\Checks\DatabaseCheck;
 use Spatie\Health\Checks\Checks\DebugModeCheck;
@@ -29,7 +30,7 @@ final class HealthChecks
     /** Check names, in the order a health page shows them. */
     public const NAMES = [
         'database', 'cache', 'valkey', 'scheduler', 'queue', 'queue_backlog', 'failed_jobs',
-        'malware_scanner', 'storage', 'disk', 'errors', 'debug_mode', 'optimized',
+        'malware_scanner', 'wal_archiving', 'storage', 'disk', 'errors', 'debug_mode', 'optimized',
     ];
 
     public static function register(): void
@@ -48,6 +49,7 @@ final class HealthChecks
             QueueBacklogCheck::new()->name('queue_backlog')->onQueues($queues),
             FailedJobsCheck::new()->name('failed_jobs'),
             ClamdCheck::new()->name('malware_scanner')->address($clamd)->if($clamd !== ''),
+            WalArchivingCheck::new()->name('wal_archiving')->required(app()->isProduction()),
             StorageSizeCheck::new()->name('storage')
                 ->paths([storage_path('app'), storage_path('logs')])
                 ->quotaMb(is_numeric($quota) ? (int) $quota : null),

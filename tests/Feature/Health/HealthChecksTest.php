@@ -7,12 +7,15 @@ use App\Support\Health\Checks\ErrorLogCheck;
 use App\Support\Health\Checks\FailedJobsCheck;
 use App\Support\Health\Checks\QueueBacklogCheck;
 use App\Support\Health\Checks\StorageSizeCheck;
+use App\Support\Health\Checks\WalArchivingCheck;
 use App\Support\Health\HealthChecks;
 use App\Support\Health\RecentErrors;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\Queue as QueueContract;
 use Illuminate\Queue\Failed\FileFailedJobProvider;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Spatie\Health\Facades\Health;
@@ -196,4 +199,38 @@ it('runs the checks and the heartbeats from the scheduler', function () {
     }
 
     expect($commands)->not->toBeEmpty();
+});
+
+it('judges WAL archiving from pg_stat_archiver (ADR-0025)', function (array $stats, bool $required, string $status, string $summary) {
+    $now = CarbonImmutable::parse('2026-12-10 12:00:00');
+    $at = fn (?int $minutesAgo): ?CarbonImmutable => $minutesAgo === null ? null : $now->subMinutes($minutesAgo);
+
+    $result = WalArchivingCheck::evaluate([
+        'mode' => $stats[0],
+        'archived' => $stats[1] === null ? 0 : 5,
+        'last_archived' => $at($stats[1]),
+        'failed' => $stats[2] === null ? 0 : 1,
+        'last_failed' => $at($stats[2]),
+    ], $required, 60, $now);
+
+    expect($result->status->value)->toBe($status)
+        ->and($result->getShortSummary())->toBe($summary);
+})->with([
+    'off where not required' => [['off', null, null], false, 'ok', 'off'],
+    'off in production' => [['off', null, null], true, 'failed', 'off'],
+    'archived recently' => [['on', 3, null], true, 'ok', '3 min ago'],
+    'an old failure, archived since' => [['on', 3, 10], true, 'ok', '3 min ago'],
+    'failing since the last success' => [['on', 30, 2], true, 'failed', 'failing'],
+    'never archived, failing' => [['on', null, 2], true, 'failed', 'failing'],
+    'never archived yet' => [['always', null, null], true, 'warning', 'nothing yet'],
+    'quiet for too long' => [['on', 90, null], true, 'warning', '90 min ago'],
+]);
+
+it('reads the archiver of the database it runs against', function () {
+    $mode = DB::selectOne("SELECT current_setting('archive_mode') AS mode")->mode;
+    $result = WalArchivingCheck::new()->run();
+
+    expect($result->meta['mode'])->toBe($mode)
+        ->and($mode !== 'off' || $result->status->value === 'ok')->toBeTrue()
+        ->and($mode !== 'off' || WalArchivingCheck::new()->required()->run()->status->value === 'failed')->toBeTrue();
 });
