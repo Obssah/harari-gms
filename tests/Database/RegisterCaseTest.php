@@ -160,7 +160,7 @@ it('finds the Ethiopian year in the local day', function (string $instant, int $
 it('refuses what an anonymous citizen filing may not hold', function (array $payload, string $state) {
     expect(regRaw($payload))->toBe($state);
 })->with([
-    'confidential' => [regValid(['identity_mode' => 'confidential']), '0A000'],
+    'confidential without its sealed name (#74)' => [regValid(['identity_mode' => 'confidential']), '22023'],
     'identified' => [regValid(['identity_mode' => 'identified']), '0A000'],
     'no mode' => [regValid(['identity_mode' => null]), '22023'],
     'assisted channel' => [regValid(['channel' => 'assisted']), '22023'],

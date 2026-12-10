@@ -9,8 +9,10 @@ namespace App\Ports;
  * and get back a wrapped key or a MAC. Production uses OpenBao Transit;
  * development and tests use the local adapter.
  *
- * Key names in use: p2-kek (P2 field encryption), receipt-pepper (receipt
- * lookup, threat model §6.1 control 2), vault-kek (identity vault).
+ * Key names in use (threat-model.md §7.2): p2-kek (P2 field encryption),
+ * receipt-pepper (receipt lookup, threat model §6.1 control 2), vault-kek
+ * (identity vault names), contact-kek (identity vault contacts) and
+ * evidence-kek (evidence objects).
  */
 interface KeyManager
 {

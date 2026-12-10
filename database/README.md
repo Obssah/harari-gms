@@ -215,7 +215,7 @@ Migration `2026_12_10_001000_create_case_registration.php` adds the rest of `cas
   - `cases.reference_counters` keeps one row per year. The row stays locked until the registration commits, so the numbers have no gaps.
 - **The notice tag:** 4 random Crockford characters, independent of the receipt and the reference (notifications.md §1.3).
 - **`citizen.register_case(submission, lookup_hash, pin_hash)`** does T1 in one transaction:
-  1. checks the submission: anonymous, a citizen channel, a description with its language, no incident date in the future, no map point
+  1. checks the submission: anonymous (or confidential since #74), a citizen channel, a description with its language, no incident date in the future, no map point
   2. writes the case and its answers
   3. writes the receipt (keyed hash and PIN hash only) and its link to the case
   4. writes the T1 `case.state_changed` audit event, as a citizen with no reference or address
@@ -309,3 +309,41 @@ Migration `2026_12_10_001300_create_evidence_scan_pipeline.php` builds ADR-0011 
 - the clamd service in the worker image, and the freshclam private mirror (ADR-0011 follow-ups)
 
 `tests/Database/EvidenceTest.php` and `tests/Unit/EvidenceTypeTest.php` cover these rules. A fake scanner flags a synthetic marker, and a small clamd-like server checks the socket protocol. No real malware sample is in the repository.
+
+## Confidential filing and unseal (issue #74)
+Migration `2026_12_10_001400_create_vault_and_unseal.php` builds the identity vault and the break-glass unseal (domain-model §4.2, data-model §3.2 and §5.4, threat-model §6.4).
+
+**Filing.** `citizen.register_case` takes a fourth argument, the sealed values, for a confidential filing. `App\Actions\Intake\RegisterCase` builds it from a `ConfidentialIdentity`:
+- **Name:** the name, and the represented person for a representative filing, sealed by `VaultCipher` under `vault-kek` into `identity.vault_entries`.
+- **Contact:** optional; a phone normalised to +251, or an email. Sealed under `contact-kek` into `identity.vault_contacts`.
+- **The case:** `identity_mode = 'confidential'` and a random `filer_ref` pointing at the vault entry. The T1 audit event records the mode, never the values.
+
+The function refuses:
+- vault material on an anonymous filing
+- a confidential filing without a sealed name and wrapped key
+- a malformed contact
+- a representative filing without the represented person
+
+Identified filing still waits for citizen accounts (`0A000`).
+
+**Nobody reads the vault tables:** RLS is forced and there is no policy. The citizen site can seal, but the key manager will not let it unwrap.
+
+**Unseal** (`App\Actions\Identity\Unseal`, all as `gms_staff` for the signed-in person):
+
+| Function | Who | Does |
+|---|---|---|
+| `identity.request_unseal(case, reason_code, reason, legal_basis, ip)` | Anyone who can see a confidential case | Opens a request: one open request per case; reason 10–2000 characters. Audit `identity.unseal_requested` |
+| `identity.decide_unseal(request, role, approve, ip)` | A supervisor and the DPO | Each holds the role, is not the requester, decides once, and spends a step-up grant (`identity.unseal`) for the case. A rejection ends the request; the second approval makes it `approved`. Audit `identity.unseal_decided` with the role |
+| `identity.unseal_read(request, ip)` | The requester only | Once, within 24 hours of the second approval (`identity.unseal_window()`), while they can still see the case. Checks the two approvals again, marks the request `used`, audits `identity.unsealed`, and returns the sealed name and wrapped key. The application unwraps with `vault-kek` and returns an `UnsealedIdentity` to show once |
+
+- **What staff can read:** staff read requests and approvals on cases they can see. The unseal does not change the case's state.
+- **The contact:** an unseal does not reveal it (Q46). `identity.notification_contact` comes with the outbox (Lane 2).
+
+**Not here yet:**
+- the C12 screen (`no-store`, shown once)
+- the reason-code list
+- telling the citizen (LQ-12)
+- the DPO's monthly report
+- the OpenBao policy that keeps `vault-kek` wrap-only on the citizen site
+
+`tests/Database/VaultUnsealTest.php` covers these rules (data model §11, test 6).

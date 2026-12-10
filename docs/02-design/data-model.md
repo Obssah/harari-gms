@@ -101,6 +101,11 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 - **Result (2026-12-10, #64): receipts.** Built in Phase 1B: `database/README.md`, "The receipt credential". Two refinements:
   - `lookup_hash` is `text`, not `bytea`, because the key manager's HMAC carries its key version (threat-model §7.4).
   - The `proof` secret is in `identity.proof_secrets`, owned by `gms_owner` like the other definer functions. A separate role for the `citizen.*` functions would add nothing while `gms_owner` owns every table they read.
+- **Result (2026-12-10, #74): the vault and unseal.** Built in Phase 1B: `database/README.md`, "Confidential filing and unseal". Four refinements:
+  - **One data key per row:** a vault row has one data key for all its fields, wrapped once into `wrapped_dek`. Each field is AES-256-GCM, with the table and column as associated data (`VaultCipher`).
+  - **Random `filer_ref`:** it is a random UUID (v4), not a time-ordered one, so it reveals nothing.
+  - **`unseal_requests`:** they add `reason_code` and `approved_at`. The 24 hours run from the second approval (threat-model §6.4).
+  - **Unseal shows the name only:** it shows the name and the represented person, not the contact (Q46).
 
 ### 3.3 `sla` (M4)
 

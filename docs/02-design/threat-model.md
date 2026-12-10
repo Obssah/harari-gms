@@ -262,6 +262,20 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
 | Reuse of an approval | The request is single-use and expires 24 hours after the second approval | Data model §11 test 6 |
 | A colluding supervisor and DPO | Both are named in the audit; the chain is anchored outside the database. ⚠ needs legal confirmation: whether unseal also needs a written order (LQ-12, LEG-21) | — |
 
+**Built (2026-12-10, #74):**
+- **Two people, step-up, single use and expiry** are enforced in the database (`database/README.md`, "Confidential filing and unseal"):
+  - the requester and any one person cannot decide alone
+  - each approval spends a step-up grant for the case
+  - the read is single-use, for the requester only, within 24 hours of the second approval
+  - the approvals are checked again at read time
+- **Data model §11 test 6** is `tests/Database/VaultUnsealTest.php`.
+- **The vault KEK split:** the citizen site seals with `vault-kek` and `contact-kek` and never unwraps.
+- **Still to build:**
+  - the OpenBao policy that enforces that split: comes with the OpenBao adapter
+  - the C12 screen and its `no-store` page
+  - the reason-code list
+  - the DPO's monthly report
+
 ### 6.5 The staff site's CSP (`unsafe-eval`)
 - **The citizen site** runs a strict CSP: nonces, `'self'` only, no `unsafe-eval`, no `unsafe-inline`.
 - **The staff site** runs Filament, which uses Livewire and Alpine.js. Alpine's standard build evaluates expressions with `new Function`, which needs `unsafe-eval`. Alpine also offers a CSP build that avoids it. ⚠ Whether Filament 5's components work with a CSP-safe Alpine has to be verified in the Phase 1B skeleton.
