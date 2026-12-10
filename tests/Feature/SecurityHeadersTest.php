@@ -69,8 +69,8 @@ it('allows no external origin in either policy', function (string $policy) {
 ]);
 
 it('catches an external origin if one is added', function () {
-    expect(cspExternalSources("script-src 'self' https://challenges.cloudflare.com; img-src *"))
-        ->toBe(['https://challenges.cloudflare.com', '*']);
+    expect(cspExternalSources("script-src 'self' https://cdn.example.com; img-src *"))
+        ->toBe(['https://cdn.example.com', '*']);
 });
 
 it('sends the other security headers on every response, on every site', function (string $site, string $path) {
