@@ -147,9 +147,9 @@ The module comes across **without any machine translation**: Harari text comes f
 
 | Source file | From | Verdict | Change on the way in | Status |
 |---|---|---|---|---|
-| `scripts/check-hardcoded-strings.py` (161) | ITA | Port + change | Fails when Blade shows text outside `__()`. Point it at the citizen views. The ITA and PP copies differ only in a self-test string. Lives in `tools/` next to the existing checks. | `tools/check_hardcoded_strings.py`, in the CI docs job |
-| `scripts/coverage-gate.py` (59) | ITA (= PP) | Port | Per-area coverage minimum. Areas: the application layer (actions, policies, audit). | planned |
-| `.github/workflows/security-audit.yml` (31) | ITA (= PP) | Port + change | Weekly `composer audit` and `npm audit`. It uses a local `setup-php` action that is not in this list; replace it with the step from the GMS `ci.yml`. | `.github/workflows/security-audit.yml`, composer only |
+| `scripts/check-hardcoded-strings.py` (161) | ITA | Port + change | Fails when Blade shows text outside `__()`. Point it at the citizen views. The ITA and PP copies differ only in a self-test string. Lives in `tools/` next to the existing checks. | `tools/check_hardcoded_strings.py`, in the CI docs job, #115 |
+| `scripts/coverage-gate.py` (59) | ITA (= PP) | Port | Per-area coverage minimum. Areas: the application layer (actions, policies, audit). | `tools/coverage_gate.py`: at least 90% for `app/Actions`, `app/Domain` and `app/Audit` in the CI backend job, #115 |
+| `.github/workflows/security-audit.yml` (31) | ITA (= PP) | Port + change | Weekly `composer audit` and `npm audit`. It uses a local `setup-php` action that is not in this list; replace it with the step from the GMS `ci.yml`. | `.github/workflows/security-audit.yml`, composer only, #115 |
 | `.github/workflows/ci.yml` | — | **Rewrite** | Its jobs run on MySQL 8. Merge the useful steps (Pint, Larastan, Pest, `composer audit`) into this repository's `ci.yml` on **PostgreSQL 18** in Phase 1B step 1. | planned |
 | `.github/workflows/lighthouse.yml` | — | Not now | Revisit in Phase 2 for the citizen site's speed budget. | — |
 

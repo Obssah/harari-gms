@@ -112,7 +112,7 @@ jobs:
         with:
           php-version: "8.4"
           extensions: pgsql, pdo_pgsql, redis, sodium, intl, mbstring
-          coverage: none
+          coverage: pcov
           tools: composer:v2
       - name: Composer cache directory
         id: composer-cache
@@ -131,7 +131,9 @@ jobs:
       - name: Static analysis (Larastan, level 8)
         run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=github
       - name: Tests (Pest), including the architecture and project-rule tests
-        run: vendor/bin/pest
+        run: php -d pcov.directory=app vendor/bin/pest --coverage-clover coverage.xml
+      - name: Coverage of the application layer (at least 90%)
+        run: python3 tools/coverage_gate.py coverage.xml --min 90 app/Actions app/Domain app/Audit | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Known vulnerabilities and abandoned packages
         run: composer audit
 
