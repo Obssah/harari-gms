@@ -13,6 +13,7 @@
 namespace App\Models;
 
 use App\Support\Crypto\P2Encrypted;
+use DateTimeImmutable;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
@@ -40,6 +41,8 @@ use SensitiveParameter;
  * @property string|null $app_authentication_secret_enc
  * @property Carbon|null $mfa_confirmed_at
  * @property Carbon|null $disabled_at
+ * @property int $failed_sign_ins
+ * @property Carbon|null $locked_at
  */
 final class StaffUser extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasName
 {
@@ -67,12 +70,35 @@ final class StaffUser extends Authenticatable implements FilamentUser, HasAppAut
             'app_authentication_secret_enc' => P2Encrypted::class,
             'mfa_confirmed_at' => 'datetime',
             'disabled_at' => 'datetime',
+            'failed_sign_ins' => 'integer',
+            'locked_at' => 'datetime',
         ];
     }
 
+    /**
+     * Active and not locked (ADR-0023). Filament asks before the second
+     * factor and again at every request.
+     */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $panel->getId() === 'staff' && $this->status === 'active';
+        return $panel->getId() === 'staff' && $this->status === 'active' && $this->locked_at === null;
+    }
+
+    /**
+     * Sessions that started before this instant are ended
+     * (App\Support\Auth\StaffSession). Read from the raw column, so the
+     * microseconds survive: a role change and a sign-in can fall in the
+     * same second.
+     */
+    public function sessionsValidAfterMicros(): int
+    {
+        $raw = $this->getRawOriginal('sessions_valid_after');
+
+        if (! is_string($raw)) {
+            return PHP_INT_MAX;
+        }
+
+        return (int) (new DateTimeImmutable($raw))->format('Uu');
     }
 
     public function getFilamentName(): string

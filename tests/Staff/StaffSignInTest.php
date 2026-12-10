@@ -3,6 +3,7 @@
 use App\Filament\Auth\Login;
 use App\Models\MfaRecoveryCode;
 use App\Models\StaffUser;
+use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -182,6 +183,7 @@ it('runs a signed-in request with app.staff_id set, and a guest request without 
 
     expect(DB::scalar("SELECT current_setting('app.staff_id', true)"))->toBeIn([null, '']);
 
+    StaffSession::start(session()->driver());
     $this->actingAs($user)->get('/')->assertOk();
     expect(DB::scalar("SELECT current_setting('app.staff_id', true)"))->toBe($user->id);
 });

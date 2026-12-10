@@ -87,3 +87,36 @@ Migration `2026_12_10_000500_create_audit_chain.php` implements data-model.md §
   - `App\Audit\AuditEvent` refuses free text in `data`: strings of at most 100 characters, no floats, no nested maps.
 
 Not yet: the daily anchor and its signed export, the nightly verify job, the yearly partition job, legal holds, data-subject requests and deletion certificates.
+
+## Staff lockout and session limits (issue #47)
+Migration `2026_12_10_000600_add_staff_lockout_and_session_revocation.php` implements the lockout and session rules of ADR-0023. It adds three columns to `access.staff_users`:
+- `failed_sign_ins`
+- `locked_at`
+- `sessions_valid_after`
+
+Staff cannot change any of them directly. Three `SECURITY DEFINER` functions do:
+
+| Function | Who calls it | What it does |
+|---|---|---|
+| `access.sign_in_failed(staff_id)` | The sign-in page, for a known account | Counts a failure, and locks the account at `access.sign_in_failure_limit()` (10, Q41). Returns true when that failure locked it |
+| `access.sign_in_succeeded()` | The sign-in page, in the person's own RLS context | Resets the count; never unlocks |
+| `access.unlock_staff(staff_id)` | An administrator, through `UnlockStaffAccount` | Requires a valid `administrator` assignment and refuses the person themselves |
+
+`sessions_valid_after` moves to `clock_timestamp()`:
+- when a role assignment for the person is added, changed or removed
+- when the account is locked
+- when the account is disabled
+
+**In the application:**
+- **`App\Filament\Auth\Login` counts failures.**
+  - A wrong password is counted inside Filament's timebox, so the extra work does not reveal which addresses exist.
+  - A wrong TOTP or recovery code is counted too.
+  - Unknown addresses store nothing.
+- **Audit events,** all with the staff IP address:
+  - `auth.sign_in_failed` (with the factor)
+  - `auth.account_locked`
+  - `auth.signed_in`
+- **`App\Http\Middleware\AuthenticateStaff`** replaces Filament's `Authenticate`. It ends a session after 15 idle minutes, after 10 hours in all, or once `sessions_valid_after` has passed its start. It audits `auth.session_ended` with the reason and sends the person to the sign-in page.
+  - **Why a subclass:** it is Filament's `Authenticate` with the check added, because Laravel moves authentication middleware to the front of the stack.
+
+`tests/Staff/StaffLockoutAndSessionTest.php` covers these rules as `gms_staff`. Still to come in #47: step-up, the breached-password list, the profile page and the list of own sessions.

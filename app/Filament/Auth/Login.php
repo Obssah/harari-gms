@@ -2,12 +2,34 @@
 
 namespace App\Filament\Auth;
 
+use App\Actions\Access\RecordSignIn;
+use App\Actions\Access\RecordSignInFailure;
+use App\Models\StaffUser;
+use App\Support\Auth\StaffSession;
+use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
+use Filament\Facades\Filament;
 use Filament\Schemas\Schema;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Guard;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use SensitiveParameter;
 
 /**
  * Filament's sign-in, without "remember me": a staff session ends after the
  * idle and absolute limits of ADR-0023, never later.
+ *
+ * It adds the lockout and the sign-in audit trail (ADR-0023):
+ * - a wrong password for a known account is counted inside Filament's
+ *   timebox (fireFailedEvent), so the extra work does not reveal which
+ *   addresses exist;
+ * - a wrong TOTP or recovery code is counted too; the password was right,
+ *   so there is nothing left to hide;
+ * - a completed sign-in resets the count and starts the session clock.
+ *
+ * This file and RestrictStaffNetwork are the only ones that read the
+ * client IP (data-model.md §10; ProjectRulesTest).
  */
 final class Login extends BaseLogin
 {
@@ -17,5 +39,65 @@ final class Login extends BaseLogin
             $this->getEmailFormComponent(),
             $this->getPasswordFormComponent(),
         ]);
+    }
+
+    public function authenticate(): ?LoginResponse
+    {
+        $submittingChallenge = $this->isSubmittingMultiFactorChallenge();
+        $secondFactor = data_get($this->data, 'multiFactor.app.useRecoveryCode') ? 'recovery_code' : 'totp';
+
+        try {
+            $response = parent::authenticate();
+        } catch (ValidationException $e) {
+            // A wrong password is reported on data.email and was counted in
+            // fireFailedEvent; only the challenge's own errors count here.
+            if ($submittingChallenge && $this->isChallengeError($e)) {
+                $user = $this->getUserUndertakingMultiFactorAuthentication();
+
+                if ($user instanceof StaffUser) {
+                    app(RecordSignInFailure::class)->handle($user, $secondFactor, request()->ip());
+                }
+            }
+
+            throw $e;
+        }
+
+        $user = Filament::auth()->user();
+
+        if ($response !== null && $user instanceof StaffUser) {
+            app(RecordSignIn::class)->handle($user, $submittingChallenge ? $secondFactor : 'password', request()->ip());
+            StaffSession::start(session()->driver());
+        }
+
+        return $response;
+    }
+
+    /**
+     * @param  array<string, mixed>  $credentials
+     */
+    protected function fireFailedEvent(Guard $guard, ?Authenticatable $user, #[SensitiveParameter] array $credentials): void
+    {
+        parent::fireFailedEvent($guard, $user, $credentials);
+
+        if ($user instanceof StaffUser) {
+            $factor = match (true) {
+                $user->status !== 'active' => 'disabled',
+                $user->locked_at !== null => 'locked',
+                default => 'password',
+            };
+
+            app(RecordSignInFailure::class)->handle($user, $factor, request()->ip());
+        }
+    }
+
+    private function isChallengeError(ValidationException $e): bool
+    {
+        foreach (array_keys($e->errors()) as $key) {
+            if (Str::contains($key, 'multiFactor')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

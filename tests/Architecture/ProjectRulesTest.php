@@ -65,6 +65,7 @@ it('never reads a client IP address or user agent in the app (data-model.md §10
     // allowed ranges and drops it (architecture.md §6); it runs only on the
     // staff site.
     $allowed = [
+        'app/Filament/Auth/Login.php',
         'app/Http/Middleware/RestrictStaffNetwork.php',
     ];
 

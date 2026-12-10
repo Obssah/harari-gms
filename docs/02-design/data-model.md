@@ -152,6 +152,13 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 
 Staff sessions live in Valkey. "See and end my sessions" reads Valkey, not the database.
 
+- **Result (2026-12-10, #47).** Built in Phase 1B: `database/README.md`, "Staff lockout and session limits". Three columns were added to `access.staff_users`:
+  - `failed_sign_ins`
+  - `locked_at`: set at the Q41 limit; cleared only by `access.unlock_staff`, which requires another administrator
+  - `sessions_valid_after`: moved by triggers when roles change or the account is locked or disabled, so a session that started earlier ends at its next request
+
+  Staff have no grant on these columns. Three `SECURITY DEFINER` functions change them.
+
 ### 3.8 `ai`, `analytics`, `audit` (M9, M8, M12)
 
 | Table | Key columns | Rules |

@@ -11,12 +11,12 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Support\InitialsAvatarProvider;
+use App\Http\Middleware\AuthenticateStaff;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SetStaffContext;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
-use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -79,6 +79,6 @@ final class StaffPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->middleware([RestrictStaffNetwork::class, NoStore::class], isPersistent: true)
-            ->authMiddleware([Authenticate::class, SetStaffContext::class], isPersistent: true);
+            ->authMiddleware([AuthenticateStaff::class, SetStaffContext::class], isPersistent: true);
     }
 }
