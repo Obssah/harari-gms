@@ -1,0 +1,764 @@
+openapi: 3.1.0
+
+# The citizen API contract (issue #106; work plan step 5; ADR-0021).
+# Written before the routes: every operation is x-status "planned" until its
+# route exists, and x-action names the action it calls. The JSON API and the
+# Blade pages call the same actions (ADR-0001), so the rules live there.
+# tests/Unit/OpenApiContractTest.php keeps this file sound.
+
+info:
+  title: Harari GMS citizen API
+  version: 0.1.0
+  summary: The JSON API on the citizen host, for the mobile app and the SMS channel.
+  description: |
+    `/api/v1` on the citizen host (ADR-0020, ADR-0021). The mobile app
+    (ADR-0009) is its first client.
+
+    - **Language.** Each answer is in the language asked for with `?lang=`
+      or `Accept-Language`, else the default, and says which in
+      `Content-Language`. Ethiopic text is sent as is, not as `\u` escapes.
+      Translated reference data (woreda, kebele and referral names) also
+      says the language of each name, because a name may fall back to
+      Amharic or English (#100).
+    - **Privacy.** No operation takes or returns an IP address, a user
+      agent, a device identifier or a location. Anonymous filers stay
+      anonymous: a case is opened with its receipt and PIN only.
+    - **Case access.** Opening a receipt gives a short-lived `proof` per
+      case (data-model.md §5.3). The case operations take it as a bearer
+      token. A proof for one case never opens another, and it expires
+      after 15 minutes.
+    - **Errors.** Laravel's JSON shape: `message`, and for invalid input
+      `errors` by field. Messages are in the answer's language.
+    - **Abuse.** Rate limits at the edge and in the application. A
+      self-hosted proof-of-work challenge switches on under load (ADR-0014);
+      its exchange is specified when it is built.
+  license:
+    name: Proprietary, Harari Regional State
+    identifier: LicenseRef-Harari-GMS
+
+servers:
+  - url: /api/v1
+    description: The citizen host. The host name is set per deployment.
+
+tags:
+  - name: reference
+    description: Strings and reference data the app needs before filing.
+  - name: filing
+    description: Filing a case (T1).
+  - name: receipt
+    description: Opening cases with the receipt and PIN (ADR-0017).
+  - name: case
+    description: What a filer does with an open case.
+
+paths:
+  /i18n/{locale}:
+    get:
+      operationId: getAppStrings
+      tags: [reference]
+      summary: The app's approved strings for one language
+      description: |
+        The file `gms:translations:export` writes for the app (i18n.md §5):
+        flat keys limited to `app.*`, `common.*`, `push.*` and `api.*`,
+        with `{{name}}` placeholders and i18next plural keys. Sends nothing
+        about the user.
+      x-status: planned
+      x-action: App\Actions\Translation\ExportUiTranslations
+      parameters:
+        - name: locale
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Locale'
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The strings.
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppStrings'
+        '304':
+          description: Unchanged since the given ETag.
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /geography:
+    get:
+      operationId: listGeography
+      tags: [reference]
+      summary: Active woredas and their kebeles
+      x-status: planned
+      x-action: App\Actions\Directory\CitizenDirectory::geography
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: Woredas in code order, each with its kebeles.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [woredas]
+                properties:
+                  woredas:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Woreda'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /referrals:
+    get:
+      operationId: listReferralDestinations
+      tags: [reference]
+      summary: Where to go when the GMS is not the right place (screen A02)
+      x-status: planned
+      x-action: App\Actions\Directory\CitizenDirectory::referralDestinations
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: Active destinations by kind and code.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [destinations]
+                properties:
+                  destinations:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ReferralDestination'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /cases:
+    post:
+      operationId: fileCase
+      tags: [filing]
+      summary: File a case, anonymously or confidentially
+      description: |
+        T1 (domain-model.md §1.3). The receipt is made on the server and
+        returned **once**, here; the server keeps only its HMAC. The PIN is
+        chosen by the filer and kept only as an Argon2id hash. A
+        confidential filing seals the name, and any represented person and
+        contact, before anything is stored (#74). Identified filing waits
+        for phone OTP and Fayda sign-in.
+      x-status: planned
+      x-action: App\Actions\Intake\RegisterCase
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Filing'
+      responses:
+        '201':
+          description: Filed. Show the receipt and tell the filer to keep it.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiledCase'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /receipts/open:
+    post:
+      operationId: openReceipt
+      tags: [receipt]
+      summary: Open the cases of a receipt with its PIN (screen A16)
+      description: |
+        An unknown receipt answers exactly like a known one with a wrong
+        PIN, in the same time (TM-3.2). After five failures the receipt is
+        locked for 15 minutes, then for twice as long each time, up to a day.
+        A mistyped receipt (its check character does not match) is refused
+        before any lookup and counts as no attempt.
+      x-status: planned
+      x-action: App\Actions\Intake\OpenReceipt
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receipt, pin]
+              properties:
+                receipt:
+                  $ref: '#/components/schemas/Receipt'
+                pin:
+                  $ref: '#/components/schemas/Pin'
+      responses:
+        '200':
+          description: Opened. A proof for each case of the receipt.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenedReceipt'
+        '401':
+          description: Refused. The same answer for an unknown receipt and a wrong PIN.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The receipt is mistyped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '423':
+          description: Locked after too many failures.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - type: object
+                    required: [locked_until]
+                    properties:
+                      locked_until:
+                        type: string
+                        format: date-time
+
+  /cases/{caseId}:
+    get:
+      operationId: viewCase
+      tags: [case]
+      summary: The filer's view of one case (screen A17)
+      description: |
+        The public stage and its note, never the internal state, internal
+        notes or staff names (domain-model.md §1.5). A merged case shows its
+        primary case's stage.
+      x-status: planned
+      x-action: citizen.case_view
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The case.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseView'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /cases/{caseId}/withdraw:
+    post:
+      operationId: withdrawCase
+      tags: [case]
+      summary: Withdraw the case (screen A22)
+      x-status: planned
+      x-action: App\Actions\Citizen\CitizenCaseActions::withdraw
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '204':
+          description: Withdrawn.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+
+  /cases/{caseId}/rating:
+    post:
+      operationId: rateDecision
+      tags: [case]
+      summary: Rate the decision (screen A21)
+      description: |
+        A score above "Poor" closes the case. "Poor" or lower (2 or less,
+        Q44) unlocks one appeal instead.
+      x-status: planned
+      x-action: App\Actions\Citizen\CitizenCaseActions::rate
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [score]
+              properties:
+                score:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                comment:
+                  type: string
+                  maxLength: 2000
+                comment_language:
+                  $ref: '#/components/schemas/TextLanguage'
+      responses:
+        '200':
+          description: Rated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [appeal_unlocked]
+                properties:
+                  appeal_unlocked:
+                    type: boolean
+                    description: True when the score unlocks an appeal; false when the case is now closed.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /cases/{caseId}/appeal:
+    post:
+      operationId: lodgeAppeal
+      tags: [case]
+      summary: Lodge the one appeal (screen A22)
+      description: After a Poor rating (T14), or after a redirected or not-accepted closure (T16).
+      x-status: planned
+      x-action: App\Actions\Citizen\CitizenCaseActions::appeal
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grounds_code]
+              properties:
+                grounds_code:
+                  type: string
+                  enum: [not_carried_out, unfair, facts_ignored, wrongly_closed]
+                grounds:
+                  type: string
+                  maxLength: 20000
+                grounds_language:
+                  $ref: '#/components/schemas/TextLanguage'
+      responses:
+        '204':
+          description: Appeal lodged.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /cases/{caseId}/evidence:
+    post:
+      operationId: addEvidence
+      tags: [case]
+      summary: Add a file to an open case (screen A12)
+      description: |
+        The bytes decide the type, not the name or the declared type. The
+        file is quarantined and scanned before staff can open it (ADR-0011);
+        image metadata is stripped from the safe copy. At most 3 files per
+        case from the filer, 5 MB each (A12 defaults).
+      x-status: planned
+      x-action: App\Actions\Citizen\AddEvidence
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/octet-stream
+                  description: At most 5 MB. A PDF, an image (JPEG, PNG, WebP, HEIC), audio (MP3, M4A) or an office document.
+                kind:
+                  type: string
+                  enum: [file, voice_note]
+                  default: file
+      responses:
+        '201':
+          description: Received and waiting for its scan.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [evidence_id]
+                properties:
+                  evidence_id:
+                    type: string
+                    format: uuid
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '413':
+          description: Larger than 5 MB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+components:
+  securitySchemes:
+    proof:
+      type: http
+      scheme: bearer
+      description: |
+        The `proof` for this case from `openReceipt` or `fileCase`. It is an
+        HMAC under a secret the citizen site never holds, bound to the
+        receipt and the case, and expires after 15 minutes
+        (data-model.md §5.3).
+
+  parameters:
+    Lang:
+      name: lang
+      in: query
+      required: false
+      description: The answer's language. Without it, `Accept-Language` decides, then the default (Amharic).
+      schema:
+        $ref: '#/components/schemas/Locale'
+    CaseId:
+      name: caseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  headers:
+    ContentLanguage:
+      description: The language of the answer.
+      schema:
+        $ref: '#/components/schemas/Locale'
+
+  responses:
+    NotFound:
+      description: |
+        No such case, or the proof does not open it. The two are not told
+        apart.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotAllowedNow:
+      description: The case is not in a state that allows this (for example, already closed, or the rating window has passed).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Invalid:
+      description: The input is invalid, or `lang` names an unknown language.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+    TooManyRequests:
+      description: Too many requests. Wait for the number of seconds in `Retry-After`.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Locale:
+      type: string
+      enum: [har, om, am, en]
+      description: BCP 47 tags; `har` is Harari (ISO 639-3).
+
+    TextLanguage:
+      type: string
+      enum: [har, om, am, en, und]
+      description: The language a citizen wrote in; `und` when they did not say.
+
+    NameLanguage:
+      type: string
+      enum: [har, om, am, en]
+      description: The language a translated name is actually in, after the fallback chain.
+
+    Receipt:
+      type: string
+      description: |
+        16 Crockford base32 characters and a check character, shown in
+        groups of four (`XXXX-XXXX-XXXX-XXXX-C`). Input is forgiving: case,
+        spaces and dashes are ignored, O reads as 0, and I and L as 1.
+      minLength: 17
+      maxLength: 40
+      examples: ['7K3M-9QXA-2HDT-5VRN-~']
+
+    Pin:
+      type: string
+      description: 6 to 64 characters, and not a simple run or repeat (Q43).
+      minLength: 6
+      maxLength: 64
+      writeOnly: true
+
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    ValidationError:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    AppStrings:
+      type: object
+      required: [meta, strings]
+      properties:
+        meta:
+          type: object
+          required: [locale, exported_at, hash]
+          properties:
+            locale:
+              $ref: '#/components/schemas/Locale'
+            exported_at:
+              type: string
+              format: date-time
+            hash:
+              type: string
+        strings:
+          type: object
+          additionalProperties:
+            type: string
+
+    Woreda:
+      type: object
+      required: [id, code, name, name_lang, kind, kebeles]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        name_lang:
+          $ref: '#/components/schemas/NameLanguage'
+        kind:
+          type: string
+          enum: [urban, rural]
+        kebeles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kebele'
+
+    Kebele:
+      type: object
+      required: [id, code, name, name_lang]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        name_lang:
+          $ref: '#/components/schemas/NameLanguage'
+
+    ReferralDestination:
+      type: object
+      required: [code, kind, name, name_lang]
+      properties:
+        code:
+          type: string
+        kind:
+          type: string
+        name:
+          type: string
+        name_lang:
+          $ref: '#/components/schemas/NameLanguage'
+        contact:
+          type: [string, 'null']
+        hours:
+          type: [string, 'null']
+        hours_lang:
+          oneOf:
+            - $ref: '#/components/schemas/NameLanguage'
+            - type: 'null'
+
+    Filing:
+      type: object
+      required: [description, description_language, pin]
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        description_language:
+          $ref: '#/components/schemas/TextLanguage'
+        pin:
+          $ref: '#/components/schemas/Pin'
+        category_id:
+          type: string
+          format: uuid
+        questionnaire_version_id:
+          type: string
+          format: uuid
+        incident_date:
+          type: string
+          format: date
+          description: The Gregorian date. The app shows and takes it in the Ethiopian calendar.
+        woreda_id:
+          type: string
+          format: uuid
+        kebele_id:
+          type: string
+          format: uuid
+        is_urgent:
+          type: boolean
+          default: false
+        answers:
+          type: object
+          description: Question key to answer, for the questionnaire version given.
+          propertyNames:
+            pattern: '^[a-z][a-z0-9_.]*$'
+          additionalProperties:
+            oneOf:
+              - type: [string, number, boolean, 'null']
+              - type: array
+                items:
+                  type: [string, number, boolean]
+        confidential:
+          $ref: '#/components/schemas/ConfidentialIdentity'
+
+    ConfidentialIdentity:
+      type: object
+      description: |
+        Only for a confidential filing. Sealed in the vault before it is
+        stored; staff see it only through a dual-approved unseal (#74).
+      required: [name]
+      writeOnly: true
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        represented_person:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contact_channel:
+          type: string
+          enum: [sms, email]
+        contact:
+          type: string
+          description: An Ethiopian mobile number (+2519… or +2517…) for sms, or an email address. Required with `contact_channel`.
+      dependentRequired:
+        contact_channel: [contact]
+        contact: [contact_channel]
+
+    FiledCase:
+      type: object
+      required: [case_id, reference, receipt, notice_tag, proof, proof_expires_at]
+      properties:
+        case_id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+          description: The case reference staff and letters use.
+        receipt:
+          $ref: '#/components/schemas/Receipt'
+        notice_tag:
+          type: string
+          pattern: '^[0-9A-HJKMNP-TV-Z]{4}$'
+          description: The only case marker in outside notices (notifications.md §1.3).
+        proof:
+          type: string
+        proof_expires_at:
+          type: string
+          format: date-time
+
+    OpenedReceipt:
+      type: object
+      required: [cases, proof_expires_at]
+      properties:
+        cases:
+          type: array
+          items:
+            type: object
+            required: [case_id, proof]
+            properties:
+              case_id:
+                type: string
+                format: uuid
+              proof:
+                type: string
+        proof_expires_at:
+          type: string
+          format: date-time
+
+    CaseView:
+      type: object
+      required: [reference, public_stage, stage_since]
+      properties:
+        reference:
+          type: string
+        public_stage:
+          type: string
+          enum: [received, initial_review, being_looked_into, decision_made, appeal, closed]
+        public_note:
+          type: [string, 'null']
+        closure_reason:
+          type: [string, 'null']
+        stage_since:
+          type: string
+          format: date-time
