@@ -301,6 +301,12 @@ CREATE POLICY staff_read ON cases.cases FOR SELECT TO gms_staff USING (cases.sta
 
   It does all of this in the same transaction.
 - The rules that need people are checked by the application layer **and** repeated here where a column can express them: four-eyes (`decided_by <> proposed_by`), one appeal, and step-up present.
+- **Result (2026-12-10, #62).** Built in Phase 1B: `database/README.md`, "The case state machine". Five refinements:
+  - The function is `cases.apply_transition`, granted to nobody. Staff reach it through `cases.staff_transition`; the worker through `cases.system_transition`.
+  - The table of transitions is a table, `cases.transition_rules`, which the staff console reads.
+  - The trigger also guards `lead_office_id`, the counters and the closure columns.
+  - Clocks and outbox rows are not written yet: they arrive with the SLA module and messaging (Lane 2), called from the same function.
+  - `cases.resolution_proposals` has the decision columns only. The citizen explanation and corrective action come with the resolution screen.
 
 ## 7. Search
 - **Per-language normalisation**, as a generated column built from `(text, language)`:

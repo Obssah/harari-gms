@@ -140,3 +140,37 @@ Migration `2026_12_10_000700_create_step_up_grants.php` creates `access.step_up_
 - **Limit:** step-up stops a stolen or unattended session, which has no authenticator app. It does not stop someone who can run SQL as `gms_staff`, who could call `access.record_step_up` directly. Network zones, row-level security and the audit chain cover that case.
 
 `tests/Staff/StepUpTest.php` covers these rules. The dialog itself (C01b) comes with the first screen that needs it.
+
+## The case state machine (issue #62)
+Migration `2026_12_10_000800_create_case_state_machine.php` builds the state machine of domain-model.md §1 and data-model.md §6.
+
+- **Columns on `cases.cases`:**
+  - `state` and `closure_reason`, with the lists of domain-model §1.2 and §1.4
+  - `state_changed_at`, `closed_at` and `primary_case_id` (for merged cases)
+  - `transfer_count` and `appeal_count` (at most 1)
+
+  CHECKs tie them together: a closure reason exactly when closed, and a primary case exactly when merged.
+- **`cases.transition_rules`:** T2–T22 as rows, one per action and starting state. Each row says who acts (staff with which roles, the citizen, or the system) and what the action needs (a reason code, an office, a closure reason, step-up). Staff and the worker can read it, so the console can offer only the actions that apply.
+- **`cases.apply_transition`:** the one place a state changes. It is granted to nobody. Staff call `cases.staff_transition`; the worker calls `cases.system_transition`; the citizen functions will call it when intake lands. In one transaction it:
+  1. locks the case
+  2. checks the rule and the actor
+  3. updates the row
+  4. writes one `case.state_changed` audit event, holding the transition, the old and new state, the reason code and the closure reason
+- **A trigger** refuses any other change to the state columns or the lead office, even by the owner, and makes every new case start as `registered` (T1).
+- **Checked in the database** (domain-model §1.8):
+  - the actor can see the case, so the exclusion set and the independent queue hold on every transition; an unseen case reads as "no such case"
+  - the actor holds the role now; the independent-queue role acts on senior-official cases only
+  - four-eyes on T12 (`cases.resolution_proposals`, approver ≠ proposer)
+  - step-up on T12 and T22 (grant actions `case.approve_resolution` and `case.reopen_case`)
+  - one appeal; only `redirected` and `not_accepted` closures can be appealed (T16); a withdrawn case is never reopened (T22)
+  - the transfer cap (A28): after 2 transfers only a supervisor transfers, once more
+  - the appellate officer (T17, T18): no staff scope on the lead office, and not the person who approved the decision
+- **Errors** (SQLSTATE): `42501` the actor may not; `55000` not from this state; `22023` a needed value is missing; `P0002` no such case; `23514` four-eyes or one appeal. `App\Actions\Cases\TransitionCase` turns them into exceptions, and a missing step-up into `StepUpRequired`.
+
+Not here yet:
+- The clocks (SLA module, #17, Lane 2) and the outbox (messaging, Lane 2). Both will be called from `cases.apply_transition`, in the same transaction.
+- The time periods: rating, appeal, no-reply and reopen. A declared shutdown can extend them, so the application checks them against `state_changed_at`.
+- Matching a role's scope to the case: Q42.
+
+`tests/Database/CaseStateMachineTest.php` and `tests/Database/TransitionCaseTest.php` cover these rules.
+
