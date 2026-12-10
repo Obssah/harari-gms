@@ -594,3 +594,24 @@ Migration `2026_12_10_002400_create_reference_translations.php` adds `config.ref
   - Without an argument they answer in English, as before.
 
 `tests/Database/ReferenceTranslationTest.php` covers these rules; 17 of 18 mutations of the migration are caught. The other drops a `REVOKE … FROM PUBLIC` that the schema's default privileges already make (`2026_12_10_000100`).
+
+## SLA policies, holidays and shutdowns (issue #121)
+Migration `2026_12_10_002500_create_sla_calendar.php` adds the first part of the `sla` schema (data-model.md §3.3; sla-escalation.md §1, §2.4, §6, §7).
+
+- **Policies:** `sla.sla_policies` (one per category and priority; a NULL category is the region's default) and `sla.sla_policy_versions`.
+  - The region's defaults for standard and urgent cases are seeded from SLA design §1 (A09, A28).
+  - A version is never changed or deleted, not even by the owner (a trigger). An administrator publishes a new one with `sla.publish_policy_version(category, priority, numbers)`; numbers not given are copied from the version in force. Audit event: `sla.policy_published`.
+  - `sla.policy_version_for(category, urgent)` gives a new case the latest version of its category's policy, or of the region's default.
+- **Holidays:** `sla.holidays`. A fixed holiday is an Ethiopian month and day (not Pagume); a movable one is a Gregorian date.
+  - A content owner enters one (`sla.enter_holiday`); a **different** content owner confirms it (`sla.confirm_holiday`, and a CHECK). Only confirmed rows count.
+  - Past dates are read-only: a movable holiday is entered, moved, confirmed or removed only for today or later. A moon-sighting correction (`sla.move_holiday`) needs a second person again.
+  - A fixed holiday counts every year from the day it was confirmed until the day it was removed (`sla.remove_holiday`).
+  - `sla.holiday_dates(from, to)` lists the local dates, at most 1100 days at a time; `App\Actions\Sla\HolidayDates` passes them to the deadline calculator. `sla.gregorian_of()` converts Ethiopian dates through the Julian day number and agrees with the PHP calendar.
+  - Audit events: `sla.holiday_entered`, `sla.holiday_confirmed`, `sla.holiday_moved` and `sla.holiday_removed`.
+- **Shutdowns:** `sla.shutdown_declarations`. Declared and ended by the Grievance Office head (role `grievance_office_head`) or a deputy they name (role `shutdown_deputy`), each with a fresh step-up (`sla.shutdown_declare`, `sla.shutdown_end`).
+  - The start and the end may be backdated up to 72 hours and never lie in the future (CHECKs); a backdated start is marked `backdated`. One declaration is open at a time.
+  - Audit events: `sla.shutdown_declared` and `sla.shutdown_ended`. Editing a declaration, and the clock pauses it causes, come with the clocks.
+- Staff and the worker read all four tables; nobody writes them directly.
+
+`tests/Database/SlaCalendarTest.php` covers these rules; 31 of 32 mutations of the migration are caught. The other drops the "confirmed" filter for fixed holidays, which the confirmation-date filter already holds.
+
