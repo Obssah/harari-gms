@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Adapters\EvidenceStore\FilesystemEvidenceStore;
+use App\Adapters\Fayda\EsignetClient;
+use App\Adapters\Fayda\FakeFaydaClient;
 use App\Adapters\KeyManager\LocalKeyManager;
 use App\Adapters\MalwareScanner\ClamdScanner;
 use App\Adapters\MetadataStripper\GdMetadataStripper;
 use App\Ports\EvidenceStore;
+use App\Ports\FaydaClient;
 use App\Ports\KeyManager;
 use App\Ports\MalwareScanner;
 use App\Ports\MetadataStripper;
@@ -47,6 +50,23 @@ final class PortServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(MetadataStripper::class, GdMetadataStripper::class);
+
+        // Fayda is optional (DPIA §4.2): unconfigured, isConfigured() is
+        // false and every other call throws.
+        $this->app->singleton(FaydaClient::class, function (): FaydaClient {
+            if (config('gms.fayda.adapter') === 'fake') {
+                if ($this->app->isProduction()) {
+                    throw new RuntimeException('The fake Fayda client is for tests and staging only.');
+                }
+
+                return new FakeFaydaClient;
+            }
+
+            /** @var array{issuer?: ?string, client_id?: ?string, private_key_path?: ?string, acr_values?: ?string} $config */
+            $config = (array) config('gms.fayda');
+
+            return new EsignetClient($config);
+        });
     }
 
     private function localKeyManager(): LocalKeyManager

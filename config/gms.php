@@ -44,4 +44,19 @@ return [
 
     'clamd' => env('GMS_CLAMD'),
 
+    /*
+    | Sign-in with Fayda through eSignet (DPIA §4.2; citizen site, identified
+    | filing only). Off until the issuer, client id and key are set. The
+    | private key is a PEM file outside the repository. adapter "fake" is
+    | for tests and staging only.
+    */
+
+    'fayda' => [
+        'adapter' => env('GMS_FAYDA_ADAPTER', 'esignet'),
+        'issuer' => env('GMS_FAYDA_ISSUER'),
+        'client_id' => env('GMS_FAYDA_CLIENT_ID'),
+        'private_key_path' => env('GMS_FAYDA_PRIVATE_KEY_PATH'),
+        'acr_values' => env('GMS_FAYDA_ACR_VALUES', 'mosip:idp:acr:generated-code'),
+    ],
+
 ];
