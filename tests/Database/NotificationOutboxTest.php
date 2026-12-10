@@ -579,7 +579,7 @@ describe('the outbox row', function () {
 
         expect(noxOwner(fn () => DB::insert(
             "INSERT INTO messaging.notification_outbox (case_id, channel, template, locale, events, queued_at, last_event_at, available_at)
-             VALUES (?, 'push', ?, 'om', '{t9}', now(), now(), now() + interval '5 minutes')",
+             VALUES (?, 'push', ?, 'om', '{t9}', now(), now(), now() + interval '14 minutes 59 seconds')",
             [$this->case, NOX_GENERIC],
         )))->toBe('SQLSTATE 23514')
             ->and(noxOwner(fn () => DB::insert(
