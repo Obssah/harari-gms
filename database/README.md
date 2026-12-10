@@ -463,3 +463,37 @@ Migration `2026_12_10_001900_create_retention_job.php` implements data-model.md 
   - An object that cannot be deleted is reported, and the command fails; with its key destroyed, the object can no longer be read.
 
 Messages, notes, translations and AI suggestions get their own steps in `audit.purge_case` when those tables exist. `tests/Database/RetentionTest.php` covers these rules; 17 of 17 mutations of the migration are caught.
+
+## The directory (issue #86)
+Migration `2026_12_10_002000_create_directory.php` builds the `directory` schema of data-model.md §3.6. It is the source for screens D01, D02 and D09 (staff-console-map.md §5).
+
+- **Tables:**
+  - geography: `woredas` (urban or rural) and their `kebeles`
+  - the org tree: `offices` (a woreda, or none for a regional office), `units`, `positions` and `officials`
+    - a position has a `rank` (higher is more senior, for Q35's threshold) and a line manager's position; a trigger refuses cycles (23514)
+    - an official holds a position and may be linked to one staff account
+  - `referral_destinations`, for "Is this the right place?"
+
+  Each row has a stable `code` and an English canonical name. Names in the other locales come with `config.reference_translations`.
+- **Who changes what:**
+  - Every staff member and the worker read the directory.
+  - The `content_owner` role adds rows, renames them and deactivates them (RLS and column grants). The role must be current and the account active.
+  - Codes and parents never change, and nothing is deleted, so a case keeps pointing at what it pointed at. No role on the site has `DELETE`.
+  - **Only an administrator** links an official to a staff account, through `directory.link_official`. That link decides whom a case excludes (§5.2), so an administrator may never make or undo a link that involves their own account. One staff account is linked to at most one official.
+- **Audit:** every insert writes `directory.created` and every real change `directory.updated`, with only the changed columns. A link writes `directory.official_linked`. Rows the seeder writes are recorded as `system`.
+- **The citizen site** reads `citizen.geography()` (active woredas and their active kebeles) and `citizen.referral_destinations()` (active ones), and nothing else from `directory`.
+- **Cases:** `cases.woreda_id` and `kebele_id` now have foreign keys. A composite foreign key keeps a case's kebele inside its woreda, and a kebele needs a woreda. A new or changed place must be active (22023); a place deactivated later does not touch the cases already there.
+- **`DirectorySeeder`** (called by `DatabaseSeeder`) writes a synthetic directory. It can be run again safely:
+  - the nine woredas of A08, each with three synthetic kebeles
+  - five synthetic offices, each with a head and an officer
+  - five referral destinations whose names and contacts are placeholders (Q48)
+
+  The official list waits on Q06.
+
+Not yet:
+- foreign keys from offices to cases, staff scopes and legal holds
+- recomputing exclusions when the org tree or a link changes (§5.2)
+- the Filament resources D01, D02 and D09, which come with the admin panel (#47)
+- translated names
+
+`tests/Database/DirectoryTest.php` covers these rules; 27 of 27 mutations of the migration are caught.

@@ -163,6 +163,8 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 | `config.feature_flags` | `key`, `enabled`, `changed_by` | Audited |
 | `config.retention_policies` | `retention_class`, `keep_for interval`, `then` (`delete`/`anonymise`) | Numbers from the DPIA (#14) and LQ-16 |
 
+- **Result (2026-12-10, #86): the directory.** Built in Phase 1B: `database/README.md`, "The directory". Codes and parents are fixed once written, and rows are deactivated, never deleted. Only an administrator links an official to a staff account, never for their own account. A composite foreign key keeps a case's kebele inside its woreda. Referral destinations stay placeholders until Q48 is answered.
+
 ### 3.7 `access` (M10)
 
 | Table | Key columns | Rules |

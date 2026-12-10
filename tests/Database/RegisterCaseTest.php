@@ -68,6 +68,11 @@ function regRaw(array $payload): string
     }
 }
 
+beforeEach(function () {
+    // Cases point at real woredas (issue #86).
+    DB::insert("INSERT INTO directory.woredas (id, code, name, kind) VALUES (?, 'W-REG-TEST', 'Synthetic woreda', 'urban')", [REG_WOREDA]);
+});
+
 function regValid(array $overrides = []): array
 {
     return array_merge([
