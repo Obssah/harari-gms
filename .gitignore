@@ -17,3 +17,7 @@ node_modules/
 /auth.json
 .idea/
 .vscode/
+# Filament assets, published at deploy with GMS_SITE=staff php artisan filament:assets
+/public/js/filament
+/public/css/filament
+/public/fonts/filament
