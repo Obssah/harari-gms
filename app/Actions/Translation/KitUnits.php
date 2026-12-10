@@ -12,10 +12,14 @@ use Illuminate\Support\Facades\DB;
  *
  * The current text is the string in config.ui_translations, of any state,
  * or else the text the release carries in lang/{locale}.json. The
- * reference is the approved Amharic string, or else lang/am.json.
+ * reference is the approved Amharic string, or else lang/am.json. The
+ * note names the English changing since, the plural range, and the
+ * approved glossary terms the English uses (#98).
  */
 final class KitUnits
 {
+    public function __construct(private readonly ManageGlossary $glossary) {}
+
     /** XLIFF 1.2 target states, used in every format. */
     public const NEW = 'new';
 
@@ -51,6 +55,8 @@ final class KitUnits
             }
         }
 
+        $glossary = $this->glossary->approved($locale);
+
         $units = [];
         foreach ($sources as $source) {
             $row = $saved[$source->key] ?? null;
@@ -74,6 +80,9 @@ final class KitUnits
                 }
                 if ($form['prefix'] !== '') {
                     $notes[] = sprintf('Form %d of %d, for %s.', $i + 1, count($forms), trim($form['prefix']));
+                }
+                foreach ($glossary->check($form['text'], '') as $use) {
+                    $notes[] = sprintf('Glossary: %s → %s.', $use['en'], $use['term']);
                 }
                 $rows[] = [
                     'id' => PluralForms::unitId($source->key, $form['name']),

@@ -556,3 +556,20 @@ Translators can work outside the staff site in a kit file per locale (i18n.md §
 Not yet: the glossary and its term check, screen IDs and context notes in the kit, coverage, screen D14, and the mobile app's message files (i18n §5).
 
 `tests/Unit/Translation/` covers the file formats, plural forms and checks; `tests/Database/TranslationKitTest.php` covers export, import and the record. 10 of 11 mutations of the migration are caught; the other (dropping the `saved` type check) is refused anyway, by `jsonb_array_length`, with the same SQLSTATE.
+
+## The glossary (issue #98)
+Agreed terms come first (i18n.md §4.1 rule 4). Migration `2026_12_10_002300_create_glossary.php`:
+
+- **`config.glossary_entries`:** an English term ("receipt", "grievance", an office name) and notes on its use.
+  - Any translator or language reviewer, for any locale, adds one (`config.add_glossary_entry`) and changes its notes or active flag (`config.update_glossary_entry`).
+  - The English is fixed once written, and unique regardless of case, so a term never changes meaning under its translations. Nothing is deleted.
+- **`config.glossary_terms`:** one term per entry and locale, under the same rules as UI strings (#92):
+  - a translator or language reviewer for the locale drafts it (`config.edit_glossary_term`), and every change is a draft
+  - a **different** language reviewer for the locale approves it (`config.approve_glossary_term`); the table holds the same rule in a CHECK
+  - an inactive entry takes no new terms
+- **What counts:** only approved terms of active entries (`config.approved_glossary`).
+  - The kit export names them in each unit's note ("Glossary: receipt → …").
+  - The kit import warns with `glossary` when a saved string's English uses a term and the translation does not contain it. English terms match as whole words, case aside.
+- **Audit:** `glossary.entry_added`, `glossary.entry_updated` (changed fields only), `glossary.term_edited` (old and new term) and `glossary.term_approved`. Staff and the worker read; nobody writes the tables directly.
+
+`tests/Database/GlossaryTest.php` and `tests/Unit/Translation/GlossaryTest.php` cover these rules; 19 of 19 mutations of the migration are caught.

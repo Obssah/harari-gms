@@ -25,8 +25,8 @@ use Illuminate\Support\Facades\DB;
  * - placeholders other than the English: rejected (placeholders)
  * - no letter of the locale's script: rejected (script)
  * - refused by the database: rejected (refused)
- * - otherwise saved, with warnings for mixed script and for text over 1.5×
- *   the English length
+ * - otherwise saved, with warnings for mixed script, for text over 1.5×
+ *   the English length, and for a missed approved glossary term (#98)
  *
  * The whole import is refused unless the person is a translator or
  * language reviewer for the locale. Each import is recorded in
@@ -37,6 +37,7 @@ final class ImportTranslationKit
     public function __construct(
         private readonly KitUnits $units,
         private readonly TranslationFile $file,
+        private readonly ManageGlossary $glossary,
     ) {}
 
     /**
@@ -60,6 +61,7 @@ final class ImportTranslationKit
             }
 
             $report = ['saved' => [], 'unchanged' => [], 'unknown' => [], 'rejected' => [], 'warnings' => []];
+            $glossary = $this->glossary->approved($locale);
             $known = [];
 
             foreach ($this->units->for($locale, $langDirectory) as $key => $unit) {
@@ -115,6 +117,9 @@ final class ImportTranslationKit
                 }
                 if (KitChecks::tooLong($unit['english'], $text)) {
                     $warnings[] = 'length';
+                }
+                if ($glossary->breaks($unit['english'], $text)) {
+                    $warnings[] = 'glossary';
                 }
                 if ($warnings !== []) {
                     $report['warnings'][$key] = $warnings;
