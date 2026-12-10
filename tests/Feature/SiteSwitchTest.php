@@ -13,14 +13,16 @@ it('serves the citizen site only on a citizen deployment', function () {
 
     $this->get('/')->assertOk()->assertSee('data-site="citizen"', false);
     expect(Route::has('citizen.home'))->toBeTrue()
-        ->and(Route::has('staff.home'))->toBeFalse();
+        ->and(Route::has('filament.staff.auth.login'))->toBeFalse()
+        ->and(collect(Route::getRoutes())->contains(fn ($route) => str_contains($route->uri(), 'livewire')))->toBeFalse();
 });
 
 it('serves the staff site only on a staff deployment', function () {
     $this->bootAsSite('staff');
 
-    $this->get('/')->assertOk()->assertSee('data-site="staff"', false);
-    expect(Route::has('staff.home'))->toBeTrue()
+    $this->get('/')->assertRedirect('/login');
+    $this->get('/login')->assertOk();
+    expect(Route::has('filament.staff.auth.login'))->toBeTrue()
         ->and(Route::has('citizen.home'))->toBeFalse();
 });
 
@@ -29,7 +31,7 @@ it('serves no pages on worker, sender and scheduler deployments', function (stri
 
     $this->get('/')->assertNotFound();
     expect(Route::has('citizen.home'))->toBeFalse()
-        ->and(Route::has('staff.home'))->toBeFalse();
+        ->and(Route::has('filament.staff.auth.login'))->toBeFalse();
 })->with(['worker', 'sender', 'scheduler']);
 
 it('answers the health check on every deployment', function (string $site) {

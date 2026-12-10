@@ -37,7 +37,7 @@ Every requirement in scope that is not plainly `designed`, or that needed a note
 
 | Requirement | Level | Status | Note |
 |---|---|---|---|
-| V3.4.3 | L2 | **partial** | Citizen host: strict CSP with nonces, no `unsafe-eval`. Staff host: Filament's Alpine.js may need `unsafe-eval` unless a CSP-safe build is available for Filament 5 (⚠ verify in the Phase 1B skeleton). Threat model §6.5 |
+| V3.4.3 | L2 | **partial** | Citizen host: strict CSP with nonces, no `unsafe-eval`. Staff host: `unsafe-eval` for Alpine.js and inline styles, scripts still nonce-only (verified 2026-12-10 with Filament 5.12.5 and Livewire 4.4.12: the CSP-safe build breaks sign-in). Threat model §6.5 |
 | V6.3.3 | L2 | **deviation** | DEV-2: at L3 one factor must be hardware-based. At launch staff use TOTP (ADR-0023). Hardware security keys for admins, DPO and unseal approvers are proposed before go-live (Q38). Threat model §6.2 |
 | V6.3.5 | L3 | **designed** | Staff: notice in the staff site and by email after a failed MFA or a sign-in from a new network. Citizens: the number of failed PIN attempts since the last visit is shown after a correct PIN |
 | V6.3.8 | L3 | **designed** | Unknown receipts behave exactly like known ones: same message, same timing (Argon2id against a dummy hash), same lockout counter kept in Valkey by lookup hash. Threat model §5.3 |

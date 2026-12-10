@@ -16,7 +16,7 @@ it('tells every cache not to keep the page', function () {
 
 it('keeps every staff page out of caches, but not the citizen home page', function () {
     $this->bootAsSite('staff');
-    expect($this->get('/')->assertOk()->headers->get('Cache-Control'))->toContain('no-store');
+    expect($this->get('/login')->assertOk()->headers->get('Cache-Control'))->toContain('no-store');
 
     $this->bootAsSite('citizen');
     expect($this->get('/')->assertOk()->headers->get('Cache-Control'))->not->toContain('no-store');

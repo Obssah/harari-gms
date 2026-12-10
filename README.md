@@ -68,3 +68,11 @@ GMS_SITE=citizen php artisan serve
 ```
 
 `tests/Architecture/` holds the layer rules of `docs/02-design/architecture.md` §4.1 and the project rules (no trackers or CAPTCHA packages, no client IP or user agent in the code, no database sessions). CI runs them in the *Backend* job.
+
+**Staff site.** Filament and Livewire load only when `GMS_SITE=staff` (`App\Providers\StaffSiteServiceProvider`). The citizen site has no Livewire endpoint. Deploying the staff site needs one extra step:
+
+```bash
+GMS_SITE=staff php artisan filament:assets
+```
+
+Staff sign in with a password and a required authenticator app (ADR-0023). `tests/Staff/` runs the sign-in flow against PostgreSQL as the `gms_staff` role.

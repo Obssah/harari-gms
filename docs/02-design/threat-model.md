@@ -264,6 +264,14 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
      - no user-supplied HTML anywhere in Filament views (rich text sanitised, Markdown subset)
      - the VPN-only host
   3. Record the exception in the ASVS mapping (V3.4.3 `partial`) and re-check it at each Filament major release.
+- **Result (2026-12-10, #47):** rule 1 fails, so rule 2 applies.
+  - **Checked:** Filament 5.12.5 and Livewire 4.4.12, with `livewire.csp_safe` on. Filament's templates call `JSON.parse` inside Alpine expressions, which the CSP-safe build cannot evaluate ("Undefined variable: JSON"). Sign-in stops at the TOTP step.
+  - **Staff policy** (`App\Http\Middleware\SecurityHeaders::staffPolicy`):
+    - `script-src 'self' 'nonce-…' 'unsafe-eval'`, so scripts still need the nonce and `unsafe-inline` is not allowed for scripts;
+    - `style-src 'self' 'unsafe-inline'`, because Filament sets inline style attributes and `<style>` elements without a nonce;
+    - everything else as strict as the citizen policy.
+  - **Verified in Chromium:** sign-in with password and TOTP, and the forced MFA set-up page, raise no CSP violation and make no request to another origin.
+  - **Tests:** `tests/Feature/SecurityHeadersTest.php` fails if `unsafe-eval` or `unsafe-inline` reaches the citizen policy, or if `unsafe-inline` reaches the staff `script-src`.
 
 ### 6.6 Deadline tampering (from the [SLA design](sla-escalation.md) §10)
 

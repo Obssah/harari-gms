@@ -14,11 +14,12 @@ use Illuminate\Support\Facades\Vite;
 
 /**
  * Every source in a policy must be a keyword, the nonce or data:/blob:.
+ * Which keywords each site may use is tested separately.
  * No host and no scheme that names another origin (threat model TM-1.5).
  */
 function cspExternalSources(string $policy): array
 {
-    $allowed = '/^(\'(self|none)\'|\'nonce-[A-Za-z0-9]+\'|data:|blob:)$/';
+    $allowed = '/^(\'(self|none|unsafe-eval|unsafe-inline)\'|\'nonce-[A-Za-z0-9]+\'|data:|blob:)$/';
     $found = [];
 
     foreach (explode(';', $policy) as $directive) {
@@ -50,13 +51,21 @@ it('sends the citizen site a strict policy with a fresh nonce', function () {
     expect($second)->not->toBe($policy);
 });
 
-it('sends the staff site its own policy, still without unsafe-eval or unsafe-inline', function () {
+it('sends the staff site the threat model §6.5 exception: eval for Alpine, but nonce-only scripts', function () {
     $this->bootAsSite('staff');
 
-    $policy = (string) $this->get('/')->assertOk()->headers->get('Content-Security-Policy');
+    $policy = (string) $this->get('/login')->assertOk()->headers->get('Content-Security-Policy');
+    $nonce = (string) Vite::cspNonce();
+    $scriptSrc = collect(explode(';', $policy))->map(fn (string $d) => trim($d))->first(fn (string $d) => str_starts_with($d, 'script-src '));
 
-    expect($policy)->toBe(SecurityHeaders::staffPolicy((string) Vite::cspNonce()))
-        ->toContain("frame-ancestors 'none'", "object-src 'none'")
+    expect($policy)->toBe(SecurityHeaders::staffPolicy($nonce))
+        ->toContain("frame-ancestors 'none'", "object-src 'none'", "form-action 'self'")
+        ->and($scriptSrc)->toBe("script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'")
+        ->not->toContain('unsafe-inline');
+});
+
+it('never allows eval or inline code on the citizen site', function () {
+    expect(SecurityHeaders::citizenPolicy('abc123'))
         ->not->toContain('unsafe-eval')
         ->not->toContain('unsafe-inline');
 });

@@ -18,23 +18,23 @@ beforeEach(function () {
 });
 
 it('lets in a staff client from an allowed range', function () {
-    $this->withServerVariables(['REMOTE_ADDR' => '10.8.0.5'])->get('/')->assertOk();
+    $this->withServerVariables(['REMOTE_ADDR' => '10.8.0.5'])->get('/login')->assertOk();
 });
 
 it('refuses a client outside the ranges', function () {
-    $this->withServerVariables(['REMOTE_ADDR' => NET_OUTSIDE])->get('/')->assertForbidden();
+    $this->withServerVariables(['REMOTE_ADDR' => NET_OUTSIDE])->get('/login')->assertForbidden();
 });
 
 it('refuses everyone when no range is configured (fail closed)', function () {
     config(['gms.staff_networks' => []]);
 
-    $this->withServerVariables(['REMOTE_ADDR' => '10.8.0.5'])->get('/')->assertForbidden();
+    $this->withServerVariables(['REMOTE_ADDR' => '10.8.0.5'])->get('/login')->assertForbidden();
 });
 
 it('ignores X-Forwarded-For from a client that is not a trusted proxy', function () {
     $this->withServerVariables(['REMOTE_ADDR' => NET_OUTSIDE])
         ->withHeader('X-Forwarded-For', '10.8.0.5')
-        ->get('/')
+        ->get('/login')
         ->assertForbidden();
 });
 
@@ -43,19 +43,19 @@ it('believes X-Forwarded-For only from the trusted edge proxy', function () {
 
     $this->withServerVariables(['REMOTE_ADDR' => NET_EDGE])
         ->withHeader('X-Forwarded-For', '10.8.0.5')
-        ->get('/')
+        ->get('/login')
         ->assertOk();
 
     $this->withServerVariables(['REMOTE_ADDR' => NET_EDGE])
         ->withHeader('X-Forwarded-For', NET_OUTSIDE)
-        ->get('/')
+        ->get('/login')
         ->assertForbidden();
 });
 
 it('neither logs nor shows the refused address', function () {
     Log::spy();
 
-    $response = $this->withServerVariables(['REMOTE_ADDR' => NET_OUTSIDE])->get('/')->assertForbidden();
+    $response = $this->withServerVariables(['REMOTE_ADDR' => NET_OUTSIDE])->get('/login')->assertForbidden();
 
     expect($response->getContent())->not->toContain(NET_OUTSIDE);
     foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug', 'log'] as $level) {

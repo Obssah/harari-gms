@@ -95,15 +95,23 @@ abstract class DatabaseTestCase extends TestCase
      */
     protected function isDenied(Closure $callback): bool
     {
+        // Its own savepoint, so a refused statement does not abort the
+        // transaction for the checks that follow.
+        DB::beginTransaction();
+
         try {
             $callback();
         } catch (QueryException $e) {
+            DB::rollBack();
+
             if ($e->getCode() === '42501') {
                 return true;
             }
 
             throw $e;
         }
+
+        DB::commit();
 
         return false;
     }

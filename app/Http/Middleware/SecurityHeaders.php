@@ -89,16 +89,24 @@ final class SecurityHeaders
     }
 
     /**
-     * Staff site. Until Filament is installed (#47) it is as strict as the
-     * citizen policy, plus blob: media for evidence playback. #47 relaxes
-     * it only as far as threat model §6.5 allows, with a test.
+     * Staff site (threat model §6.5, rule 2). Filament 5 does not work with
+     * Livewire's CSP-safe Alpine build (verified with Filament 5.12.5 and
+     * Livewire 4.4.12: its templates call JSON.parse in Alpine expressions,
+     * which the CSP build cannot evaluate, and sign-in stops at the TOTP
+     * step). So, on the staff host only:
+     * - 'unsafe-eval' for Alpine, but every script still needs the nonce
+     *   (no 'unsafe-inline' for scripts) and comes from this host;
+     * - inline styles, which Filament sets as style attributes and in
+     *   <style> elements without a nonce. A nonce here would make browsers
+     *   ignore 'unsafe-inline', so style-src has none.
+     * The host is reachable only through the staff VPN (architecture.md §6).
      */
     public static function staffPolicy(string $nonce): string
     {
         return implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'nonce-{$nonce}'",
-            "style-src 'self' 'nonce-{$nonce}'",
+            "script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'",
+            "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: blob:",
             "font-src 'self'",
             "connect-src 'self'",

@@ -26,7 +26,7 @@ abstract class TestCase extends BaseTestCase
         self::setSiteEnv('citizen');
     }
 
-    private static function setSiteEnv(?string $site): void
+    protected static function setSiteEnv(?string $site): void
     {
         $site ??= '';
 

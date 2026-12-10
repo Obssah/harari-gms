@@ -1,6 +1,7 @@
 <?php
 
 use Tests\DatabaseTestCase;
+use Tests\StaffDatabaseTestCase;
 use Tests\TestCase;
 
 /*
@@ -12,3 +13,5 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)->in('Feature', 'Unit');
 
 pest()->extend(DatabaseTestCase::class)->group('database')->in('Database');
+
+pest()->extend(StaffDatabaseTestCase::class)->group('database')->in('Staff');

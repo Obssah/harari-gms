@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\StaffUser;
+
 return [
 
     /*
@@ -62,8 +64,9 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            // Staff users and their guard arrive with the Filament panels (issue #47).
-            'model' => env('AUTH_MODEL'),
+            // Only staff sign in with Laravel authentication (ADR-0023).
+            // Citizens use a receipt and PIN, never a Laravel session user.
+            'model' => StaffUser::class,
         ],
 
         // 'users' => [

@@ -120,9 +120,9 @@ The module comes across **without any machine translation**: Harari text comes f
 
 | Source | From | Verdict | Change on the way in | Status |
 |---|---|---|---|---|
-| Filament `AppAuthentication::make()->recoverable()` in `app/Providers/Filament/AdminPanelProvider.php` (the MFA lines only) | PP (= ITA) | Port + change | **Required for every staff user**, always (ADR-0023), not a Super Admin switch. Brand name "Harari GMS". | planned |
-| `app/Models/User.php`: the `HasAppAuthentication`, `HasAppAuthenticationRecovery` interfaces and traits only | PP (= ITA) | Port + change | Only the MFA traits come across. The rest of `User` is written for the GMS. **Never** port `last_login_ip`, which is in the portals' fillable list, as a column. Staff sign-in IPs **are** recorded (ADR-0023; staff are not anonymous), but in the hash-chained audit log (M12) as part of the login event, not on `User`. | planned |
-| `app/Http/Middleware/RequireMfaForPrivilegedRoles.php` (33) | — | **Rewrite** | Replace with a middleware that requires MFA for every staff user, plus the step-up check for sensitive actions (ADR-0023: break-glass, evidence download, export). | planned |
+| Filament `AppAuthentication::make()->recoverable()` in `app/Providers/Filament/AdminPanelProvider.php` (the MFA lines only) | PP (= ITA) | Port + change | **Required for every staff user**, always (ADR-0023), not a Super Admin switch. Brand name "Harari GMS". | `app/Providers/Filament/StaffPanelProvider.php`, #47 |
+| `app/Models/User.php`: the `HasAppAuthentication`, `HasAppAuthenticationRecovery` interfaces and traits only | PP (= ITA) | Port + change | Only the MFA traits come across. The rest of `User` is written for the GMS. **Never** port `last_login_ip`, which is in the portals' fillable list, as a column. Staff sign-in IPs **are** recorded (ADR-0023; staff are not anonymous), but in the hash-chained audit log (M12) as part of the login event, not on `User`. | `app/Models/StaffUser.php` (codes in `access.mfa_recovery_codes`), #47 |
+| `app/Http/Middleware/RequireMfaForPrivilegedRoles.php` (33) | — | **Rewrite** | Replace with a middleware that requires MFA for every staff user, plus the step-up check for sensitive actions (ADR-0023: break-glass, evidence download, export). | Not needed: Filament's own required-MFA middleware applies to every staff user. Step-up follows in 3.6b, #47 |
 
 ### 7. Fayda eSignet client 🔒
 
