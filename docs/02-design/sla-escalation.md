@@ -156,6 +156,10 @@ The **President's Office viewer** role (domain model §7) sees L3 counts and age
 10. A case keeps its `SlaPolicy` version after the policy changes.
 11. Every boundary is tested at 20:59 and 21:00 UTC, the local midnight.
 
+**Built (2026-12-10, #119):** rules 1, 3, 4, 5 and 11, in `App\Domain\Sla\DeadlineCalculator` and `SlaHealth`, with tests in `tests/Unit/Sla/`. Two readings of §2.2 are fixed there:
+- A **working-day** deadline moves by the paused seconds that fall on local working days, divided by 24 hours and rounded up. A pause wholly on a weekend or a holiday moves it by nothing.
+- **SLA health** compares the time used, less paused time, with the time the clock allows with no pauses.
+
 ## 10. For other lanes and issues
 - **#18 Notifications (Lane 2):**
   - reminders to the citizen on day 5 and day 10 of an information request
