@@ -332,6 +332,13 @@ audit.events
 - **Verification:** `audit.verify(from_id, to_id)` recomputes the hashes; it runs nightly and on demand.
 - **Partitioning:** by year (range on `occurred_at`). The chain runs across partitions.
 - **Login events** are the only place staff IP addresses are kept (ADR-0023). A `CHECK (actor_kind = 'staff' OR source_ip IS NULL)` enforces it.
+- **Result (2026-12-10, #56).** As built in Phase 1B (`database/README.md`, "The audit chain"). Three choices refine this section:
+  - **A row lock, not an advisory lock.** `audit.append` inserts; a trigger then locks the single row of `audit.chain_head` (`FOR UPDATE`) and sets the id, `prev_hash` and `hash` from it.
+    - Ids have no gaps and follow commit order, so a removed row shows as a gap.
+    - Under `REPEATABLE READ`, a concurrent append fails with a serialization error instead of reading a stale head.
+    - The writer cannot supply the id, the time or either hash.
+  - **The canonical form** is the `jsonb` text of the ten fields, with `occurred_at` in UTC to the microsecond. `audit.digest` defines it, and the first row's `prev_hash` is 32 zero bytes. An external verifier of the anchor export can rebuild it.
+  - **Staff read rules for rows with no `case_id`:** auditors and the DPO see them all (domain model §7), and every staff member sees their own (their sign-ins).
 
 ## 9. Retention and deletion
 - **Retention class.** Every case has a `retention_class`, set when it closes, from `config.retention_policies`. The periods come from the [DPIA](dpia.md) §5 (#14) and LQ-16; Q11's working assumption is 5 years after closure.

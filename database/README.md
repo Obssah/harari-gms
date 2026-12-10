@@ -57,3 +57,33 @@ DB_PASSWORD=gms_dev vendor/bin/pest --group=database
 - `RowLevelSecurityTest` checks every visibility rule above as `gms_staff`, with synthetic data.
 
 Each test runs in a transaction that is rolled back. On PostgreSQL older than 18 the test case adds a `uuidv7()` stand-in. That is for local runs only; CI uses PostgreSQL 18.
+
+## The audit chain (issue #56)
+Migration `2026_12_10_000500_create_audit_chain.php` implements data-model.md §8.
+
+- **`audit.events`:**
+  - append-only: a trigger refuses `UPDATE`, `DELETE` and `TRUNCATE`, even to the owner, and no runtime role has those rights
+  - partitioned by year; the migration creates 2026 to 2036, and a scheduled job will add later years
+- **Each row's hash** is `SHA-256(prev_hash || canonical form)`. The canonical form is the `jsonb` text of the row's ten fields, with the time in UTC to the microsecond. The first row links to 32 zero bytes. `audit.digest` is the one definition; `AuditChainTest` rebuilds it in PHP from its description.
+- **One way in.** A runtime role switches to `gms_audit` with `SET LOCAL ROLE` inside the transaction of the change, and calls `audit.append(...)`. `gms_audit` may insert eight columns and nothing else, and cannot read anything.
+  - The `audit.chain` trigger sets the id, the previous hash and the hash under a row lock on `audit.chain_head`, so ids have no gaps and follow commit order.
+  - Under `REPEATABLE READ`, a concurrent append fails with a serialization error instead of forking the chain.
+  - A rolled-back change takes its event with it.
+- **`audit.verify(from, to)`** returns the number of rows checked, and the first bad id with its problem:
+  - `missing`: a gap, or rows removed from the end
+  - `broken_link`: a row's hash was recomputed after a change
+  - `altered`: a changed row
+  - `head_mismatch`: the chain head was moved
+
+  `gms_staff` and `gms_worker` may run it.
+- **Staff read events under row-level security:**
+  - a case's events only when they can see the case, so the exclusion set applies to auditors too
+  - events with no case when they hold a valid `auditor` or `dpo` role
+  - their own events
+- **IP addresses:** only staff events may carry one (`events_source_ip_staff_only`), and only a single address. `NoIpColumnsTest` fails on any other column named or typed like an IP address or a user agent (data-model.md §10).
+- **In the application,** `App\Audit\AuditWriter` is the one writer (architecture.md §4.1 rule 3):
+  - It refuses to write outside a transaction.
+  - It takes `gms_audit` for one statement in its own savepoint, then gives the caller back its role.
+  - `App\Audit\AuditEvent` refuses free text in `data`: strings of at most 100 characters, no floats, no nested maps.
+
+Not yet: the daily anchor and its signed export, the nightly verify job, the yearly partition job, legal holds, data-subject requests and deletion certificates.
