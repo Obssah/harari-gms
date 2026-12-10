@@ -103,4 +103,18 @@ return [
         'show_secondary' => true,
     ],
 
+    /*
+    | Health checks (issue #102). The queues the workers serve, for the
+    | heartbeat and backlog checks, and an optional quota for the
+    | application's own files. The ClamAV check runs where GMS_CLAMD is set.
+    */
+
+    'health' => [
+        'queues' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('GMS_HEALTH_QUEUES', 'default,evidence-scan')),
+        ))),
+        'storage_quota_mb' => env('GMS_STORAGE_QUOTA_MB'),
+    ],
+
 ];

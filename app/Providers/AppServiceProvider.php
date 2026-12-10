@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\Health\HealthChecks;
 use App\Support\Locale\FallbackTranslator;
 use App\Support\Locale\GmsMessageSelector;
 use Illuminate\Support\ServiceProvider;
@@ -31,6 +32,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        HealthChecks::register();
     }
 }

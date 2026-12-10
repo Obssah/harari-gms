@@ -21,3 +21,9 @@ Schedule::command('gms:audit-partitions')->monthlyOn(1, '02:10')->onOneServer();
 
 // The retention schedule (issue #84; data-model.md §9), after the anchor.
 Schedule::command('gms:retention')->dailyAt('03:10')->onOneServer();
+
+// Health checks (issue #102): run every five minutes; the scheduler and
+// queue heartbeats every minute, so a stopped scheduler or worker shows.
+Schedule::command('health:check')->everyFiveMinutes()->onOneServer();
+Schedule::command('health:schedule-check-heartbeat')->everyMinute();
+Schedule::command('health:queue-check-heartbeat')->everyMinute()->onOneServer();

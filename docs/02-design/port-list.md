@@ -101,12 +101,12 @@ The module comes across **without any machine translation**: Harari text comes f
 
 | Source file | From | Verdict | Change on the way in | Status |
 |---|---|---|---|---|
-| `app/Domain/Health/HealthChecks.php` (106) | ITA (= PP) | Port + change | Drop `EdgeCacheCheck`. Add checks for Valkey (ADR-0004), the object store (ADR-0006) and the ClamAV sidecar (ADR-0011). | planned |
-| `app/Domain/Health/Checks/FailedJobsCheck.php`, `QueueBacklogCheck.php`, `StorageSizeCheck.php` | ITA (= PP) | Port | — | planned |
-| `app/Domain/Health/Checks/ErrorLogCheck.php`, `Support/RecentErrors.php` | ITA (= PP) | Port + change | The error log must not contain IP addresses or user agents (project rule). Check the log format in the threat model. | planned |
-| `app/Domain/Health/Checks/MailCheck.php`, `Mail/TestMail.php` | ITA (= PP) | Port + change | Only if the GMS sends email; the notification design (#18) decides. | planned |
-| `app/Domain/Health/Notifications/HealthFailingNotice.php`, `Listeners/NotifyAboutFailingCheck.php`, `Listeners/NotifyAboutBackupProblems.php` | ITA (= PP) | Port + change | Notices go to staff in the panel only. No Slack or other foreign channels. | planned |
-| `config/health.php` (170) | ITA (= PP) | Port + change | Result store on the in-country object store, not the `s3` disk name. **Remove** the `slack` channel. | planned |
+| `app/Domain/Health/HealthChecks.php` (106) | ITA (= PP) | Port + change | Drop `EdgeCacheCheck`. Add checks for Valkey (ADR-0004), the object store (ADR-0006) and the ClamAV sidecar (ADR-0011). | `app/Support/Health/HealthChecks.php`, #102: Valkey and ClamAV checks added; the object-store check waits for its adapter (staging) |
+| `app/Domain/Health/Checks/FailedJobsCheck.php`, `QueueBacklogCheck.php`, `StorageSizeCheck.php` | ITA (= PP) | Port | — | `app/Support/Health/Checks/`, #102: the backlog asks the Valkey queue; failed jobs go through Laravel's failed-job store |
+| `app/Domain/Health/Checks/ErrorLogCheck.php`, `Support/RecentErrors.php` | ITA (= PP) | Port + change | The error log must not contain IP addresses or user agents (project rule). Check the log format in the threat model. | `app/Support/Health/`, #102: addresses in messages are masked |
+| `app/Domain/Health/Checks/MailCheck.php`, `Mail/TestMail.php` | ITA (= PP) | Port + change | Only if the GMS sends email; the notification design (#18) decides. | waits for the notification design (#18) |
+| `app/Domain/Health/Notifications/HealthFailingNotice.php`, `Listeners/NotifyAboutFailingCheck.php`, `Listeners/NotifyAboutBackupProblems.php` | ITA (= PP) | Port + change | Notices go to staff in the panel only. No Slack or other foreign channels. | waits for the admin panel's health page; package notifications are off (#102) |
+| `config/health.php` (170) | ITA (= PP) | Port + change | Result store on the in-country object store, not the `s3` disk name. **Remove** the `slack` channel. | `config/health.php`, #102: results in the cache store; no channels, endpoints or heartbeat URLs |
 | `app/Domain/Health/Backups/BackupArchive.php` (98) | ITA (= PP) | Port + change | Backups encrypted (AES-256, key held outside the server) and kept in Ethiopia (ADR-0013). | planned |
 | `config/backup.php` (129) | ITA | Port + change | `BACKUP_NAME` `harari-gms`. Default connection `pgsql`. **Remove** the `slack` block. The off-site disk must be in-country. Retention follows the DPIA (#14). | planned |
 | `app/Console/Commands/BackupBeforeMigrateCommand.php` | ITA | Port | Rename the command `gms:backup-before-migrate`. | planned |
