@@ -10,6 +10,7 @@
     "api.filing.identity": "Maqaa, fi lakkoofsa bilbilaa ykn teessoo imeelii mirkaneeffadhaa. Lakkoofsi bilbilaa lakkoofsa moobaayilii Itoophiyaa kan 09 ykn 07 jalqabu dha.",
     "api.filing.pin": "PIN qubee 6 hanga 64 qabu, kan akka 123456 ykn 111111 hin taane filadhaa.",
     "api.filing.place": "Aanaan, gandi ykn ramaddiin kun hin beekamu. Tarree keessaa irra deebi'aa filadhaa.",
+    "api.message.too_many": "Ergaa guyyaa tokkoof hayyamame hunda ergiteetta. Boru irra deebi'ii yaali.",
     "api.receipt.locked": "Nagahee kanaan yaaliin baay'ee ta'eera. Booda irra deebi'aa yaalaa.",
     "api.receipt.mistyped": "Lakkoofsi nagahee kun sirrii miti. Qubee tokkoon tokkoon mirkaneeffadhaatii irra deebi'aa yaalaa.",
     "api.receipt.refused": "Lakkoofsi nagahee ykn PIN-iin sirrii miti.",

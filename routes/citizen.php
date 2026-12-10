@@ -60,11 +60,13 @@ Route::prefix('api/v1')
             // A filer's case, opened with its proof as a bearer token (issue #112).
             Route::prefix('cases/{caseId}')->whereUuid('caseId')->group(function (): void {
                 Route::get('/', [CaseController::class, 'view'])->name('api.v1.cases.view');
+                Route::get('messages', [CaseController::class, 'messages'])->name('api.v1.cases.messages');
                 Route::middleware('throttle:citizen-case')->group(function (): void {
                     Route::post('withdraw', [CaseController::class, 'withdraw'])->name('api.v1.cases.withdraw');
                     Route::post('rating', [CaseController::class, 'rate'])->name('api.v1.cases.rate');
                     Route::post('appeal', [CaseController::class, 'appeal'])->name('api.v1.cases.appeal');
                     Route::post('evidence', [CaseController::class, 'evidence'])->name('api.v1.cases.evidence');
+                    Route::post('messages', [CaseController::class, 'postMessage'])->name('api.v1.cases.messages.post');
                 });
             });
         });

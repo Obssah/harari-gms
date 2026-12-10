@@ -457,6 +457,89 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /cases/{caseId}/messages:
+    get:
+      operationId: listMessages
+      tags: [case]
+      summary: The case thread (screen A18)
+      description: |
+        The public messages of the case, oldest first. Staff are shown by
+        role, never by name, and internal notes are never in it. Reading
+        the thread marks the staff messages read. A message's body and
+        language are null once the case's records are retired.
+      x-status: live
+      x-action: App\Actions\Citizen\CaseMessages::list
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The thread.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [messages]
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: postMessage
+      tags: [case]
+      summary: Send a message to the case staff (screen A18)
+      description: |
+        Open while the case is open, and for the policy's reopen window
+        (90 days by default) after it closes. At most 20 messages a local
+        day from the filer (Q51); then 429 until the next local midnight.
+      x-status: live
+      x-action: App\Actions\Citizen\CaseMessages::post
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 4000
+                  description: Leading and trailing spaces and line breaks are dropped.
+                body_language:
+                  $ref: '#/components/schemas/TextLanguage'
+      responses:
+        '201':
+          description: Sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message_id]
+                properties:
+                  message_id:
+                    type: string
+                    format: uuid
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
 components:
   securitySchemes:
     proof:
@@ -788,3 +871,26 @@ components:
             pauses and approved extensions. The client shows it in the
             citizen's calendar. Null once a decision is made, during an
             appeal and when closed.
+
+    Message:
+      type: object
+      required: [id, author_kind, author_role, body, language, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_kind:
+          type: string
+          enum: [citizen, staff, system]
+        author_role:
+          type: [string, 'null']
+          description: The staff author's role (for example `case_officer`), never a name. Null for the filer and the system.
+        body:
+          type: [string, 'null']
+        language:
+          oneOf:
+            - $ref: '#/components/schemas/TextLanguage'
+            - type: 'null'
+        created_at:
+          type: string
+          format: date-time

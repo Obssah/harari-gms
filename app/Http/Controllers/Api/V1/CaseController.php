@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Citizen\AddEvidence;
+use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
@@ -12,6 +13,7 @@ use App\Domain\Evidence\EvidenceKind;
 use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceRefused;
 use App\Domain\Intake\Submission;
+use App\Domain\Messaging\MessageLimitReached;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\QueryException;
@@ -125,6 +127,40 @@ final class CaseController
             }
 
             return NoStore::json(['evidence_id' => $id], 201);
+        });
+    }
+
+    public function messages(Request $request, string $caseId, CaseMessages $messages): SymfonyResponse
+    {
+        return self::guard(fn (): SymfonyResponse => NoStore::json([
+            'messages' => array_map(function (array $message): array {
+                $message['created_at'] = CarbonImmutable::parse($message['created_at'])->toIso8601String();
+
+                return $message;
+            }, $messages->list($caseId, self::proof($request))),
+        ]));
+    }
+
+    public function postMessage(Request $request, string $caseId, CaseMessages $messages): SymfonyResponse
+    {
+        /** @var array{body: string, body_language?: ?string} $input */
+        $input = $request->validate([
+            'body' => ['required', 'string', 'max:4000'],
+            'body_language' => ['nullable', Rule::in(Submission::TEXT_LANGUAGES)],
+        ]);
+
+        return self::guard(function () use ($request, $caseId, $messages, $input): SymfonyResponse {
+            try {
+                $id = $messages->post($caseId, self::proof($request), $input['body'], $input['body_language'] ?? 'und');
+            } catch (MessageLimitReached) {
+                // The cap is per local day (Q51): it lifts at the next local midnight.
+                $now = CarbonImmutable::now((string) config('gms.timezone'));
+
+                return NoStore::json(['message' => __('api.message.too_many')], 429)
+                    ->header('Retry-After', (string) max(1, (int) $now->diffInSeconds($now->addDay()->startOfDay())));
+            }
+
+            return NoStore::json(['message_id' => $id], 201);
         });
     }
 

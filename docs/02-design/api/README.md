@@ -11,7 +11,7 @@
 - **Checked against the standard** with `openapi-spec-validator` when it changes (a Python tool, run by hand for now).
 - **Not yet in it:**
   - phone OTP and Fayda sign-in, and accounts
-  - messages and notice preferences
+  - notice preferences (the case thread is live: issue #135)
   - the SMS webhook: the aggregator's format is not chosen yet
   - the AsyncAPI spec for notices and app sync, which waits for the notification design (#18)
 
@@ -29,6 +29,7 @@ The first routes are in `routes/citizen.php`, under `api/v1`, with no session, c
 | `viewCase` | `GET /api/v1/cases/{caseId}` | Issue #112. `App\Actions\Citizen\ViewCase` over `citizen.case_view`: the public stage only. |
 | `withdrawCase`, `rateDecision`, `lodgeAppeal` | `POST /api/v1/cases/{caseId}/withdraw`, `/rating`, `/appeal` | Issue #112. `CitizenCaseActions`. 409 when the case's state or windows do not allow the step. |
 | `addEvidence` | `POST /api/v1/cases/{caseId}/evidence` | Issue #112. `AddEvidence`, multipart. 413 over 5 MB, 422 for a file type not accepted, 409 once the case holds the most files. |
+| `listMessages`, `postMessage` | `GET`, `POST /api/v1/cases/{caseId}/messages` | Issue #135. `CaseMessages` over `citizen.case_messages` and `citizen.post_message` (#133). Staff are shown by role, never by name; reading marks their messages read. 409 once the case has been closed longer than the reopen window; 429 at 20 messages a local day (Q51), with `Retry-After` set to the next local midnight. |
 
 Reference answers are `Cache-Control: public, max-age=300` with `Vary: Accept-Language`: they are the same for everyone who asks in one language.
 
