@@ -18,4 +18,11 @@ return [
 
     'site' => env('GMS_SITE'),
 
+    /*
+    | The key manager adapter (architecture.md §4, §7): "local" in
+    | development and tests only. No default: unset, every use fails closed.
+    */
+
+    'key_manager' => env('GMS_KEY_MANAGER'),
+
 ];

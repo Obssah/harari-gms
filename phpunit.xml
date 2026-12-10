@@ -23,6 +23,7 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="GMS_SITE" value="citizen" force="true"/>
+        <env name="GMS_KEY_MANAGER" value="local" force="true"/>
         <!-- A fixed, non-secret key for tests only: 32 bytes of "t". -->
         <env name="APP_KEY" value="base64:dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHQ="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
