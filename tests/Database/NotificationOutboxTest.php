@@ -183,6 +183,14 @@ describe('preferences', function () {
         expect([$prefs->push, $prefs->discreet, $prefs->discreet_by_default])->toBe([true, true, false]);
     });
 
+    it('keeps an explicit discreet choice when another setting is saved', function () {
+        noxSet($this->case, $this->proof, push: true, discreet: false);
+        noxForce($this->case, ['sensitivity' => 'sea_sh']);
+
+        $prefs = noxSet($this->case, $this->proof, push: false)[0];
+        expect([$prefs->push, $prefs->discreet, $prefs->discreet_by_default])->toBe([false, false, false]);
+    });
+
     it('needs the proof of the case', function () {
         $other = app(RegisterCase::class)->handle(new Submission(
             channel: 'web', locale: 'am', description: 'Another synthetic complaint about water supply.', descriptionLanguage: 'en',
@@ -227,7 +235,7 @@ describe('queueing', function () {
 
     it('writes one row per chosen channel, with the template, the case locale and no text or contact', function () {
         noxSet($this->case, $this->proof, sms: true, push: true);
-        noxQueue($this->case, 't9', '2026-12-14 10:00');
+        expect(noxQueue($this->case, 't9', '2026-12-14 10:00'))->toBe(2);
 
         $rows = noxRows($this->case);
         expect(array_map(fn ($r) => [$r->channel, $r->template, $r->locale, noxEvents($r), $r->status, $r->local_available], $rows))->toBe([
@@ -351,10 +359,11 @@ describe('queueing', function () {
     it('sends at most 3 notices a local day per channel; the rest wait for the next day', function () {
         noxSet($this->case, $this->proof, sms: true, push: true);
 
-        foreach (['08:00', '12:00', '16:00'] as $time) {
+        foreach (['08:00' => '08:15', '12:00' => '12:15', '16:00' => '16:15'] as $time => $due) {
             noxQueue($this->case, 't9', '2026-12-14 '.$time);
             foreach (noxRows($this->case) as $row) {
                 if ($row->status === 'queued') {
+                    expect([$row->channel, $row->local_available])->toBe([$row->channel, '2026-12-14 '.$due]);
                     noxSent($row->id);
                 }
             }
@@ -394,6 +403,7 @@ describe('queueing', function () {
         ]);
     })->with([
         'evening, before quiet hours' => ['2026-12-14 20:40', '2026-12-14 20:55', '2026-12-14 20:55'],
+        'exactly at nine' => ['2026-12-14 20:45', '2026-12-15 07:00', '2026-12-14 21:00'],
         'pushed into quiet hours by the wait' => ['2026-12-14 20:50', '2026-12-15 07:00', '2026-12-14 21:05'],
         'at night' => ['2026-12-14 23:30', '2026-12-15 07:00', '2026-12-14 23:45'],
         'after midnight' => ['2026-12-15 03:00', '2026-12-15 07:00', '2026-12-15 03:15'],
@@ -401,13 +411,36 @@ describe('queueing', function () {
         'morning' => ['2026-12-15 06:50', '2026-12-15 07:05', '2026-12-15 07:05'],
     ]);
 
-    it('skips a chosen SMS or email channel whose contact is gone', function () {
+    it('skips a chosen SMS or email channel whose contact is gone', function (string $gone, string $kept) {
         noxSet($this->case, $this->proof, sms: true, email: true);
-        DB::delete("DELETE FROM identity.vault_contacts WHERE case_id = ? AND channel = 'email'", [$this->case]);
+        DB::delete('DELETE FROM identity.vault_contacts WHERE case_id = ? AND channel = ?', [$this->case, $gone]);
 
         noxQueue($this->case, 't9', '2026-12-14 10:00');
 
-        expect(array_column(noxRows($this->case), 'channel'))->toBe(['sms']);
+        expect(array_column(noxRows($this->case), 'channel'))->toBe([$kept]);
+    })->with([
+        'email contact gone' => ['email', 'sms'],
+        'SMS contact gone' => ['sms', 'email'],
+    ]);
+
+    it('keeps the latest event time when an earlier event joins', function () {
+        noxSet($this->case, $this->proof, push: true);
+        noxQueue($this->case, 't3', '2026-12-14 10:05');
+        noxQueue($this->case, 't9', '2026-12-14 10:02');
+
+        $rows = noxRows($this->case);
+        expect($rows)->toHaveCount(1)
+            ->and(noxEvents($rows[0]))->toBe(['t3', 't9'])
+            ->and(DB::scalar("SELECT to_char(last_event_at AT TIME ZONE 'Africa/Addis_Ababa', 'HH24:MI') FROM messaging.notification_outbox WHERE id = ?", [$rows[0]->id]))
+            ->toBe('10:05');
+    });
+
+    it('uses Amharic when the case has no locale', function () {
+        noxForce($this->case, ['locale' => null]);
+        noxSet($this->case, $this->proof, push: true);
+        noxQueue($this->case, 't9', '2026-12-14 10:00');
+
+        expect(noxRows($this->case)[0]->locale)->toBe('am');
     });
 });
 
@@ -468,9 +501,11 @@ describe('cancelling', function () {
         $sms = noxRows($this->case, 'sms')[0];
         noxMark($sms->id, 'sending');
 
-        noxSet($this->case, $this->proof, sms: false);
+        $prefs = noxSet($this->case, $this->proof, sms: false);
 
-        expect(noxRows($this->case, 'sms')[0]->status)->toBe('sending');
+        expect($prefs)->toBeArray()
+            ->and($prefs[0]->sms)->toBeFalse()
+            ->and(noxRows($this->case, 'sms')[0]->status)->toBe('sending');
     });
 });
 
@@ -484,8 +519,12 @@ describe('the outbox row', function () {
     it('is never deleted and keeps its case, channel, template and locale', function () {
         $id = $this->row->id;
 
+        $other = app(RegisterCase::class)->handle(new Submission(
+            channel: 'web', locale: 'am', description: 'Another synthetic complaint about water supply.', descriptionLanguage: 'en',
+        ), '583920')->caseId;
+
         expect(noxOwner(fn () => DB::delete('DELETE FROM messaging.notification_outbox WHERE id = ?', [$id])))->toBe('SQLSTATE 55000');
-        foreach (["template = 'citizen.notice.discreet'", "locale = 'en'", "channel = 'sms'", 'queued_at = queued_at - interval \'1 hour\''] as $set) {
+        foreach (["template = 'citizen.notice.discreet'", "locale = 'en'", "channel = 'sms'", 'queued_at = queued_at - interval \'1 hour\'', "case_id = '{$other}'"] as $set) {
             expect(noxOwner(fn () => DB::update("UPDATE messaging.notification_outbox SET {$set} WHERE id = ?", [$id])))->toBe('SQLSTATE 55000');
         }
     });
@@ -549,6 +588,27 @@ describe('the outbox row', function () {
                 [$this->case, NOX_GENERIC],
             )))->toBe('SQLSTATE 23514');
     });
+
+    it('refuses a row that breaks the table rules, even from the owner', function (string $template, string $locale, string $events, string $lastEvent) {
+        expect(noxOwner(fn () => DB::insert(
+            "INSERT INTO messaging.notification_outbox (case_id, channel, template, locale, events, queued_at, last_event_at, available_at)
+             VALUES (?, 'push', ?, ?, ?::text[], now(), now() + ?::interval, now() + interval '15 minutes')",
+            [$this->case, $template, $locale, $events, $lastEvent],
+        )))->toBe('SQLSTATE 23514');
+    })->with([
+        'unknown template' => ['citizen.notice.other', 'om', '{t9}', '0 minutes'],
+        'unknown locale' => [NOX_GENERIC, 'fr', '{t9}', '0 minutes'],
+        'no events' => [NOX_GENERIC, 'om', '{}', '0 minutes'],
+        'last event before queued' => [NOX_GENERIC, 'om', '{t9}', '-1 minute'],
+    ]);
+
+    it('starts queued, even from the owner', function () {
+        expect(noxOwner(fn () => DB::insert(
+            "INSERT INTO messaging.notification_outbox (case_id, channel, template, locale, events, queued_at, last_event_at, available_at, status, status_changed_at)
+             VALUES (?, 'push', ?, 'om', '{t9}', now(), now(), now() + interval '15 minutes', 'sent', now())",
+            [$this->case, NOX_GENERIC],
+        )))->toBe('SQLSTATE 55000');
+    });
 });
 
 describe('access', function () {
@@ -570,7 +630,10 @@ describe('access', function () {
     it('gives the citizen functions to the citizen role only', function () {
         foreach (['gms_staff', 'gms_worker', 'gms_report'] as $role) {
             expect(noxAs($role, null, fn () => DB::select('SELECT * FROM citizen.notice_preferences(?::uuid, ?)', [$this->case, $this->proof])))
-                ->toBe('SQLSTATE 42501');
+                ->toBe('SQLSTATE 42501')
+                ->and(noxAs($role, null, fn () => DB::select(
+                    'SELECT * FROM citizen.set_notice_preferences(?::uuid, ?, NULL, NULL, true, NULL)', [$this->case, $this->proof],
+                )))->toBe('SQLSTATE 42501');
         }
     });
 });
