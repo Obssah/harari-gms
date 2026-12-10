@@ -1,6 +1,6 @@
 <?php
 
-/* Ported from obssa/harari-pp-portal@6af9413f6fc4ceeb35a81f5b16f3ee4ffe316f53:app/Domain/Translation/Support/TranslationFile.php. Changes: GMS kit rows (id, en, reference, text, state, note) instead of the portal catalogue and models; XLIFF 1.2 added in the Gate D kit layout, read without DTDs or external entities; formula prefixes escaped in csv and xlsx (asvs-mapping.md V5) and unescaped on the way back; an unpacked-size limit for xlsx; TranslationFileException instead of abort() and validation messages; no origin column, since every text comes from a person. */
+/* Ported from obssa/harari-pp-portal@6af9413b6fc4ceeb35a81f5b16f3ee4ffe316f53:app/Domain/Translation/Support/TranslationFile.php. Changes: GMS kit rows (id, en, reference, text, state, note) instead of the portal catalogue and models; XLIFF 1.2 added in the Gate D kit layout, read without DTDs or external entities; formula prefixes escaped in csv and xlsx (asvs-mapping.md V5) and unescaped on the way back; an unpacked-size limit for xlsx; TranslationFileException instead of abort() and validation messages; no origin column, since every text comes from a person. */
 
 namespace App\Support\Translation;
 

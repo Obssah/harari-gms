@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Ported from obssa/harari-pp-portal@6af9413f6fc4ceeb35a81f5b16f3ee4ffe316f53:tests/Feature/Localization/GlossaryTest.php.
+ * Ported from obssa/harari-pp-portal@6af9413b6fc4ceeb35a81f5b16f3ee4ffe316f53:tests/Feature/Localization/GlossaryTest.php.
  * Changes: the first case only, on a term list instead of the model;
  * GMS sample terms. The grid and Filament cases wait for screen D14.
  * The Ethiopic and Oromo terms are samples, not approved translations.

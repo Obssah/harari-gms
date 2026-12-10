@@ -1,6 +1,6 @@
 <?php
 
-/* Ported from obssa/harari-pp-portal@6af9413f6fc4ceeb35a81f5b16f3ee4ffe316f53:app/Domain/Translation/Support/Glossary.php. Changes: takes the approved terms of one locale as a list instead of querying a GlossaryTerm model, so it is pure and the caller decides which terms count (approved, active); check() no longer takes a locale. */
+/* Ported from obssa/harari-pp-portal@6af9413b6fc4ceeb35a81f5b16f3ee4ffe316f53:app/Domain/Translation/Support/Glossary.php. Changes: takes the approved terms of one locale as a list instead of querying a GlossaryTerm model, so it is pure and the caller decides which terms count (approved, active); check() no longer takes a locale. */
 
 namespace App\Support\Translation;
 
