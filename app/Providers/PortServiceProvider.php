@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Adapters\EvidenceStore\FilesystemEvidenceStore;
 use App\Adapters\KeyManager\LocalKeyManager;
+use App\Ports\EvidenceStore;
 use App\Ports\KeyManager;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -20,6 +22,14 @@ final class PortServiceProvider extends ServiceProvider
                 'local' => $this->localKeyManager(),
                 default => throw new RuntimeException('GMS_KEY_MANAGER must be set (local in development and tests; OpenBao comes with staging).'),
             };
+        });
+
+        $this->app->singleton(EvidenceStore::class, function (): EvidenceStore {
+            if ($this->app->isProduction()) {
+                throw new RuntimeException('The filesystem evidence store is for development and tests only; the in-country object store adapter comes with staging.');
+            }
+
+            return new FilesystemEvidenceStore(storage_path('app/evidence'));
         });
     }
 

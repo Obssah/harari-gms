@@ -246,3 +246,34 @@ Not here: `provide_information` (T8), which needs information requests from mess
 
 `tests/Database/CitizenCaseActionsTest.php` covers these rules.
 
+## Evidence (issue #70)
+Migration `2026_12_10_001200_create_evidence.php` adds `evidence.evidence_items` and `evidence.custody_events` (data-model.md §3.5, ADR-0011).
+
+**What is stored where**
+- **The object store** holds only ciphertext, under a random 64-hex-character key, first in `quarantine` and then, once scanned clean, in `evidence`. It is the `App\Ports\EvidenceStore` port. Development and tests use `FilesystemEvidenceStore` under `storage/app/evidence`. Production needs an in-country S3-compatible adapter, which comes with staging; until then the binding refuses to start in production.
+- **Each object** is AES-256-GCM with its own data key (`App\Support\Crypto\ObjectCipher`). The data key is wrapped by the key manager's `evidence-kek` and kept in `wrapped_dek`. The object key is the associated data, so an object copied under another key does not decrypt. Destroying `wrapped_dek` destroys the evidence (crypto-shredding, data-model.md §9).
+- **The row** holds the type, size and SHA-256 of the plaintext, and the file name P2-encrypted (`FieldCipher`, context `evidence.evidence_items.filename_enc`).
+
+**Functions**
+
+| Function | Role | Does |
+|---|---|---|
+| `citizen.add_evidence(case, proof, kind, object_key, filename_enc, mime_type, size, sha256, wrapped_dek)` | `gms_citizen` | Needs the case's proof and an open case; at most `evidence.citizen_file_cap()` (3) citizen files per case (Q45). Writes the item as `pending`, custody `uploaded`, audit `evidence.uploaded` (no actor, no IP) |
+| `evidence.record_scan(item, clean, metadata_stripped)` | `gms_worker` | Once, on a `pending` item: `clean` or `quarantined`; custody `scanned`; audit `evidence.scanned`. Returns the object key, so the worker can move a clean object out of quarantine |
+| `evidence.record_access(item, 'viewed' or 'downloaded', reason, source_ip)` | `gms_staff` | Only a `clean` item on a case the signed-in person can see; anything else is "no such evidence". A download spends `access.use_step_up('evidence.download', case)`. Writes custody (with the grant for a download) and audit `evidence.viewed` or `evidence.downloaded` with the staff IP. Returns what is needed to fetch and decrypt the object |
+
+- **Custody events are append-only:** a trigger refuses UPDATE, DELETE and TRUNCATE, and a CHECK refuses a `downloaded` row without a step-up grant.
+- **Staff read** items and custody under the case's RLS. Citizens and the worker read neither table.
+
+**Application side**
+- **`App\Actions\Citizen\AddEvidence`:**
+  - checks the size (1 byte to 5 MB, A12) and the type from the bytes (`EvidenceType`)
+  - opens ZIPs to tell DOCX and XLSX apart, and refuses macro files
+  - cleans the file name (no path, control or bidi characters)
+  - hashes, encrypts and puts the object in quarantine, then calls `citizen.add_evidence`; if that fails, it deletes the object again
+- **`App\Actions\Evidence\RecordScanResult`** records the verdict and moves a clean object. The move is safe to retry.
+- **`App\Actions\Evidence\OpenEvidence`** calls `evidence.record_access`, then fetches, decrypts and checks the object against the upload SHA-256 (`EvidenceTampered` if it differs). A missing step-up grant becomes `StepUpRequired('evidence.download')`, which the staff site answers with the step-up dialog (C01b) for the case on screen.
+
+**Not here yet:** the scanner itself (ClamAV), metadata stripping, resumable (tus) uploads above 5 MB, evidence on messages (`message_id`) and staff-added evidence (paper scans, C14), export and shredding.
+
+`tests/Database/EvidenceTest.php` and `tests/Unit/EvidenceTypeTest.php` cover these rules.

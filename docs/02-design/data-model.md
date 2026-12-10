@@ -136,6 +136,12 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 | `evidence.evidence_items` | `case_id`; `message_id` (if attached to a message); `kind` (`file`/`voice_note`/`paper_scan`); `object_key` (random); `filename_enc`; `mime_type`; `size_bytes`; `sha256 bytea`; `scan_status` (`pending`/`clean`/`quarantined`); `metadata_stripped boolean`; `key_id`; `wrapped_dek`; `cdr_object_key` (v1.1) | The object store holds only ciphertext (ADR-0006). Deleting = destroying `wrapped_dek` (crypto-shredding, §9) |
 | `evidence.custody_events` | `evidence_id`; `event` (`uploaded`/`scanned`/`viewed`/`downloaded`/`exported`/`shredded`); `actor_kind`; `actor_staff_id`; `reason`; `step_up_grant_id` | Append-only. Downloads need a step-up grant (CHECK when `event = 'downloaded'`) |
 
+- **Result (2026-12-10, #70): evidence.** Built in Phase 1B: `database/README.md`, "Evidence". Four refinements:
+  - **Writing:** nobody writes the tables directly. `citizen.add_evidence`, `evidence.record_scan` and `evidence.record_access` write the item, its custody event and the audit event together.
+  - **Types:** `mime_type` has a CHECK on the ADR-0011 allow-list. The application decides the type from the bytes (`App\Domain\Evidence\EvidenceType`).
+  - **Limits:** a citizen adds at most three files to a case (`evidence.citizen_file_cap()`, Q45). The 5 MB limit is checked in the application.
+  - **Deferred:** `cdr_object_key` (v1.1) is not added yet.
+
 ### 3.6 `directory` and `config` (M7, M11)
 
 | Table | Key columns | Rules |
