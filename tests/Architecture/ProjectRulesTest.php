@@ -61,7 +61,12 @@ it('installs no tracker, CAPTCHA, foreign error-reporting or machine-translation
 it('never reads a client IP address or user agent in the app (data-model.md §10)', function () {
     // Staff login events are the only place a staff IP is kept (ADR-0023).
     // When that code lands, its file is added here, and nowhere else.
-    $allowed = [];
+    // RestrictStaffNetwork compares the staff client's address with the
+    // allowed ranges and drops it (architecture.md §6); it runs only on the
+    // staff site.
+    $allowed = [
+        'app/Http/Middleware/RestrictStaffNetwork.php',
+    ];
 
     $pattern = '~->ips?\(|getClientIps?\(|->userAgent\(|HTTP_USER_AGENT|REMOTE_ADDR|HTTP_X_FORWARDED_FOR|HTTP_X_REAL_IP~';
     $offenders = [];
