@@ -8,14 +8,16 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The filer's view of one case, holding its proof (screen A17; issue #112):
- * the public stage and its note, never the internal state, internal notes
- * or staff names. citizen.case_view decides what is shown; a merged case
+ * the public stage and its note, and the expected decision date (a local
+ * Gregorian date, issue #129; the client shows it in the citizen's
+ * calendar), never the internal state, internal notes, staff names or SLA
+ * health. citizen.case_view decides what is shown; a merged case
  * shows its primary case's stage (domain-model.md §1.4, §1.5).
  */
 final class ViewCase
 {
     /**
-     * @return array{reference: string, public_stage: string, public_note: ?string, closure_reason: ?string, stage_since: string}
+     * @return array{reference: string, public_stage: string, public_note: ?string, closure_reason: ?string, stage_since: string, expected_by: ?string}
      *
      * @throws CaseNotFound for an unknown case or a proof that does not open it, alike
      */
@@ -43,16 +45,17 @@ final class ViewCase
             'public_note' => $row->public_note,
             'closure_reason' => $row->closure_reason,
             'stage_since' => $row->stage_since,
+            'expected_by' => $row->expected_by,
         ];
     }
 
     /**
-     * @return object{reference: string, public_stage: string, public_note: ?string, closure_reason: ?string, stage_since: string}|null
+     * @return object{reference: string, public_stage: string, public_note: ?string, closure_reason: ?string, stage_since: string, expected_by: ?string}|null
      */
     private function select(string $caseId, string $proof): ?object
     {
         return DB::selectOne(
-            'SELECT reference, public_stage, public_note, closure_reason, stage_since FROM citizen.case_view(?::uuid, ?)',
+            'SELECT reference, public_stage, public_note, closure_reason, stage_since, expected_by FROM citizen.case_view(?::uuid, ?)',
             [$caseId, $proof],
         );
     }

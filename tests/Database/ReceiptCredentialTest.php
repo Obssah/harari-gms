@@ -79,6 +79,10 @@ it('opens the case with the right receipt and PIN, and shows only the public sta
         'public_note' => null,
         'closure_reason' => null,
         'stage_since' => $view->stage_since,
+        'expected_by' => DB::scalar(
+            "SELECT to_char(due_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD') FROM sla.case_clocks WHERE case_id = ? AND kind = 'resolution'",
+            [$this->case],
+        ),
     ]);
 });
 

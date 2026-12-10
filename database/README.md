@@ -698,3 +698,14 @@ Migration `2026_12_10_002800_create_sla_escalation.php` adds `sla.escalation_eve
 
 `tests/Database/SlaEscalationTest.php` covers these rules and SLA design §9 rule 8.
 44 of 45 mutations of the migration are caught. The other removes the explicit `REVOKE … FROM PUBLIC` on `sla.escalate_at`, which no role has anyway; a test checks that no runtime role can call the internal functions.
+
+## The citizen's expected decision date (issue #129)
+Migration `2026_12_10_002900_add_expected_date_to_case_view.php` adds `expected_by` to `citizen.case_view` (sla-escalation.md §8; screen A17). The API returns it as `expected_by` on `GET /api/v1/cases/{caseId}`.
+
+- **What it is:** the local date (Africa/Addis_Ababa, Gregorian) of the running resolution clock's deadline, with pauses and approved extensions. The client shows it in the citizen's calendar.
+- **An open pause** counts as if it ended now, so the date never shows as passed while the case waits on the citizen or a shutdown lasts.
+- **A merged case** shows its primary case's date.
+- **NULL** when no resolution clock runs: once a decision is made, during an appeal, and when closed.
+- The citizen still never sees SLA health, escalation levels, who was alerted, or a deadline as a time. The reasons a date moved belong in the case timeline, which comes with messages (M5).
+
+`tests/Database/SlaExpectedDateTest.php` covers these rules. 4 of 5 mutations of the migration are caught. The other casts the deadline to a date without the local time zone, which gives the same day, because every deadline ends at 23:59:59 local time (20:59:59 UTC).

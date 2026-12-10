@@ -143,6 +143,8 @@ The **President's Office viewer** role (domain model §7) sees L3 counts and age
 - When a date moves because of a pause, an extension or a shutdown, **the reason is shown** in the case timeline. Notifications carry no reasons (#18).
 - The citizen never sees SLA health, escalation levels or the names of the people alerted.
 
+**Built (2026-12-10, #129):** the expected decision date, as `expected_by` in `citizen.case_view` and on `GET /api/v1/cases/{caseId}` (`database/README.md`, "The citizen's expected decision date"). An open pause counts as if it ended now. The reasons in the timeline come with M5.
+
 ## 9. Rules that become tests in Phase 1B
 1. For a resolution clock started at local 2026-09-11 10:00, with no pauses, the deadline is local 2026-10-02 23:59:59 (21 days, day 1 = 12 September).
 2. A transfer does not change the resolution deadline, and does start a new first-response clock.

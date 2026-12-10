@@ -779,3 +779,12 @@ components:
         stage_since:
           type: string
           format: date-time
+        expected_by:
+          type: [string, 'null']
+          format: date
+          description: |
+            The expected decision date (sla-escalation.md §8): the local date
+            (Africa/Addis_Ababa, Gregorian) of the resolution deadline, with
+            pauses and approved extensions. The client shows it in the
+            citizen's calendar. Null once a decision is made, during an
+            appeal and when closed.

@@ -68,6 +68,19 @@ function caseApiForce(array $columns): void
     DB::statement('SET LOCAL ROLE gms_citizen');
 }
 
+/** The local date of the case's resolution deadline, read as the owner. */
+function caseApiDueDate(): string
+{
+    DB::statement('RESET ROLE');
+    $due = (string) DB::scalar(
+        "SELECT to_char(due_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD') FROM sla.case_clocks WHERE case_id = ? AND kind = 'resolution'",
+        [test()->case],
+    );
+    DB::statement('SET LOCAL ROLE gms_citizen');
+
+    return $due;
+}
+
 it('shows the public stage of the case, never cached', function () {
     $response = caseApi('GET', '?lang=om')
         ->assertOk()
@@ -76,8 +89,9 @@ it('shows the public stage of the case, never cached', function () {
         ->assertJsonPath('public_note', null)
         ->assertJsonPath('closure_reason', null);
 
-    expect(array_keys($response->json()))->toBe(['reference', 'public_stage', 'public_note', 'closure_reason', 'stage_since'])
+    expect(array_keys($response->json()))->toBe(['reference', 'public_stage', 'public_note', 'closure_reason', 'stage_since', 'expected_by'])
         ->and($response->json('stage_since'))->toMatch('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/')
+        ->and($response->json('expected_by'))->toBe(caseApiDueDate())
         ->and($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($response->headers->getCookies())->toBe([]);
 });
@@ -105,7 +119,8 @@ it('answers 404 alike without a proof, with a wrong one, and for another case', 
 
 it('withdraws the case once, then answers 409', function () {
     caseApi('POST', '/withdraw')->assertNoContent()->assertHeader('Cache-Control', 'no-store, private');
-    caseApi('GET', '')->assertJsonPath('public_stage', 'closed')->assertJsonPath('closure_reason', 'withdrawn');
+    caseApi('GET', '')->assertJsonPath('public_stage', 'closed')->assertJsonPath('closure_reason', 'withdrawn')
+        ->assertJsonPath('expected_by', null);
     caseApi('POST', '/withdraw?lang=en')->assertStatus(409)->assertJsonPath('message', __('api.case.not_now', [], 'en'));
 });
 
@@ -122,7 +137,7 @@ it('unlocks and lodges one appeal after a Poor rating', function () {
     caseApi('POST', '/rating', ['score' => 2])->assertOk()->assertExactJson(['appeal_unlocked' => true]);
     caseApi('POST', '/appeal', ['grounds_code' => 'unfair', 'grounds' => 'Synthetic: the permit dates were ignored.', 'grounds_language' => 'en'])
         ->assertNoContent();
-    caseApi('GET', '')->assertJsonPath('public_stage', 'appeal');
+    caseApi('GET', '')->assertJsonPath('public_stage', 'appeal')->assertJsonPath('expected_by', null);
     caseApi('POST', '/appeal', ['grounds_code' => 'unfair'])->assertStatus(409);
 });
 
