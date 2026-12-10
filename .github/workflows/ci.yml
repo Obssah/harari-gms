@@ -47,6 +47,10 @@ jobs:
           python3 tools/build_asvs_mapping.py
           git diff --exit-code -- docs/02-design/asvs-mapping.md \
             || { echo "::error::docs/02-design/asvs-mapping.md is stale. Run tools/build_asvs_mapping.py, then commit."; exit 1; }
+      - name: No hard-coded text in the citizen templates (i18n.md §8)
+        run: |
+          python3 tools/check_hardcoded_strings.py --self-test
+          python3 tools/check_hardcoded_strings.py
 
   prototype:
     name: Prototype — every screen × language × viewport, axe WCAG 2.2 AA

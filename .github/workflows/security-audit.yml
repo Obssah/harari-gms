@@ -1,0 +1,34 @@
+# Ported from obssa/harari-ita-portal@9b1af658d063ceaf1f88be4afb55c678c845eb97:.github/workflows/security-audit.yml.
+# Changes: PHP set up as in ci.yml (shivammathur/setup-php, PHP 8.4), not the
+# portal's local action; composer only, because the application has no npm
+# dependencies (the prototype's are dev tools under tests/prototype); cites
+# ADR-0018 (port-list.md part 9).
+name: Security audit
+
+# Known vulnerabilities in the PHP dependencies, every Monday as well as in
+# every CI run, so a new advisory is seen even when nothing is pushed
+# (ADR-0018). It only reports: no pull requests or commits are made (the
+# repository takes no bot-authored commits).
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+          tools: composer:v2
+      - name: Composer security audit
+        run: composer audit --no-interaction --locked
