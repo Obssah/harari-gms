@@ -117,4 +117,17 @@ return [
         'storage_quota_mb' => env('GMS_STORAGE_QUOTA_MB'),
     ],
 
+    /*
+    | Backstop rate limits for the citizen API (issue #110; ADR-0014;
+    | TM-1.2), per route and minute, for all clients together. The edge
+    | limits each client; the citizen site never sees client addresses
+    | (architecture.md §4.1 rule 8). These stop only a flood the edge let
+    | through, before it reaches Argon2id and the database.
+    */
+
+    'rate_limits' => [
+        'filing_per_minute' => (int) env('GMS_RATE_FILING_PER_MINUTE', 600),
+        'receipt_per_minute' => (int) env('GMS_RATE_RECEIPT_PER_MINUTE', 1200),
+    ],
+
 ];

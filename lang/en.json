@@ -1,5 +1,12 @@
 {
     "api.error.language": "Unknown language. Use one of: :languages.",
+    "api.error.too_many": "Too many requests. Wait a moment and try again.",
+    "api.filing.identity": "Check the name, and the phone number or email address. A phone number is an Ethiopian mobile number, starting 09 or 07.",
+    "api.filing.pin": "Choose a PIN of 6 to 64 characters that is not a simple run or repeat, such as 123456 or 111111.",
+    "api.filing.place": "This woreda, kebele or category is not known. Choose it again from the list.",
+    "api.receipt.locked": "Too many tries with this receipt. Try again later.",
+    "api.receipt.mistyped": "This receipt number is not right. Check each character and try again.",
+    "api.receipt.refused": "The receipt number or the PIN is not right.",
     "brand.system": "Public Grievance Portal",
     "calendar.datetime": ":date, :time",
     "calendar.dual": ":primary (:secondary)",

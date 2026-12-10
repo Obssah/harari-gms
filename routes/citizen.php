@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AppStringsController;
+use App\Http\Controllers\Api\V1\FileCaseController;
 use App\Http\Controllers\Api\V1\GeographyController;
+use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
 use App\Http\Middleware\NoIndexOutsideProduction;
@@ -49,5 +51,9 @@ Route::prefix('api/v1')
         Route::middleware(SetApiLanguage::class)->group(function (): void {
             Route::get('geography', GeographyController::class)->name('api.v1.geography');
             Route::get('referrals', ReferralController::class)->name('api.v1.referrals');
+
+            // Filing and receipts (issue #110): never cached, rate-limited.
+            Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->name('api.v1.cases.file');
+            Route::post('receipts/open', OpenReceiptController::class)->middleware('throttle:citizen-receipt')->name('api.v1.receipts.open');
         });
     });

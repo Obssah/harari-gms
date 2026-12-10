@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Support\Health\HealthChecks;
 use App\Support\Locale\FallbackTranslator;
 use App\Support\Locale\GmsMessageSelector;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
 
@@ -33,5 +36,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         HealthChecks::register();
+
+        // The citizen API's backstop limits (issue #110; ADR-0014). The
+        // edge limits each client; the citizen site never sees the client's
+        // address (architecture.md §4.1 rule 8), so these count all requests
+        // to a route together and only stop a flood the edge let through.
+        foreach (['citizen-filing' => 'filing_per_minute', 'citizen-receipt' => 'receipt_per_minute'] as $name => $setting) {
+            RateLimiter::for($name, fn (): Limit => Limit::perMinute((int) config("gms.rate_limits.{$setting}"))
+                ->by($name)
+                ->response(fn (Request $request, array $headers) => response()->json(['message' => __('api.error.too_many')], 429, $headers)));
+        }
     }
 }

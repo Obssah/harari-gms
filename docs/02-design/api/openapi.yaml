@@ -161,8 +161,10 @@ paths:
         chosen by the filer and kept only as an Argon2id hash. A
         confidential filing seals the name, and any represented person and
         contact, before anything is stored (#74). Identified filing waits
-        for phone OTP and Fayda sign-in.
-      x-status: planned
+        for phone OTP and Fayda sign-in. The filing's language is the
+        answer's language; its channel is `app`. The answer is
+        `Cache-Control: no-store`.
+      x-status: live
       x-action: App\Actions\Intake\RegisterCase
       parameters:
         - $ref: '#/components/parameters/Lang'
@@ -197,8 +199,9 @@ paths:
         PIN, in the same time (TM-3.2). After five failures the receipt is
         locked for 15 minutes, then for twice as long each time, up to a day.
         A mistyped receipt (its check character does not match) is refused
-        before any lookup and counts as no attempt.
-      x-status: planned
+        before any lookup and counts as no attempt. Answers carrying a proof
+        are `Cache-Control: no-store`.
+      x-status: live
       x-action: App\Actions\Intake\OpenReceipt
       parameters:
         - $ref: '#/components/parameters/Lang'
@@ -246,6 +249,8 @@ paths:
                       locked_until:
                         type: string
                         format: date-time
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /cases/{caseId}:
     get:

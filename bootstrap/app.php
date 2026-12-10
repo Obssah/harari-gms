@@ -44,6 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // The language cookie holds only a language code, read before the
         // session starts on "/" (i18n.md §1). Nothing secret to encrypt.
         $middleware->encryptCookies(except: [Locales::COOKIE]);
+
+        // A PIN is taken exactly as typed: spaces at its ends are part of it.
+        $middleware->trimStrings(except: ['pin']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

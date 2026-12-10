@@ -10,6 +10,7 @@ use App\Domain\Intake\Submission;
 use App\Ports\KeyManager;
 use App\Support\Crypto\VaultCipher;
 use DateTimeImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use JsonException;
@@ -36,6 +37,7 @@ final class RegisterCase
 
     /**
      * @throws InvalidArgumentException when the PIN breaks the rules (Q43)
+     * @throws QueryException when the database refuses the filing, for example an unknown woreda (23503)
      * @throws JsonException
      */
     public function handle(Submission $submission, #[\SensitiveParameter] string $pin, ?ConfidentialIdentity $confidential = null): RegisteredCase

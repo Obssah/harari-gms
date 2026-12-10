@@ -24,5 +24,13 @@ The first routes are in `routes/citizen.php`, under `api/v1`, with no session, c
 | `getAppStrings` | `GET /api/v1/i18n/{locale}` | `App\Actions\Translation\AppStrings` reads the lang files: `app.*`, `common.*`, `push.*`, `api.*`, each through the fallback chain; `{{name}}` placeholders; two-form plurals as `_one`/`_other`. The language is in the path, so `lang` and `Accept-Language` play no part. ETag = hash of the strings; `If-None-Match` gives 304. |
 | `listGeography` | `GET /api/v1/geography` | Woredas with their kebeles, from `citizen.geography()`. Each name says its language (`name_lang`). |
 | `listReferralDestinations` | `GET /api/v1/referrals` | From `citizen.referral_destinations()`. |
+| `fileCase` | `POST /api/v1/cases` | Issue #110. `RegisterCase`, channel `app`, in the answer's language. Anonymous or confidential. The receipt is in the 201 answer only. |
+| `openReceipt` | `POST /api/v1/receipts/open` | Issue #110. `OpenReceipt`: 200 with a proof per case, 401 for a wrong PIN or an unknown receipt alike, 422 for a mistyped receipt, 423 while locked. |
 
 Reference answers are `Cache-Control: public, max-age=300` with `Vary: Accept-Language`: they are the same for everyone who asks in one language.
+
+Answers with a receipt or a proof are `Cache-Control: no-store`. The PIN is taken exactly as typed: it is the one field the request does not trim.
+
+**Rate limits.** The edge limits each client (ADR-0014). The citizen site never sees client addresses (architecture.md §4.1 rule 8), so the application's own limits on filing and receipt opening count all clients together, per route (`GMS_RATE_FILING_PER_MINUTE`, `GMS_RATE_RECEIPT_PER_MINUTE`). They are a backstop: they stop a flood the edge let through before it reaches Argon2id and the database. Each receipt also has its own lockout.
+
+**Error strings.** The `api.*` error strings for Afaan Oromoo and Amharic are drafts for the language reviewers. Harari stays empty and falls back until a translator supplies it.
