@@ -2,10 +2,13 @@
 
 use App\Adapters\EvidenceStore\FilesystemEvidenceStore;
 use App\Adapters\KeyManager\LocalKeyManager;
+use App\Adapters\MalwareScanner\ClamdScanner;
+use App\Adapters\MetadataStripper\GdMetadataStripper;
 use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceMissing;
 use App\Domain\Evidence\EvidenceTampered;
 use App\Domain\Evidence\EvidenceType;
+use App\Domain\Evidence\ScannerUnavailable;
 use App\Domain\Evidence\StorageArea;
 use App\Support\Crypto\ObjectCipher;
 
@@ -96,4 +99,72 @@ it('stores, moves and deletes objects by key only', function () {
     $store->delete(StorageArea::Evidence, $key);
     expect($store->has(StorageArea::Evidence, $key))->toBeFalse();
     exec('rm -rf '.escapeshellarg($root));
+});
+
+it('re-encodes images without their metadata', function () {
+    $image = imagecreatetruecolor(4, 3);
+    ob_start();
+    imagejpeg($image, null, 90);
+    $jpeg = (string) ob_get_clean();
+    $marker = 'GPS-SYNTHETIC 9.3125N 42.1199E';
+    $exif = "Exif\0\0".$marker;
+    $tagged = substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
+
+    $copy = (new GdMetadataStripper)->safeCopy($tagged, 'image/jpeg');
+
+    expect($tagged)->toContain($marker)
+        ->and($copy)->not->toBeNull()
+        ->and($copy->mimeType)->toBe('image/jpeg')
+        ->and($copy->bytes)->not->toContain($marker)->not->toContain('Exif')
+        ->and(array_slice((array) getimagesizefromstring($copy->bytes), 0, 2))->toBe([4, 3]);
+});
+
+it('makes no safe copy of other types, broken images or decompression bombs', function (string $bytes, string $type) {
+    expect((new GdMetadataStripper)->safeCopy($bytes, $type))->toBeNull();
+})->with([
+    'pdf' => ["%PDF-1.4\n%%EOF\n", 'application/pdf'],
+    'broken jpeg' => ["\xFF\xD8\xFF\xE0garbage", 'image/jpeg'],
+    'bomb' => [base64_decode('iVBORw0KGgoAAAANSUhEUgAAJxAAACcQCAAAAABH1oKKAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='), 'image/png'],
+]);
+
+it('speaks clamd INSTREAM', function () {
+    $request = ClamdScanner::request(str_repeat('a', 65536 + 3));
+
+    expect(substr($request, 0, 10))->toBe("zINSTREAM\0")
+        ->and(unpack('N', substr($request, 10, 4))[1])->toBe(65536)
+        ->and(unpack('N', substr($request, 10 + 4 + 65536, 4))[1])->toBe(3)
+        ->and(substr($request, -4))->toBe("\0\0\0\0")
+        ->and(ClamdScanner::request(''))->toBe("zINSTREAM\0\0\0\0\0")
+        ->and(ClamdScanner::verdict("stream: OK\0")->clean)->toBeTrue()
+        ->and(ClamdScanner::verdict("stream: Win.Test.EICAR_HDB-1 FOUND\0")->finding)->toBe('Win.Test.EICAR_HDB-1')
+        ->and(fn () => ClamdScanner::verdict("INSTREAM size limit exceeded. ERROR\0"))->toThrow(ScannerUnavailable::class)
+        ->and(fn () => (new ClamdScanner('unix:///nonexistent/clamd.ctl', 1))->scan('x'))->toThrow(ScannerUnavailable::class);
+});
+
+it('talks to a clamd-like server over a socket', function () {
+    $dir = sys_get_temp_dir().'/gms-clamd-'.bin2hex(random_bytes(4));
+    mkdir($dir);
+    $socket = "{$dir}/clamd.ctl";
+    $server = <<<'PHP'
+        $s = stream_socket_server('unix://'.$argv[1]);
+        fwrite(STDOUT, "ready\n");
+        $c = stream_socket_accept($s, 10);
+        $in = fread($c, 10);
+        $body = '';
+        while (true) {
+            $len = unpack('N', stream_get_contents($c, 4))[1];
+            if ($len === 0) break;
+            $body .= stream_get_contents($c, $len);
+        }
+        fwrite($c, str_contains($body, 'MARKER') ? "stream: Synthetic.Marker FOUND\0" : "stream: OK\0");
+        fclose($c);
+        PHP;
+    $process = proc_open([PHP_BINARY, '-r', $server, $socket], [1 => ['pipe', 'w']], $pipes);
+    fgets($pipes[1]);
+
+    expect((new ClamdScanner("unix://{$socket}", 5))->scan(str_repeat('x', 70000).'MARKER'))
+        ->finding->toBe('Synthetic.Marker');
+
+    proc_close($process);
+    exec('rm -rf '.escapeshellarg($dir));
 });

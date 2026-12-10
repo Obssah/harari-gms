@@ -141,6 +141,7 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
   - **Types:** `mime_type` has a CHECK on the ADR-0011 allow-list. The application decides the type from the bytes (`App\Domain\Evidence\EvidenceType`).
   - **Limits:** a citizen adds at most three files to a case (`evidence.citizen_file_cap()`, Q45). The 5 MB limit is checked in the application.
   - **Deferred:** `cdr_object_key` (v1.1) is not added yet.
+- **Result (2026-12-10, #72): scan and safe copies.** `scan_finding` and the `safe_*` columns hold the scanner's finding and the image safe copy (ADR-0011 step 4). Staff view only the safe copy; originals open only by download, with step-up (`database/README.md`, "The evidence scan"). `cdr_object_key` stays for v1.1.
 
 ### 3.6 `directory` and `config` (M7, M11)
 

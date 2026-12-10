@@ -259,8 +259,8 @@ Migration `2026_12_10_001200_create_evidence.php` adds `evidence.evidence_items`
 | Function | Role | Does |
 |---|---|---|
 | `citizen.add_evidence(case, proof, kind, object_key, filename_enc, mime_type, size, sha256, wrapped_dek)` | `gms_citizen` | Needs the case's proof and an open case; at most `evidence.citizen_file_cap()` (3) citizen files per case (Q45). Writes the item as `pending`, custody `uploaded`, audit `evidence.uploaded` (no actor, no IP) |
-| `evidence.record_scan(item, clean, metadata_stripped)` | `gms_worker` | Once, on a `pending` item: `clean` or `quarantined`; custody `scanned`; audit `evidence.scanned`. Returns the object key, so the worker can move a clean object out of quarantine |
-| `evidence.record_access(item, 'viewed' or 'downloaded', reason, source_ip)` | `gms_staff` | Only a `clean` item on a case the signed-in person can see; anything else is "no such evidence". A download spends `access.use_step_up('evidence.download', case)`. Writes custody (with the grant for a download) and audit `evidence.viewed` or `evidence.downloaded` with the staff IP. Returns what is needed to fetch and decrypt the object |
+| `evidence.record_scan(item, clean, …)` | `gms_worker` | Once, on a `pending` item: `clean` or `quarantined`; custody `scanned`; audit `evidence.scanned`. Returns the object key, so the worker can move a clean object out of quarantine. Its arguments changed in #72: see "The evidence scan" |
+| `evidence.record_access(item, 'viewed' or 'downloaded', reason, source_ip)` | `gms_staff` | Only a `clean` item on a case the signed-in person can see; anything else is "no such evidence". A download spends `access.use_step_up('evidence.download', case)`. Writes custody (with the grant for a download) and audit `evidence.viewed` or `evidence.downloaded` with the staff IP. Returns what is needed to fetch and decrypt the object. Since #72, a view opens the safe copy |
 
 - **Custody events are append-only:** a trigger refuses UPDATE, DELETE and TRUNCATE, and a CHECK refuses a `downloaded` row without a step-up grant.
 - **Staff read** items and custody under the case's RLS. Citizens and the worker read neither table.
@@ -271,9 +271,41 @@ Migration `2026_12_10_001200_create_evidence.php` adds `evidence.evidence_items`
   - opens ZIPs to tell DOCX and XLSX apart, and refuses macro files
   - cleans the file name (no path, control or bidi characters)
   - hashes, encrypts and puts the object in quarantine, then calls `citizen.add_evidence`; if that fails, it deletes the object again
-- **`App\Actions\Evidence\RecordScanResult`** records the verdict and moves a clean object. The move is safe to retry.
+- **`App\Actions\Evidence\ScanEvidence`** (#72) scans the item, records the verdict and moves a clean object. The move is safe to retry.
 - **`App\Actions\Evidence\OpenEvidence`** calls `evidence.record_access`, then fetches, decrypts and checks the object against the upload SHA-256 (`EvidenceTampered` if it differs). A missing step-up grant becomes `StepUpRequired('evidence.download')`, which the staff site answers with the step-up dialog (C01b) for the case on screen.
 
-**Not here yet:** the scanner itself (ClamAV), metadata stripping, resumable (tus) uploads above 5 MB, evidence on messages (`message_id`) and staff-added evidence (paper scans, C14), export and shredding.
+**Not here yet:** resumable (tus) uploads above 5 MB, evidence on messages (`message_id`) and staff-added evidence (paper scans, C14), export and shredding.
 
 `tests/Database/EvidenceTest.php` and `tests/Unit/EvidenceTypeTest.php` cover these rules.
+
+## The evidence scan (issue #72)
+Migration `2026_12_10_001300_create_evidence_scan_pipeline.php` builds ADR-0011 steps 3, 4 and 6 for the MVP. Step 5, the full re-rendering of PDF and Office files (CDR), is v1.1.
+
+**The worker's steps** (`App\Actions\Evidence\ScanEvidence`, as `gms_worker`):
+1. `evidence.scan_input(item)` gives a `pending` item's object key, wrapped data key, type and SHA-256. Nothing else can read it.
+2. The object is decrypted and checked against the upload SHA-256. An object that does not decrypt or does not match is quarantined, with the finding `GMS.Integrity.Undecryptable` or `GMS.Integrity.HashMismatch`: it is not what the filer sent.
+3. The `MalwareScanner` port gives the verdict. The production adapter is `ClamdScanner`: clamd's INSTREAM command over `GMS_CLAMD` (`unix:///…` or `tcp://host:port`), with no file written. If there is no verdict (`ScannerUnavailable`: clamd down, timed out or erroring), the item stays pending in quarantine and the scan is retried. Without `GMS_CLAMD`, resolving the port fails closed.
+4. A clean JPEG, PNG or WebP gets a **safe copy** through the `MetadataStripper` port. The image is re-encoded, so no EXIF, GPS, XMP or comments survive. The pixel count is checked first (at most 50 million), against decompression bombs. The safe copy is encrypted under its own data key and stored in the evidence area.
+5. `evidence.record_scan(item, clean, finding, safe copy…)` records it all. A clean original moves out of quarantine. If recording fails, the safe copy is deleted again.
+
+**The table** gains `scan_finding` and the safe-copy columns (`safe_object_key`, `safe_mime_type`, `safe_size_bytes`, `safe_sha256`, `safe_wrapped_dek`). CHECKs keep them consistent:
+- the safe-copy columns are all set or all empty
+- a safe copy exists only on a `clean` item
+- `metadata_stripped` means there is a safe copy
+- a finding exists only on a `quarantined` item
+
+`record_scan` also refuses a clean item with a finding, and a quarantined item without one or with a safe copy.
+
+**Opening** (`evidence.record_access`, ADR-0011: "originals viewable only by download, behind a warning"):
+- a **view** opens only the safe copy, without step-up; items without one (PDF, audio, video, Office) cannot be viewed
+- a **download** opens the original, spends the step-up grant, and comes back with `isOriginal`, so the staff site shows the warning
+- custody and audit record which copy was opened
+
+**Deviation from ADR-0011 (to replace):** the stripper adapter is `GdMetadataStripper` (GD, already in PHP), not libvips. GD does not apply the EXIF orientation before stripping it, so a sideways photo shows sideways in the safe copy. A libvips adapter can replace it behind the same port once the worker image (Lane 2, deploy) carries libvips.
+
+**Not here yet:**
+- dispatching the scan from the intake request (a queued job)
+- the staff alert on an infected file (notifications)
+- the clamd service in the worker image, and the freshclam private mirror (ADR-0011 follow-ups)
+
+`tests/Database/EvidenceTest.php` and `tests/Unit/EvidenceTypeTest.php` cover these rules. A fake scanner flags a synthetic marker, and a small clamd-like server checks the socket protocol. No real malware sample is in the repository.

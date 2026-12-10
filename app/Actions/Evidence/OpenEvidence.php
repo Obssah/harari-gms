@@ -20,11 +20,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A member of staff views or downloads a clean item on a case they can
- * see (C08 evidence tab, data-model.md §3.5). evidence.record_access
- * checks visibility and scan status, spends the step-up grant for a
- * download, and writes the custody and audit events; this class then
- * fetches the object, decrypts it and checks it against the SHA-256 taken
- * at upload. The custody event stands even if that check fails: the
+ * see (C08 evidence tab, data-model.md §3.5). A view opens the safe copy
+ * (an image without metadata); a download opens the original and needs a
+ * step-up grant (ADR-0011). evidence.record_access checks visibility and
+ * scan status, spends the grant, and writes the custody and audit events;
+ * this class then fetches the object, decrypts it and checks it against
+ * its SHA-256. The custody event stands even if that check fails: the
  * attempt happened.
  */
 final class OpenEvidence
@@ -41,9 +42,9 @@ final class OpenEvidence
     public function handle(StaffUser $user, string $evidenceId, EvidenceAccess $access, ?string $reason = null, ?string $sourceIp = null): OpenedEvidence
     {
         try {
-            /** @var object{object_key: string, wrapped_dek: string, filename_enc: string, mime_type: string, sha256: string} $row */
+            /** @var object{copy: string, object_key: string, wrapped_dek: string, filename_enc: string, mime_type: string, sha256: string} $row */
             $row = StaffContext::run($user->id, fn (): object => DB::selectOne(
-                "SELECT object_key, wrapped_dek, filename_enc, mime_type, encode(sha256, 'hex') AS sha256
+                "SELECT copy, object_key, wrapped_dek, filename_enc, mime_type, encode(sha256, 'hex') AS sha256
                  FROM evidence.record_access(?::uuid, ?, ?, ?::inet)",
                 [$evidenceId, $access->value, $reason, $sourceIp],
             ));
@@ -52,7 +53,9 @@ final class OpenEvidence
 
             throw match (true) {
                 $e->getCode() === 'P0002' => new EvidenceNotFound('No such evidence.', previous: $e),
-                $e->getCode() === '55000' => new EvidenceNotReady('This item has not passed the scan.', previous: $e),
+                $e->getCode() === '55000' => new EvidenceNotReady(str_contains($message, 'no safe copy')
+                    ? 'This item has no safe copy to view; download the original.'
+                    : 'This item has not passed the scan.', previous: $e),
                 $e->getCode() === '42501' && str_contains($message, 'step-up required') => new StepUpRequired(EvidenceAccess::STEP_UP_ACTION, null),
                 default => $e,
             };
@@ -69,6 +72,7 @@ final class OpenEvidence
             mimeType: $row->mime_type,
             bytes: $bytes,
             sha256: $row->sha256,
+            isOriginal: $row->copy === 'original',
         );
     }
 }

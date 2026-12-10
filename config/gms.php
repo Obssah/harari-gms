@@ -36,4 +36,12 @@ return [
 
     'key_manager' => env('GMS_KEY_MANAGER'),
 
+    /*
+    | Worker only: clamd's address for the evidence scan (ADR-0011),
+    | unix:///path or tcp://host:port. No default: unset, every scan fails
+    | closed and the item stays in quarantine.
+    */
+
+    'clamd' => env('GMS_CLAMD'),
+
 ];

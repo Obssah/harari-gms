@@ -4,8 +4,12 @@ namespace App\Providers;
 
 use App\Adapters\EvidenceStore\FilesystemEvidenceStore;
 use App\Adapters\KeyManager\LocalKeyManager;
+use App\Adapters\MalwareScanner\ClamdScanner;
+use App\Adapters\MetadataStripper\GdMetadataStripper;
 use App\Ports\EvidenceStore;
 use App\Ports\KeyManager;
+use App\Ports\MalwareScanner;
+use App\Ports\MetadataStripper;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -31,6 +35,18 @@ final class PortServiceProvider extends ServiceProvider
 
             return new FilesystemEvidenceStore(storage_path('app/evidence'));
         });
+
+        $this->app->singleton(MalwareScanner::class, function (): MalwareScanner {
+            $address = (string) config('gms.clamd');
+
+            if ($address === '') {
+                throw new RuntimeException('GMS_CLAMD must be set on the worker (ADR-0011).');
+            }
+
+            return new ClamdScanner($address);
+        });
+
+        $this->app->singleton(MetadataStripper::class, GdMetadataStripper::class);
     }
 
     private function localKeyManager(): LocalKeyManager

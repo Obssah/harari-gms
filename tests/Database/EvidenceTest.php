@@ -2,7 +2,7 @@
 
 use App\Actions\Citizen\AddEvidence;
 use App\Actions\Evidence\OpenEvidence;
-use App\Actions\Evidence\RecordScanResult;
+use App\Actions\Evidence\ScanEvidence;
 use App\Actions\Intake\RegisterCase;
 use App\Adapters\EvidenceStore\FilesystemEvidenceStore;
 use App\Domain\Cases\CaseNotFound;
@@ -12,10 +12,13 @@ use App\Domain\Evidence\EvidenceNotFound;
 use App\Domain\Evidence\EvidenceNotReady;
 use App\Domain\Evidence\EvidenceRefused;
 use App\Domain\Evidence\EvidenceTampered;
+use App\Domain\Evidence\ScannerUnavailable;
+use App\Domain\Evidence\ScanVerdict;
 use App\Domain\Evidence\StorageArea;
 use App\Domain\Intake\Submission;
 use App\Models\StaffUser;
 use App\Ports\EvidenceStore;
+use App\Ports\MalwareScanner;
 use App\Support\Auth\StepUpRequired;
 use App\Support\Database\StaffContext;
 use Illuminate\Database\QueryException;
@@ -28,9 +31,27 @@ use Illuminate\Support\Facades\DB;
 
 const EV_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
 
+const EV_MARKER = 'GMS-SYNTHETIC-MALWARE-MARKER';
+
 function evPng(): string
 {
     return base64_decode(EV_PNG);
+}
+
+/** A PDF the fake scanner flags. */
+function evBadPdf(): string
+{
+    return "%PDF-1.4\n% ".EV_MARKER."\n%%EOF\n";
+}
+
+function evScan(string $evidenceId): ScanVerdict
+{
+    return app(ScanEvidence::class)->handle($evidenceId);
+}
+
+function evKey(string $evidenceId, string $column = 'object_key'): string
+{
+    return (string) DB::scalar("SELECT {$column} FROM evidence.evidence_items WHERE id = ?", [$evidenceId]);
 }
 
 function evStaff(string $name, string $role = 'case_officer'): StaffUser
@@ -75,6 +96,22 @@ beforeEach(function () {
     $this->root = sys_get_temp_dir().'/gms-evidence-test-'.bin2hex(random_bytes(6));
     $this->store = new FilesystemEvidenceStore($this->root);
     app()->instance(EvidenceStore::class, $this->store);
+
+    // Flags the synthetic marker; with $down set, gives no verdict.
+    $this->scanner = new class implements MalwareScanner
+    {
+        public bool $down = false;
+
+        public function scan(string $bytes): ScanVerdict
+        {
+            if ($this->down) {
+                throw new ScannerUnavailable('clamd is down (test).');
+            }
+
+            return str_contains($bytes, EV_MARKER) ? ScanVerdict::infected('Synthetic.Marker') : ScanVerdict::clean();
+        }
+    };
+    app()->instance(MalwareScanner::class, $this->scanner);
 
     $registered = app(RegisterCase::class)->handle(new Submission(
         channel: 'web', locale: 'om', description: 'Synthetic test complaint with a photo of the notice.', descriptionLanguage: 'en',
@@ -143,83 +180,121 @@ it('takes evidence only with the proof, on an open case, up to three files (Q45)
         ->and(count(glob($this->root.'/quarantine/*/*/*')))->toBe(3);
 });
 
-it('moves a clean item out of quarantine, once; a failed one stays there', function () {
+it('scans an item once: a clean image gets a safe copy, a flagged file stays in quarantine', function () {
     $clean = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
-    $bad = app(AddEvidence::class)->handle($this->case, $this->proof, 'b.png', evPng());
-    $keys = fn (string $id): string => (string) DB::scalar('SELECT object_key FROM evidence.evidence_items WHERE id = ?', [$id]);
+    $bad = app(AddEvidence::class)->handle($this->case, $this->proof, 'b.pdf', evBadPdf());
 
-    app(RecordScanResult::class)->handle($clean, true, true);
-    app(RecordScanResult::class)->handle($bad, false, true);
+    expect(evScan($clean)->clean)->toBeTrue()
+        ->and(evScan($bad)->finding)->toBe('Synthetic.Marker');
 
-    expect($this->store->has(StorageArea::Evidence, $keys($clean)))->toBeTrue()
-        ->and($this->store->has(StorageArea::Quarantine, $keys($clean)))->toBeFalse()
-        ->and($this->store->has(StorageArea::Quarantine, $keys($bad)))->toBeTrue()
-        ->and(DB::selectOne('SELECT scan_status, metadata_stripped FROM evidence.evidence_items WHERE id = ?', [$bad]))
-        ->scan_status->toBe('quarantined')->metadata_stripped->toBeFalse()
-        ->and(evCustody($clean))->toBe(['uploaded citizen', 'scanned system clean'])
+    expect($this->store->has(StorageArea::Evidence, evKey($clean)))->toBeTrue()
+        ->and($this->store->has(StorageArea::Quarantine, evKey($clean)))->toBeFalse()
+        ->and($this->store->has(StorageArea::Evidence, evKey($clean, 'safe_object_key')))->toBeTrue()
+        ->and($this->store->has(StorageArea::Quarantine, evKey($bad)))->toBeTrue()
+        ->and(DB::selectOne('SELECT scan_status, metadata_stripped, safe_mime_type FROM evidence.evidence_items WHERE id = ?', [$clean]))
+        ->scan_status->toBe('clean')->metadata_stripped->toBeTrue()->safe_mime_type->toBe('image/png')
+        ->and(DB::selectOne('SELECT scan_status, scan_finding, safe_object_key FROM evidence.evidence_items WHERE id = ?', [$bad]))
+        ->scan_status->toBe('quarantined')->scan_finding->toBe('Synthetic.Marker')->safe_object_key->toBeNull()
+        ->and(evCustody($clean))->toBe(['uploaded citizen', 'scanned system clean_safe_copy'])
         ->and(evCustody($bad))->toBe(['uploaded citizen', 'scanned system quarantined'])
-        ->and(fn () => app(RecordScanResult::class)->handle($clean, true))->toThrow(EvidenceNotReady::class)
-        ->and(fn () => app(RecordScanResult::class)->handle('00000000-0000-7000-8000-00000000e999', true))->toThrow(EvidenceNotFound::class);
+        ->and(DB::scalar("SELECT data->>'finding' FROM audit.events WHERE action = 'evidence.scanned' AND subject = ?", ['evidence.evidence_items:'.$bad]))->toBe('Synthetic.Marker')
+        ->and(fn () => evScan($clean))->toThrow(EvidenceNotReady::class)
+        ->and(fn () => evScan('00000000-0000-7000-8000-00000000e999'))->toThrow(EvidenceNotFound::class);
 });
 
-it('lets staff view a clean item and checks it against the upload hash', function () {
+it('leaves the item pending when the scanner gives no verdict', function () {
+    $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
+    $this->scanner->down = true;
+
+    expect(fn () => evScan($id))->toThrow(ScannerUnavailable::class)
+        ->and(evKey($id, 'scan_status'))->toBe('pending')
+        ->and($this->store->has(StorageArea::Quarantine, evKey($id)))->toBeTrue()
+        ->and(is_dir($this->root.'/evidence') ? glob($this->root.'/evidence/*/*/*') : [])->toBe([]);
+
+    $this->scanner->down = false;
+    expect(evScan($id)->clean)->toBeTrue();
+});
+
+it('quarantines an object that is not what the filer sent', function () {
+    $swapped = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
+    $other = app(AddEvidence::class)->handle($this->case, $this->proof, 'b.png', evPng());
+    $this->store->put(StorageArea::Quarantine, evKey($swapped), $this->store->get(StorageArea::Quarantine, evKey($other)));
+    DB::update("UPDATE evidence.evidence_items SET sha256 = decode(repeat('00', 32), 'hex') WHERE id = ?", [$other]);
+
+    expect(evScan($swapped)->finding)->toBe(ScanEvidence::FINDING_UNDECRYPTABLE)
+        ->and(evScan($other)->finding)->toBe(ScanEvidence::FINDING_HASH_MISMATCH)
+        ->and(evKey($swapped, 'scan_status'))->toBe('quarantined')
+        ->and(evKey($other, 'scan_status'))->toBe('quarantined');
+});
+
+it('lets staff view the safe copy, never the original', function () {
     $id = app(AddEvidence::class)->handle($this->case, $this->proof, "notice\u{202E}gnp.exe", evPng());
 
     expect(fn () => app(OpenEvidence::class)->handle($this->officer, $id, EvidenceAccess::View))->toThrow(EvidenceNotReady::class);
 
-    app(RecordScanResult::class)->handle($id, true);
+    evScan($id);
     $opened = app(OpenEvidence::class)->handle($this->officer, $id, EvidenceAccess::View, 'review', '10.20.0.7');
 
     expect($opened)
-        ->bytes->toBe(evPng())
+        ->isOriginal->toBeFalse()
         ->mimeType->toBe('image/png')
         ->filename->toBe('noticegnp.exe')
-        ->sha256->toBe(hash('sha256', evPng()))
-        ->and(evCustody($id))->toBe(['uploaded citizen', 'scanned system clean', 'viewed staff review'])
-        ->and(DB::selectOne("SELECT actor_ref, host(source_ip) AS ip FROM audit.events WHERE action = 'evidence.viewed'"))
-        ->actor_ref->toBe($this->officer->id)->ip->toBe('10.20.0.7');
+        ->sha256->toBe(hash('sha256', $opened->bytes))
+        ->and($opened->bytes)->toStartWith("\x89PNG")
+        ->and(evCustody($id))->toBe(['uploaded citizen', 'scanned system clean_safe_copy', 'viewed staff review'])
+        ->and(DB::selectOne("SELECT actor_ref, host(source_ip) AS ip, data->>'copy' AS copy FROM audit.events WHERE action = 'evidence.viewed'"))
+        ->actor_ref->toBe($this->officer->id)->ip->toBe('10.20.0.7')->copy->toBe('safe');
 });
 
-it('needs a step-up grant for this case to download, and spends it', function () {
+it('opens items without a safe copy only by download', function () {
+    $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'letter.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+    evScan($id);
+
+    expect(evCustody($id))->toBe(['uploaded citizen', 'scanned system clean'])
+        ->and(fn () => app(OpenEvidence::class)->handle($this->officer, $id, EvidenceAccess::View))
+        ->toThrow(EvidenceNotReady::class, 'download the original');
+});
+
+it('needs a step-up grant for this case to download the original, and spends it', function () {
     $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
-    app(RecordScanResult::class)->handle($id, true);
+    evScan($id);
     $download = fn () => app(OpenEvidence::class)->handle($this->officer, $id, EvidenceAccess::Download, 'court_request');
 
     expect($download)->toThrow(StepUpRequired::class);
 
     StaffContext::run($this->officer->id, fn () => DB::select("SELECT access.record_step_up('evidence.download', ?::uuid)", [$this->case]));
 
-    expect($download()->bytes)->toBe(evPng())
+    expect($download())->bytes->toBe(evPng())->isOriginal->toBeTrue()
         ->and($download)->toThrow(StepUpRequired::class)
         ->and(DB::scalar("SELECT count(*) FROM evidence.custody_events WHERE evidence_id = ? AND event = 'downloaded' AND step_up_grant_id IS NOT NULL", [$id]))->toBe(1);
 });
 
 it('hides items on cases the person cannot see', function () {
     $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
-    app(RecordScanResult::class)->handle($id, true);
+    evScan($id);
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $this->officer->id]);
 
     expect(fn () => app(OpenEvidence::class)->handle($this->officer, $id, EvidenceAccess::View))->toThrow(EvidenceNotFound::class)
         ->and(fn () => app(OpenEvidence::class)->handle($this->officer, '00000000-0000-7000-8000-00000000e999', EvidenceAccess::View))->toThrow(EvidenceNotFound::class)
         ->and($this->asRole('gms_staff', $this->officer->id, fn () => DB::scalar('SELECT count(*) FROM evidence.evidence_items')))->toBe(0)
         ->and($this->asRole('gms_staff', $this->officer->id, fn () => DB::scalar('SELECT count(*) FROM evidence.custody_events')))->toBe(0)
-        ->and(evCustody($id))->toBe(['uploaded citizen', 'scanned system clean']);
+        ->and(evCustody($id))->toBe(['uploaded citizen', 'scanned system clean_safe_copy']);
 });
 
 it('opens nothing for a session with no signed-in member of staff', function () {
     $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
-    app(RecordScanResult::class)->handle($id, true);
+    evScan($id);
 
     expect(evError(fn () => $this->asRole('gms_staff', null, fn () => DB::select("SELECT * FROM evidence.record_access(?::uuid, 'viewed', NULL, NULL)", [$id]))))
         ->toContain('no such evidence');
 });
 
-it('notices an object that was swapped or altered in the store', function () {
+it('notices a safe copy that was swapped or altered in the store', function () {
     $a = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
     $b = app(AddEvidence::class)->handle($this->case, $this->proof, 'b.png', evPng());
-    app(RecordScanResult::class)->handle($a, true);
-    app(RecordScanResult::class)->handle($b, true);
-    [$keyA, $keyB] = array_map(fn (string $id): string => (string) DB::scalar('SELECT object_key FROM evidence.evidence_items WHERE id = ?', [$id]), [$a, $b]);
+    evScan($a);
+    evScan($b);
+    [$keyA, $keyB] = [evKey($a, 'safe_object_key'), evKey($b, 'safe_object_key')];
 
     $this->store->put(StorageArea::Evidence, $keyA, $this->store->get(StorageArea::Evidence, $keyB));
     expect(fn () => app(OpenEvidence::class)->handle($this->officer, $a, EvidenceAccess::View))->toThrow(EvidenceTampered::class);
@@ -230,28 +305,47 @@ it('notices an object that was swapped or altered in the store', function () {
     expect(fn () => app(OpenEvidence::class)->handle($this->officer, $b, EvidenceAccess::View))->toThrow(EvidenceTampered::class);
 
     $c = app(AddEvidence::class)->handle($this->case, $this->proof, 'c.png', evPng());
-    app(RecordScanResult::class)->handle($c, true);
-    DB::update("UPDATE evidence.evidence_items SET sha256 = decode(repeat('00', 32), 'hex') WHERE id = ?", [$c]);
+    evScan($c);
+    DB::update("UPDATE evidence.evidence_items SET safe_sha256 = decode(repeat('00', 32), 'hex') WHERE id = ?", [$c]);
     expect(fn () => app(OpenEvidence::class)->handle($this->officer, $c, EvidenceAccess::View))->toThrow(EvidenceTampered::class);
 });
 
+it('records a scan only in a consistent shape', function (string $args, string $state) {
+    $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
+    $error = evError(fn () => DB::select("SELECT evidence.record_scan(?::uuid, {$args})", [$id]));
+
+    expect($error)->toContain($state)
+        ->and(evKey($id, 'scan_status'))->toBe('pending');
+})->with([
+    'clean with a finding' => ["true, 'X', NULL, NULL, NULL, NULL, NULL", '22023'],
+    'quarantined without a finding' => ['false, NULL, NULL, NULL, NULL, NULL, NULL', '22023'],
+    'quarantined with a safe copy' => ["false, 'X', repeat('a', 64), 'image/png', 10, decode(repeat('00', 32), 'hex'), 'k'", '22023'],
+    'half a safe copy' => ["true, NULL, repeat('a', 64), 'image/png', NULL, NULL, NULL", 'evidence_safe_copy_whole'],
+    'a safe copy of a PDF type' => ["true, NULL, repeat('a', 64), 'application/pdf', 10, decode(repeat('00', 32), 'hex'), 'k'", 'safe_mime_type'],
+]);
+
 it('keeps custody events append-only and the tables closed to direct writes', function () {
     $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
+    $scan = 'SELECT evidence.record_scan(?::uuid, true, NULL, NULL, NULL, NULL, NULL, NULL)';
 
     expect(evError(fn () => DB::update("UPDATE evidence.custody_events SET event = 'viewed' WHERE evidence_id = ?", [$id])))->toContain('append-only')
         ->and(evError(fn () => DB::delete('DELETE FROM evidence.custody_events WHERE evidence_id = ?', [$id])))->toContain('append-only')
         ->and(evError(fn () => DB::insert("INSERT INTO evidence.custody_events (evidence_id, event, actor_kind, actor_staff_id) VALUES (?, 'downloaded', 'staff', ?)", [$id, $this->officer->id])))->toContain('custody_download_needs_step_up')
         ->and($this->isDenied(fn () => $this->asRole('gms_staff', $this->officer->id, fn () => DB::update("UPDATE evidence.evidence_items SET scan_status = 'clean'"))))->toBeTrue()
-        ->and($this->isDenied(fn () => $this->asRole('gms_staff', $this->officer->id, fn () => DB::scalar('SELECT evidence.record_scan(?::uuid, true, true)', [$id]))))->toBeTrue()
-        ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::scalar('SELECT evidence.record_scan(?::uuid, true, true)', [$id]))))->toBeTrue()
+        ->and($this->isDenied(fn () => $this->asRole('gms_staff', $this->officer->id, fn () => DB::scalar($scan, [$id]))))->toBeTrue()
+        ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::scalar($scan, [$id]))))->toBeTrue()
+        ->and($this->isDenied(fn () => $this->asRole('gms_staff', $this->officer->id, fn () => DB::select('SELECT * FROM evidence.scan_input(?::uuid)', [$id]))))->toBeTrue()
+        ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select('SELECT * FROM evidence.scan_input(?::uuid)', [$id]))))->toBeTrue()
         ->and($this->isDenied(fn () => $this->asRole('gms_worker', null, fn () => DB::select("SELECT * FROM evidence.record_access(?::uuid, 'viewed', NULL, NULL)", [$id]))))->toBeTrue()
         ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select('SELECT * FROM evidence.evidence_items'))))->toBeTrue();
 });
 
-it('lets the worker record a scan as gms_worker', function () {
+it('lets the worker read a pending item and record its scan as gms_worker', function () {
     $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'a.png', evPng());
 
-    expect($this->asRole('gms_worker', null, fn () => DB::scalar('SELECT evidence.record_scan(?::uuid, true, false)', [$id])))
+    expect($this->asRole('gms_worker', null, fn () => DB::selectOne('SELECT object_key, mime_type FROM evidence.scan_input(?::uuid)', [$id])))
+        ->mime_type->toBe('image/png')
+        ->and($this->asRole('gms_worker', null, fn () => DB::scalar('SELECT evidence.record_scan(?::uuid, true, NULL, NULL, NULL, NULL, NULL, NULL)', [$id])))
         ->toMatch('/^[0-9a-f]{64}$/');
 });
 
