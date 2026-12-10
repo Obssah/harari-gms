@@ -643,3 +643,26 @@ Migration `2026_12_10_002600_create_sla_clocks.php` adds `sla.case_clocks` and `
 
 `tests/Database/SlaClocksTest.php` covers these rules and SLA design §9 rules 2, 3, 4, 5, 10 and 11; 25 of 25 mutations of the migration are caught.
 
+## Interim replies and extensions (issue #125)
+Migration `2026_12_10_002700_create_sla_extensions.php` adds `sla.interim_replies` and `sla.extensions` (sla-escalation.md §1.3, §3; FM-035; data-model.md §3.3). The resolution clock only, in the MVP.
+
+- **Interim reply first:** `sla.send_interim_reply(case, reason_code, explanation, language, new_due_date)`.
+  - Who: a case officer, a supervisor, or the independent-queue handler on senior-official cases, who can see the case.
+  - What: a reason code (`waiting_other_office`, `field_visit_needed`, `complex_matter`, `legal_advice_needed`, `high_volume`), a public explanation in the case language, and a new date 1 to `extension_max_days` days after the current deadline.
+  - One reply waits for approval at a time. Audit event: `sla.interim_reply_sent`, without the explanation.
+- **Approval:** `sla.approve_extension(reply)`, never by the officer who sent the reply.
+  - Extension 1: a supervisor.
+  - Extensions 2 to `extension_max_count`: the office head (or the Grievance Office head), with step-up `sla.extension_approve`.
+  - Beyond that: only the Grievance Office head (level `l3`), with step-up.
+  - Audit event: `sla.extension_approved`.
+- **At the database** (data-model.md §11 item 12): `interim_reply_id` is NOT NULL and UNIQUE; a CHECK ties level 1 to `supervisor`; and a trigger refuses, whoever inserts:
+  - a sequence beyond the policy's maximum unless `l3`
+  - more days than `extension_max_days`
+  - a stopped clock
+  - the reply's own sender as approver
+- **The clock:** an extension raises `extension_days` and moves `due_at` to the reply's date. `original_due_at` and `met_original` never move. Reports count "met the original deadline" (`met_original`) and "met the extended deadline" (`stopped_at <= due_at`) apart. If a pause has already moved the deadline past the reply's date, approval is refused.
+- **Never changed:** replies and extensions are never changed or deleted. The one exception is the explanation, which is cleared when the case is tombstoned (#84).
+- **Reads:** staff see the replies and extensions of the cases they can see; the worker reads all.
+
+`tests/Database/SlaExtensionsTest.php` covers these rules and SLA design §9 rules 6 and 7. 26 of 27 mutations of the migration are caught; the other removes the function's own-reply check, which the trigger repeats.
+

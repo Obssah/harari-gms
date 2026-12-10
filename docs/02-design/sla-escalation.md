@@ -162,6 +162,8 @@ The **President's Office viewer** role (domain model §7) sees L3 counts and age
 
 **Built (2026-12-10, #123):** rules 2, 4, 5, 10 and 11 at the database, in `sla.case_clocks` and `sla.clock_pauses` (`database/README.md`, "Case clocks"). `sla.deadline()` follows the same rules as the PHP calculator, and a test compares the two on random clocks.
 
+**Built (2026-12-10, #125):** rules 6 and 7, in `sla.interim_replies` and `sla.extensions` (`database/README.md`, "Interim replies and extensions"). The approver is never the officer who sent the interim reply.
+
 ## 10. For other lanes and issues
 - **#18 Notifications (Lane 2):**
   - reminders to the citizen on day 5 and day 10 of an information request
