@@ -158,6 +158,10 @@ Staff sessions live in Valkey. "See and end my sessions" reads Valkey, not the d
   - `sessions_valid_after`: moved by triggers when roles change or the account is locked or disabled, so a session that started earlier ends at its next request
 
   Staff have no grant on these columns. Three `SECURITY DEFINER` functions change them.
+- **Result (2026-12-10, #47): `access.step_up_grants`.**
+  - **Writing:** written only through `access.record_step_up`, for the signed-in person, with `expires_at = granted_at + 5 minutes` checked.
+  - **Spending:** spent through `access.use_step_up(action, case_id)`, which returns the grant's id for rows that must point at it.
+  - **Reading:** staff read only their own grants.
 
 ### 3.8 `ai`, `analytics`, `audit` (M9, M8, M12)
 

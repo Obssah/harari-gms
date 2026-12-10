@@ -120,3 +120,23 @@ Staff cannot change any of them directly. Three `SECURITY DEFINER` functions do:
   - **Why a subclass:** it is Filament's `Authenticate` with the check added, because Laravel moves authentication middleware to the front of the stack.
 
 `tests/Staff/StaffLockoutAndSessionTest.php` covers these rules as `gms_staff`. Still to come in #47: step-up, the breached-password list, the profile page and the list of own sessions.
+
+## Step-up (issue #47)
+Migration `2026_12_10_000700_create_step_up_grants.php` creates `access.step_up_grants` (ADR-0023; staff-console-map.md C01b). A fresh TOTP code buys one grant:
+- one named action
+- on one case, or on none
+- for 5 minutes
+- spent once
+
+| Function | Who calls it | What it does |
+|---|---|---|
+| `access.record_step_up(action, case_id)` | `GrantStepUp`, after it has checked the code | Inserts a grant for the signed-in person, with times from the clock |
+| `access.use_step_up(action, case_id)` | `App\Support\Auth\StepUp::consume()`, inside the sensitive action's transaction | Spends the newest matching grant and returns its id; otherwise fails with `insufficient_privilege`, which the application turns into `StepUpRequired` |
+
+- **Staff rights:** staff read only their own grants and cannot insert, change or delete any.
+- **Checking the code:** `App\Support\Auth\TotpVerifier` checks it with the staff panel's own provider, with replay protection on, so a code used to sign in cannot be used again for step-up.
+- **A wrong code** counts towards the account lock like a failed sign-in.
+- **Audit events,** with the staff IP: `auth.step_up` and `auth.step_up_failed`.
+- **Limit:** step-up stops a stolen or unattended session, which has no authenticator app. It does not stop someone who can run SQL as `gms_staff`, who could call `access.record_step_up` directly. Network zones, row-level security and the audit chain cover that case.
+
+`tests/Staff/StepUpTest.php` covers these rules. The dialog itself (C01b) comes with the first screen that needs it.
