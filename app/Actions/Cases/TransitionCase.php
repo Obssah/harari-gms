@@ -49,18 +49,7 @@ final class TransitionCase
                 [$caseId, $action->value, $role, $reasonCode, $closureReason?->value, $officeId, $primaryCaseId, $sourceIp],
             ));
         } catch (QueryException $e) {
-            $message = $e->errorInfo[2] ?? $e->getMessage();
-
-            throw match ($e->getCode()) {
-                'P0002' => new CaseNotFound('No such case.', previous: $e),
-                '55000' => new TransitionNotAllowed("{$action->value} is not allowed now.", previous: $e),
-                '22023' => new InvalidArgumentException("{$action->value} is missing a value it needs.", previous: $e),
-                '42501' => str_contains((string) $message, 'step-up required')
-                    ? new StepUpRequired($action->stepUpAction(), $caseId)
-                    : new TransitionRefused("You may not {$action->value} on this case.", previous: $e),
-                '23514' => new TransitionRefused("You may not {$action->value} on this case.", previous: $e),
-                default => $e,
-            };
+            throw TransitionErrors::map($e, $action->value, $caseId, $action->stepUpAction());
         }
     }
 }

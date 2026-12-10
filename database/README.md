@@ -229,3 +229,20 @@ Not here yet:
 
 `tests/Database/RegisterCaseTest.php` covers these rules.
 
+## The citizen's own actions (issue #68)
+Migration `2026_12_10_001100_create_citizen_case_actions.php` adds `cases.ratings`, `cases.appeals` and three `citizen.*` functions. Each one needs a valid proof for the case, and changes the state only through `cases.apply_transition`, which writes the audit event.
+
+| Function | Screen | Does |
+|---|---|---|
+| `citizen.withdraw(case, proof)` | A17 | T19, from any open state. Never appealable |
+| `citizen.rate(case, proof, score, comment, language)` | A21 | One rating per case, while it is `resolved` and within the 14-day rating window. Writes `case.rated`. A score above 2 closes the case at once (T15, as the system); 2 or lower returns `true` and unlocks the appeal (Q44) |
+| `citizen.lodge_appeal(case, proof, grounds_code, grounds, language)` | A22 | T14 after a Poor rating, within the rating window; or T16 within 30 days of a `redirected` or `not_accepted` closure. Writes the grounds to `cases.appeals` (one per case) |
+
+- **The windows** come from `cases.rating_window()` (14 days, A28) and `cases.appeal_window()` (30 days, A09/Q10), measured from `state_changed_at` and `closed_at`. The SLA module (#17, Lane 2) will extend them over a declared shutdown.
+- **Staff read** ratings and appeals under the case's RLS. The appeal decision columns are filled by the appeal review screen.
+- **`App\Actions\Citizen\CitizenCaseActions`** wraps the three functions. `App\Actions\Cases\TransitionErrors` maps their SQLSTATEs to the same exceptions as `TransitionCase`.
+
+Not here: `provide_information` (T8), which needs information requests from messaging (Lane 2).
+
+`tests/Database/CitizenCaseActionsTest.php` covers these rules.
+

@@ -83,6 +83,8 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
   - `map_point` is the built-in `point` type: no PostGIS (§1 allows no other extensions).
   - The Ethiopian year for references is computed in the database (`cases.ethiopian_year`). The PHP calendar (port list part 1, Lane 2) must give the same year; a shared test vector is in `tests/Database/RegisterCaseTest.php`.
 
+- **Result (2026-12-10, #68): ratings and appeals.** `cases.ratings` adds `comment_language`. `cases.appeals` adds `grounds_code`: the three reasons on screen A22, plus `wrongly_closed` for T16. The rating and appeal windows are checked inside the `citizen.*` functions (`database/README.md`, "The citizen's own actions").
+
 ### 3.2 `identity` (M2): the most protected schema
 
 | Table | Key columns | Rules |
