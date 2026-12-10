@@ -26,6 +26,9 @@ The first routes are in `routes/citizen.php`, under `api/v1`, with no session, c
 | `listReferralDestinations` | `GET /api/v1/referrals` | From `citizen.referral_destinations()`. |
 | `fileCase` | `POST /api/v1/cases` | Issue #110. `RegisterCase`, channel `app`, in the answer's language. Anonymous or confidential. The receipt is in the 201 answer only. |
 | `openReceipt` | `POST /api/v1/receipts/open` | Issue #110. `OpenReceipt`: 200 with a proof per case, 401 for a wrong PIN or an unknown receipt alike, 422 for a mistyped receipt, 423 while locked. |
+| `viewCase` | `GET /api/v1/cases/{caseId}` | Issue #112. `App\Actions\Citizen\ViewCase` over `citizen.case_view`: the public stage only. |
+| `withdrawCase`, `rateDecision`, `lodgeAppeal` | `POST /api/v1/cases/{caseId}/withdraw`, `/rating`, `/appeal` | Issue #112. `CitizenCaseActions`. 409 when the case's state or windows do not allow the step. |
+| `addEvidence` | `POST /api/v1/cases/{caseId}/evidence` | Issue #112. `AddEvidence`, multipart. 413 over 5 MB, 422 for a file type not accepted, 409 once the case holds the most files. |
 
 Reference answers are `Cache-Control: public, max-age=300` with `Vary: Accept-Language`: they are the same for everyone who asks in one language.
 
@@ -34,3 +37,7 @@ Answers with a receipt or a proof are `Cache-Control: no-store`. The PIN is take
 **Rate limits.** The edge limits each client (ADR-0014). The citizen site never sees client addresses (architecture.md §4.1 rule 8), so the application's own limits on filing and receipt opening count all clients together, per route (`GMS_RATE_FILING_PER_MINUTE`, `GMS_RATE_RECEIPT_PER_MINUTE`). They are a backstop: they stop a flood the edge let through before it reaches Argon2id and the database. Each receipt also has its own lockout.
 
 **Error strings.** The `api.*` error strings for Afaan Oromoo and Amharic are drafts for the language reviewers. Harari stays empty and falls back until a translator supplies it.
+
+**Case operations** (issue #112) take the case's `proof` as `Authorization: Bearer …`. No proof, a wrong or expired proof and an unknown case all answer 404, with the same body. Every answer is `Cache-Control: no-store`.
+
+**Uploads.** PHP must accept a 5 MB file in a multipart request: on the citizen web servers, `upload_max_filesize` at least `6M` and `post_max_size` at least `8M`. A larger request is refused by Laravel with 413 before the controller runs.

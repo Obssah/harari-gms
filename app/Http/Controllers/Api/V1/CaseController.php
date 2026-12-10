@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Actions\Citizen\AddEvidence;
+use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\ViewCase;
+use App\Domain\Cases\CaseNotFound;
+use App\Domain\Cases\TransitionNotAllowed;
+use App\Domain\Cases\TransitionRefused;
+use App\Domain\Evidence\EvidenceKind;
+use App\Domain\Evidence\EvidenceLimits;
+use App\Domain\Evidence\EvidenceRefused;
+use App\Domain\Intake\Submission;
+use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+
+/**
+ * The case operations of /api/v1 (issue #112): what a filer does with an
+ * open case, holding its proof as a bearer token (data-model.md §5.3).
+ *
+ * - No proof, a proof for another case, an expired proof and an unknown
+ *   case all answer 404, alike.
+ * - A step the case's state or windows do not allow answers 409.
+ * - Every answer is Cache-Control: no-store.
+ */
+final class CaseController
+{
+    public function view(Request $request, string $caseId, ViewCase $view): SymfonyResponse
+    {
+        return self::guard(function () use ($request, $caseId, $view): SymfonyResponse {
+            $case = $view->handle($caseId, self::proof($request));
+            $case['stage_since'] = CarbonImmutable::parse($case['stage_since'])->toIso8601String();
+
+            return NoStore::json($case);
+        });
+    }
+
+    public function withdraw(Request $request, string $caseId, CitizenCaseActions $actions): SymfonyResponse
+    {
+        return self::guard(function () use ($request, $caseId, $actions): SymfonyResponse {
+            $actions->withdraw($caseId, self::proof($request));
+
+            return self::noContent();
+        });
+    }
+
+    public function rate(Request $request, string $caseId, CitizenCaseActions $actions): SymfonyResponse
+    {
+        /** @var array{score: int, comment?: ?string, comment_language?: ?string} $input */
+        $input = $request->validate([
+            'score' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:2000'],
+            'comment_language' => ['nullable', Rule::in(Submission::TEXT_LANGUAGES)],
+        ]);
+
+        return self::guard(fn (): SymfonyResponse => NoStore::json([
+            'appeal_unlocked' => $actions->rate(
+                $caseId,
+                self::proof($request),
+                (int) $input['score'],
+                $input['comment'] ?? null,
+                isset($input['comment']) ? ($input['comment_language'] ?? 'und') : null,
+            ),
+        ]));
+    }
+
+    public function appeal(Request $request, string $caseId, CitizenCaseActions $actions): SymfonyResponse
+    {
+        /** @var array{grounds_code: string, grounds?: ?string, grounds_language?: ?string} $input */
+        $input = $request->validate([
+            'grounds_code' => ['required', Rule::in(CitizenCaseActions::APPEAL_GROUNDS)],
+            'grounds' => ['nullable', 'string', 'max:'.Submission::DESCRIPTION_MAX],
+            'grounds_language' => ['nullable', Rule::in(Submission::TEXT_LANGUAGES)],
+        ]);
+
+        return self::guard(function () use ($request, $caseId, $actions, $input): SymfonyResponse {
+            $actions->appeal(
+                $caseId,
+                self::proof($request),
+                $input['grounds_code'],
+                $input['grounds'] ?? null,
+                isset($input['grounds']) ? ($input['grounds_language'] ?? 'und') : null,
+            );
+
+            return self::noContent();
+        });
+    }
+
+    public function evidence(Request $request, string $caseId, AddEvidence $add): SymfonyResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file'],
+            'kind' => ['sometimes', Rule::in([EvidenceKind::File->value, EvidenceKind::VoiceNote->value])],
+        ]);
+
+        /** @var UploadedFile $file */
+        $file = $request->file('file');
+        if ($file->getSize() > EvidenceLimits::MAX_BYTES) {
+            return NoStore::json(['message' => __('api.evidence.too_large')], 413);
+        }
+
+        return self::guard(function () use ($request, $caseId, $add, $file): SymfonyResponse {
+            try {
+                $id = $add->handle(
+                    $caseId,
+                    self::proof($request),
+                    $file->getClientOriginalName(),
+                    (string) file_get_contents($file->getRealPath()),
+                    EvidenceKind::from($request->string('kind', EvidenceKind::File->value)->toString()),
+                );
+            } catch (EvidenceRefused $e) {
+                // The database's own limit on files per case is a state of the
+                // case; everything else is about the file.
+                return $e->getPrevious() instanceof QueryException
+                    ? NoStore::json(['message' => __('api.evidence.too_many')], 409)
+                    : NoStore::json(['message' => __('api.evidence.type'), 'errors' => ['file' => [__('api.evidence.type')]]], 422);
+            }
+
+            return NoStore::json(['evidence_id' => $id], 201);
+        });
+    }
+
+    /**
+     * The case actions' errors as the contract's answers.
+     *
+     * @param  Closure(): SymfonyResponse  $call
+     */
+    private static function guard(Closure $call): SymfonyResponse
+    {
+        try {
+            return $call();
+        } catch (CaseNotFound) {
+            return NoStore::json(['message' => __('api.case.not_found')], 404);
+        } catch (TransitionNotAllowed|TransitionRefused) {
+            return NoStore::json(['message' => __('api.case.not_now')], 409);
+        } catch (InvalidArgumentException) {
+            return NoStore::json(['message' => __('api.case.invalid')], 422);
+        }
+    }
+
+    /**
+     * The bearer proof. Without one, the case is not found, as with a wrong one.
+     */
+    private static function proof(Request $request): string
+    {
+        $proof = $request->bearerToken();
+        if ($proof === null || $proof === '' || strlen($proof) > 512) {
+            throw new CaseNotFound('No proof.');
+        }
+
+        return $proof;
+    }
+
+    private static function noContent(): Response
+    {
+        return response()->noContent()->header('Cache-Control', 'no-store, private');
+    }
+}

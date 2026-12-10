@@ -261,8 +261,8 @@ paths:
         The public stage and its note, never the internal state, internal
         notes or staff names (domain-model.md §1.5). A merged case shows its
         primary case's stage.
-      x-status: planned
-      x-action: citizen.case_view
+      x-status: live
+      x-action: App\Actions\Citizen\ViewCase
       security:
         - proof: []
       parameters:
@@ -286,7 +286,7 @@ paths:
       operationId: withdrawCase
       tags: [case]
       summary: Withdraw the case (screen A22)
-      x-status: planned
+      x-status: live
       x-action: App\Actions\Citizen\CitizenCaseActions::withdraw
       security:
         - proof: []
@@ -300,6 +300,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/NotAllowedNow'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /cases/{caseId}/rating:
     post:
@@ -309,7 +311,7 @@ paths:
       description: |
         A score above "Poor" closes the case. "Poor" or lower (2 or less,
         Q44) unlocks one appeal instead.
-      x-status: planned
+      x-status: live
       x-action: App\Actions\Citizen\CitizenCaseActions::rate
       security:
         - proof: []
@@ -351,6 +353,8 @@ paths:
           $ref: '#/components/responses/NotAllowedNow'
         '422':
           $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /cases/{caseId}/appeal:
     post:
@@ -358,7 +362,7 @@ paths:
       tags: [case]
       summary: Lodge the one appeal (screen A22)
       description: After a Poor rating (T14), or after a redirected or not-accepted closure (T16).
-      x-status: planned
+      x-status: live
       x-action: App\Actions\Citizen\CitizenCaseActions::appeal
       security:
         - proof: []
@@ -390,6 +394,8 @@ paths:
           $ref: '#/components/responses/NotAllowedNow'
         '422':
           $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /cases/{caseId}/evidence:
     post:
@@ -401,7 +407,7 @@ paths:
         file is quarantined and scanned before staff can open it (ADR-0011);
         image metadata is stripped from the safe copy. At most 3 files per
         case from the filer, 5 MB each (A12 defaults).
-      x-status: planned
+      x-status: live
       x-action: App\Actions\Citizen\AddEvidence
       security:
         - proof: []
@@ -448,6 +454,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '422':
           $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
 components:
   securitySchemes:

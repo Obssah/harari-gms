@@ -1,6 +1,12 @@
 {
+    "api.case.invalid": "",
+    "api.case.not_found": "",
+    "api.case.not_now": "",
     "api.error.language": "",
     "api.error.too_many": "",
+    "api.evidence.too_large": "",
+    "api.evidence.too_many": "",
+    "api.evidence.type": "",
     "api.filing.identity": "",
     "api.filing.pin": "",
     "api.filing.place": "",
