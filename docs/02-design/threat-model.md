@@ -202,6 +202,18 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | 5 | A deviation-monitoring alert on distributed guessing | A global PIN-failure rate and a count of receipt lookups that match nothing, per 5 minutes; alert at 5× the 7-day baseline | 5a. Synthetic guessing on staging raises the alert within 10 minutes. 5b. The alert reaches the on-call officer (Alertmanager) |
 | 6 | Help citizens keep the receipt | Save as image or PDF; opt-in SMS or email copy; storage in the app (notifications design §5.4) | 6a. The PDF and the image contain only the receipt, the notice tag and instructions, with no case content. 6b. The SMS copy is never offered in discreet mode |
 
+**Built (2026-12-10, #64):**
+- **Controls 1–4** are in place (`database/README.md`, "The receipt credential"). Their tests:
+  - **1a:** 50,000 receipts with a chi-square check, instead of 10⁶, to keep CI fast.
+  - **1b:** every substitution and swap of neighbours, on 25 receipts.
+  - **1c:** Pest's security preset bans `rand` and `mt_rand` throughout `app/`.
+  - **2a, 3a, 4a–4d:** in `tests/Database/ReceiptCredentialTest.php`.
+- **Still to build:**
+  - **2b,** the OpenBao policy: comes with the OpenBao adapter
+  - **3b,** a timing test
+  - **control 5,** the alert: Lane 2, observability
+  - **control 6,** keeping the receipt: Lane 2 screens
+
 **Residual:** an attacker needs both a database copy and use of OpenBao's `receipt-pepper` key to attempt offline guessing, and then still faces about 2⁸⁰ receipts per PIN combination. Online guessing is bounded by control 4. Rated **Low**.
 
 ### 6.2 DEV-2: the staff second factor (LEG-39 vs ADR-0023)

@@ -91,6 +91,10 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 | `identity.unseal_requests` | `case_id`; `requested_by`; `reason`; `legal_basis`; `status` (`pending`/`approved`/`rejected`/`used`/`expired`); `used_at` | Single use. Expires after 24 hours if not used |
 | `identity.unseal_approvals` | `request_id`; `approver_staff_id`; `role` (`supervisor`/`dpo`); `decision`; `step_up_grant_id` | Unique `(request_id, role)`; approver ≠ requester (CHECK through the function) |
 
+- **Result (2026-12-10, #64): receipts.** Built in Phase 1B: `database/README.md`, "The receipt credential". Two refinements:
+  - `lookup_hash` is `text`, not `bytea`, because the key manager's HMAC carries its key version (threat-model §7.4).
+  - The `proof` secret is in `identity.proof_secrets`, owned by `gms_owner` like the other definer functions. A separate role for the `citizen.*` functions would add nothing while `gms_owner` owns every table they read.
+
 ### 3.3 `sla` (M4)
 
 | Table | Key columns | Rules |

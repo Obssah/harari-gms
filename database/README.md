@@ -174,3 +174,33 @@ Not here yet:
 
 `tests/Database/CaseStateMachineTest.php` and `tests/Database/TransitionCaseTest.php` cover these rules.
 
+## The receipt credential (issue #64)
+Migration `2026_12_10_000900_create_receipt_credential.php` builds ADR-0017 and the citizen path of data-model.md §5.3, for receipts.
+
+- **`identity.receipts`** holds no receipt text:
+  - `lookup_hash`: the key manager's HMAC (`receipt-pepper`) of the normalised receipt, with its key version
+  - `pin_hash`: Argon2id only (CHECK)
+  - the lock state
+
+  `identity.receipt_cases` says which cases a receipt opens. No runtime role can read or change these tables, so staff cannot unlock a receipt.
+- **Opening a receipt** (`App\Actions\Intake\OpenReceipt`):
+  1. `App\Domain\Intake\ReceiptCode` checks the check character, so a typo never reaches the database.
+  2. The site computes the lookup hash with the key manager and calls `citizen.receipt_lookup`, which returns the PIN hash and the lock state.
+  3. The site checks the PIN with Argon2id and reports the result to `citizen.receipt_attempt`.
+- **Lockout** (in `citizen.receipt_attempt`): 5 failures lock the receipt for 15 minutes; each further lock doubles, up to 24 hours (Q43). A success resets it. While locked, the database refuses even a correct PIN.
+- **Unknown receipts** get the same Argon2id work (against a dummy hash), the same answer and the same lockout, counted in the cache by lookup hash (TM-3.2).
+- **The proof:**
+  - On success, the database returns one proof per case: `HMAC(secret, receipt ‖ case ‖ expiry)`, valid 15 minutes.
+  - The secret is in `identity.proof_secrets`, which only `gms_owner` reads, so the citizen site cannot mint a proof.
+  - `identity.rotate_proof_secret()`, for the worker, runs monthly and keeps two secrets.
+  - HMAC is built from the built-in `sha256()` (`identity.hmac_sha256`), so no extension is needed.
+- **`citizen.case_view(case, proof)`** returns the reference, the public stage, a note (`information_needed` or `paused`), the closure reason and the date of the stage. It never returns the internal state, staff or notes. A merged case shows its primary case's stage.
+- **`gms_citizen`** may execute the three `citizen.*` functions and nothing else.
+
+Not here yet:
+- `citizen.register_case` (T1), which issues receipts
+- citizen accounts (phone, Fayda)
+- trying the old `receipt-pepper` version during a rotation (threat-model §7.4)
+
+`tests/Unit/ReceiptCodeTest.php` and `tests/Database/ReceiptCredentialTest.php` cover DEV-1 controls 1–4.
+
