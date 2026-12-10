@@ -528,3 +528,31 @@ Migration `2026_12_10_002100_create_ui_translations.php` holds the translators' 
 Not yet (3.4b): import and export of the translator kit (xlsx, csv, json, XLIFF 1.2), plural fields in the kit, the glossary, coverage, and screen D14 in the staff panel.
 
 `tests/Database/UiTranslationTest.php` covers these rules; 27 of 29 mutations of the migration are caught, and the other two change nothing (the locale scope is already tied to its locale by a CHECK; placeholder names keep their case either way). `tests/Architecture/HumanTranslatorsOnlyTest.php` fails if any file in `app/`, `config/`, `database/` or `routes/` names a machine-translation provider.
+
+## The translator kit (issue #94)
+Translators can work outside the staff site in a kit file per locale (i18n.md §4.2), in XLIFF 1.2 (the Gate D layout), xlsx, csv or flat json.
+
+- **Export** (`ExportTranslationKit`; `php artisan gms:translations:kit {har|om|am} --format=xliff|xlsx|csv|json --out=…`):
+  - one unit per live key, and one per plural form: `key#one` and `key#other` for plain two-form English, `key#1`, `key#2` … for English with Laravel ranges. Translators never edit pipes.
+  - for each unit:
+    - the English
+    - the Amharic reference (Harari kits only): the approved Amharic string, or else `lang/am.json`
+    - the current text: the saved string of any state, or else the released file
+    - the state, as XLIFF target states in every format: `new`, `translated` (released, not yet through the tool), `needs-review-translation` (a draft, or English changed since) and `final`
+    - a note when the English changed
+  - csv and xlsx cells that start with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading apostrophe (asvs-mapping.md V5); the import takes it off again.
+- **Import** (`ImportTranslationKit`, for screen D14):
+  - only a translator or language reviewer for the locale; otherwise nothing is read into the database
+  - every string goes through `config.edit_ui_translation`, so it lands as a **draft** with its revision and audit event, and a second person approves it
+  - per key:
+    - skipped: left out, or every form empty
+    - unknown: not a live key or form
+    - unchanged: the same as the current text
+    - rejected, with a reason: `plural_incomplete`, `placeholders` (§3.3), `script` (no Ethiopic letter for `har`/`am`, no Latin letter for `om`), `refused` by the database
+    - saved, with warnings: `mixed_script`, `length` (over 1.5× the English)
+  - each import is recorded in `config.translation_imports` (migration `2026_12_10_002200`) through `config.record_translation_import`, with `translation.imported`. The report holds key names and reason codes only.
+- **File safety:** 5 MB at most; an xlsx may unpack to 50 MB at most; XLIFF with a DOCTYPE or entity declaration is refused, and nothing is fetched while parsing; files that are not UTF-8 are refused.
+
+Not yet: the glossary and its term check, screen IDs and context notes in the kit, coverage, screen D14, and the mobile app's message files (i18n §5).
+
+`tests/Unit/Translation/` covers the file formats, plural forms and checks; `tests/Database/TranslationKitTest.php` covers export, import and the record. 10 of 11 mutations of the migration are caught; the other (dropping the `saved` type check) is refused anyway, by `jsonb_array_length`, with the same SQLSTATE.

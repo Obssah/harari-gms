@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ae630bb68676ca15a9234988f7886afc",
+    "content-hash": "ebe12960bbeb0ceb97c3f97986fc5c9f",
     "packages": [
         {
             "name": "andegna/calender",
