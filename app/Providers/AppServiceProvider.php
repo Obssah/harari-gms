@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Support\Locale\FallbackTranslator;
+use App\Support\Locale\GmsMessageSelector;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
 
@@ -18,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->extend('translator', function (Translator $translator): FallbackTranslator {
             $gms = new FallbackTranslator($translator->getLoader(), $translator->getLocale());
             $gms->setFallback($translator->getFallback());
+            // Plural rules for har, which Laravel lacks (i18n.md §3.4, A26).
+            $gms->setSelector(new GmsMessageSelector);
 
             return $gms;
         });
