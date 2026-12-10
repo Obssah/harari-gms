@@ -27,3 +27,6 @@ Schedule::command('gms:retention')->dailyAt('03:10')->onOneServer();
 Schedule::command('health:check')->everyFiveMinutes()->onOneServer();
 Schedule::command('health:schedule-check-heartbeat')->everyMinute();
 Schedule::command('health:queue-check-heartbeat')->everyMinute()->onOneServer();
+
+// The escalation ladder (issue #127; sla-escalation.md §5).
+Schedule::command('gms:sla-escalate')->everyFifteenMinutes()->onOneServer();

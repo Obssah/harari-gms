@@ -164,6 +164,12 @@ The **President's Office viewer** role (domain model §7) sees L3 counts and age
 
 **Built (2026-12-10, #125):** rules 6 and 7, in `sla.interim_replies` and `sla.extensions` (`database/README.md`, "Interim replies and extensions"). The approver is never the officer who sent the interim reply.
 
+**Built (2026-12-10, #127):** rule 8 and the ladder of §5.1, in `sla.escalation_events` and the worker command `gms:sla-escalate` (`database/README.md`, "The escalation ladder"). Two readings are fixed there:
+- An alert goes to the next level up only when **nobody** is left at its level once the excluded are skipped.
+- "Returns to L0" applies when the case is in no breach and should be at a lower level, for example after an extension or at closure.
+
+The triggers that need messages, notes or tasks (§5.1: the on-hold review date, the unanswered information request, "no action logged") come with M5. Who is alerted where §5 names no role: Q50.
+
 ## 10. For other lanes and issues
 - **#18 Notifications (Lane 2):**
   - reminders to the citizen on day 5 and day 10 of an information request

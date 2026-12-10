@@ -666,3 +666,35 @@ Migration `2026_12_10_002700_create_sla_extensions.php` adds `sla.interim_replie
 
 `tests/Database/SlaExtensionsTest.php` covers these rules and SLA design §9 rules 6 and 7. 26 of 27 mutations of the migration are caught; the other removes the function's own-reply check, which the trigger repeats.
 
+
+## The escalation ladder (issue #127)
+Migration `2026_12_10_002800_create_sla_escalation.php` adds `sla.escalation_events`, `sla.escalation_alerts` and `sla.escalation_skips` (sla-escalation.md §5; FM-039; data-model.md §3.3). Escalation never changes the state or a deadline.
+
+- **The run:** `php artisan gms:sla-escalate`, every 15 minutes on the worker, as `gms_worker`. It calls `sla.escalate(case)` for each case from `sla.cases_to_escalate()` (a running resolution clock, or a raised level), each in its own transaction. The worker can call nothing else here; staff can call neither.
+- **The level a case should be at**, from its running clocks:
+
+  | Level | When (any of) | Reason |
+  |---|---|---|
+  | L0 | 50 % of the resolution time used: a reminder, once per clock run | `half_time` |
+  | L1 | the policy's `at_risk_pct` used; the first-response clock breached | `at_risk`, `first_response_breach` |
+  | L2 | the resolution clock breached with an interim reply sent | `breach_with_reply` |
+  | L3 | breached without an interim reply; more than 7 days late; any breach on an urgent case; the transfer cap reached | `breach_without_reply`, `breach_over_7_days`, `urgent_breach`, `transfer_cap` |
+
+  - **"Used"** is the time since the start, less paused time, over the time the clock allows with no pauses plus its extensions, as `App\Domain\Sla\SlaHealth`.
+  - **A breach** is now past the deadline the clock would have if its open pauses ended now, so a case waiting on the citizen is not breached.
+- **Only up:** the level only goes up. It returns to L0 (reason `left_breach`, nobody alerted) once the case is in no breach and should be lower, for example after an approved extension or when the case is closed.
+- **Who is alerted** (role assignments in force, active staff; Q50):
+
+  | Case | L0 | L1 | L2 | L3 |
+  |---|---|---|---|---|
+  | Routed | case officers of the lead office | supervisors of the lead office | office heads of the lead office | Grievance Office head |
+  | Not yet routed (`registered`, `triage`) | triage officers | regional supervisors | Grievance Office head | Grievance Office head |
+  | Senior official | independent-queue handlers | queue supervisors | queue supervisors | Grievance Office head |
+
+- **Exclusions first** (rule 8): a person in the case's exclusion set is never alerted, and is recorded in `sla.escalation_skips`. When nobody is left at a level, the alert goes to the next level up. When nobody is left at L3, the step is still recorded, with no alert.
+- **Rows never change.** Audit events: `sla.escalated` (levels, trigger, reason, the number alerted and skipped, never who) and `sla.escalation_reset`.
+- **Reads:** staff see the steps and alerts of the cases they can see; the worker reads steps and alerts. The skips are read only by an auditor or the DPO, under `app.purpose = 'audit_review'`, and never by the skipped person.
+- **Not yet:** the on-hold review date and the unanswered information request (L1), and "L1 open for 3 working days with no action" (L2). These need messages, notes and tasks (M5). Manual escalation and configurable ladders (screen D06) also come later.
+
+`tests/Database/SlaEscalationTest.php` covers these rules and SLA design §9 rule 8.
+44 of 45 mutations of the migration are caught. The other removes the explicit `REVOKE … FROM PUBLIC` on `sla.escalate_at`, which no role has anyway; a test checks that no runtime role can call the internal functions.
