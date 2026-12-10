@@ -573,3 +573,24 @@ Agreed terms come first (i18n.md §4.1 rule 4). Migration `2026_12_10_002300_cre
 - **Audit:** `glossary.entry_added`, `glossary.entry_updated` (changed fields only), `glossary.term_edited` (old and new term) and `glossary.term_approved`. Staff and the worker read; nobody writes the tables directly.
 
 `tests/Database/GlossaryTest.php` and `tests/Unit/Translation/GlossaryTest.php` cover these rules; 19 of 19 mutations of the migration are caught.
+
+## Reference-data translations (issue #100)
+Migration `2026_12_10_002400_create_reference_translations.php` adds `config.reference_translations`: one table for the translated fields of reference data (data-model.md §3.6). The English stays on its own row; this table holds `har`, `om` and `am`.
+
+- **What can be translated:** an allow-list of table and field pairs (`config.reference_fields()`, also held in a CHECK):
+  - woreda, kebele, office and unit names
+  - position titles
+  - referral destination names and hours; contacts stay as they are
+
+  Categories, holidays and reason codes join the list as their tables land. Table and column names reach the dynamic lookup only from the allow-list.
+- **Rules:** the same as UI strings (#92):
+  - a translator or language reviewer for the locale drafts (`config.edit_reference_translation`), and every change is a draft
+  - a **different** language reviewer for the locale approves (`config.approve_reference_translation`); the table holds the second-person rule in a CHECK
+  - each translation records the English it was made from, and a draft of English that has changed since cannot be approved until it is saved again
+  - audit events: `translation.reference_edited` and `translation.reference_approved`
+- **The citizen site:** `citizen.geography(locales)` and `citizen.referral_destinations(locales)` take the translated part of the locale's fallback chain (`CitizenDirectory` passes `Locales::fallbackChain()`).
+  - Each name comes in the first locale with an approved translation of the **current** English, else in English, with a `…_lang` column saying which.
+  - So a renamed office shows its new English name until its translations are checked again, and the page can set `lang` on a name that fell back.
+  - Without an argument they answer in English, as before.
+
+`tests/Database/ReferenceTranslationTest.php` covers these rules; 17 of 18 mutations of the migration are caught. The other drops a `REVOKE … FROM PUBLIC` that the schema's default privileges already make (`2026_12_10_000100`).
