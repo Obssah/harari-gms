@@ -1,0 +1,48 @@
+# Throwaway: SQL mutation run for the notification outbox (PR #142).
+# Lives only on this branch; never merge.
+name: Outbox mutants
+
+on:
+  push:
+    branches: [claude/project-thread-2ehx42]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutants:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: gms_dev
+          POSTGRES_PASSWORD: gms_dev
+          POSTGRES_DB: gms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gms_dev -d gms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: gms
+      DB_USERNAME: gms_dev
+      DB_PASSWORD: gms_dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pgsql, pdo_pgsql, redis, sodium, intl, mbstring
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: cp .env.example .env
+      - name: Run the mutants
+        run: python3 scripts/mutants/run.py
