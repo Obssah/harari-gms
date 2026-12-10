@@ -1,0 +1,84 @@
+<?php
+
+/*
+ * The MFA lines are ported from obssa/harari-pp-portal@6af9413b6fc4ceeb35a81f5b16f3ee4ffe316f53:app/Providers/Filament/AdminPanelProvider.php.
+ * Changes (port-list.md part 6): MFA is required for every staff user,
+ * always (ADR-0023), with no per-role middleware; brand name "Harari GMS".
+ * The rest of the panel is written for the GMS.
+ */
+
+namespace App\Providers\Filament;
+
+use App\Filament\Auth\Login;
+use App\Filament\Support\InitialsAvatarProvider;
+use App\Http\Middleware\NoStore;
+use App\Http\Middleware\RestrictStaffNetwork;
+use App\Http\Middleware\SetStaffContext;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\FontProviders\LocalFontProvider;
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Pages\Dashboard;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Filament\Widgets\AccountWidget;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+/**
+ * The staff panel (ADR-0022), served at the root of the staff host.
+ *
+ * - Sign-in: password, then a TOTP code, required for everyone (ADR-0023).
+ *   No password reset by e-mail, no registration, no "remember me".
+ * - Every route, Livewire requests included, passes the staff network
+ *   guard and is never cached.
+ * - Every authenticated request runs in a transaction with app.staff_id
+ *   set (architecture.md §4.2).
+ * - Deny by default: a resource without a policy fails closed.
+ * - No third-party requests: local avatars, no web fonts from a CDN.
+ */
+final class StaffPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->default()
+            ->id('staff')
+            ->path('')
+            ->login(Login::class)
+            ->brandName('Harari GMS')
+            ->colors([
+                // teal-700 of the Jugol palette (docs/13-ux-design/design-tokens.json).
+                'primary' => Color::hex('#0B5E63'),
+            ])
+            ->font('system-ui', provider: LocalFontProvider::class)
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            ->multiFactorAuthentication(
+                [AppAuthentication::make()->recoverable()->brandName('Harari GMS')],
+                isRequired: true,
+            )
+            ->strictAuthorization()
+            ->pages([Dashboard::class])
+            ->widgets([AccountWidget::class])
+            ->middleware([
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                AuthenticateSession::class,
+                ShareErrorsFromSession::class,
+                PreventRequestForgery::class,
+                SubstituteBindings::class,
+                DisableBladeIconComponents::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->middleware([RestrictStaffNetwork::class, NoStore::class], isPersistent: true)
+            ->authMiddleware([Authenticate::class, SetStaffContext::class], isPersistent: true);
+    }
+}
