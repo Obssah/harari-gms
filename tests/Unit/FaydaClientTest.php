@@ -1,0 +1,205 @@
+<?php
+
+/*
+ * Client cases ported from obssa/harari-pp-portal@6af9413b6fc4ceeb35a81f5b16f3ee4ffe316f53:tests/Feature/Membership/FaydaSignInTest.php.
+ * Changes (port-list.md part 7): the membership cases are dropped; the fake
+ * eSignet is kept; new cases for the GMS claims (DPIA §4.2), the signed
+ * userinfo rule and the fake adapter. Synthetic people only.
+ */
+
+use App\Adapters\Fayda\EsignetClient;
+use App\Adapters\Fayda\FakeFaydaClient;
+use App\Ports\Fayda\FaydaException;
+use App\Ports\Fayda\FaydaFlow;
+use App\Ports\FaydaClient;
+use App\Providers\PortServiceProvider;
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
+
+const ESIGNET = 'https://esignet.example.test';
+const FAYDA_CALLBACK = 'https://citizen.gms.invalid/fayda/callback';
+
+/** An RSA key as PEM, made once per run. */
+function faydaTestKey(string $which): string
+{
+    static $keys = [];
+
+    return $keys[$which] ??= EsignetClient::newKey();
+}
+
+function faydaClient(): EsignetClient
+{
+    $path = tempnam(sys_get_temp_dir(), 'gms-fayda-');
+    file_put_contents($path, faydaTestKey('gms'));
+
+    return new EsignetClient(['issuer' => ESIGNET, 'client_id' => 'sample-client', 'private_key_path' => $path, 'acr_values' => 'mosip:idp:acr:generated-code']);
+}
+
+/**
+ * A fake eSignet: its own key, the OpenID configuration, the key set, and
+ * token and userinfo answers.
+ *
+ * @param  array<string, mixed>  $person  userinfo claims
+ * @param  array<string, mixed>  $idToken  id_token claims to change
+ * @param  'jwt'|'json'|'other-key'  $userinfo  how userinfo answers
+ */
+function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], string $userinfo = 'jwt'): void
+{
+    $pem = faydaTestKey('esignet');
+    $details = openssl_pkey_get_details(openssl_pkey_get_private($pem));
+    $b64 = fn (string $bytes): string => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    $person = ['sub' => 'sample-psut-1', 'name' => 'Sample Fayda Person', 'phone_number' => '+251900000000', ...$person];
+
+    Http::fake([
+        ESIGNET.'/.well-known/openid-configuration' => Http::response([
+            'issuer' => ESIGNET,
+            'authorization_endpoint' => ESIGNET.'/authorize',
+            'token_endpoint' => ESIGNET.'/v1/esignet/oauth/v2/token',
+            'userinfo_endpoint' => ESIGNET.'/v1/esignet/oidc/userinfo',
+            'jwks_uri' => ESIGNET.'/.well-known/jwks.json',
+        ]),
+        ESIGNET.'/.well-known/jwks.json' => Http::response(['keys' => [[
+            'kty' => 'RSA', 'kid' => 'sample-idp-key', 'use' => 'sig', 'alg' => 'RS256',
+            'n' => $b64($details['rsa']['n']), 'e' => $b64($details['rsa']['e']),
+        ]]]),
+        ESIGNET.'/v1/esignet/oauth/v2/token' => function (HttpRequest $request) use ($pem, $person, $idToken, $flow) {
+            // The GMS proves who it is with a JWT signed by its own key.
+            $gms = openssl_pkey_get_details(openssl_pkey_get_private(faydaTestKey('gms')));
+            $assertion = (array) JWT::decode((string) $request['client_assertion'], new Key($gms['key'], 'RS256'));
+            expect($assertion['iss'])->toBe('sample-client')
+                ->and($assertion['aud'])->toBe(ESIGNET.'/v1/esignet/oauth/v2/token')
+                ->and($request['code_verifier'])->toBe($flow->verifier)
+                ->and($request['redirect_uri'])->toBe(FAYDA_CALLBACK);
+
+            return Http::response([
+                'access_token' => 'sample-access-token',
+                'token_type' => 'Bearer',
+                'id_token' => JWT::encode([
+                    'iss' => ESIGNET, 'aud' => 'sample-client', 'sub' => $person['sub'], 'nonce' => $flow->nonce,
+                    'iat' => time(), 'exp' => time() + 300, ...$idToken,
+                ], $pem, 'RS256', 'sample-idp-key'),
+            ]);
+        },
+        ESIGNET.'/v1/esignet/oidc/userinfo' => fn () => match ($userinfo) {
+            'json' => Http::response($person),
+            'other-key' => Http::response(JWT::encode($person, faydaTestKey('other'), 'RS256', 'sample-idp-key'), 200, ['Content-Type' => 'application/jwt']),
+            default => Http::response(JWT::encode($person, $pem, 'RS256', 'sample-idp-key'), 200, ['Content-Type' => 'application/jwt']),
+        },
+    ]);
+}
+
+it('stays closed until it is configured', function () {
+    $client = new EsignetClient(['issuer' => ESIGNET, 'client_id' => 'sample-client', 'private_key_path' => null]);
+
+    expect($client->isConfigured())->toBeFalse()
+        ->and(fn () => $client->authorizationUrl(FaydaFlow::start(false), FAYDA_CALLBACK, 'en'))->toThrow(FaydaException::class)
+        ->and(app(FaydaClient::class)->isConfigured())->toBeFalse();
+});
+
+it('sends the citizen to eSignet with PKCE, asking only for the pairwise sub', function () {
+    $flow = FaydaFlow::start(withName: false);
+    fakeEsignet($flow);
+
+    $url = faydaClient()->authorizationUrl($flow, FAYDA_CALLBACK, 'har');
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+    expect($url)->toStartWith(ESIGNET.'/authorize?')
+        ->and($query['code_challenge'])->toBe(rtrim(strtr(base64_encode(hash('sha256', $flow->verifier, true)), '+/', '-_'), '='))
+        ->and($query['code_challenge_method'])->toBe('S256')
+        ->and($query['redirect_uri'])->toBe(FAYDA_CALLBACK)
+        ->and($query['scope'])->toBe('openid')
+        ->and(json_decode($query['claims'], true))->toBe(['userinfo' => [], 'id_token' => []])
+        ->and($query['ui_locales'])->toBe('har en')
+        ->and($url)->not->toContain('phone');
+});
+
+it('asks for the name only when the citizen chose to use their verified name', function () {
+    $flow = FaydaFlow::start(withName: true);
+    fakeEsignet($flow);
+
+    parse_str((string) parse_url(faydaClient()->authorizationUrl($flow, FAYDA_CALLBACK, 'en'), PHP_URL_QUERY), $query);
+
+    expect($query['scope'])->toBe('openid profile')
+        ->and(json_decode($query['claims'], true)['userinfo'])->toBe(['name' => ['essential' => false]]);
+});
+
+it('returns only the sub, and the name only if it was asked for', function (bool $withName, ?string $name) {
+    $flow = FaydaFlow::start($withName);
+    fakeEsignet($flow);
+
+    $identity = faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK);
+
+    expect($identity->sub)->toBe('sample-psut-1')
+        ->and($identity->name)->toBe($name)
+        ->and(get_object_vars($identity))->toHaveKeys(['sub', 'name'])->toHaveCount(2);
+})->with([
+    'without the name' => [false, null],
+    'with the name' => [true, 'Sample Fayda Person'],
+]);
+
+it('refuses a token answer that does not belong to this sign-in', function (array $idToken) {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, idToken: $idToken);
+
+    expect(fn () => faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK))
+        ->toThrow(FaydaException::class, 'not for this sign-in');
+})->with([
+    'replayed nonce' => [['nonce' => 'replayed']],
+    'other issuer' => [['iss' => 'https://other.example.test']],
+    'other audience' => [['aud' => 'other-client']],
+    'empty subject' => [['sub' => '']],
+]);
+
+it('refuses an expired id_token', function () {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, idToken: ['iat' => time() - 900, 'exp' => time() - 600]);
+
+    expect(fn () => faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK))->toThrow(FaydaException::class, 'failed its check');
+});
+
+it('refuses userinfo for someone else, unsigned, or signed with another key', function (array $person, string $userinfo, string $message) {
+    $flow = FaydaFlow::start(true);
+    // The id_token is always for sample-psut-1; only userinfo changes.
+    fakeEsignet($flow, person: $person, idToken: ['sub' => 'sample-psut-1'], userinfo: $userinfo);
+
+    expect(fn () => faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK))->toThrow(FaydaException::class, $message);
+})->with([
+    'someone else' => [['sub' => 'sample-psut-2'], 'jwt', 'someone else'],
+    'unsigned JSON' => [[], 'json', 'not signed'],
+    'another key' => [[], 'other-key', 'failed its check'],
+]);
+
+it('compares the callback state in constant time', function () {
+    $flow = FaydaFlow::start(false);
+
+    expect($flow->matchesState($flow->state))->toBeTrue()
+        ->and($flow->matchesState('forged'))->toBeFalse();
+});
+
+it('publishes the public half of the key with its RFC 7638 thumbprint, never the private half', function () {
+    $jwk = faydaClient()->publicJwk();
+
+    expect($jwk)->toHaveKeys(['kty', 'use', 'alg', 'kid', 'n', 'e'])->not->toHaveKey('d')
+        ->and($jwk['kid'])->toBe(rtrim(strtr(base64_encode(hash('sha256', '{"e":"'.$jwk['e'].'","kty":"RSA","n":"'.$jwk['n'].'"}', true)), '+/', '-_'), '='));
+});
+
+it('offers a fake for tests and staging, refused in production', function () {
+    config(['gms.fayda.adapter' => 'fake']);
+    app()->forgetInstance(FaydaClient::class);
+
+    $fake = app(FaydaClient::class);
+    $flow = FaydaFlow::start(false);
+    parse_str((string) parse_url($fake->authorizationUrl($flow, FAYDA_CALLBACK, 'en'), PHP_URL_QUERY), $query);
+
+    expect($fake)->toBeInstanceOf(FakeFaydaClient::class)
+        ->and($fake->exchange($query['code'], $flow, FAYDA_CALLBACK)->sub)->toBe('synthetic-person-1')
+        ->and($flow->matchesState($query['state']))->toBeTrue();
+
+    app()->detectEnvironment(fn () => 'production');
+    app()->forgetInstance(FaydaClient::class);
+    (new PortServiceProvider(app()))->register();
+
+    expect(fn () => app(FaydaClient::class))->toThrow(RuntimeException::class, 'tests and staging only');
+});
