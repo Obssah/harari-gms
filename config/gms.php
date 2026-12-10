@@ -59,4 +59,36 @@ return [
         'acr_values' => env('GMS_FAYDA_ACR_VALUES', 'mosip:idp:acr:generated-code'),
     ],
 
+    /*
+    | Languages (i18n.md §1, §2, §4.4). Switcher order puts the regional
+    | languages first. Amharic is the default until the client chooses (Q03).
+    | A hidden language answers at its address but is not offered, listed
+    | in hreflang or indexed; Harari stays hidden until its strings are
+    | approved. English and the default are never hidden. The native name
+    | of Harari awaits the client's confirmation (Q02).
+    */
+
+    'locales' => ['har', 'om', 'am', 'en'],
+
+    'default_locale' => env('GMS_DEFAULT_LOCALE', 'am'),
+
+    'hidden_locales' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('GMS_HIDDEN_LOCALES', 'har')),
+    ))),
+
+    'locale_fallbacks' => [
+        'har' => ['har', 'am', 'en'],
+        'om' => ['om', 'en'],
+        'am' => ['am', 'en'],
+        'en' => ['en'],
+    ],
+
+    'locale_names' => [
+        'har' => 'ሐረሪ',
+        'om' => 'Afaan Oromoo',
+        'am' => 'አማርኛ',
+        'en' => 'English',
+    ],
+
 ];

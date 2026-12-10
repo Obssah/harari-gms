@@ -67,5 +67,5 @@ it('never runs on the citizen site', function () {
     $this->bootAsSite('citizen');
     config(['gms.staff_networks' => []]);
 
-    $this->withServerVariables(['REMOTE_ADDR' => NET_OUTSIDE])->get('/')->assertOk();
+    $this->withServerVariables(['REMOTE_ADDR' => NET_OUTSIDE])->get('/am')->assertOk();
 });

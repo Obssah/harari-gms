@@ -35,7 +35,7 @@ function cspExternalSources(string $policy): array
 }
 
 it('sends the citizen site a strict policy with a fresh nonce', function () {
-    $first = $this->get('/')->assertOk();
+    $first = $this->get('/am')->assertOk();
     $nonce = Vite::cspNonce();
     $policy = (string) $first->headers->get('Content-Security-Policy');
 
@@ -47,7 +47,7 @@ it('sends the citizen site a strict policy with a fresh nonce', function () {
         ->not->toContain('unsafe-eval')
         ->not->toContain('unsafe-inline');
 
-    $second = (string) $this->get('/')->headers->get('Content-Security-Policy');
+    $second = (string) $this->get('/am')->headers->get('Content-Security-Policy');
     expect($second)->not->toBe($policy);
 });
 

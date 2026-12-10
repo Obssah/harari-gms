@@ -3,6 +3,7 @@
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SecurityHeaders;
+use App\Support\Locale\Locales;
 use App\Support\Site;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -39,6 +40,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // config/trustedproxy.php, and only for the client address and the
         // scheme. Nothing else (host, port, prefix) is taken from them.
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
+        // The language cookie holds only a language code, read before the
+        // session starts on "/" (i18n.md §1). Nothing secret to encrypt.
+        $middleware->encryptCookies(except: [Locales::COOKIE]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

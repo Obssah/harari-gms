@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Route;
 it('serves the citizen site only on a citizen deployment', function () {
     $this->bootAsSite('citizen');
 
-    $this->get('/')->assertOk()->assertSee('data-site="citizen"', false);
+    $this->get('/')->assertRedirect();
+    $this->get('/am')->assertOk()->assertSee('data-site="citizen"', false);
     expect(Route::has('citizen.home'))->toBeTrue()
         ->and(Route::has('filament.staff.auth.login'))->toBeFalse()
         ->and(collect(Route::getRoutes())->contains(fn ($route) => str_contains($route->uri(), 'livewire')))->toBeFalse();

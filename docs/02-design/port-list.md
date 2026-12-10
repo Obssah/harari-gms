@@ -56,13 +56,13 @@ The file-by-file check found these differences from the candidate table in ADR-0
 
 | Source file | From | Verdict | Change on the way in | Status |
 |---|---|---|---|---|
-| `app/Domain/Translation/Support/Locales.php` (172) | **ITA** | Port + change | Take ITA for *hidden languages* (finding 3). Read the hidden list from GMS config, not `SiteSettings`. Locale list `['har', 'om', 'am', 'en']`. Fallback chains as in the portals: `har → am → en`, `om → en`, `am → en`. **Rename the cookie** `hita_locale` → `gms_locale`; it holds the language only. | planned |
-| `app/Http/Middleware/SetLocale.php` (43) | PP (= ITA) | Port | Citizen site. `/{lang}/` URL prefix; unknown codes answer 404. The locale cookie is `httpOnly`, `SameSite=Lax`, and holds no identifier. | planned |
-| `app/Http/Middleware/SetAdminLocale.php` (28) | PP (= ITA) | Port | Staff site. | planned |
-| `app/Http/Middleware/SetApiLanguage.php` (41) | PP (= ITA) | Port + change | `/api/v1` for the mobile app and SMS (ADR-0021). The language comes from `Accept-Language` or a `lang` parameter only. | planned |
-| `app/View/Components/LocaleMeta.php` (38) | **ITA** | Port | `hreflang` links without hidden languages (finding 3). | planned |
-| `app/Http/Middleware/NoIndexOutsideProduction.php` (28) | **ITA** | Port + change | Also mark hidden languages `noindex`. Staging is always `noindex` (ADR-0024). Remove the portal's host name from the comment. | planned |
-| `tests/Unit/LocalesTest.php`, `tests/Feature/Localization/LocaleRoutingTest.php` | ITA | Port + change | Drop the content-page cases; keep routing, cookie, `Accept-Language` and hidden-language cases. | planned |
+| `app/Domain/Translation/Support/Locales.php` (172) | **ITA** | Port + change | Take ITA for *hidden languages* (finding 3). Read the hidden list from GMS config, not `SiteSettings`. Locale list `['har', 'om', 'am', 'en']`. Fallback chains as in the portals: `har → am → en`, `om → en`, `am → en`. **Rename the cookie** `hita_locale` → `gms_locale`; it holds the language only. | `app/Support/Locale/Locales.php` (namespace moved: no HTTP in the domain layer), #88 |
+| `app/Http/Middleware/SetLocale.php` (43) | PP (= ITA) | Port | Citizen site. `/{lang}/` URL prefix; unknown codes answer 404. The locale cookie is `httpOnly`, `SameSite=Lax`, and holds no identifier. | `app/Http/Middleware/SetLocale.php`, #88 |
+| `app/Http/Middleware/SetAdminLocale.php` (28) | PP (= ITA) | Port | Staff site. | planned: waits for a staff language column; the staff site stays in English (#88) |
+| `app/Http/Middleware/SetApiLanguage.php` (41) | PP (= ITA) | Port + change | `/api/v1` for the mobile app and SMS (ADR-0021). The language comes from `Accept-Language` or a `lang` parameter only. | `app/Http/Middleware/SetApiLanguage.php`, #88; no `/api/v1` route uses it until step 5 |
+| `app/View/Components/LocaleMeta.php` (38) | **ITA** | Port | `hreflang` links without hidden languages (finding 3). | `app/View/Components/LocaleMeta.php` with `app/Http/Support/LocalizedUrls.php` and its view, #88 |
+| `app/Http/Middleware/NoIndexOutsideProduction.php` (28) | **ITA** | Port + change | Also mark hidden languages `noindex`. Staging is always `noindex` (ADR-0024). Remove the portal's host name from the comment. | `app/Http/Middleware/NoIndexOutsideProduction.php`, #88 |
+| `tests/Unit/LocalesTest.php`, `tests/Feature/Localization/LocaleRoutingTest.php` | ITA | Port + change | Drop the content-page cases; keep routing, cookie, `Accept-Language` and hidden-language cases. | `tests/Unit/LocalesTest.php`, `tests/Feature/Localization/LocaleRoutingTest.php`, #88 |
 
 ### 3. Translation tooling (human translators only)
 
@@ -70,7 +70,7 @@ The module comes across **without any machine translation**: Harari text comes f
 
 | Source file | From | Verdict | Change on the way in | Status |
 |---|---|---|---|---|
-| `app/Domain/Translation/FallbackTranslator.php` (108) | PP (= ITA) | Port | Empty strings count as missing; JSON keys fall back along the chain. Keep its record of which keys fell back, for translation QA. | planned |
+| `app/Domain/Translation/FallbackTranslator.php` (108) | PP (= ITA) | Port | Empty strings count as missing; JSON keys fall back along the chain. Keep its record of which keys fell back, for translation QA. | `app/Support/Locale/FallbackTranslator.php`, brought forward to #88 for the fallback chain; its test `tests/Feature/Localization/FallbackTranslatorTest.php` |
 | `app/Domain/Translation/Support/TranslationCatalog.php` (239) | PP (= ITA) | Port + change | Remove any `Post` or content-domain lookups (finding 8). | planned |
 | `app/Domain/Translation/Support/TranslationFile.php` (223) | PP (= ITA) | Port + change | Keep the xlsx, csv and json formats. **Add XLIFF 1.2** import and export, to match the Gate D translator kit (`docs/13-ux-design/translations/har.xlf`). Exports go to the mobile app's message files too; the i18n design (#19) defines that format. | planned |
 | `app/Domain/Translation/Support/TranslationRows.php` (87), `Glossary.php` (60) | PP (= ITA) | Port | — | planned |

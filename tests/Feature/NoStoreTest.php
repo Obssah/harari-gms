@@ -19,5 +19,5 @@ it('keeps every staff page out of caches, but not the citizen home page', functi
     expect($this->get('/login')->assertOk()->headers->get('Cache-Control'))->toContain('no-store');
 
     $this->bootAsSite('citizen');
-    expect($this->get('/')->assertOk()->headers->get('Cache-Control'))->not->toContain('no-store');
+    expect($this->get('/am')->assertOk()->headers->get('Cache-Control'))->not->toContain('no-store');
 });
