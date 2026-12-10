@@ -1,6 +1,7 @@
 # Continuous integration for the Harari GMS repository.
 # Phase 0/1A: docs, ADRs, policy and the clickable prototype.
-# Backend/web/mobile jobs are added when code arrives in Phase 1B (see ADR-0018).
+# Phase 1B: the backend job (Pint, Larastan, Pest, composer audit). Mobile jobs
+# are added when the app arrives in Phase 2 (see ADR-0018).
 name: CI
 
 on:
@@ -75,6 +76,60 @@ jobs:
           name: harari-gms-prototype
           path: design/harari-gms-prototype.html
           retention-days: 30
+
+  backend:
+    name: Backend — Pint, Larastan, Pest, composer audit (PHP 8.4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      # PostgreSQL 18 (ADR-0003). Used by the database role and RLS tests (issue #45).
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: gms_dev
+          POSTGRES_PASSWORD: gms_dev
+          POSTGRES_DB: gms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gms_dev -d gms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: gms
+      DB_USERNAME: gms_dev
+      DB_PASSWORD: gms_dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pgsql, pdo_pgsql, redis, sodium, intl, mbstring
+          coverage: none
+          tools: composer:v2
+      - name: Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Environment
+        run: cp .env.example .env
+      - name: Code style (Pint)
+        run: vendor/bin/pint --test
+      - name: Static analysis (Larastan, level 8)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=github
+      - name: Tests (Pest), including the architecture and project-rule tests
+        run: vendor/bin/pest
+      - name: Known vulnerabilities and abandoned packages
+        run: composer audit
 
   secrets:
     name: Secret scan

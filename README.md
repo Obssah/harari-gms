@@ -54,3 +54,17 @@ cd tests/prototype && npm ci && npx playwright install chromium && npm run check
 **Repository settings (one-time, on GitHub):** protect `main`. Require a pull request, the status checks *Docs, ADRs and policy*, *Prototype…* and *Secret scan*, and linear history. Enable Dependabot alerts and secret-scanning push protection.
 
 Rules in force: synthetic data only · no third-party trackers · citizen data stays in Ethiopia · no Drupal/CiviCRM/S3/Azure/Cloudflare · **no USSD**.
+
+## Backend (Phase 1B)
+One Laravel 13 application at the repository root (`app/`, `config/`, `routes/`, `tests/` …), on PHP 8.4 and PostgreSQL 18. **`GMS_SITE`** chooses what a deployment is: `citizen`, `staff`, `worker`, `sender` or `scheduler` (ADR-0020). There is no default; a web request without a valid value fails. Each site registers only its own routes (`routes/citizen.php`, `routes/staff.php`).
+
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+vendor/bin/pint --test
+vendor/bin/phpstan analyse --memory-limit=1G
+vendor/bin/pest
+GMS_SITE=citizen php artisan serve
+```
+
+`tests/Architecture/` holds the layer rules of `docs/02-design/architecture.md` §4.1 and the project rules (no trackers or CAPTCHA packages, no client IP or user agent in the code, no database sessions). CI runs them in the *Backend* job.
