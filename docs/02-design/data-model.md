@@ -164,6 +164,7 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 | `config.retention_policies` | `retention_class`, `keep_for interval`, `then` (`delete`/`anonymise`) | Numbers from the DPIA (#14) and LQ-16 |
 
 - **Result (2026-12-10, #86): the directory.** Built in Phase 1B: `database/README.md`, "The directory". Codes and parents are fixed once written, and rows are deactivated, never deleted. Only an administrator links an official to a staff account, never for their own account. A composite foreign key keeps a case's kebele inside its woreda. Referral destinations stay placeholders until Q48 is answered.
+- **Result (2026-12-10, #92): UI translations.** Built in Phase 1B: `database/README.md`, "UI translations". `config.ui_source_strings` (synced from `lang/en.json`), `ui_translations` and `ui_translation_revisions`. A translator or language reviewer for the locale edits; a different language reviewer for the locale approves. The glossary, `translation_imports` and `reference_translations` follow.
 
 ### 3.7 `access` (M10)
 

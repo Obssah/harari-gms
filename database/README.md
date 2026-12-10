@@ -497,3 +497,34 @@ Not yet:
 - translated names
 
 `tests/Database/DirectoryTest.php` covers these rules; 27 of 27 mutations of the migration are caught.
+
+## UI translations (issue #92)
+Migration `2026_12_10_002100_create_ui_translations.php` holds the translators' work on UI strings (i18n.md §4; data-model.md §3.6). It is the database side of screen D14. Human translators only: there is no column or code path for any other source of text.
+
+- **Tables:**
+  - `config.ui_source_strings`: the English text of each key in `lang/en.json`
+    - `php artisan gms:translations:sync` copies it on the worker at each release
+    - a key that leaves the file is retired, never deleted, so its translations and their history stay
+    - each sync that changes something writes `translation.source_synced` (system), with the changed keys
+  - `config.ui_translations`: one string per key and locale (`har`, `om`, `am`; English is the source). Each string records the English text it was made from.
+  - `config.ui_translation_revisions`: append-only; one row per edit and per approval
+- **Edit** (`config.edit_ui_translation`):
+  - only a translator or language reviewer whose role is scoped to that locale; the role must be current and the account active
+  - every edit is a draft, and an approved string whose text changes goes back to draft
+  - the text keeps exactly the `:name` placeholders of the English text (case counts) and its number of plural forms (`|`)
+  - saving the same text against the same English changes nothing, whoever saves it
+  - writes a revision and `translation.edited`
+- **Approve** (`config.approve_ui_translation`):
+  - only a language reviewer for that locale, and **never for a string they saved** (domain-model.md §7). The table holds the same rule in a CHECK.
+  - not a draft made from older English: saving it again checks it against the new English first. Not a retired key.
+  - writes a revision and `translation.approved`
+- **Nobody writes the tables directly.** Staff and the worker read them; the citizen site does not.
+- **To a release:** `php artisan gms:translations:export [har|om|am …]` writes the approved strings into `lang/{locale}.json` for a person to commit in a pull request (i18n §4.3).
+  - The file keeps exactly the keys of `lang/en.json`, in the same order.
+  - A key with no approved string keeps what the file had, or stays empty and falls back.
+  - An approved string whose English changed since is still written, and listed for the reviewers to check again. Working rule: a key never changes meaning (i18n §3.2), so an older approved wording is better than a fallback.
+  - Nothing reads these tables at request time; the site serves the files.
+
+Not yet (3.4b): import and export of the translator kit (xlsx, csv, json, XLIFF 1.2), plural fields in the kit, the glossary, coverage, and screen D14 in the staff panel.
+
+`tests/Database/UiTranslationTest.php` covers these rules; 27 of 29 mutations of the migration are caught, and the other two change nothing (the locale scope is already tied to its locale by a CHECK; placeholder names keep their case either way). `tests/Architecture/HumanTranslatorsOnlyTest.php` fails if any file in `app/`, `config/`, `database/` or `routes/` names a machine-translation provider.
