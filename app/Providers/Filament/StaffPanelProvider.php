@@ -9,6 +9,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\AuthenticateStaff;
@@ -53,6 +54,7 @@ final class StaffPanelProvider extends PanelProvider
             ->id('staff')
             ->path('')
             ->login(Login::class)
+            ->profile(EditProfile::class, isSimple: false)
             ->brandName('Harari GMS')
             ->colors([
                 // teal-700 of the Jugol palette (docs/13-ux-design/design-tokens.json).

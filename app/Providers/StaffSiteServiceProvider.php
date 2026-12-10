@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Providers\Filament\StaffPanelProvider;
+use App\Rules\NotBreachedPassword;
 use App\Support\Site;
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
@@ -17,6 +18,7 @@ use Filament\Support\SupportServiceProvider;
 use Filament\Tables\TablesServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Kirschbaum\PowerJoins\PowerJoinsServiceProvider;
 use Livewire\LivewireServiceProvider;
 use RyanChandler\BladeCaptureDirective\BladeCaptureDirectiveServiceProvider;
@@ -63,5 +65,20 @@ final class StaffSiteServiceProvider extends ServiceProvider
         foreach (self::PROVIDERS as $provider) {
             $this->app->register($provider);
         }
+    }
+
+    /**
+     * Staff password rules (ADR-0023; asvs-mapping.md V6.2): at least 8
+     * characters, up to 128, no composition rules, not on the local
+     * breached-password list. Every form that sets a staff password uses
+     * Password::default().
+     */
+    public function boot(): void
+    {
+        if (Site::currentOrNull() !== Site::Staff) {
+            return;
+        }
+
+        Password::defaults(fn (): Password => Password::min(8)->max(128)->rules([new NotBreachedPassword]));
     }
 }
