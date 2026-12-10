@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Actions\Access\EndStaffSession;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
+use App\Support\Auth\StaffSessionRegistry;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
 
@@ -33,6 +34,7 @@ final class AuthenticateStaff extends Authenticate
 
             if ($reason !== null) {
                 app(EndStaffSession::class)->handle($user, $reason);
+                app(StaffSessionRegistry::class)->remove($user->id, $request->session()->getId());
 
                 Filament::auth()->logout();
                 $request->session()->invalidate();
@@ -43,5 +45,10 @@ final class AuthenticateStaff extends Authenticate
         parent::authenticate($request, $guards);
 
         StaffSession::touch($request->session());
+
+        $user = Filament::auth()->user();
+        if ($user instanceof StaffUser) {
+            app(StaffSessionRegistry::class)->touch($user->id, $request->session()->getId());
+        }
     }
 }

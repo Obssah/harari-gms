@@ -119,7 +119,7 @@ Staff cannot change any of them directly. Three `SECURITY DEFINER` functions do:
 - **`App\Http\Middleware\AuthenticateStaff`** replaces Filament's `Authenticate`. It ends a session after 15 idle minutes, after 10 hours in all, or once `sessions_valid_after` has passed its start. It audits `auth.session_ended` with the reason and sends the person to the sign-in page.
   - **Why a subclass:** it is Filament's `Authenticate` with the check added, because Laravel moves authentication middleware to the front of the stack.
 
-`tests/Staff/StaffLockoutAndSessionTest.php` covers these rules as `gms_staff`. Still to come in #47: step-up, the breached-password list, the profile page and the list of own sessions.
+`tests/Staff/StaffLockoutAndSessionTest.php` covers these rules as `gms_staff`. The rest of #47 follows: step-up, the profile page with the breached-password list (`resources/security/README.md`), and the list of own sessions.
 
 ## Step-up (issue #47)
 Migration `2026_12_10_000700_create_step_up_grants.php` creates `access.step_up_grants` (ADR-0023; staff-console-map.md C01b). A fresh TOTP code buys one grant:
@@ -140,6 +140,19 @@ Migration `2026_12_10_000700_create_step_up_grants.php` creates `access.step_up_
 - **Limit:** step-up stops a stolen or unattended session, which has no authenticator app. It does not stop someone who can run SQL as `gms_staff`, who could call `access.record_step_up` directly. Network zones, row-level security and the audit chain cover that case.
 
 `tests/Staff/StepUpTest.php` covers these rules. The dialog itself (C01b) comes with the first screen that needs it.
+
+## Own sessions (issue #47)
+Staff see their open sessions at **My sessions** (user menu, `/my-sessions`) and can end any of them except the one they are using (ADR-0023; data-model.md §3.7: "See and end my sessions" reads Valkey, not the database). Nothing here is in PostgreSQL.
+
+- **Where the list lives:** `App\Support\Auth\StaffSessionRegistry` keeps one cache entry per person (`staff-sessions:{staff id}`) in the cache store, Valkey in production. Each entry holds the session's start and last-seen time. It holds no IP address or user agent.
+- **What a page sees:** a session is shown by an opaque handle, the SHA-256 of its id. The session id itself never reaches a page.
+- **Keeping it current:**
+  - a successful sign-in adds the session
+  - `AuthenticateStaff` updates its last-seen time on each request, and removes it when the site ends the session (idle, absolute limit, revoked)
+  - entries whose session has gone are dropped when the list is read
+- **Ending a session:** `App\Actions\Access\EndOwnSession` destroys the session in the session store and writes `auth.session_ended` with reason `ended_by_owner` to the audit chain. It refuses the current session (use sign out) and handles that are not the person's own.
+
+`tests/Staff/MySessionsTest.php` covers these rules.
 
 ## The case state machine (issue #62)
 Migration `2026_12_10_000800_create_case_state_machine.php` builds the state machine of domain-model.md §1 and data-model.md §6.

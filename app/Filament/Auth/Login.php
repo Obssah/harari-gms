@@ -6,6 +6,7 @@ use App\Actions\Access\RecordSignIn;
 use App\Actions\Access\RecordSignInFailure;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
+use App\Support\Auth\StaffSessionRegistry;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Facades\Filament;
@@ -66,7 +67,9 @@ final class Login extends BaseLogin
 
         if ($response !== null && $user instanceof StaffUser) {
             app(RecordSignIn::class)->handle($user, $submittingChallenge ? $secondFactor : 'password', request()->ip());
-            StaffSession::start(session()->driver());
+            $session = session()->driver();
+            StaffSession::start($session);
+            app(StaffSessionRegistry::class)->add($user->id, $session->getId());
         }
 
         return $response;

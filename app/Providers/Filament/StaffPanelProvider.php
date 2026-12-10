@@ -11,11 +11,13 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
+use App\Filament\Pages\MySessions;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\AuthenticateStaff;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SetStaffContext;
+use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -67,7 +69,13 @@ final class StaffPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class])
+            ->pages([Dashboard::class, MySessions::class])
+            ->userMenuItems([
+                Action::make('my-sessions')
+                    ->label(fn (): string => __('My sessions'))
+                    ->icon('heroicon-o-computer-desktop')
+                    ->url(fn (): string => MySessions::getUrl()),
+            ])
             ->widgets([AccountWidget::class])
             ->middleware([
                 EncryptCookies::class,

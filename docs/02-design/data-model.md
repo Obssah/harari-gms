@@ -185,6 +185,7 @@ Staff sessions live in Valkey. "See and end my sessions" reads Valkey, not the d
   - **Writing:** written only through `access.record_step_up`, for the signed-in person, with `expires_at = granted_at + 5 minutes` checked.
   - **Spending:** spent through `access.use_step_up(action, case_id)`, which returns the grant's id for rows that must point at it.
   - **Reading:** staff read only their own grants.
+- **Result (2026-12-10, #47): own sessions.** Kept in Valkey as planned, not in a table: `database/README.md`, "Own sessions". Sessions are shown by the SHA-256 of their id, and ending one writes `auth.session_ended` to the audit chain.
 
 ### 3.8 `ai`, `analytics`, `audit` (M9, M8, M12)
 
