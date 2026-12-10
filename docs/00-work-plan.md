@@ -8,8 +8,8 @@ How the Harari GMS is delivered. The plan follows the gated process in the agent
 |---|---|---|---|
 | Gate D | UI/UX design first: all 97 screens, brand, 4 languages | `design/prototype/`, `docs/13-ux-design/` | ✅ Approved |
 | Phase 0 → **Gate 0** | Research: benchmarks, feature matrix, legal and standards, integrations and hosting, language AI, risks, stack ADRs | `docs/01-research/`, `docs/adr/` | ✅ Approved 2026-12-09 (tag `gate-0`) |
-| Phase 1A → **Gate 1A** | System design. **No production code.** | See "Phase 1A deliverables" | ⏳ **In progress**, split into two lanes ([`00-collaboration.md`](00-collaboration.md)) |
-| Phase 1B → Gate 1B | Backend, API and both sites' foundations | See "Phase 1B order of work" | Not started |
+| Phase 1A → **Gate 1A** | System design. **No production code.** | See "Phase 1A deliverables" | ✅ Approved 2026-12-10 ([`02-design/README.md`](02-design/README.md)) |
+| Phase 1B → Gate 1B | Backend, API and both sites' foundations | See "Phase 1B order of work" | ⏳ **In progress**, in two lanes ([`00-collaboration.md`](00-collaboration.md)) |
 | Phase 2 | Applications and pilot | Citizen site screens A01–A30 (Blade), staff and admin panels C01–C21, D01–D18 (Filament), mobile app (React Native), SMS channel, pilot deployment in Ethiopia | Not started |
 
 ## The stack in one paragraph
@@ -43,6 +43,7 @@ We start clean and **port named parts** from the Harari ITA and President's Offi
 | 2026-12-09 | The 11 challenged feature priorities accepted | `01-research/feature-matrix.md` |
 | 2026-12-09 | **Gate 0 approved**; all Phase 0 ADRs accepted | `docs/adr/README.md` |
 | 2026-12-09 | Two people, two lanes: Lane 1 `obssa`, Lane 2 `Obssah` | `00-collaboration.md` |
+| 2026-12-10 | **Gate 1A approved**; all Phase 1A design documents accepted | `02-design/README.md` |
 
 ## Actions after Gate 0 (`obssa`, with the client)
 1. **Send to the client:**

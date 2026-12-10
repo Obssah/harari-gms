@@ -52,6 +52,18 @@ If one lane needs a change in the other lane's file, it asks in that file's issu
 ### Phase 1B and later
 New lanes are agreed at each gate and written into this table: for example "Citizen site + API" vs "Staff site + database", one ported part per pull request. The rule stays the same: one owner per file set, and interfaces merged first.
 
+### Phase 1B lanes (proposed at Gate 1A, 2026-12-10)
+Step numbers are those of "Phase 1B order of work" in the [work plan](00-work-plan.md).
+
+| Lane | Owner | Steps | Files |
+|---|---|---|---|
+| **Lane 1: Core, data and security** | `obssa` | 1 Clean skeleton and backend CI · 2 Database roles and RLS · ports 3.1 security headers, 3.6 Filament panels with required MFA, 3.7 Fayda client · features (step 6): intake, receipt and PIN; cases and workflow; evidence; audit | `database/` (roles, RLS, `citizen.*` functions and the migrations of Lane 1 modules), `app/Http/Middleware/` (security), `app/Filament/` panel providers and staff auth, `app/Domain/{Intake,Cases,Evidence,Audit}`, `tests/Architecture/` |
+| **Lane 2: Experience and operations** | `Obssah` | ports 3.2 locale handling, 3.3 Ethiopian calendar, 3.4 translation tooling, 3.5 health and backups, 3.8 deploy scripts · 4 Staging live · 5 API contract · features (step 6): SLA, messaging and notifications, directory | `lang/`, `app/Support/Calendar/`, translation tooling, `deploy/`, `docs/api/` (OpenAPI and AsyncAPI), `app/Domain/{Sla,Messaging,Directory}` and their migrations |
+
+- **Interface first:** step 1 (the skeleton) merges before any other code. Until then Lane 2 works on the API contract (step 5) and the deploy scripts' design, which need no code base.
+- **Shared code files**, handled like the shared files in §5: `composer.json`, `composer.lock`, `config/`, `routes/`, `bootstrap/`, `phpunit.xml`, `.env.example`. On a `composer.lock` conflict, take `main`'s side and re-run `composer update <your packages>`.
+- **Migrations:** each lane writes only its own modules' migrations; names keep Laravel's timestamp prefix, so both lanes can add files without conflict.
+
 ## 3. Claiming work (so we never do the same thing twice)
 1. Every piece of work has a **GitHub issue**. Phase 1A has one issue per deliverable, labelled `lane-1` or `lane-2`.
 2. **Assign the issue to yourself before you start.** An assigned issue is taken. Do not start work on an issue assigned to the other person.
