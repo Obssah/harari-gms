@@ -615,3 +615,31 @@ Migration `2026_12_10_002500_create_sla_calendar.php` adds the first part of the
 
 `tests/Database/SlaCalendarTest.php` covers these rules; 31 of 32 mutations of the migration are caught. The other drops the "confirmed" filter for fixed holidays, which the confirmation-date filter already holds.
 
+## Case clocks (issue #123)
+Migration `2026_12_10_002600_create_sla_clocks.php` adds `sla.case_clocks` and `sla.clock_pauses` (data-model.md §3.3; domain-model.md §1.6; sla-escalation.md §2).
+
+- **Which clocks run** follows the case's state, through an `AFTER INSERT OR UPDATE OF state, transfer_count` trigger on `cases.cases`. Nothing else starts or stops a clock.
+
+  | Clock | Runs in | Unit |
+  |---|---|---|
+  | `resolution` | `registered` … `pending_approval`; a new run (generation) after T17 or a reopen (Q49) | calendar days |
+  | `first_response` | `assigned`; a new run at each transfer | working days |
+  | `rating_window` | `resolved` | calendar days |
+  | `appeal` | `appeal` | calendar days |
+
+  A transfer never restarts the resolution clock. A clock stops when its state is left, and `met_original` is set then: stopped by `original_due_at`.
+- **Pauses** (`sla.clock_pauses`):
+  - the resolution clock pauses in `awaiting_citizen` and `on_hold`
+  - every running clock pauses during a declared shutdown, from its start (even if backdated) to its end; a clock that starts during a shutdown starts paused
+  - a stop closes any open pause first
+  - overlapping pauses count once (`range_agg`)
+- **Deadlines:** `sla.deadline(started, working, days, paused)` follows the same rules as `App\Domain\Sla\DeadlineCalculator`. A test compares the two on 150 random clocks with pauses and holidays.
+  - `original_due_at` includes pauses but no extensions; `due_at` also adds `extension_days`, which the next slice sets.
+  - Both are recomputed when a pause ends, and for running first-response clocks when a holiday changes. They never move earlier.
+- **Policy:** a case gets `sla.policy_version_for(category, is_urgent)` when it is registered and keeps it (a trigger refuses a change).
+- **Guards:** a stopped clock never changes, a running clock only moves later, and clocks are never deleted. A case's deletion (#84) tombstones the case row, so its clocks stay; they hold no personal data.
+- **Reads:** staff see the clocks and pauses of the cases they can see (the policy runs through `cases.cases` and its RLS); the worker reads all. Nobody writes directly.
+- **Not yet:** the acknowledgement clock for paper intake, the no-reply and reopen periods, and changing the urgent flag after registration come with the features that need them.
+
+`tests/Database/SlaClocksTest.php` covers these rules and SLA design §9 rules 2, 3, 4, 5, 10 and 11; 25 of 25 mutations of the migration are caught.
+

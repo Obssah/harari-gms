@@ -160,6 +160,8 @@ The **President's Office viewer** role (domain model §7) sees L3 counts and age
 - A **working-day** deadline moves by the paused seconds that fall on local working days, divided by 24 hours and rounded up. A pause wholly on a weekend or a holiday moves it by nothing.
 - **SLA health** compares the time used, less paused time, with the time the clock allows with no pauses.
 
+**Built (2026-12-10, #123):** rules 2, 4, 5, 10 and 11 at the database, in `sla.case_clocks` and `sla.clock_pauses` (`database/README.md`, "Case clocks"). `sla.deadline()` follows the same rules as the PHP calculator, and a test compares the two on random clocks.
+
 ## 10. For other lanes and issues
 - **#18 Notifications (Lane 2):**
   - reminders to the citizen on day 5 and day 10 of an information request
