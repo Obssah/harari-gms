@@ -709,3 +709,20 @@ Migration `2026_12_10_002900_add_expected_date_to_case_view.php` adds `expected_
 - The citizen still never sees SLA health, escalation levels, who was alerted, or a deadline as a time. The reasons a date moved belong in the case timeline, which comes with messages (M5).
 
 `tests/Database/SlaExpectedDateTest.php` covers these rules. 4 of 5 mutations of the migration are caught. The other casts the deadline to a date without the local time zone, which gives the same day, because every deadline ends at 23:59:59 local time (20:59:59 UTC).
+
+## The case's own policy numbers (issue #131)
+Migration `2026_12_10_003000_use_case_policy_numbers.php` makes three numbers come from the SLA policy version the case was registered with (A28; sla-escalation.md §2.4, rule 10). Before this, they were constants:
+
+| Number | Function | Used by |
+|---|---|---|
+| Transfer cap | `cases.transfer_cap(case)` | T6 in `cases.apply_transition`; the escalation ladder |
+| Rating window | `cases.rating_window(case)` | `citizen.rate`; `citizen.lodge_appeal` after a decision |
+| Appeal window | `cases.appeal_window(case)` | `citizen.lodge_appeal` after a redirected or not-accepted closure |
+
+- A new policy version never alters a case already filed.
+- An urgent case gets the urgent policy's appeal window, which is 10 days in the seeded policy.
+- The old constants (`cases.transfer_cap()`, `cases.rating_window()`, `cases.appeal_window()`) stay as the fallback for a case with no version.
+- The migration replaces the four calling functions with the one change; `down()` puts their earlier bodies back.
+- No runtime role calls the new functions directly.
+
+`tests/Database/SlaCasePolicyTest.php` and a new test in `CaseStateMachineTest.php` cover these rules. 13 of 13 mutations of the migration are caught.

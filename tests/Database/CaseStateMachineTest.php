@@ -450,3 +450,28 @@ it('shows resolution proposals only on cases the person can see', function () {
         ->and($count(null))->toBe(0)
         ->and(smAct($excluded, $this->case, 'approve_resolution', 'supervisor', ['step_up' => true]))->toBe('error:P0002');
 });
+
+it('caps transfers by the policy version the case was registered with (#131)', function () {
+    DB::insert(
+        "INSERT INTO sla.sla_policy_versions (policy_id, version, ack_paper_working_days, first_response_working_days, resolution_days,
+            appeal_days, rating_window_days, transfer_cap, no_reply_days_with_channel, no_reply_days_without_channel, reopen_days,
+            at_risk_pct, extension_max_days, extension_max_count)
+         SELECT v.policy_id, v.version + 1, v.ack_paper_working_days, v.first_response_working_days, v.resolution_days,
+            v.appeal_days, v.rating_window_days, 1, v.no_reply_days_with_channel, v.no_reply_days_without_channel, v.reopen_days,
+            v.at_risk_pct, v.extension_max_days, v.extension_max_count
+         FROM sla.sla_policy_versions v JOIN sla.sla_policies p ON p.id = v.policy_id
+         WHERE p.category_id IS NULL AND p.priority = 'standard'
+         ORDER BY v.version DESC LIMIT 1",
+    );
+    $case = $this->case('GMS-2019-000599', null);
+    smToInvestigation($case);
+    smToInvestigation($this->case);
+
+    expect(smAct($this->officer, $case, 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_B]))->toBe('T6')
+        ->and(smAct($this->officer, $case, 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_C]))->toBe('error:42501')
+        ->and(smAct($this->supervisor, $case, 'transfer_case', 'supervisor', ['reason' => 'fixed_lead', 'office' => SM_OFFICE_C]))->toBe('T6')
+        ->and(smAct($this->supervisor, $case, 'transfer_case', 'supervisor', ['reason' => 'fixed_lead', 'office' => SM_OFFICE_A]))->toBe('error:42501')
+        // the case registered before the new version keeps a cap of 2
+        ->and(smAct($this->officer, $this->case, 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_B]))->toBe('T6')
+        ->and(smAct($this->officer, $this->case, 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_C]))->toBe('T6');
+});

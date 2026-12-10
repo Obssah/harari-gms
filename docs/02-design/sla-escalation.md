@@ -145,6 +145,8 @@ The **President's Office viewer** role (domain model §7) sees L3 counts and age
 
 **Built (2026-12-10, #129):** the expected decision date, as `expected_by` in `citizen.case_view` and on `GET /api/v1/cases/{caseId}` (`database/README.md`, "The citizen's expected decision date"). An open pause counts as if it ended now. The reasons in the timeline come with M5.
 
+**Built (2026-12-10, #131):** rule 10 for the transfer cap, the rating window and the appeal window. They come from the case's own policy version (`database/README.md`, "The case's own policy numbers"); an urgent case gets the urgent appeal window.
+
 ## 9. Rules that become tests in Phase 1B
 1. For a resolution clock started at local 2026-09-11 10:00, with no pauses, the deadline is local 2026-10-02 23:59:59 (21 days, day 1 = 12 September).
 2. A transfer does not change the resolution deadline, and does start a new first-response clock.
