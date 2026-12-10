@@ -14,7 +14,7 @@ return [
 
     'result_stores' => [
         CacheHealthResultStore::class => [
-            'store' => env('HEALTH_CACHE_STORE'),
+            'store' => env('HEALTH_CACHE_STORE', env('CACHE_STORE', 'redis')),
         ],
     ],
 

@@ -14,7 +14,9 @@ use Illuminate\Contracts\Queue\Queue as QueueContract;
 use Illuminate\Queue\Failed\FileFailedJobProvider;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Spatie\Health\Facades\Health;
+use Spatie\Health\ResultStores\CacheHealthResultStore;
 use Spatie\Health\ResultStores\ResultStore;
 
 function healthTempDir(string $name): string
@@ -33,8 +35,8 @@ function healthTempDir(string $name): string
 function fakeClamd(string $reply): array
 {
     $socket = healthTempDir('clamd').'/clamd.sock';
-    $script = '$s = stream_socket_server($argv[1]); $c = stream_socket_accept($s, 10); fread($c, 64); fwrite($c, $argv[2]); fclose($c);';
-    $process = proc_open([PHP_BINARY, '-r', $script, 'unix://'.$socket, $reply], [], $pipes);
+    $script = '$s = stream_socket_server($argv[1]); $c = stream_socket_accept($s, 10); fread($c, 64); fwrite($c, base64_decode($argv[2])); fclose($c);';
+    $process = proc_open([PHP_BINARY, '-r', $script, 'unix://'.$socket, base64_encode($reply)], [], $pipes);
     for ($i = 0; $i < 100 && ! file_exists($socket); $i++) {
         usleep(20_000);
     }
@@ -74,7 +76,7 @@ it('runs the ClamAV check only where clamd is configured', function () {
 it('counts failed jobs through the failed-job store', function () {
     $failer = new FileFailedJobProvider(healthTempDir('failed').'/failed-jobs.json');
     app()->instance('queue.failer', $failer);
-    $fail = fn (int $count) => collect(range(1, $count))->each(fn () => $failer->log('redis', 'default', '{}', new RuntimeException('Sample failure')));
+    $fail = fn (int $count) => collect(range(1, $count))->each(fn () => $failer->log('redis', 'default', json_encode(['uuid' => (string) Str::uuid()]), new RuntimeException('Sample failure')));
 
     expect(FailedJobsCheck::new()->run()->status->value)->toBe('ok');
 
@@ -181,7 +183,7 @@ it('sends nothing off the servers', function () {
         ->and(config('health.oh_dear_endpoint.enabled'))->toBeFalse()
         ->and(config('health.schedule.heartbeat_url'))->toBeNull()
         ->and(config('health.horizon.heartbeat_url'))->toBeNull()
-        ->and(array_keys(config('health.result_stores')))->toBe([Spatie\Health\ResultStores\CacheHealthResultStore::class]);
+        ->and(array_keys(config('health.result_stores')))->toBe([CacheHealthResultStore::class]);
 });
 
 it('runs the checks and the heartbeats from the scheduler', function () {
