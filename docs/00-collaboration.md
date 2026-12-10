@@ -64,6 +64,14 @@ Step numbers are those of "Phase 1B order of work" in the [work plan](00-work-pl
 - **Shared code files**, handled like the shared files in §5: `composer.json`, `composer.lock`, `config/`, `routes/`, `bootstrap/`, `phpunit.xml`, `.env.example`. On a `composer.lock` conflict, take `main`'s side and re-run `composer update <your packages>`.
 - **Migrations:** each lane writes only its own modules' migrations; names keep Laravel's timestamp prefix, so both lanes can add files without conflict.
 
+### Lane 2 taken over by `obssa` (2026-12-10)
+`Obssah` has been inactive since 2026-12-09. On 2026-12-10 `obssa` decided to:
+- take over **Lane 2** as well
+- give the approvals that need the other person: shared files, cross-lane changes, ADRs
+- merge finished pull requests once CI is green
+
+Each Lane 2 item still gets its own issue, assigned to `obssa`, and a pull request. The lane table above is unchanged, so `Obssah` can take Lane 2 back. Gates stay `obssa`'s decision, recorded with the gate's checklist.
+
 ## 3. Claiming work (so we never do the same thing twice)
 1. Every piece of work has a **GitHub issue**. Phase 1A has one issue per deliverable, labelled `lane-1` or `lane-2`.
 2. **Assign the issue to yourself before you start.** An assigned issue is taken. Do not start work on an issue assigned to the other person.

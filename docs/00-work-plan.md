@@ -44,6 +44,7 @@ We start clean and **port named parts** from the Harari ITA and President's Offi
 | 2026-12-09 | **Gate 0 approved**; all Phase 0 ADRs accepted | `docs/adr/README.md` |
 | 2026-12-09 | Two people, two lanes: Lane 1 `obssa`, Lane 2 `Obssah` | `00-collaboration.md` |
 | 2026-12-10 | **Gate 1A approved**; all Phase 1A design documents accepted | `02-design/README.md` |
+| 2026-12-10 | `obssa` takes over Lane 2 and the approvals while `Obssah` is inactive; Phase 1B Lane 1 work (#49 to #85) merged | `00-collaboration.md` |
 
 ## Actions after Gate 0 (`obssa`, with the client)
 1. **Send to the client:**
