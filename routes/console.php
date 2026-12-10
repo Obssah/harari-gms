@@ -12,3 +12,6 @@ Artisan::command('inspire', function () {
 // daily. Run by the scheduler on one server; a failure exits non-zero.
 Schedule::command('gms:audit-verify')->dailyAt('01:10')->onOneServer();
 Schedule::command('gms:audit-anchor')->dailyAt('01:40')->onOneServer();
+
+// Evidence still pending its scan (issue #78): queued again every 15 minutes.
+Schedule::command('gms:evidence-sweep')->everyFifteenMinutes()->onOneServer();

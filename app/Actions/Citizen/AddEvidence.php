@@ -9,10 +9,12 @@ use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceRefused;
 use App\Domain\Evidence\EvidenceType;
 use App\Domain\Evidence\StorageArea;
+use App\Jobs\ScanEvidenceJob;
 use App\Ports\EvidenceStore;
 use App\Support\Crypto\FieldCipher;
 use App\Support\Crypto\ObjectCipher;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -60,7 +62,7 @@ final class AddEvidence
         $this->store->put(StorageArea::Quarantine, $objectKey, $sealed['ciphertext']);
 
         try {
-            return (string) DB::transaction(fn () => DB::scalar(
+            $id = (string) DB::transaction(fn () => DB::scalar(
                 "SELECT citizen.add_evidence(?::uuid, ?, ?, ?, ?, ?, ?::bigint, decode(?, 'hex'), ?)",
                 [$caseId, $proof, $kind->value, $objectKey, $filenameEnc, $mimeType, $size, hash('sha256', $bytes), $sealed['wrapped_dek']],
             ));
@@ -68,6 +70,23 @@ final class AddEvidence
             $this->store->delete(StorageArea::Quarantine, $objectKey);
 
             throw $e instanceof QueryException ? self::map($e) : $e;
+        }
+
+        $this->queueScan($id);
+
+        return $id;
+    }
+
+    /**
+     * Queues the scan once the item is committed (issue #78). The upload
+     * stands even if the queue is down: the sweep finds the item later.
+     */
+    private function queueScan(string $id): void
+    {
+        try {
+            Bus::dispatch((new ScanEvidenceJob($id))->afterCommit());
+        } catch (Throwable $e) {
+            report($e);
         }
     }
 

@@ -16,12 +16,14 @@ use App\Domain\Evidence\ScannerUnavailable;
 use App\Domain\Evidence\ScanVerdict;
 use App\Domain\Evidence\StorageArea;
 use App\Domain\Intake\Submission;
+use App\Jobs\ScanEvidenceJob;
 use App\Models\StaffUser;
 use App\Ports\EvidenceStore;
 use App\Ports\MalwareScanner;
 use App\Support\Auth\StepUpRequired;
 use App\Support\Database\StaffContext;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 
 /*
@@ -93,6 +95,9 @@ function evError(Closure $callback): string
 }
 
 beforeEach(function () {
+    // These tests run the scan themselves; the queued scan is EvidenceScanJobTest's.
+    Bus::fake([ScanEvidenceJob::class]);
+
     $this->root = sys_get_temp_dir().'/gms-evidence-test-'.bin2hex(random_bytes(6));
     $this->store = new FilesystemEvidenceStore($this->root);
     app()->instance(EvidenceStore::class, $this->store);

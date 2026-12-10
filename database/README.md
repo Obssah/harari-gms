@@ -304,11 +304,27 @@ Migration `2026_12_10_001300_create_evidence_scan_pipeline.php` builds ADR-0011 
 **Deviation from ADR-0011 (to replace):** the stripper adapter is `GdMetadataStripper` (GD, already in PHP), not libvips. GD does not apply the EXIF orientation before stripping it, so a sideways photo shows sideways in the safe copy. A libvips adapter can replace it behind the same port once the worker image (Lane 2, deploy) carries libvips.
 
 **Not here yet:**
-- dispatching the scan from the intake request (a queued job)
+- dispatching the scan from the intake request (a queued job): done in #78, see "The scan job" below
 - the staff alert on an infected file (notifications)
 - the clamd service in the worker image, and the freshclam private mirror (ADR-0011 follow-ups)
 
 `tests/Database/EvidenceTest.php` and `tests/Unit/EvidenceTypeTest.php` cover these rules. A fake scanner flags a synthetic marker, and a small clamd-like server checks the socket protocol. No real malware sample is in the repository.
+
+## The scan job (issue #78)
+Nothing ran `ScanEvidence` until this. Now:
+
+- **`App\Jobs\ScanEvidenceJob`** scans one item on the worker, on the `evidence-scan` queue.
+  - **Payload:** the item id only, with no file, file name or case.
+  - **Scanner down** (`ScannerUnavailable`): the job is retried with backoff (30 s, 2 min, 10 min, then every 30 min) for a day, and the item stays pending.
+  - **Already scanned:** the job does nothing.
+  - **Unknown item, or its object is gone:** the job fails at once, for the failed-jobs list.
+  - **One job per item at a time** (`ShouldBeUnique`).
+- **`AddEvidence`** queues the job once the upload commits (`afterCommit`). If the queue is down, the upload still stands: the error is reported, and the sweep finds the item.
+- **The sweep** (`gms:evidence-sweep`, every 15 minutes, on one server; `App\Actions\Evidence\SweepPendingScans`) queues the scan again for items still pending after 15 minutes, up to 500 at a time.
+  - It reads them through `evidence.pending_scans(interval, limit)` (migration `2026_12_10_001600_add_evidence_pending_scans.php`), which returns ids only, oldest first, and is for `gms_worker` only.
+- **Lane 2 (deploy):** the worker runs `queue:work --queue=evidence-scan` as `gms_worker`, next to clamd. The citizen site only queues.
+
+`tests/Database/EvidenceScanJobTest.php` covers these rules. With the `sync` queue of the test suite, an upload is scanned as soon as it commits; `EvidenceTest` fakes the job and runs the scan itself.
 
 ## Confidential filing and unseal (issue #74)
 Migration `2026_12_10_001400_create_vault_and_unseal.php` builds the identity vault and the break-glass unseal (domain-model §4.2, data-model §3.2 and §5.4, threat-model §6.4).
