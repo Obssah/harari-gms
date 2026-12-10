@@ -86,7 +86,7 @@ Migration `2026_12_10_000500_create_audit_chain.php` implements data-model.md §
   - It takes `gms_audit` for one statement in its own savepoint, then gives the caller back its role.
   - `App\Audit\AuditEvent` refuses free text in `data`: strings of at most 100 characters, no floats, no nested maps.
 
-The daily anchor and the nightly verify are in "The audit anchor" below. The yearly partition job is in "Yearly audit partitions" below. Not yet: legal holds, data-subject requests and deletion certificates.
+The daily anchor and the nightly verify are in "The audit anchor" below. The yearly partition job is in "Yearly audit partitions" below, legal holds in "Legal holds". Not yet: data-subject requests and deletion certificates.
 
 ## Staff lockout and session limits (issue #47)
 Migration `2026_12_10_000600_add_staff_lockout_and_session_revocation.php` implements the lockout and session rules of ADR-0023. It adds three columns to `access.staff_users`:
@@ -400,3 +400,28 @@ Not yet: the e-mailed or printed digest to the DPO (it needs notifications), and
 - **Rollback** drops the functions but keeps the partitions, which may hold events.
 
 `tests/Database/AuditPartitionTest.php` drops an empty later year inside the test's transaction and checks the job makes it again exactly like the others.
+
+## Legal holds (issue #82, Q47)
+Migration `2026_12_10_001800_create_legal_holds.php` adds `audit.legal_holds` (data-model.md §9). A hold stops every retention and deletion step for the cases it covers. The rules below are Q47's working assumption.
+
+- **Scope:**
+  - one case (`case`)
+  - every case whose lead office is one office (`office`), checked when the deletion job asks
+  - all cases (`all`)
+
+  Each hold has a reason code (`litigation`, `investigation`, `regulator`, `audit` or `other`) and a reason of 10 to 2,000 characters. Staff write the reason; the audit event carries only the code.
+- **Placing** (`audit.place_legal_hold`, `App\Actions\Audit\LegalHolds::place`):
+  - only a DPO
+  - a case hold needs a case the DPO can see; an excluded DPO cannot hold it
+  - a fresh `legal_hold.place` step-up grant, on the case, or on no case for a wider hold
+  - audited as `legal_hold.placed`, with the staff IP
+- **Lifting** (`audit.release_legal_hold`, `LegalHolds::release`):
+  - a DPO or an auditor, never the person who placed it (`legal_holds_four_eyes`)
+  - a fresh `legal_hold.release` step-up grant
+  - only once
+  - audited as `legal_hold.released`
+- **Never deleted.** A trigger refuses `DELETE` and `TRUNCATE`. Its only `UPDATE` is the release, once: all four release columns from empty (`legal_holds_release_whole`). Staff have no insert or update rights; the functions do it.
+- **`audit.case_on_hold(case)`** is what the deletion job asks; `gms_worker` and `gms_staff` may run it.
+- **Reading:** auditors and the DPO read holds; other staff see none.
+
+`tests/Database/LegalHoldTest.php` covers these rules; 15 of 15 mutations of the migration are caught.
