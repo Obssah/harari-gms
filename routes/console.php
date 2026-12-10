@@ -15,3 +15,6 @@ Schedule::command('gms:audit-anchor')->dailyAt('01:40')->onOneServer();
 
 // Evidence still pending its scan (issue #78): queued again every 15 minutes.
 Schedule::command('gms:evidence-sweep')->everyFifteenMinutes()->onOneServer();
+
+// Yearly audit partitions, made two years ahead (issue #80).
+Schedule::command('gms:audit-partitions')->monthlyOn(1, '02:10')->onOneServer();

@@ -383,6 +383,7 @@ audit.events
   - `audit.chain_anchors` keeps the signed `statement` and its `signature` instead of an `anchor_ref`, so the database row and the exported file can be compared byte for byte.
   - The export is a signed JSON file (Ed25519, key `audit-anchor` in the key manager) written where the backups take it. The DPO digest waits for notifications.
   - The daily run verifies only the events since the last anchor and refuses to anchor over a break; the nightly run verifies the whole chain and every anchor.
+- **Result (2026-12-10, #80): yearly partitions.** `audit.ensure_partitions` makes each year's partition ahead of time, monthly, keeping two years ahead. `audit.partitioned_through()` reports the cover for the health check (`database/README.md`, "Yearly audit partitions").
 
 ## 9. Retention and deletion
 - **Retention class.** Every case has a `retention_class`, set when it closes, from `config.retention_policies`. The periods come from the [DPIA](dpia.md) §5 (#14) and LQ-16; Q11's working assumption is 5 years after closure.

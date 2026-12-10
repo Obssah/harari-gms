@@ -86,7 +86,7 @@ Migration `2026_12_10_000500_create_audit_chain.php` implements data-model.md §
   - It takes `gms_audit` for one statement in its own savepoint, then gives the caller back its role.
   - `App\Audit\AuditEvent` refuses free text in `data`: strings of at most 100 characters, no floats, no nested maps.
 
-The daily anchor and the nightly verify are in "The audit anchor" below. Not yet: the yearly partition job, legal holds, data-subject requests and deletion certificates.
+The daily anchor and the nightly verify are in "The audit anchor" below. The yearly partition job is in "Yearly audit partitions" below. Not yet: legal holds, data-subject requests and deletion certificates.
 
 ## Staff lockout and session limits (issue #47)
 Migration `2026_12_10_000600_add_staff_lockout_and_session_revocation.php` implements the lockout and session rules of ADR-0023. It adds three columns to `access.staff_users`:
@@ -385,3 +385,18 @@ Migration `2026_12_10_001500_create_audit_anchors.php` implements the anchoring 
   - the chain and the anchors rewritten, without the signing key: the signatures (`bad_signature`) and the export (`anchor_differs`)
 
 Not yet: the e-mailed or printed digest to the DPO (it needs notifications), and the D17 chain-status screen.
+
+## Yearly audit partitions (issue #80)
+`audit.events` is partitioned by year, and the audit chain migration made 2026 to 2036. An event in a year without a partition cannot be written. Because an audit event goes in the same transaction as its change, every audited change would then fail. Migration `2026_12_10_001700_create_audit_partition_job.php` adds:
+
+- **`audit.ensure_partitions(years_ahead)`**, for `gms_worker` only, takes 1 to 10 years ahead (22023 otherwise). For each year from this one onward that has no partition, it creates one like the others and records an `audit.partition_created` system event:
+  - row-level security forced, with no grant and no policy, so it is read through `audit.events` only
+  - the parent's row triggers (the chain and append-only) cloned onto it
+  - the statement-level TRUNCATE guard added, since Postgres does not clone it
+
+  A table with the partition's name that is not a partition of `audit.events` is refused (42P07).
+- **`audit.has_partition(year)`** and **`audit.partitioned_through()`**: the last year covered from this one onward without a gap, counting real partitions only. `gms_worker` and `gms_staff` may read it, for the health check (Lane 2).
+- **`gms:audit-partitions`** (`App\Actions\Audit\EnsureAuditPartitions`) runs monthly on the 1st at 02:10, on one server, and keeps two years ahead. It fails if next year is still not covered, so the alert fires a year early.
+- **Rollback** drops the functions but keeps the partitions, which may hold events.
+
+`tests/Database/AuditPartitionTest.php` drops an empty later year inside the test's transaction and checks the job makes it again exactly like the others.
