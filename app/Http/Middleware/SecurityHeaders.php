@@ -1,0 +1,114 @@
+<?php
+
+/*
+ * Ported from obssa/harari-ita-portal@9b1af658d063ceaf1f88be4afb55c678c845eb97:app/Http/Middleware/SecurityHeaders.php.
+ * Changes (port-list.md part 4, threat model §6.5, ASVS mapping V3.4):
+ * - Every third-party origin removed (Cloudflare Turnstile, Facebook,
+ *   YouTube, OpenStreetMap). Both policies allow only 'self' and the nonce.
+ * - The policy is chosen by site (GMS_SITE, ADR-0020), not by an admin path.
+ * - The staff policy no longer allows 'unsafe-inline' or 'unsafe-eval'.
+ *   Filament arrives with #47, which applies the threat model §6.5 rule.
+ * - Inline style attributes are no longer allowed on the citizen site.
+ * - frame-src 'none': the GMS embeds no frames.
+ * - Referrer-Policy is no-referrer (ASVS mapping V3.4).
+ * - Cross-Origin-Resource-Policy: same-origin added.
+ */
+
+namespace App\Http\Middleware;
+
+use App\Support\Site;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Security headers on every response, on every site.
+ *
+ * The citizen site gets a strict Content-Security-Policy: scripts and
+ * styles only from this site or with the per-request nonce. Views read the
+ * nonce with Vite::cspNonce(). The staff site gets its own policy, because
+ * it is a separate host with its own needs (ADR-0020). A policy set by a
+ * controller, such as a sandbox for an evidence preview, is kept.
+ */
+final class SecurityHeaders
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $nonce = Str::random(32);
+        Vite::useCspNonce($nonce);
+
+        /** @var Response $response */
+        $response = $next($request);
+        $headers = $response->headers;
+
+        if (! $headers->has('Content-Security-Policy')) {
+            $headers->set('Content-Security-Policy', Site::current() === Site::Staff
+                ? self::staffPolicy($nonce)
+                : self::citizenPolicy($nonce));
+        }
+
+        $headers->set('X-Content-Type-Options', 'nosniff');
+        if (! $headers->has('X-Frame-Options')) {
+            $headers->set('X-Frame-Options', 'DENY');
+        }
+        $headers->set('Referrer-Policy', 'no-referrer');
+        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()');
+        $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
+        $headers->set('Cross-Origin-Resource-Policy', 'same-origin');
+
+        if ($request->isSecure()) {
+            $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
+
+        return $response;
+    }
+
+    /**
+     * Citizen site and /api/v1 (threat model §6.5): nonces, 'self' only,
+     * no 'unsafe-eval', no 'unsafe-inline'.
+     */
+    public static function citizenPolicy(string $nonce): string
+    {
+        return implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'nonce-{$nonce}'",
+            "style-src 'self' 'nonce-{$nonce}'",
+            "img-src 'self' data: blob:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "media-src 'self'",
+            "frame-src 'none'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+            'upgrade-insecure-requests',
+        ]);
+    }
+
+    /**
+     * Staff site. Until Filament is installed (#47) it is as strict as the
+     * citizen policy, plus blob: media for evidence playback. #47 relaxes
+     * it only as far as threat model §6.5 allows, with a test.
+     */
+    public static function staffPolicy(string $nonce): string
+    {
+        return implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'nonce-{$nonce}'",
+            "style-src 'self' 'nonce-{$nonce}'",
+            "img-src 'self' data: blob:",
+            "font-src 'self'",
+            "connect-src 'self'",
+            "media-src 'self' blob:",
+            "frame-src 'none'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+            'upgrade-insecure-requests',
+        ]);
+    }
+}
