@@ -14,3 +14,15 @@
   - messages and notice preferences
   - the SMS webhook: the aggregator's format is not chosen yet
   - the AsyncAPI spec for notices and app sync, which waits for the notification design (#18)
+
+## Live operations (issue #108)
+
+The first routes are in `routes/citizen.php`, under `api/v1`, with no session, cookie or CSRF token:
+
+| Operation | Route | Notes |
+|---|---|---|
+| `getAppStrings` | `GET /api/v1/i18n/{locale}` | `App\Actions\Translation\AppStrings` reads the lang files: `app.*`, `common.*`, `push.*`, `api.*`, each through the fallback chain; `{{name}}` placeholders; two-form plurals as `_one`/`_other`. The language is in the path, so `lang` and `Accept-Language` play no part. ETag = hash of the strings; `If-None-Match` gives 304. |
+| `listGeography` | `GET /api/v1/geography` | Woredas with their kebeles, from `citizen.geography()`. Each name says its language (`name_lang`). |
+| `listReferralDestinations` | `GET /api/v1/referrals` | From `citizen.referral_destinations()`. |
+
+Reference answers are `Cache-Control: public, max-age=300` with `Vary: Accept-Language`: they are the same for everyone who asks in one language.

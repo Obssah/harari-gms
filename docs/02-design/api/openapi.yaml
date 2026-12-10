@@ -57,12 +57,14 @@ paths:
       tags: [reference]
       summary: The app's approved strings for one language
       description: |
-        The file `gms:translations:export` writes for the app (i18n.md §5):
-        flat keys limited to `app.*`, `common.*`, `push.*` and `api.*`,
-        with `{{name}}` placeholders and i18next plural keys. Sends nothing
-        about the user.
-      x-status: planned
-      x-action: App\Actions\Translation\ExportUiTranslations
+        The app's strings from the same lang files as the sites (i18n.md
+        §5): flat keys limited to `app.*`, `common.*`, `push.*` and `api.*`,
+        each through the language's fallback chain, with `{{name}}`
+        placeholders and i18next plural keys (`_one`, `_other`). The ETag is
+        the hash of the strings. Sends nothing about the user; `lang` and
+        `Accept-Language` play no part.
+      x-status: live
+      x-action: App\Actions\Translation\AppStrings
       parameters:
         - name: locale
           in: path
@@ -81,6 +83,8 @@ paths:
             ETag:
               schema:
                 type: string
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
           content:
             application/json:
               schema:
@@ -95,7 +99,7 @@ paths:
       operationId: listGeography
       tags: [reference]
       summary: Active woredas and their kebeles
-      x-status: planned
+      x-status: live
       x-action: App\Actions\Directory\CitizenDirectory::geography
       parameters:
         - $ref: '#/components/parameters/Lang'
@@ -123,7 +127,7 @@ paths:
       operationId: listReferralDestinations
       tags: [reference]
       summary: Where to go when the GMS is not the right place (screen A02)
-      x-status: planned
+      x-status: live
       x-action: App\Actions\Directory\CitizenDirectory::referralDestinations
       parameters:
         - $ref: '#/components/parameters/Lang'
