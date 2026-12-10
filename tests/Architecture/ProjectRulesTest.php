@@ -75,6 +75,16 @@ it('never reads a client IP address or user agent in the app (data-model.md §10
     expect($offenders)->toBe([]);
 });
 
+it('writes audit events only through the one audit writer (architecture.md §4.1 rule 3)', function () {
+    $offenders = array_values(array_filter(
+        gmsPhpFiles('app', 'routes', 'bootstrap'),
+        fn (string $file): bool => $file !== 'app/Audit/AuditWriter.php'
+            && (bool) preg_match('~gms_audit|audit\.append~', (string) file_get_contents(dirname(__DIR__, 2).'/'.$file)),
+    ));
+
+    expect($offenders)->toBe([]);
+});
+
 it('keeps sessions out of the database, whose session table stores IP and user agent', function () {
     $config = (string) file_get_contents(dirname(__DIR__, 2).'/config/session.php');
 

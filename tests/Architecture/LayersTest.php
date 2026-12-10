@@ -27,7 +27,7 @@ foreach (['App\Http', 'App\Filament', 'App\Jobs', 'App\Console'] as $entryPoints
         ->not->toUse('Illuminate\Database\Query\Builder');
 }
 
-foreach (['App\Domain', 'App\Actions'] as $inner) {
+foreach (['App\Domain', 'App\Actions', 'App\Audit'] as $inner) {
     arch("{$inner} does not depend on the web layer")
         ->expect($inner)
         ->not->toUse('Illuminate\Http\Request')
@@ -44,3 +44,7 @@ foreach (['Aws', 'Kreait', 'Google', 'Twilio', 'OpenAI', 'Vault'] as $sdk) {
 arch('the site switch is an enum')
     ->expect('App\Support\Site')
     ->toBeEnum();
+
+arch('architecture.md §4.1 rule 3: one audit writer, final, and events that cannot change')
+    ->expect('App\Audit\AuditWriter')->toBeFinal()
+    ->and('App\Audit\AuditEvent')->toBeReadonly()->toBeFinal();
