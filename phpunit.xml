@@ -26,6 +26,9 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="GMS_SITE" value="citizen" force="true"/>
+        <!-- Test requests come from 127.0.0.1 (RestrictStaffNetwork). -->
+        <env name="GMS_STAFF_NETWORKS" value="127.0.0.1/32" force="true"/>
+        <env name="GMS_TRUSTED_PROXIES" value="" force="true"/>
         <!-- A fixed, non-secret key for tests only: 32 bytes of "t". -->
         <env name="APP_KEY" value="base64:dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHQ="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>

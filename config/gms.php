@@ -18,4 +18,15 @@ return [
 
     'site' => env('GMS_SITE'),
 
+    /*
+    | Staff site only: the client address ranges allowed to reach it, as a
+    | comma-separated list of CIDRs (the staff VPN subnet and the listed
+    | office ranges, architecture.md §6). Empty means nobody (fail closed).
+    */
+
+    'staff_networks' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('GMS_STAFF_NETWORKS', '')),
+    ))),
+
 ];

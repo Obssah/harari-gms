@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\NoStore;
+use App\Http\Middleware\RestrictStaffNetwork;
+use App\Http\Middleware\SecurityHeaders;
 use App\Support\Site;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,13 +23,22 @@ return Application::configure(basePath: dirname(__DIR__))
                 ? Site::currentOrNull()
                 : Site::current();
 
+            // Staff pages: the network guard (architecture.md §6) and never
+            // cached (port-list.md part 4).
             if ($site?->routeFile() !== null) {
-                Route::middleware('web')->group($site->routeFile());
+                Route::middleware($site === Site::Staff ? ['web', RestrictStaffNetwork::class, NoStore::class] : ['web'])
+                    ->group($site->routeFile());
             }
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Global, so that /up, errors and every site get the headers too.
+        $middleware->append(SecurityHeaders::class);
+
+        // Forwarded headers are believed only from the proxies listed in
+        // config/trustedproxy.php, and only for the client address and the
+        // scheme. Nothing else (host, port, prefix) is taken from them.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
