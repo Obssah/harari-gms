@@ -398,6 +398,10 @@ audit.events
 - **Backups:** deleted data stays in encrypted backups until they expire. Backup retention is set no longer than needed, and the DPIA records it.
 - **Legal hold** stops every step above for the cases it covers.
 - **Result (2026-12-10, #82): legal holds.** Built in Phase 1B: `database/README.md`, "Legal holds". A hold covers one case, one lead office's cases, or all cases. A DPO places it; a DPO or auditor who did not place it lifts it. Both need step-up. Holds are never deleted, and `audit.case_on_hold(case)` is the deletion job's check. The rules are Q47's working assumption.
+- **Result (2026-12-10, #84): the deletion job.** Built in Phase 1B for the data that exists so far: `database/README.md`, "Retention and deletion". Three refinements:
+  - `then` is `then_do`, and only `anonymise` (the tombstone) is allowed until the tables that point at a case can be deleted with it.
+  - Evidence rows stay, without keys or file names, with a `shredded` custody event. The objects are deleted after the keys.
+  - The tombstone keeps `closed_at` as it is; the certificate records only the month.
 
 ## 10. The no-IP rule, made checkable
 1. No table in any schema has a column named like `ip`, `ip_address`, `user_agent`, `remote_addr` or `x_forwarded_for`. The **one exception** is `audit.events.source_ip`, which has its staff-only `CHECK`.

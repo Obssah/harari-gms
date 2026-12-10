@@ -86,7 +86,7 @@ Migration `2026_12_10_000500_create_audit_chain.php` implements data-model.md §
   - It takes `gms_audit` for one statement in its own savepoint, then gives the caller back its role.
   - `App\Audit\AuditEvent` refuses free text in `data`: strings of at most 100 characters, no floats, no nested maps.
 
-The daily anchor and the nightly verify are in "The audit anchor" below. The yearly partition job is in "Yearly audit partitions" below, legal holds in "Legal holds". Not yet: data-subject requests and deletion certificates.
+The daily anchor and the nightly verify are in "The audit anchor" below. The yearly partition job is in "Yearly audit partitions" below, legal holds in "Legal holds", and retention and deletion certificates in "Retention and deletion". Not yet: data-subject requests.
 
 ## Staff lockout and session limits (issue #47)
 Migration `2026_12_10_000600_add_staff_lockout_and_session_revocation.php` implements the lockout and session rules of ADR-0023. It adds three columns to `access.staff_users`:
@@ -425,3 +425,28 @@ Migration `2026_12_10_001800_create_legal_holds.php` adds `audit.legal_holds` (d
 - **Reading:** auditors and the DPO read holds; other staff see none.
 
 `tests/Database/LegalHoldTest.php` covers these rules; 15 of 15 mutations of the migration are caught.
+
+## Retention and deletion (issue #84)
+Migration `2026_12_10_001900_create_retention_job.php` implements data-model.md §9 for the case data that exists so far.
+
+- **`config.retention_policies`:** how long a closed case is kept (`keep_for`) and what happens then (`then_do`). It is seeded with Q11's working value: `standard`, 5 years after closure, then `anonymise`. ⚠ needs legal confirmation (LQ-16). A case with no `retention_class` takes the default; the class is written on the case when it is reduced. Deleting the case row as well (`delete`) waits until the tables that point at it can go too.
+- **`audit.retention_due(limit)`** (worker only) lists the closed cases past their period that have not been reduced and are not on a legal hold (#82), oldest closure first.
+- **`audit.purge_case(case)`** (worker only) checks all of that again under a row lock (55000 otherwise), then:
+  1. deletes the vault entry, the vault contacts and the unseal requests with their approvals
+  2. **crypto-shreds the evidence:**
+     - destroys the data keys, the encrypted file names and the safe copy's columns
+     - sets `shredded_at` and adds a `shredded` custody event (reason `retention`)
+     - quarantines a still-pending item with the finding `GMS.Retention.Shredded`, so it is never scanned
+     - returns the original and safe-copy object keys, with their storage area
+  3. deletes the questionnaire answers and the receipt links, and any receipt left with no case
+  4. clears the free text of the rating (the score stays) and of the appeal
+  5. reduces the case to a **tombstone**: `cases_tombstone_is_empty` keeps the filer pointer, description, incident date, places, map point, notice tag and flags empty from then on. The reference, category, office, state, closure reason and dates stay.
+  6. writes a **deletion certificate** (`audit.deletion_certificates`): the reference, the class, the month of closure and the counts of what went, never the content. Its `hash` is the SHA-256 of the `jsonb` text of the other fields. It writes a `retention.case_deleted` audit event carrying that hash.
+
+  Certificates are append-only. Auditors and the DPO read them.
+- **A destroyed item is never opened again.** A trigger refuses any `viewed`, `downloaded` or `exported` custody event for it (55000). `evidence_shredded_has_no_keys` stops the keys coming back.
+- **`audit.purge_expired_contacts()`** (worker only) deletes the vault contacts of cases closed for 90 days (`audit.contact_retention()`, DPIA §5.1), unless they are on hold. The name stays until the case's own period ends. One `retention.contacts_deleted` event is written per case.
+- **`gms:retention`** (`App\Actions\Audit\ApplyRetention`) runs daily at 03:10 on one server. It runs the contacts step, then purges each due case in its own transaction, then deletes the objects from storage.
+  - An object that cannot be deleted is reported, and the command fails; with its key destroyed, the object can no longer be read.
+
+Messages, notes, translations and AI suggestions get their own steps in `audit.purge_case` when those tables exist. `tests/Database/RetentionTest.php` covers these rules; 17 of 17 mutations of the migration are caught.

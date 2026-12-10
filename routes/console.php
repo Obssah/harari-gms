@@ -18,3 +18,6 @@ Schedule::command('gms:evidence-sweep')->everyFifteenMinutes()->onOneServer();
 
 // Yearly audit partitions, made two years ahead (issue #80).
 Schedule::command('gms:audit-partitions')->monthlyOn(1, '02:10')->onOneServer();
+
+// The retention schedule (issue #84; data-model.md §9), after the anchor.
+Schedule::command('gms:retention')->dailyAt('03:10')->onOneServer();
