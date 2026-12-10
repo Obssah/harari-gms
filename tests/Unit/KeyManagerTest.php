@@ -58,3 +58,21 @@ it('refuses the local adapter in production', function () {
 it('uses the local adapter in tests', function () {
     expect(app(KeyManager::class))->toBeInstanceOf(LocalKeyManager::class);
 });
+
+it('signs with Ed25519 per key name, and verifies only its own signatures', function () {
+    $keys = new LocalKeyManager(str_repeat('r', 32));
+    $other = new LocalKeyManager(str_repeat('s', 32));
+    $signature = $keys->sign('audit-anchor', 'synthetic statement');
+
+    expect($signature)->toStartWith('local:v1:')
+        ->and($keys->verify('audit-anchor', 'synthetic statement', $signature))->toBeTrue()
+        ->and($keys->verify('audit-anchor', 'synthetic statement.', $signature))->toBeFalse()
+        ->and($keys->verify('other-key', 'synthetic statement', $signature))->toBeFalse()
+        ->and($other->verify('audit-anchor', 'synthetic statement', $signature))->toBeFalse()
+        ->and($keys->verify('audit-anchor', 'synthetic statement', 'local:v1:AAAA'))->toBeFalse()
+        ->and($keys->verify('audit-anchor', 'synthetic statement', 'vault:v1:'.substr($signature, 9)))->toBeFalse()
+        ->and(sodium_crypto_sign_verify_detached(
+            base64_decode(substr($signature, 9)), 'synthetic statement', base64_decode($keys->publicKey('audit-anchor')),
+        ))->toBeTrue()
+        ->and($keys->publicKey('audit-anchor'))->toBe($keys->publicKey('audit-anchor'))->not->toBe($keys->publicKey('other-key'));
+});

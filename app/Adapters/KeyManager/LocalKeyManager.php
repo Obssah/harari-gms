@@ -56,8 +56,67 @@ final class LocalKeyManager implements KeyManager
         return self::PREFIX.hash_hmac('sha256', $data, $this->key('hmac', $keyName));
     }
 
+    public function sign(string $keyName, string $data): string
+    {
+        return self::PREFIX.base64_encode(sodium_crypto_sign_detached($data, $this->signingSecret($keyName)));
+    }
+
+    public function verify(string $keyName, string $data, string $signature): bool
+    {
+        $raw = str_starts_with($signature, self::PREFIX)
+            ? base64_decode(substr($signature, strlen(self::PREFIX)), true)
+            : false;
+
+        return is_string($raw) && strlen($raw) === SODIUM_CRYPTO_SIGN_BYTES
+            && sodium_crypto_sign_verify_detached($raw, $data, $this->signingPublic($keyName));
+    }
+
+    public function publicKey(string $keyName): string
+    {
+        return base64_encode($this->signingPublic($keyName));
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private function signingSecret(string $keyName): string
+    {
+        return self::nonEmpty(sodium_crypto_sign_secretkey($this->signingPair($keyName)));
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private function signingPublic(string $keyName): string
+    {
+        return self::nonEmpty(sodium_crypto_sign_publickey($this->signingPair($keyName)));
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private function signingPair(string $keyName): string
+    {
+        return self::nonEmpty(sodium_crypto_sign_seed_keypair($this->key('sign', $keyName)));
+    }
+
+    /**
+     * @return non-empty-string
+     */
     private function key(string $purpose, string $keyName): string
     {
-        return hash_hkdf('sha256', $this->rootKey, 32, 'gms-local-key-manager:'.$purpose.':'.$keyName);
+        return self::nonEmpty(hash_hkdf('sha256', $this->rootKey, 32, 'gms-local-key-manager:'.$purpose.':'.$keyName));
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private static function nonEmpty(string $bytes): string
+    {
+        if ($bytes === '') {
+            throw new RuntimeException('Key derivation produced no key.');
+        }
+
+        return $bytes;
     }
 }

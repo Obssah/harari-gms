@@ -11,8 +11,9 @@ namespace App\Ports;
  *
  * Key names in use (threat-model.md §7.2): p2-kek (P2 field encryption),
  * receipt-pepper (receipt lookup, threat model §6.1 control 2), vault-kek
- * (identity vault names), contact-kek (identity vault contacts) and
- * evidence-kek (evidence objects).
+ * (identity vault names), contact-kek (identity vault contacts),
+ * evidence-kek (evidence objects) and audit-anchor (Ed25519 signing of the
+ * daily audit anchor, data-model.md §8).
  */
 interface KeyManager
 {
@@ -34,4 +35,21 @@ interface KeyManager
      * names the key version.
      */
     public function hmac(string $keyName, #[\SensitiveParameter] string $data): string;
+
+    /**
+     * Ed25519 signature of the data with the named signing key. The result
+     * names the key version.
+     */
+    public function sign(string $keyName, string $data): string;
+
+    /**
+     * Whether the signature was made by sign() over this data with this key.
+     */
+    public function verify(string $keyName, string $data, string $signature): bool;
+
+    /**
+     * The named signing key's current public key, base64, so a verifier
+     * outside the system can check signatures without the key manager.
+     */
+    public function publicKey(string $keyName): string;
 }

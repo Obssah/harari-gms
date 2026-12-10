@@ -86,7 +86,7 @@ Migration `2026_12_10_000500_create_audit_chain.php` implements data-model.md §
   - It takes `gms_audit` for one statement in its own savepoint, then gives the caller back its role.
   - `App\Audit\AuditEvent` refuses free text in `data`: strings of at most 100 characters, no floats, no nested maps.
 
-Not yet: the daily anchor and its signed export, the nightly verify job, the yearly partition job, legal holds, data-subject requests and deletion certificates.
+The daily anchor and the nightly verify are in "The audit anchor" below. Not yet: the yearly partition job, legal holds, data-subject requests and deletion certificates.
 
 ## Staff lockout and session limits (issue #47)
 Migration `2026_12_10_000600_add_staff_lockout_and_session_revocation.php` implements the lockout and session rules of ADR-0023. It adds three columns to `access.staff_users`:
@@ -347,3 +347,25 @@ Identified filing still waits for citizen accounts (`0A000`).
 - the OpenBao policy that keeps `vault-kek` wrap-only on the citizen site
 
 `tests/Database/VaultUnsealTest.php` covers these rules (data model §11, test 6).
+
+## The audit anchor (issue #76)
+Migration `2026_12_10_001500_create_audit_anchors.php` implements the anchoring and nightly check of data-model.md §8. The hash chain alone does not stop someone with owner rights from rewriting the whole chain and recomputing every hash; a signed anchor kept outside the database does.
+
+- **`audit.chain_anchors`:** one row per anchor, with `up_to_event_id`, its `hash`, the signed `statement` and its `signature`.
+  - append-only: a trigger refuses `UPDATE`, `DELETE` and `TRUNCATE`
+  - only the worker writes it, through `audit.record_anchor`; auditors and the DPO read it (D17), other staff see no rows
+- **The statement** (`App\Audit\AnchorStatement`) is compact JSON with its keys in a fixed order: `system`, `key`, `key_fingerprint`, `up_to_event_id`, `hash`, `previous_up_to` and `issued_at` (UTC). The signature is over exactly those bytes, which are stored and exported unchanged, so a verifier never rebuilds them. `parse()` refuses any text that is not the canonical form of its own fields.
+- **Signing:** the key manager port gains `sign`, `verify` and `publicKey`. The local adapter derives an Ed25519 key per key name from its root key; the anchor key is `audit-anchor`. The production adapter (key manager, Lane 2) keeps the private key out of the application.
+- **The daily run** (`gms:audit-anchor`, scheduled at 01:40, `App\Actions\Audit\AnchorAuditChain`):
+  1. `audit.anchor_candidate()` gives the chain head and verifies the events since the last anchor. A broken chain is an incident: nothing is anchored, and the command fails.
+  2. The statement is signed.
+  3. `audit.record_anchor` locks the table and refuses: an event at or before the last anchor (55000, "nothing new"), a hash that is not that event's (XX001), a chain since the last anchor that no longer verifies (XX001), or a statement that does not name the event and hash (22023). It then inserts the anchor and appends an `audit.anchored` event, which the next anchor covers.
+  4. The statement, signature and public key are written to `storage/app/private/audit-anchors/anchor-<event id>.json`, the directory the backups take.
+- **The nightly check** (`gms:audit-verify`, scheduled at 01:10, `App\Actions\Audit\VerifyAuditChain`) runs `audit.verify()` over the whole chain and `audit.verify_anchors()`, which lists anchors whose event is missing or has another hash. It also checks each anchor's signature and that its statement names its own event and hash (`bad_signature`, `bad_statement`, `statement_mismatch`). It fails on any problem.
+- **Checking an export** (`gms:audit-check-export <file>`, `App\Actions\Audit\CheckAnchorExport`): the file's public key must be the key manager's own; the signature must hold; the anchor row and the event must still have the hash it names (`unknown_key`, `bad_signature`, `bad_statement`, `anchor_missing`, `anchor_differs`, `event_differs`).
+- **What each layer catches,** tested in `AuditAnchorTest` with triggers off, as an attacker with owner rights could:
+  - one altered event: `audit.verify()`
+  - the whole chain rewritten with recomputed hashes: the anchors (`hash_mismatch`) and the export (`event_differs`)
+  - the chain and the anchors rewritten, without the signing key: the signatures (`bad_signature`) and the export (`anchor_differs`)
+
+Not yet: the e-mailed or printed digest to the DPO (it needs notifications), and the D17 chain-status screen.

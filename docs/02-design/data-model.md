@@ -379,6 +379,10 @@ audit.events
     - The writer cannot supply the id, the time or either hash.
   - **The canonical form** is the `jsonb` text of the ten fields, with `occurred_at` in UTC to the microsecond. `audit.digest` defines it, and the first row's `prev_hash` is 32 zero bytes. An external verifier of the anchor export can rebuild it.
   - **Staff read rules for rows with no `case_id`:** auditors and the DPO see them all (domain model §7), and every staff member sees their own (their sign-ins).
+- **Result (2026-12-10, #76): anchoring and the nightly check.** Built in Phase 1B: `database/README.md`, "The audit anchor". Three refinements:
+  - `audit.chain_anchors` keeps the signed `statement` and its `signature` instead of an `anchor_ref`, so the database row and the exported file can be compared byte for byte.
+  - The export is a signed JSON file (Ed25519, key `audit-anchor` in the key manager) written where the backups take it. The DPO digest waits for notifications.
+  - The daily run verifies only the events since the last anchor and refuses to anchor over a break; the nightly run verifies the whole chain and every anchor.
 
 ## 9. Retention and deletion
 - **Retention class.** Every case has a `retention_class`, set when it closes, from `config.retention_policies`. The periods come from the [DPIA](dpia.md) §5 (#14) and LQ-16; Q11's working assumption is 5 years after closure.
