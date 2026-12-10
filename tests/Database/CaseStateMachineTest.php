@@ -77,6 +77,30 @@ function smAct(?string $staffId, string $caseId, string $action, string $role, a
     }
 }
 
+/** T7 with its question, as gms_staff (issue #137). Returns the request id, or "error:<SQLSTATE>". */
+function smRequestInformation(string $staffId, string $caseId): string
+{
+    DB::beginTransaction();
+
+    try {
+        DB::statement('SET LOCAL ROLE gms_staff');
+        DB::select("SELECT set_config('app.staff_id', ?, true)", [$staffId]);
+        $id = (string) DB::scalar(
+            "SELECT messaging.request_information(?::uuid, 'Synthetic: please send the permit number.', 'en', ?::inet)",
+            [$caseId, '10.20.0.5'],
+        );
+        DB::statement('RESET ROLE');
+        DB::select("SELECT set_config('app.staff_id', '', true)");
+        DB::commit();
+
+        return $id;
+    } catch (QueryException $e) {
+        DB::rollBack();
+
+        return 'error:'.$e->getCode();
+    }
+}
+
 /** A citizen transition, as the citizen functions will call it. */
 function smCitizen(string $caseId, string $action): string
 {
@@ -187,7 +211,8 @@ it('holds T2–T22 as rules, and nothing else', function () {
 it('walks a case from registered to closed, one audit event per transition', function () {
     smToInvestigation($this->case);
 
-    expect(smAct($this->officer, $this->case, 'request_information', 'case_officer'))->toBe('T7')
+    expect(smRequestInformation($this->officer, $this->case))->toBeString()
+        ->and(smCase($this->case)->state)->toBe('awaiting_citizen')
         ->and(smCitizen($this->case, 'provide_information'))->toBe('T8')
         ->and(smAct($this->officer, $this->case, 'propose_resolution', 'case_officer', ['reason' => 'remedied']))->toBe('T11')
         ->and(smAct($this->supervisor, $this->case, 'approve_resolution', 'supervisor', ['step_up' => true]))->toBe('T12')
@@ -199,7 +224,11 @@ it('walks a case from registered to closed, one audit event per transition', fun
         ->and($case->closed_at)->not->toBeNull()
         ->and($case->lead_office_id)->toBe(SM_OFFICE_A);
 
-    $events = smEvents($this->case);
+    // T7 also posts its question to the thread (message.posted, issue #137).
+    $all = smEvents($this->case);
+    $events = array_values(array_filter($all, fn (object $e): bool => $e->action !== 'message.posted'));
+    expect(count($all) - count($events))->toBe(1);
+
     $steps = array_map(function (object $e): string {
         $data = json_decode($e->data, true);
 

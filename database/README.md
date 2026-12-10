@@ -747,3 +747,23 @@ Migration `2026_12_10_003100_create_messaging_threads.php` adds `messaging.threa
 - **Later slices:** the notification outbox (the generic notice for a staff message), information requests (T7/T8), attachments, and the `/api/v1` endpoints.
 
 `tests/Database/MessagingThreadsTest.php` covers these rules. 29 of 29 mutations of the migration are caught.
+
+## Information requests (issue #137)
+Migration `2026_12_10_003200_create_information_requests.php` adds `messaging.information_requests` (domain-model.md §1.3 T7 and T8, M5; data-model.md §3.4; screens A19, C05b).
+
+- **One request per T7.** Its question is a staff message in the case thread (`message_id`), so the citizen reads it there, and the tombstone clears it with the rest of the thread. At most one request is open per case.
+- **T7 needs its question.** Staff ask through `messaging.request_information(case, question, language, source_ip)`, as a case officer, or as the independent-queue handler on a senior-official case. `cases.staff_transition` now refuses `request_information` (22023); its other actions are unchanged.
+- **The citizen answers** with `citizen.provide_information(case, proof, answer, language)`:
+  - the answer is a message in the thread (`answer_message_id`);
+  - T8 resumes the case and its resolution clock;
+  - the answer is not held to the daily message cap (there is one per request).
+- `citizen.open_information_request(case, proof)` says which message asks, while the request is open.
+- An ordinary message does not answer the request (Q52).
+- **Ending.** Leaving `awaiting_citizen` any other way ends the open request:
+  - staff taking the case back (T8 `cancel_request`): `cancelled`;
+  - withdrawal, merger or no response (T19, T21, T20): `case_closed`.
+- **Never deleted.** A request changes only to count reminders (`reminders_sent` up by one, each with `last_reminder_at`) and to end once. Nothing changes after it ends.
+- Staff read the requests of the cases they can see (RLS). Nobody writes to the table directly.
+- **Later slices:** reminders on day 5 and day 10 and the T20 no-reply checks come with the outbox, and the `/api/v1` endpoints come separately.
+
+`tests/Database/InformationRequestsTest.php` covers these rules, and the walk in `CaseStateMachineTest.php` now asks its question through `messaging.request_information`. Of 34 mutations of the migration, 30 are caught. The 4 that survive are equivalent, because the state machine refuses the same requests on its own: the two role checks, the state check on an answer, and the end trigger's `OLD.state` condition.

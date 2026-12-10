@@ -24,6 +24,9 @@ use InvalidArgumentException;
  *
  * Time periods (rating, appeal, no-reply, reopen) are checked by the
  * callers that know them, against cases.cases.state_changed_at.
+ *
+ * T7 (request_information) is refused here with InvalidArgumentException:
+ * it needs its question, through messaging.request_information (#137).
  */
 final class TransitionCase
 {
