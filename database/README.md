@@ -1074,3 +1074,30 @@ Once the appellate officer records the decision (#176), `citizen.case_view` retu
 The decision letter (PDF, notifications.md §8) is a later slice.
 
 `tests/Database/CitizenAppealDecisionTest.php` covers it, with the key list in `tests/Database/CaseApiTest.php`.
+
+## Renewing a hold's review date (issue #180)
+A hold's review date is at most 30 days ahead, but a court case or a statutory process can last longer. **`cases.renew_hold`** (`App\Actions\Cases\RenewHold`) gives an open hold a later review date without resuming the case. Q61 sets the rules.
+
+- **Who:** the people who place a hold, a supervisor or the queue handler, on a case they can see.
+- **What it needs:**
+  - **A public note** to the citizen. It is posted in the case thread, in its language.
+  - **A new review date:** after today, after the current review date, and at most 30 days ahead.
+- **What it does:**
+  - The case stays `on_hold`, and its pause goes on.
+  - The open hold ends with the outcome `renewed`. A new hold, with the same reason code, the note and the new date, takes its place. Holds are never changed, so every review date stays on record.
+  - It is audited as `hold.renewed`, with the previous hold and the old and new dates.
+- **What follows the new date:** everything that reads the open hold's review date, with no change of its own:
+  - the "On hold, review due" queue
+  - the review reminder in the notification centre
+  - the L1 escalation for an overdue review. At the case's next escalation step, a case at L1 for an overdue review returns to L0.
+- **Resuming** (T10) or closing ends the latest hold as before.
+- **Rolling back** fails while renewed holds exist, as holds are never changed or removed.
+
+| Error | When |
+|---|---|
+| `CaseNotFound` | The person cannot see the case |
+| `TransitionRefused` | The person is not a supervisor or the queue handler |
+| `TransitionNotAllowed` | The case is not on hold, or has no open hold |
+| `InvalidArgumentException` | No note, a note's unknown language, or a review date outside the rules |
+
+`tests/Database/HoldRenewalsTest.php` covers it.
