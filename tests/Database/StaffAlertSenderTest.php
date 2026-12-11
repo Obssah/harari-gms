@@ -140,7 +140,8 @@ beforeEach(function () {
 it('claims the due alerts on one channel, with the person\'s current contact and language', function () {
     $mail = sasStaff('Mail Officer Sas');
     $text = sasStaff('Sms Officer Sas', 'sms');
-    $at = sasLocal('10:00');
+    // Yesterday, so the claim's own clock_timestamp() is never before it.
+    $at = sasLocal('10:00', -1);
     $first = sasAlert($mail, at: sasShift($at, '-2 minutes'));
     $second = sasAlert($mail, count: 3, at: sasShift($at, '-1 minute'));
     $sms = sasAlert($text, 'sms', at: sasShift($at, '-1 minute'));
