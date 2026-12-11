@@ -289,7 +289,7 @@ it('refuses a role the person holds or is waiting for there, and lets it elsewhe
         $elsewhere = rlgThrown(fn () => rlgRequest($this->adminB, $this->joiner->id, 'case_officer', 'office', $this->otherOffice));
         rlgApprove($this->adminB, $first);
         $held = rlgThrown(fn () => rlgRequest($this->adminB, $this->joiner->id));
-        $secondOffice = rlgApprove($this->adminA, (string) DB::scalar("SELECT id FROM access.role_requests WHERE decision IS NULL AND scope_id = ?", [$this->otherOffice]));
+        $secondOffice = rlgApprove($this->adminA, (string) DB::scalar('SELECT id FROM access.role_requests WHERE decision IS NULL AND scope_id = ?', [$this->otherOffice]));
         $third = rlgAsOwner(fn () => (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-RLG-D', 'Synthetic office D') RETURNING id"));
         $thirdOffice = rlgThrown(fn () => rlgRequest($this->adminB, $this->joiner->id, 'case_officer', 'office', $third));
         rlgAsOwner(fn () => DB::insert("INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by, valid_from, valid_to) VALUES (?, 'supervisor', 'unit', ?, ?, ?, '2020-01-01', '2021-01-01')",
