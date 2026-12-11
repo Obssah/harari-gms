@@ -1626,3 +1626,17 @@ Migration `2026_12_10_008000_create_feature_switches.php` (staff-console-map.md 
 - **App:** `SetFeatureFlag`, `SetCapabilitySwitch` and `ListFeatureSwitches`. Errors: `FeatureChangeRefused` (not an administrator), `StepUpRequired`, `FeatureNotFound`, `FeatureLocked` (a locked flag, or Harari translation or transcription) and `InvalidArgumentException`.
 
 `tests/Database/FeatureSwitchesTest.php` covers it.
+
+## Categories (issue #254)
+Migration `2026_12_10_008100_create_categories.php` (staff-console-map.md D03; screen-index.md A07; Q94).
+
+- **`config.categories`:** a stable `key` (`^[a-z][a-z0-9_]{1,62}$`, unique, never changed), `parent_id`, an English `name` (trimmed, 2 to 160 characters), `routing_office_id`, `default_sensitivity` (`normal`, `sensitive`, `sea_sh`, `senior_official`), `sort_order` (0 to 9999) and `active`. The trigger `config.check_category` refuses a changed key, a routing office that is not active when set or changed, a loop, and a tree deeper than three levels. Nothing deletes a category; it is made inactive.
+- **Who edits:** an active content owner in force inserts and updates through RLS (`directory.staff_acts_as('content_owner')`), with column grants that leave out `id` and, on update, `key`. Staff and the worker read every category.
+- **Audit:** `config.audit_category_change` appends `config.category_created` or `config.category_updated` (only when something changed), with the changes as data and the subject `config.categories:<id>`.
+- **Translations:** `name` is on the reference-translation allow-list (`config.reference_fields`), so translators and language reviewers use `config.edit_reference_translation` and `config.approve_reference_translation`. `config.category_translation_state(id, english, locale)` gives `approved`, `draft`, `stale` or `missing` for the staff list.
+- **Citizen site:** `citizen.categories(locales)` gives the tree of categories active along their whole chain, in order, with each name in the first language of `locales` that has an approved translation of the current English, otherwise English.
+- **Notices:** category names and their approved translations are denied words for outside notices (`LintNoticeTemplates`).
+- **App:** `CreateCategory`, `UpdateCategory`, `ListCategories` and `CitizenDirectory::categories`. Errors: `CategoryChangeRefused` (not a content owner), `CategoryKeyTaken`, `CategoryNotFound` and `InvalidArgumentException`.
+- **Later:** foreign keys from `cases.category_id` and `sla.sla_policies.category_id`, filing only under an active leaf, and the questionnaire link (D04).
+
+`tests/Database/CategoriesTest.php` covers it.

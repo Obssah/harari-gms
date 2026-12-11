@@ -36,6 +36,21 @@ final class CitizenDirectory
         return $rows;
     }
 
+    /**
+     * The active category tree for the category step (A07; issue #254), in
+     * tree order: a category shows only when it and every one above it are
+     * active.
+     *
+     * @return list<object{id: string, key: string, parent_id: ?string, depth: int, name: string, name_lang: string}>
+     */
+    public function categories(string $locale): array
+    {
+        /** @var list<object{id: string, key: string, parent_id: ?string, depth: int, name: string, name_lang: string}> $rows */
+        $rows = DB::select('SELECT * FROM citizen.categories(?::text[])', [$this->chain($locale)]);
+
+        return $rows;
+    }
+
     /** The translated locales to try, as a PostgreSQL array literal: English is the row itself. */
     private function chain(string $locale): string
     {

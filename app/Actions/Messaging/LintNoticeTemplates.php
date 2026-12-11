@@ -14,9 +14,9 @@ use JsonException;
  * Lints the outside notice texts of the language files in every locale
  * (issue #186; notifications.md §5.2, §10 rule 1). The deny-list is the
  * reference data that exists now: the names of woredas, kebeles, offices,
- * units and referral destinations, with their approved translations, and
- * the fixed words of §5.2 with their approved glossary terms. Category
- * names and state labels join it when they exist.
+ * units, referral destinations and categories (issue #254), with their
+ * approved translations, and the fixed words of §5.2 with their approved
+ * glossary terms. State labels join it when they exist.
  */
 final class LintNoticeTemplates
 {
@@ -74,9 +74,10 @@ final class LintNoticeTemplates
              UNION SELECT name FROM directory.offices
              UNION SELECT name FROM directory.units
              UNION SELECT name FROM directory.referral_destinations
+             UNION SELECT name FROM config.categories
              UNION SELECT r.text FROM config.reference_translations r
                WHERE r.status = 'approved' AND r.field = 'name'
-                 AND r.entity_table IN ('directory.woredas', 'directory.kebeles', 'directory.offices', 'directory.units', 'directory.referral_destinations')
+                 AND r.entity_table IN ('directory.woredas', 'directory.kebeles', 'directory.offices', 'directory.units', 'directory.referral_destinations', 'config.categories')
              UNION SELECT t.term FROM config.glossary_terms t JOIN config.glossary_entries e ON e.id = t.entry_id
                WHERE e.active AND t.status = 'approved' AND lower(e.english) = ANY (?::text[])",
             ['{'.implode(',', self::DENIED_WORDS).'}'],
