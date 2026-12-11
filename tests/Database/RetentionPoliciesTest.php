@@ -7,6 +7,7 @@ use App\Models\StaffUser;
 use App\Support\Auth\StepUpRequired;
 use App\Support\Database\StaffContext;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /*
@@ -186,6 +187,27 @@ it('refuses a period, class or reason it cannot take', function (Closure $call, 
     'a short reason' => [fn ($r, $d) => $r->change($d, 'standard', 6, 0, 'Too short'), InvalidArgumentException::class, 'A change needs a reason of 10 to 2000 characters.'],
     'an unknown class' => [fn ($r, $d) => $r->change($d, 'forever', 6, 0, RTP_REASON), RetentionClassNotFound::class, null],
 ]);
+
+it('keeps the reason trimmed, and refuses a call with no reason or period', function () {
+    rtpChange($this->dpo, 6, 0, 'standard', '  '.RTP_REASON."\n");
+
+    expect($this->retention->list($this->admin)[0]['change_reason'])->toBe(RTP_REASON)
+        ->and(DB::scalar("SELECT data->>'reason' FROM audit.events WHERE action = 'retention.policy_changed'"))->toBe(RTP_REASON);
+
+    foreach (['NULL, ?', "interval '7 years', NULL"] as $args) {
+        rtpStepUp($this->dpo);
+        $code = StaffContext::run($this->dpo->id, function () use ($args): string {
+            try {
+                DB::select("SELECT config.change_retention_period('standard', {$args}, NULL)", str_contains($args, '?') ? [RTP_REASON] : []);
+
+                return '';
+            } catch (QueryException $e) {
+                return (string) $e->getCode();
+            }
+        });
+        expect($code)->toBe('23502');
+    }
+});
 
 it('allows exactly 1 and exactly 30 years', function () {
     rtpChange($this->dpo, 1);
