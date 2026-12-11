@@ -80,7 +80,11 @@ final class RegisterAssistedCase
                 ],
             ));
         } catch (QueryException $e) {
-            throw TransitionErrors::map($e, 'register_assisted_case');
+            $reason = AnswerErrors::reason($e);
+
+            throw $reason !== null
+                ? new InvalidArgumentException("The answers do not fit the questionnaire ({$reason}).", previous: $e)
+                : TransitionErrors::map($e, 'register_assisted_case');
         }
 
         return new AssistedRegistration(

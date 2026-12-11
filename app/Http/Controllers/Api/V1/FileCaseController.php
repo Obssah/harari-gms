@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Intake\AnswerErrors;
 use App\Actions\Intake\RegisterCase;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ReceiptPin;
@@ -78,6 +79,11 @@ final class FileCaseController
         try {
             $case = $register->handle($submission, $input['pin'], $confidential);
         } catch (QueryException $e) {
+            // Answers that do not fit the questionnaire version (Q97).
+            if (AnswerErrors::reason($e) !== null) {
+                throw ValidationException::withMessages(['answers' => [__('api.filing.answers')]]);
+            }
+
             // An unknown woreda, kebele or category, or a kebele outside its woreda.
             if (in_array($e->getCode(), ['23503', '22023'], true)) {
                 throw ValidationException::withMessages(['woreda_id' => [__('api.filing.place')]]);

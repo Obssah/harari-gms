@@ -1664,3 +1664,14 @@ Migration `2026_12_10_008300_create_questionnaire_texts.php` (staff-console-map.
 - **App:** `ManageQuestionnaireTexts` (`edit`, `approve`, `states`) and `CitizenDirectory::questionnaireTexts`.
 
 `tests/Database/QuestionnaireTextsTest.php` covers it.
+
+## Questionnaire answers (issue #260)
+Migration `2026_12_10_008400_check_questionnaire_answers.php` (screen-index.md A07, A08; data-model.md §3.3; Q97).
+
+- **The version:** trigger `check_case_questionnaire` on `cases.cases`. A case filed with `questionnaire_version_id` names an active category whose questionnaire has that version published; a case whose known category asks a published questionnaire carries that version; the version never changes afterwards.
+- **Each answer:** trigger `check_case_answer` on `cases.case_answers`, through `cases.answer_problem(schema, key, value)`. The key is a question of the version and the value fits its type: a trimmed text of 1 to 2000 characters, an option key, a date not in the future, true or false, or the id of an active office. No answer is added or changed once the case has its receipt.
+- **Complete:** trigger `check_filed_answers` on `identity.receipt_cases`, the last step of every filing, through `cases.answers_complete_problem(case)`: each shown required question is answered, and no question hidden by its show-if is.
+- **Errors:** SQLSTATE 23514, the reason starting `questionnaire:` or `answers:`. `AnswerErrors::reason` reads it; `FileCaseController` answers 422 on `answers` (`api.filing.answers`), and `RegisterAssistedCase` throws `InvalidArgumentException` with the reason.
+- Filings without a version are not checked (Q97).
+
+`tests/Database/QuestionnaireAnswersTest.php` covers it.
