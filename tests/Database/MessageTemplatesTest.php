@@ -95,7 +95,7 @@ it('saves a draft, approves it by a second person, and retires the version befor
         ->and(DB::scalar("SELECT config.approved_message_template('citizen.notice.discreet', 'am')"))->toBeNull();
 
     // The reviewer saved it last, so another reviewer approves.
-    expect(mtpThrown(fn () => mtp()->approve($this->reviewer, 'citizen.notice.discreet', 'am')))->toBeInstanceOf(QueryException::class);
+    expect(mtpThrown(fn () => mtp()->approve($this->reviewer, 'citizen.notice.discreet', 'am'))?->getCode())->toBe('42501');
     expect(mtp()->approve($this->secondReviewer, 'citizen.notice.discreet', 'am', '192.0.2.11'))->toBe($first)
         ->and(DB::scalar("SELECT config.approved_message_template('citizen.notice.discreet', 'am')"))->toBe(MTP_AM_TAG);
 
@@ -260,4 +260,60 @@ it('lists every version for the staff page, newest first', function () {
         ['template' => 'citizen.notice.discreet', 'locale' => 'am', 'version' => 1, 'text' => MTP_AM_TAG, 'status' => 'approved'],
         ['template' => 'staff.alert', 'locale' => 'en', 'version' => 1, 'text' => 'Harari GMS: :count cases need you.', 'status' => 'draft'],
     ]);
+});
+
+it('keeps every row whole, even when written straight to the table', function () {
+    $insert = fn (string $columns, string $values, array $bindings): string => mtpState(null,
+        "INSERT INTO config.message_templates (template, locale, version, text, saved_by{$columns}) VALUES ('staff.alert', ?, ?, ?, ?{$values})", $bindings);
+    $by = $this->contentOwner->id;
+    $other = $this->enReviewer->id;
+
+    expect($insert('', '', ['en', 1, ' You have :count cases.', $by]))->toBe('23514')
+        ->and($insert('', '', ['en', 1, str_repeat('a', 500), $by]))->toBe('')
+        ->and($insert('', '', ['en', 1, str_repeat('a', 501), $by]))->toBe('23514')
+        ->and($insert('', '', ['so', 1, 'You have :count cases.', $by]))->toBe('23514')
+        ->and($insert(', status, approved_by, approved_at', ", 'approved', ?, now()", ['en', 1, 'You have :count cases.', $by, $by]))->toBe('23514')
+        ->and($insert(', status, approved_by, approved_at', ", 'approved', ?, now()", ['en', 1, 'You have :count cases.', $by, $other]))->toBe('')
+        ->and($insert(', status', ", 'approved'", ['en', 1, 'You have :count cases.', $by]))->toBe('23514')
+        ->and($insert(', approved_by, approved_at', ', ?, now()', ['en', 1, 'You have :count cases.', $by, $other]))->toBe('23514')
+        ->and($insert(', status, approved_by, approved_at', ", 'retired', ?, now()", ['en', 1, 'You have :count cases.', $by, $other]))->toBe('23514')
+        ->and($insert(', retired_at', ', now()', ['en', 1, 'You have :count cases.', $by]))->toBe('23514');
+
+    // At most one draft and one approved version of a template in a locale.
+    DB::insert("INSERT INTO config.message_templates (template, locale, version, text, saved_by) VALUES ('staff.alert', 'en', 1, 'You have :count cases.', ?)", [$by]);
+    DB::insert(
+        "INSERT INTO config.message_templates (template, locale, version, text, status, saved_by, approved_by, approved_at) VALUES ('staff.alert', 'en', 2, 'You have :count cases.', 'approved', ?, ?, now())",
+        [$by, $other],
+    );
+    expect($insert('', '', ['en', 3, 'You have :count cases.', $by]))->toBe('23505')
+        ->and($insert(', status, approved_by, approved_at', ", 'approved', ?, now()", ['en', 3, 'You have :count cases.', $by, $other]))->toBe('23505')
+        ->and($insert('', '', ['am', 3, 'You have :count cases.', $by]))->toBe('')
+        ->and(DB::scalar("SELECT has_table_privilege('gms_worker', 'config.message_templates', 'SELECT')"))->toBeTrue()
+        ->and($this->asRole('gms_worker', null, fn () => DB::scalar('SELECT count(*) FROM config.message_templates')))->toBe(2);
+});
+
+it('keeps the roles, versions and approvals of each locale apart', function () {
+    $refused = fn (Closure $call): string => ($e = mtpThrown($call)) instanceof QueryException ? (string) $e->getCode() : ($e === null ? '' : $e::class);
+    $omDiscreet = 'Tajaajila Harari: ergaa haaraa qabda. Koodii :tag.';
+
+    expect($refused(fn () => mtp()->save($this->translator, 'citizen.notice.discreet', 'om', $omDiscreet)))->toBe('42501')
+        ->and($refused(fn () => mtp()->save($this->reviewer, 'citizen.notice.discreet', 'om', $omDiscreet)))->toBe('42501');
+
+    mtp()->save($this->translator, 'citizen.notice.discreet', 'am', MTP_AM_TAG);
+    mtp()->approve($this->reviewer, 'citizen.notice.discreet', 'am');
+    mtp()->save($this->translator, 'citizen.notice.discreet', 'am', 'ኮድ :tag።');
+    mtp()->approve($this->reviewer, 'citizen.notice.discreet', 'am');
+    DB::insert(
+        "INSERT INTO config.message_templates (template, locale, version, text, status, saved_by, approved_by, approved_at)
+         VALUES ('citizen.notice.discreet', 'har', 1, 'Harari synthetic stand-in :tag', 'approved', ?, ?, now())",
+        [$this->translator->id, $this->reviewer->id],
+    );
+    mtp()->save($this->translator, 'citizen.notice.discreet', 'am', MTP_AM_TAG);
+    mtp()->approve($this->secondReviewer, 'citizen.notice.discreet', 'am');
+    expect($refused(fn () => mtp()->save($this->omTranslator, 'citizen.notice.discreet', 'om', $omDiscreet)))->toBe('');
+
+    expect(mtpRows('citizen.notice.discreet', 'om'))->toBe([[1, 'draft', $omDiscreet]])
+        ->and(mtpRows('citizen.notice.discreet', 'har'))->toBe([[1, 'approved', 'Harari synthetic stand-in :tag']])
+        ->and(array_column(mtpRows('citizen.notice.discreet', 'am'), 1))->toBe(['retired', 'retired', 'approved'])
+        ->and(DB::scalar("SELECT has_function_privilege('gms_citizen', 'config.message_template_text_fits(text, text)', 'EXECUTE')"))->toBeFalse();
 });
