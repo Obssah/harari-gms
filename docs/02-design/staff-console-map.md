@@ -136,6 +136,7 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
 - **Result (2026-12-11, #194): manual escalation.** `EscalateManually` (C07) has its database and action (`database/README.md`, "Escalating a case by hand"). Officers, triage officers, queue handlers, supervisors and office heads escalate, with a reason; the case goes one level above both its own level and theirs (Q65).
 - **Result (2026-12-11, #196): translations of citizen text.** `RequestTranslation` (C05) and the Translation requests tab (C03) have their database and actions: `RequestTranslation`, `ListCaseTranslations`, `ListTranslationQueue` and `SubmitTranslation` (`database/README.md`, "Translations of citizen text"). Translators of the text's language see the text alone (Q66).
 - **Result (2026-12-11, #198): confirming a clock change.** `ConfirmClockChange` has its database and action (`database/README.md`, "Confirming a clock change"). After a category or urgent change, a supervisor, office head or Grievance Office head confirms with a reason, and the case's clocks follow the new policy from their start (sla-escalation.md §2.3; Q67).
+- **Result (2026-12-11, #214): evidence added by staff.** `UploadEvidence` (C05 Evidence tab) has its database and action (`database/README.md`, "Evidence added by staff"). The assigned officer or a supervisor adds a file or a scanned paper form, up to 50 per case apart from the citizen's 3, through the same encryption, quarantine and scan as a citizen's file (ADR-0011; Q75).
 
 ## 5. Screen map: the `admin` panel
 

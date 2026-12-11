@@ -1396,3 +1396,15 @@ Migration `2026_12_10_006100_list_translator_items.php` adds `translation_waitin
 - **The action:** `ListStaffNotices` returns it with `case_id` and `reference` null.
 
 `tests/Database/StaffNoticeTranslationTest.php` covers it.
+
+## Evidence added by staff (issue #214)
+Migration `2026_12_10_006200_create_staff_evidence_upload.php` adds `evidence.staff_add_evidence(...)`, for `gms_staff` only (staff-console-map.md §3.2; ADR-0011; Q75), and `evidence.staff_file_cap()`, which returns 50.
+
+- **Who:** the officer with the open assignment on the case and an active account, acting as `case_officer`; otherwise a supervisor in force (`sla.staff_acts_as`). Both must see the case and not be excluded from it. Anyone who cannot see the case is told it does not exist.
+- **What:** a `file` or a `paper_scan`, never a voice note. A closed case takes none.
+- **How many:** up to 50 files uploaded by staff per case, counted apart from the citizen's 3.
+- **Records:** the item, an `uploaded` custody event naming the person, and an `evidence.uploaded` audit event with their role, the kind, type and size, and the source address. The file name is never in the audit.
+- **The action:** `App\Actions\Evidence\UploadEvidence` checks the type and size, encrypts the file and its name, puts it in quarantine, records it, and queues the scan after commit. If the database refuses, the stored object is deleted.
+- **Later:** the Evidence tab list, and narrowing `OpenEvidence` to the assigned officer and supervisors.
+
+`tests/Database/StaffEvidenceUploadTest.php` covers it.
