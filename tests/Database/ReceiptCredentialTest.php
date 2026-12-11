@@ -83,6 +83,10 @@ it('opens the case with the right receipt and PIN, and shows only the public sta
             "SELECT to_char(due_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD') FROM sla.case_clocks WHERE case_id = ? AND kind = 'resolution'",
             [$this->case],
         ),
+        'interim_reason' => null,
+        'interim_explanation' => null,
+        'interim_language' => null,
+        'interim_new_date' => null,
     ]);
 });
 

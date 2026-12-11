@@ -893,3 +893,13 @@ The SLA functions from issue #125 now have staff-site entry points (sla-escalati
 - Both run in the staff RLS context and map refusals through `TransitionErrors`. An explanation outside 10–2000 characters, or a language that is not a case language, is refused by the table's CHECK; `SendInterimReply` turns that into `InvalidArgumentException`, like a date outside the allowed range.
 
 `tests/Database/StaffSlaStepsTest.php` covers them, including that `InterimReason` matches the database's list.
+
+## Interim replies on the citizen's case page (issue #162)
+The citizen now hears of an interim reply (sla-escalation.md §3.3; Q56).
+
+- Sending an interim reply queues a content-free notice, event `interim_reply`, on the channels the citizen chose (`sla.interim_reply_notice`, a trigger on `sla.interim_replies`). Approving the extension sends nothing more.
+- `citizen.case_view` returns the latest interim reply on the running resolution clock of the shown case. The columns are `interim_reason`, `interim_explanation`, `interim_language` and `interim_new_date`. "Latest" means the reply waiting for approval (at most one per clock), or else the one with the newest extension. A merged case shows its primary case's reply. Nothing is shown once the clock stops.
+- `expected_by` still moves only with an approved extension, so before approval the page can show the proposed date and the expected date side by side.
+- `App\Actions\Citizen\ViewCase` and `GET /api/v1/cases/{case}` return the reply as one `interim_reply` object, or null (`CaseView` in `openapi.yaml`).
+
+`tests/Database/InterimReplyNoticeTest.php` covers it.

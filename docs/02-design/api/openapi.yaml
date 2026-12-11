@@ -1003,6 +1003,29 @@ components:
             pauses and approved extensions. The client shows it in the
             citizen's calendar. Null once a decision is made, during an
             appeal and when closed.
+        interim_reply:
+          description: |
+            The latest interim reply while the resolution clock runs
+            (sla-escalation.md §3.3; issue #162): why the case needs more
+            time and the new expected date. expected_by moves to new_date
+            only once the extension is approved (Q56). Null when there is
+            none, once a decision is made and when closed.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [reason, explanation, language, new_date]
+              properties:
+                reason:
+                  type: string
+                  enum: [waiting_other_office, field_visit_needed, complex_matter, legal_advice_needed, high_volume]
+                explanation:
+                  type: string
+                language:
+                  type: string
+                  enum: [har, om, am, en]
+                new_date:
+                  type: string
+                  format: date
 
     Message:
       type: object

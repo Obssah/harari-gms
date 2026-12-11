@@ -13,11 +13,16 @@ use Illuminate\Support\Facades\DB;
  * calendar), never the internal state, internal notes, staff names or SLA
  * health. citizen.case_view decides what is shown; a merged case
  * shows its primary case's stage (domain-model.md §1.4, §1.5).
+ *
+ * While the resolution clock runs, the latest interim reply is shown too:
+ * why the case needs more time and the new expected date (issue #162;
+ * sla-escalation.md §3.3). expected_by moves only once an extension is
+ * approved.
  */
 final class ViewCase
 {
     /**
-     * @return array{reference: string, public_stage: string, public_note: ?string, closure_reason: ?string, stage_since: string, expected_by: ?string}
+     * @return array{reference: string, public_stage: string, public_note: ?string, closure_reason: ?string, stage_since: string, expected_by: ?string, interim_reply: array{reason: string, explanation: string, language: string, new_date: string}|null}
      *
      * @throws CaseNotFound for an unknown case or a proof that does not open it, alike
      */
@@ -46,16 +51,25 @@ final class ViewCase
             'closure_reason' => $row->closure_reason,
             'stage_since' => $row->stage_since,
             'expected_by' => $row->expected_by,
+            'interim_reply' => $row->interim_reason === null || $row->interim_explanation === null
+                || $row->interim_language === null || $row->interim_new_date === null ? null : [
+                    'reason' => $row->interim_reason,
+                    'explanation' => $row->interim_explanation,
+                    'language' => $row->interim_language,
+                    'new_date' => $row->interim_new_date,
+                ],
         ];
     }
 
     /**
-     * @return object{reference: string, public_stage: string, public_note: ?string, closure_reason: ?string, stage_since: string, expected_by: ?string}|null
+     * @return object{reference: string, public_stage: string, public_note: ?string, closure_reason: ?string, stage_since: string, expected_by: ?string, interim_reason: ?string, interim_explanation: ?string, interim_language: ?string, interim_new_date: ?string}|null
      */
     private function select(string $caseId, string $proof): ?object
     {
         return DB::selectOne(
-            'SELECT reference, public_stage, public_note, closure_reason, stage_since, expected_by FROM citizen.case_view(?::uuid, ?)',
+            'SELECT reference, public_stage, public_note, closure_reason, stage_since, expected_by,
+                    interim_reason, interim_explanation, interim_language, interim_new_date
+             FROM citizen.case_view(?::uuid, ?)',
             [$caseId, $proof],
         );
     }

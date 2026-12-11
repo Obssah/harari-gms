@@ -110,5 +110,8 @@ it('shows no date once a decision is made, during an appeal or when closed', fun
 
 it('never shows the citizen SLA health, escalation or deadlines as times', function () {
     expect(array_keys((array) sexpView(sexpCase('2026-09-11 10:00'))))
-        ->toBe(['reference', 'public_stage', 'public_note', 'closure_reason', 'stage_since', 'expected_by']);
+        ->toBe([
+            'reference', 'public_stage', 'public_note', 'closure_reason', 'stage_since', 'expected_by',
+            'interim_reason', 'interim_explanation', 'interim_language', 'interim_new_date',
+        ]);
 });
