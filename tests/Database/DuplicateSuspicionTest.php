@@ -145,6 +145,16 @@ it('lets a supervisor clear it with a reason, and drops the flag once no open su
         ->and(dpsFlags($this->a))->toBe(['duplicate_suspected']);
 });
 
+it('drops the flag of a case that is still the original of another suspicion', function () {
+    $c = $this->case('HR-2026-DPS0A', DPS_OFFICE);
+    $id = dpsMark($this->triage, $this->a, $this->b);
+    dpsMark($this->triage, $c, $this->a);
+
+    dpsClear($this->supervisor, $id);
+    expect(dpsFlags($this->a))->toBe([])
+        ->and(dpsFlags($c))->toBe(['duplicate_suspected']);
+});
+
 it('keeps other flags of the case', function () {
     DB::update("UPDATE cases.cases SET flags = '{retaliation_reported}' WHERE id = ?", [$this->a]);
     $id = dpsMark($this->triage, $this->a, $this->b);
@@ -212,6 +222,7 @@ it('works only when the person sees both cases, and never on a tombstoned one', 
         ->and(dpsFlags($this->a))->toBe(['duplicate_suspected'])
         ->and(fn () => dpsClear($localSupervisor, $id))->toThrow(CaseNotFound::class)
         ->and(fn () => dpsClear($this->supervisor, '00000000-0000-7000-8000-000000000000'))->toThrow(CaseNotFound::class)
+        ->and(fn () => dpsClear($localSupervisor, dpsMark($this->triage, $hidden, $this->b)))->toThrow(CaseNotFound::class)
         ->and(fn () => dpsList($local, $hidden))->toThrow(CaseNotFound::class);
 
     foreach ([$this->b, $hidden] as $gone) {
@@ -343,7 +354,15 @@ it('keeps each row whole in the table itself', function () {
         ->and(dpsState($insert, $row(['clear_reason' => null])))->toBe('23514')
         ->and(dpsState($insert, $row(['cleared_at' => $earlier])))->toBe('23514')
         ->and(dpsState($insert, $row()))->toBe('')
+        ->and(dpsState($insert, $row(['cleared_by' => null, 'cleared_role' => null, 'cleared_at' => null, 'clear_reason' => null])))->toBe('')
         ->and(dpsState($insert, $row(['cleared_by' => null, 'cleared_role' => null, 'cleared_at' => null, 'clear_reason' => null])))->toBe('');
+
+    // One open suspicion per pair, whichever way round, even past the functions.
+    dpsMark($this->triage, $this->a, $this->b);
+    $open = ['cleared_by' => null, 'cleared_role' => null, 'cleared_at' => null, 'clear_reason' => null];
+    expect(dpsState($insert, $row($open)))->toBe('23505')
+        ->and(dpsState($insert, $row(['case' => $this->b, 'original' => $this->a] + $open)))->toBe('23505')
+        ->and(dpsState($insert, $row(['case' => $this->b, 'original' => $this->a])))->toBe('');
 });
 
 it('shows suspicions only to staff who see both cases, and to no other role', function () {
@@ -351,8 +370,16 @@ it('shows suspicions only to staff who see both cases, and to no other role', fu
     $elsewhere = dpsStaff('Officer Elsewhere Dps', 'case_officer', DPS_OTHER_OFFICE);
     $count = fn (StaffUser $user): int => test()->asRole('gms_staff', $user->id, fn () => (int) DB::scalar('SELECT count(*) FROM cases.duplicate_suspicions'));
 
-    expect($count($this->supervisor))->toBe(1)
-        ->and($count($elsewhere))->toBe(0);
+    $hidden = $this->case('HR-2026-DPS0B', DPS_OTHER_OFFICE);
+    $local = dpsStaff('Supervisor Local Dps', 'supervisor', DPS_OFFICE);
+    dpsMark($this->triage, $hidden, $this->a);
+    dpsMark($this->triage, $this->b, $hidden);
+
+    expect($count($this->supervisor))->toBe(3)
+        ->and($count($local))->toBe(1)
+        ->and($count($elsewhere))->toBe(0)
+        ->and(DB::scalar("SELECT has_function_privilege('gms_staff', 'cases.mark_duplicate_suspected(uuid, uuid, text, inet)', 'EXECUTE')"))->toBeTrue()
+        ->and(DB::scalar("SELECT has_function_privilege('gms_staff', 'cases.clear_duplicate_suspicion(uuid, text, inet)', 'EXECUTE')"))->toBeTrue();
 
     foreach (['gms_citizen', 'gms_worker', 'gms_report', 'gms_audit'] as $role) {
         expect(dpsState('SELECT * FROM cases.duplicate_suspicions', role: $role))->toBe('42501')
