@@ -183,6 +183,7 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
   - `messaging.delivery_attempts` has `attempt_no`, and `outcome` (`accepted`, `failed`) in place of `status`; delivery reports come later.
   - `identity.notification_contact` finds the contact by the notice's case and channel, as the outbox has no `recipient_ref`, and checks the notice is still allowed in place of a `discreet` flag on the row.
   - Reads are capped per hour through `messaging.contact_reads` (threat model §6.7, Q53).
+- **Result (2026-12-11, #154): holds.** Built in Phase 1B: `database/README.md`, "On hold, with its review date". `cases.holds` is new, one per T9: the reason code (`court_case`, `statutory_process`), the public reason as a `message_id` in the case thread, `review_on` (at most 30 days ahead), `placed_by`, `placed_at`, and one `ended_at` with `outcome` (`resumed`, `case_closed`). T9 goes only through `cases.put_on_hold`.
 
 ### 3.7 `access` (M10)
 

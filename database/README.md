@@ -845,3 +845,21 @@ Migration `2026_12_10_003600_escalate_unanswered_requests.php` adds the informat
 - `sla.escalation_events` accepts the new trigger and reason. Rolling back fails while such events exist, as events are never changed or removed.
 
 `tests/Database/SlaEscalationTest.php` covers it. Of 7 mutations of the migration, 6 are caught. The survivor is equivalent: it widens the trigger list, but the reason check already ties each reason to one trigger.
+
+## On hold, with its review date (issue #154)
+Migration `2026_12_10_003700_create_case_holds.php` builds T9 as the domain model describes it (S6, T9, T10; sla-escalation.md §1, §5.1).
+
+- **`cases.holds`:** one per T9, at most one open per case. It holds:
+  - the reason code, `court_case` or `statutory_process`;
+  - the public reason, as a staff message in the case thread, so the citizen reads it there;
+  - the review date, at most 30 days after the hold was placed;
+  - who placed it and when.
+
+  It is never deleted, and it is changed only once, to end it.
+- **`cases.put_on_hold(case, reason_code, public_reason, language, review_on, source_ip)`:** T9 for a supervisor or the queue handler, as the transition rules say. The review date is after today and at most 30 days ahead. `cases.staff_transition` refuses `put_on_hold` without these details (22023).
+- **Ending:** leaving `on_hold` ends the hold: `resumed` back to investigation (T10), `case_closed` otherwise.
+- **Escalation:** `sla.wanted_escalation`, as replaced in 003600, raises a case to L1 when its open hold's review date is passed by 3 working days (`sla.add_working_days`). The trigger is `on_hold_review` and the reason `hold_review_overdue`. It is not a breach: once the case leaves `on_hold`, it returns to L0.
+- Staff who see the case can read its holds.
+- **Later slices:** moving the review date, the officer's reminder on the review date (L0), the "On hold, review due" queue, and the citizen notice of T9.
+
+`tests/Database/CaseHoldsTest.php` and `tests/Database/SlaEscalationTest.php` cover these rules. Of 27 mutations of the migration, 25 are caught. The two survivors are equivalent, because `cases.apply_transition` already checks them: letting a case officer through the function's own role check, and reading the case without `sla.visible_case`.

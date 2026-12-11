@@ -515,3 +515,50 @@ describe('an information request left unanswered (issue #152)', function () {
             ->and($insert('threshold', 1))->toBe('23514');
     });
 });
+
+describe('an on-hold review date passed (issue #154)', function () {
+    beforeEach(function () {
+        escMove($this->case, 'on_hold', '2026-09-15 10:00');
+        $this->hold = (string) DB::scalar(
+            "INSERT INTO cases.holds (case_id, reason_code, message_id, review_on, placed_by, placed_at)
+             VALUES (?, 'court_case', (SELECT messaging.append(c, 'staff', ?::uuid, 'supervisor', 'Synthetic: a court is hearing it.', 'en', NULL) FROM cases.cases c WHERE c.id = ?), '2026-09-25', ?, ?)
+             RETURNING id",
+            [$this->case, $this->supervisor, $this->case, $this->supervisor, escUtc('2026-09-15 10:00')],
+        );
+        // The last day of the 3 working days after the review date.
+        $this->edge = (string) DB::scalar("SELECT sla.add_working_days('2026-09-25', 3)::text");
+    });
+
+    it('alerts the supervisor once the review date is passed by 3 working days (L1)', function () {
+        $next = CarbonImmutable::parse($this->edge)->addDay()->toDateString();
+
+        expect(escAt($this->case, $this->edge.' 23:00'))->toBe(0)
+            ->and(escAt($this->case, $next.' 00:30'))->toBe(1);
+
+        $events = escEvents($this->case);
+        expect($events)->toHaveCount(1)
+            ->and([$events[0]->from_level, $events[0]->level, $events[0]->trigger, $events[0]->reason, $events[0]->alerted])
+            ->toBe([0, 1, 'on_hold_review', 'hold_review_overdue', 'B Supervisor Esc']);
+    });
+
+    it('accepts the new reason only with its trigger and level', function () {
+        $insert = fn (string $trigger, int $level) => escSqlState(fn () => DB::insert(
+            'INSERT INTO sla.escalation_events (case_id, from_level, level, trigger, reason) VALUES (?, 0, ?, ?, ?)',
+            [$this->case, $level, $trigger, 'hold_review_overdue'],
+        ));
+
+        expect($insert('on_hold_review', 1))->toBe('none')
+            ->and($insert('on_hold_review', 2))->toBe('23514')
+            ->and($insert('threshold', 1))->toBe('23514');
+    });
+
+    it('returns to L0 once the case resumes', function () {
+        $next = CarbonImmutable::parse($this->edge)->addDay()->toDateString();
+        escAt($this->case, $next.' 00:30');
+        escMove($this->case, 'investigation', $next.' 09:00');
+
+        expect(DB::scalar('SELECT outcome FROM cases.holds WHERE id = ?', [$this->hold]))->toBe('resumed')
+            ->and(escAt($this->case, $next.' 10:00'))->toBe(0)
+            ->and(escEvents($this->case)[1]->reason)->toBe('left_breach');
+    });
+});
