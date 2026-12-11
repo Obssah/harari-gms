@@ -38,3 +38,7 @@ Schedule::command('gms:notices-send')->everyMinute()->withoutOverlapping()->onOn
 // Information request reminders (issue #150): day 5 and day 10, checked
 // every hour on the worker.
 Schedule::command('gms:information-reminders')->hourly()->onOneServer();
+
+// Staff alerts (issue #202; Q68, Q69): the due digests and immediate
+// alerts queued every 15 minutes on the worker.
+Schedule::command('gms:staff-alerts-queue')->everyFifteenMinutes()->onOneServer();

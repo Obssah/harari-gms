@@ -1306,3 +1306,21 @@ Errors from `App\Actions\Messaging\SetStaffAlerts`:
 | `InvalidArgumentException` | An unknown channel, cadence or language, or SMS without an Ethiopian mobile number |
 
 `tests/Database/StaffAlertChoicesTest.php` and `tests/Database/StaffNoticesTest.php` cover it.
+
+## The staff alert queue (issue #202)
+Migration `2026_12_10_005600_create_staff_alert_queue.php` is the second of three slices of the external staff alerts (`staff.alert`, notifications.md §6; Q68, Q69). The sender comes next.
+
+- **The queue:** `messaging.staff_alerts`, separate from the citizen outbox.
+  - Each row holds the person, the cadence, the channel and language as chosen, a count of cases, the time of the newest item counted, the status (`queued`, or `empty` for a daily check that found nothing) and the time it was queued for.
+  - It holds no contact, case or text. The sender reads the person's choice when it sends.
+  - Rows are never changed or deleted in this slice (55000). No runtime role reads the table; it has FORCE RLS and no policies.
+- **Queueing:** `messaging.queue_staff_alerts()`, for `gms_worker` only, runs `messaging.queue_staff_alerts_at(now())`. The `_at` form is for the owner only, so tests can choose the time.
+  - Every 15 minutes: `gms:staff-alerts-queue` (`QueueStaffAlerts`).
+  - Only active staff with a choice are checked. Their items come from `messaging.staff_notice_items` with `app.staff_id` set to each person in turn, then put back, so exclusions and visibility hold.
+  - **Daily:** from 07:00 local, once a local day. It counts the cases with an unread item or a standing item (an unaccepted assignment, a hold review due, an approval waiting). A day with nothing leaves an `empty` row.
+  - **Immediate:** at most once an hour. It counts the cases with unread items newer than the newest item of the last immediate alert. Nothing is queued when there are none.
+  - **SMS:** nothing is queued from 21:00 to 07:00 local.
+  - The day is Harar's local day, also between 00:00 and 03:00, when the UTC date is a day behind.
+  - Runs are serialized by a transaction advisory lock.
+
+`tests/Database/StaffAlertQueueTest.php` covers it.
