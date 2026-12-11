@@ -5,7 +5,7 @@ namespace App\Actions\Messaging;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The reminder run (issue #150; sla-escalation.md §2.4), every hour on
+ * The reminder run (issue #150; sla-escalation.md §1), every hour on
  * the worker, as gms_worker: reminds the citizen of an open information
  * request on day 5 and day 10. The notices go through the outbox.
  */

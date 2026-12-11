@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 /*
 | Reminders for an open information request and the T20 no-reply rule
-| (issue #150; sla-escalation.md §2.4; domain-model.md T7, T20). Synthetic
+| (issue #150; sla-escalation.md §1, §7; domain-model.md T7, T20). Synthetic
 | data only; every test is rolled back.
 */
 

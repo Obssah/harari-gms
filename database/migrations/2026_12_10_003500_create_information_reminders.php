@@ -4,7 +4,7 @@ use App\Database\OwnerMigration;
 
 /*
 | Reminders for an open information request, and the rule for closing a
-| case with no response (issue #150; sla-escalation.md §2.4; domain-model.md
+| case with no response (issue #150; sla-escalation.md §1, §7; domain-model.md
 | T7, T20; notifications.md §4). Module M5, Lane 2.
 |
 | - messaging.send_information_reminders(), for gms_worker and run hourly,
