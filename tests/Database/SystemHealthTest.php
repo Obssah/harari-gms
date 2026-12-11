@@ -147,10 +147,20 @@ it('leaves out what is not configured, and shows a local scanner socket without 
         'malware_scanner' => ['', null, 'local_socket', null],
     ]);
 
-    config(['gms.clamd' => '', 'gms.fayda.adapter' => 'esignet', 'gms.fayda.issuer' => '', 'cache.default' => 'redis', 'database.redis.default.host' => '']);
+    // Only an SMTP mailer calls out: a mailer that keeps mail in memory makes no call, whatever host it carries.
+    config([
+        'gms.clamd' => '', 'gms.fayda.adapter' => 'esignet', 'gms.fayda.issuer' => '', 'cache.default' => 'redis', 'database.redis.default.host' => '',
+        'mail.default' => 'array', 'mail.mailers.array' => ['transport' => 'array', 'host' => 'relay.gms.internal'],
+    ]);
 
     expect(array_keys(sysOutbound($this->admin)))->toBe(['database']);
 });
+
+it('lists Valkey when the cache or the sessions use it', function (string $key) {
+    config(['queue.default' => 'sync', 'cache.default' => 'array', 'session.driver' => 'array', $key => 'redis', 'database.redis.default.host' => 'valkey.gms.internal']);
+
+    expect(sysOutbound($this->admin)['valkey'][0] ?? null)->toBe('valkey.gms.internal');
+})->with(['cache.default', 'session.driver']);
 
 it('reads the egress allow-list from the environment, trimmed and in lower case', function () {
     putenv('GMS_EGRESS_ALLOWED_HOSTS= SMS.Example.et , ,esignet.example.et');
