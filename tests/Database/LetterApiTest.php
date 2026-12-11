@@ -56,7 +56,7 @@ function letterApiIssue(): string
 it('lists no letters before a decision, and none without the case proof', function () {
     letterApi()->assertOk()->assertExactJson(['letters' => []])->assertHeader('Cache-Control', 'no-store, private');
 
-    letterApi()->assertNotFound()->assertJsonPath('message', __('api.case.not_found'));
+    letterApi('')->assertNotFound()->assertJsonPath('message', __('api.case.not_found'));
     letterApi('not-a-proof')->assertNotFound();
 });
 
