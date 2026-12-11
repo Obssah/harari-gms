@@ -1467,3 +1467,16 @@ Migration `2026_12_10_006700_create_duplicate_suspicions.php` adds `cases.duplic
 - **The actions:** `App\Actions\Cases\MarkDuplicateSuspected`, `ClearDuplicateSuspicion` and `ListDuplicateSuspicions`, which lists a case's open suspicions, either way round, oldest first, with the other case's reference and state.
 
 `tests/Database/DuplicateSuspicionTest.php` covers it.
+
+## Reported parties and exclusions (issue #226)
+Migration `2026_12_10_006800_create_case_parties.php` adds `cases.case_parties`, `cases.refresh_exclusions` and two functions for `gms_staff` (domain-model.md §5; data-model.md §3.1 and §5.2; Q35; Q81).
+
+- **The table:** an office a case is about, with its official, or "unknown official" (`official_id` NULL, `is_unknown_official` true). One open party per case and official, and one open unknown official per case and office. Never deleted; removed once, with a reason.
+- **`cases.refresh_exclusions(case)`:** for the owner's functions only. Derives the case's `reported_official` exclusions (the named officials' staff accounts) and `line_manager` exclusions (the staff accounts of officials in the position directly above). It drops the rows no longer derived, keeps the rest with their `created_at`, and never touches `declaration` or `manual` rows.
+- **`cases.add_party(case, office, official, ip)`:** triage, the officer or their seniors, who can see the case, never a tombstoned one. The official is in that office. The exclusions are refreshed at once, so the person adding may lose sight of the case.
+- **`cases.remove_party(party, reason, ip)`:** a supervisor or above, who can see the case, with a reason of 1 to 1000 characters and a step-up for `case.party_remove`.
+- **The directory:** adding an official, linking one to a staff account, moving one, or changing a position's line manager refreshes every case that names an official.
+- **Audit:** `case.party_added` and `case.party_removed`, on the case, without names or the reason.
+- **The actions:** `App\Actions\Cases\AddReportedParty`, `RemoveReportedParty` and `ListReportedParties`, which lists a case's open parties, oldest first, with the office's and the official's names.
+
+`tests/Database/ReportedPartyTest.php` covers it.
