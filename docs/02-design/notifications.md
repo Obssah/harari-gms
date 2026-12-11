@@ -92,6 +92,8 @@
 3. **Deny-list:** external templates may not contain any category name, office name, woreda or kebele name, state or stage label, or the words for *decision*, *appeal*, *rejected*, *investigation* or *official*, in any of the four languages. The lists come from the reference data in M7 and M11 and from the glossary.
 4. **The same placeholders in every locale** as the English source (i18n §3.3).
 
+- **Result (2026-12-11, #186): the linter for the fixed texts.** Built in Phase 1B: `database/README.md`, "Linting the outside notice texts". `gms:notices-lint` checks the language files' `notice.generic` and `notice.discreet` in every locale against rules 1–4. The host name length and the Ethiopic word match follow Q62. The deny-list holds the reference names that exist now and the approved glossary terms for the fixed words; category names and state labels join it when they exist. Linting on save comes with D08.
+
 ### 5.3 Fixed external texts (working English; translated per §5.1)
 
 | Template | Text |

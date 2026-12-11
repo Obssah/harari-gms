@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Actions\Messaging;
+
+use App\Domain\Messaging\TemplateProblem;
+use App\Support\Locale\Locales;
+use App\Support\Messaging\NoticeRenderer;
+use App\Support\Messaging\TemplateLinter;
+use Illuminate\Support\Facades\DB;
+use JsonException;
+
+/**
+ * Lints the outside notice texts of the language files in every locale
+ * (issue #186; notifications.md §5.2, §10 rule 1). The deny-list is the
+ * reference data that exists now: the names of woredas, kebeles, offices,
+ * units and referral destinations, with their approved translations, and
+ * the fixed words of §5.2 with their approved glossary terms. Category
+ * names and state labels join it when they exist.
+ */
+final class LintNoticeTemplates
+{
+    /** The fixed words of §5.2 in English; their glossary terms give the other locales. */
+    public const DENIED_WORDS = ['decision', 'appeal', 'rejected', 'investigation', 'official'];
+
+    /** The stand-in host name length while no citizen host is configured (Q62). */
+    public const ASSUMED_HOST_LENGTH = 24;
+
+    /** The longest notice tag (cases.new_notice_tag: 4 characters). */
+    public const LONGEST_TAG = 'WWWW';
+
+    /**
+     * @return list<array{template: string, locale: string, problem: TemplateProblem, detail: string}>
+     *
+     * @throws JsonException when a language file is not JSON
+     */
+    public function handle(?string $langPath = null, ?string $citizenHost = null): array
+    {
+        $host = $citizenHost ?? (string) config('gms.citizen_host');
+        $linter = new TemplateLinter($this->deniedWords(), [
+            'tag' => self::LONGEST_TAG,
+            'site' => $host !== '' ? $host : str_repeat('w', self::ASSUMED_HOST_LENGTH),
+        ]);
+
+        $texts = [];
+        foreach (Locales::all() as $locale) {
+            $texts[$locale] = $this->strings(($langPath ?? lang_path())."/{$locale}.json");
+        }
+
+        $problems = [];
+        foreach (NoticeRenderer::KEYS as $template => $key) {
+            $english = $texts['en'][$key] ?? '';
+            foreach ($texts as $locale => $strings) {
+                foreach ($linter->lint($template, $locale, $strings[$key] ?? '', $english) as $found) {
+                    $problems[] = ['template' => $template, 'locale' => $locale] + $found;
+                }
+            }
+        }
+
+        return $problems;
+    }
+
+    /** @return list<string> */
+    private function deniedWords(): array
+    {
+        /** @var list<object{word: string}> $rows */
+        $rows = DB::select(
+            "SELECT name AS word FROM directory.woredas
+             UNION SELECT name FROM directory.kebeles
+             UNION SELECT name FROM directory.offices
+             UNION SELECT name FROM directory.units
+             UNION SELECT name FROM directory.referral_destinations
+             UNION SELECT r.text FROM config.reference_translations r
+               WHERE r.status = 'approved' AND r.field = 'name'
+                 AND r.entity_table IN ('directory.woredas', 'directory.kebeles', 'directory.offices', 'directory.units', 'directory.referral_destinations')
+             UNION SELECT t.term FROM config.glossary_terms t JOIN config.glossary_entries e ON e.id = t.entry_id
+               WHERE e.active AND t.status = 'approved' AND lower(e.english) = ANY (?::text[])",
+            ['{'.implode(',', self::DENIED_WORDS).'}'],
+        );
+
+        return [...self::DENIED_WORDS, ...array_map(fn (object $row): string => $row->word, $rows)];
+    }
+
+    /**
+     * @return array<string, string>
+     *
+     * @throws JsonException
+     */
+    private function strings(string $file): array
+    {
+        if (! is_file($file)) {
+            return [];
+        }
+        $strings = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+
+        return is_array($strings) ? array_map('strval', array_filter($strings, 'is_string')) : [];
+    }
+}

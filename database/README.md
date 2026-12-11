@@ -1122,3 +1122,25 @@ A supervisor or the queue handler can reopen a closed case (T22) only **within t
 - **The citizen's messages** already stop at the same period after closure (#133).
 
 `tests/Database/ReopenPeriodTest.php` covers it.
+
+## Linting the outside notice texts (issue #186)
+The outside notice texts (SMS and email) must pass the template linter of notifications.md §5.2 in every locale. Until templates move to the database (D08), these are the language files' `notice.generic` and `notice.discreet`. **`gms:notices-lint`** (`App\Actions\Messaging\LintNoticeTemplates`) checks them and exits non-zero on any problem. The test suite runs it in CI; run it at each release too.
+
+`App\Support\Messaging\TemplateLinter` checks one text against four rules. An empty text is not translated yet and falls back, so it is skipped.
+
+| Rule | Problem (`TemplateProblem`) |
+|---|---|
+| 1. Only the template's variables: `:tag` and `:site` for the generic notice, `:tag` for the discreet one | `unknown_variable` |
+| 2. With the longest values, one segment: Amharic and Harari 67 UCS-2 units; Afaan Oromoo and English GSM-7 only and 153 septets | `too_long`, `not_gsm` |
+| 3. No word of the deny-list, case aside | `denied_word` |
+| 4. The same placeholders as the English source | `placeholders_differ` |
+
+- **The longest values:** a 4-character tag, and the configured `GMS_CITIZEN_HOST`, or a 24-character stand-in while none is set (Q62).
+- **The deny-list:**
+  - the fixed words of §5.2 (*decision*, *appeal*, *rejected*, *investigation*, *official*) and their approved glossary terms in the other languages
+  - the names of woredas, kebeles, offices, units and referral destinations, with their approved translations
+
+  Category names and state labels join it when they exist.
+- **Matching:** a word counts anywhere in Ethiopic script, where words take prefixes and suffixes, and as a whole word in Latin script (Q62).
+
+`tests/Unit/TemplateLinterTest.php` and `tests/Database/NoticeLintTest.php` cover it. The second also lints the real language files in all four locales (§10 rule 1).
