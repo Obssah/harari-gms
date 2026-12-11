@@ -7,8 +7,8 @@ use App\Database\OwnerMigration;
 | data-model.md §3.4, §5.4, §11 tests 13-14; threat model §6.7). Module
 | M5, Lane 2.
 |
-| - messaging.claim_notices(limit), for gms_worker, claims the due notices
-|   (queued to sending) that are still allowed now, skipping rows another
+| - messaging.claim_notices(limit, channels), for gms_worker, claims the due
+|   notices on those channels (queued to sending) that are still allowed now, skipping rows another
 |   worker holds. A claim older than 15 minutes is taken again: the notice
 |   id is the provider's client reference, so a retry never sends twice.
 |   Due notices that are no longer allowed, or whose case is tombstoned,
@@ -125,7 +125,7 @@ return new class extends OwnerMigration
 
             // Claim the due notices that may still go.
             <<<'SQL'
-            CREATE FUNCTION messaging.claim_notices(p_limit integer)
+            CREATE FUNCTION messaging.claim_notices(p_limit integer, p_channels text[])
             RETURNS TABLE (id uuid, case_id uuid, channel text, template_key text, locale text, notice_tag text, attempts integer)
             LANGUAGE plpgsql SECURITY DEFINER
             SET search_path = pg_catalog, pg_temp
@@ -136,17 +136,21 @@ return new class extends OwnerMigration
               IF p_limit IS NULL OR p_limit < 1 OR p_limit > 500 THEN
                 RAISE EXCEPTION 'claim 1 to 500 notices' USING ERRCODE = 'invalid_parameter_value';
               END IF;
+              IF p_channels IS NULL OR cardinality(p_channels) = 0 OR NOT (p_channels <@ ARRAY['sms', 'email', 'push']::text[]) THEN
+                RAISE EXCEPTION 'claim on sms, email or push' USING ERRCODE = 'invalid_parameter_value';
+              END IF;
 
               UPDATE messaging.notification_outbox o SET status = 'cancelled'
               FROM cases.cases c
-              WHERE c.id = o.case_id AND o.status = 'queued' AND o.available_at <= moment
+              WHERE c.id = o.case_id AND o.status = 'queued' AND o.available_at <= moment AND o.channel = ANY (p_channels)
                 AND (c.tombstoned_at IS NOT NULL OR NOT messaging.notice_allowed(o.case_id, o.channel, o.template_key));
 
               RETURN QUERY
                 WITH due AS (
                   SELECT o.id FROM messaging.notification_outbox o
-                  WHERE (o.status = 'queued' AND o.available_at <= moment)
-                     OR (o.status = 'sending' AND o.claimed_at < moment - interval '15 minutes')
+                  WHERE o.channel = ANY (p_channels)
+                    AND ((o.status = 'queued' AND o.available_at <= moment)
+                      OR (o.status = 'sending' AND o.claimed_at < moment - interval '15 minutes'))
                   ORDER BY o.available_at, o.id
                   LIMIT p_limit
                   FOR UPDATE SKIP LOCKED
@@ -162,8 +166,8 @@ return new class extends OwnerMigration
             END
             $$
             SQL,
-            'REVOKE EXECUTE ON FUNCTION messaging.claim_notices(integer) FROM PUBLIC',
-            'GRANT EXECUTE ON FUNCTION messaging.claim_notices(integer) TO gms_worker',
+            'REVOKE EXECUTE ON FUNCTION messaging.claim_notices(integer, text[]) FROM PUBLIC',
+            'GRANT EXECUTE ON FUNCTION messaging.claim_notices(integer, text[]) TO gms_worker',
 
             // The one routine read of the vault (data-model.md §5.4).
             <<<'SQL'
@@ -275,7 +279,7 @@ return new class extends OwnerMigration
             'DROP FUNCTION messaging.record_attempt(uuid, text, boolean, text, text)',
             'DROP FUNCTION messaging.retry_time(text, integer, timestamptz)',
             'DROP FUNCTION identity.notification_contact(uuid)',
-            'DROP FUNCTION messaging.claim_notices(integer)',
+            'DROP FUNCTION messaging.claim_notices(integer, text[])',
             <<<'SQL'
             CREATE OR REPLACE FUNCTION messaging.guard_notice() RETURNS trigger
             LANGUAGE plpgsql

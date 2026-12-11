@@ -801,7 +801,7 @@ Migration `2026_12_10_003300_create_notification_outbox.php` adds `messaging.not
 ## The notice sender (issue #146)
 Migration `2026_12_10_003400_create_notice_sender.php` adds the database side of sending notices (notifications.md §7; data-model.md §5.4; threat model §6.7). Only `gms_worker` may call its functions, and it reads no table directly.
 
-- **Claiming:** `messaging.claim_notices(limit)` (1 to 500) moves due notices from `queued` to `sending`, oldest first, and skips rows another worker holds.
+- **Claiming:** `messaging.claim_notices(limit, channels)` (1 to 500) moves due notices on those channels from `queued` to `sending`, oldest first, and skips rows another worker holds. Each channel has its own sender.
   - It returns what the sender needs: the id (the provider's client reference), the channel, template, locale, notice tag and the tries so far.
   - A claim older than 15 minutes is taken again (`claimed_at`).
   - Due notices that are no longer allowed (channel off, wrong form for discreet mode), or whose case is tombstoned, are cancelled.
@@ -816,4 +816,4 @@ Migration `2026_12_10_003400_create_notice_sender.php` adds the database side of
 - Attempts and contact reads are never changed and may be removed only after 90 days.
 - **Later slices:** the PHP sender and its gateway ports, rendering, delivery reports, the fallback SMS aggregator after 3 failures, the 90-day deletion job and the shutdown hold.
 
-`tests/Database/NoticeSenderTest.php` covers these rules. Of 31 mutations of the migration, 30 are caught. The survivor is equivalent: for a notice that is not being sent, the outbox guard refuses the status change anyway.
+`tests/Database/NoticeSenderTest.php` covers these rules. Of 36 mutations of the migration, 35 are caught. The survivor is equivalent: for a notice that is not being sent, the outbox guard refuses the status change anyway.

@@ -30,11 +30,11 @@ function nsdAs(string $role, Closure $callback): mixed
 }
 
 /** @return list<object>|string the claimed notices, as the worker */
-function nsdClaim(?int $limit = 10): array|string
+function nsdClaim(?int $limit = 10, ?string $channels = '{sms,email,push}'): array|string
 {
     return nsdAs('gms_worker', fn () => DB::select(
-        'SELECT id, case_id, channel, template_key, locale, notice_tag, attempts FROM messaging.claim_notices(?)',
-        [$limit],
+        'SELECT id, case_id, channel, template_key, locale, notice_tag, attempts FROM messaging.claim_notices(?, ?::text[])',
+        [$limit, $channels],
     ));
 }
 
@@ -162,6 +162,28 @@ describe('claiming', function () {
         expect(nsdClaim($limit))->toBe('SQLSTATE 22023');
     })->with([0, 501, null]);
 
+    it('claims only on the channels asked for, and cancels only there', function () {
+        $sms = nsdNotice('sms');
+        $push = nsdNotice('push');
+        $email = nsdNotice('email');
+
+        expect(array_map(fn (object $n): string => $n->id, nsdClaim(channels: '{push}')))->toBe([$push])
+            ->and([nsdStatus($sms), nsdStatus($email)])->toBe(['queued', 'queued'])
+            ->and(array_map(fn (object $n): string => $n->id, nsdClaim(channels: '{sms,email}')))->toBe([$sms])
+            ->and(nsdStatus($email))->toBe('cancelled');
+    });
+
+    it('takes sms, email or push only', function (?string $channels) {
+        expect(nsdClaim(channels: $channels))->toBe('SQLSTATE 22023');
+    })->with([null, '{}', '{telegram}', '{sms,NULL}']);
+
+    it('takes a stale claim back only on the channels asked for', function () {
+        $stale = nsdNotice('sms', 'sending', "clock_timestamp() - interval '20 minutes'", claimedAt: "clock_timestamp() - interval '16 minutes'");
+
+        expect(nsdClaim(channels: '{push}'))->toBe([])
+            ->and(nsdStatus($stale))->toBe('sending');
+    });
+
     it('takes a claim back after 15 minutes, with the tries so far', function () {
         $stale = nsdNotice('sms', 'sending', "clock_timestamp() - interval '20 minutes'", claimedAt: "clock_timestamp() - interval '16 minutes'");
         $fresh = nsdNotice('push', 'sending', "clock_timestamp() - interval '20 minutes'", claimedAt: "clock_timestamp() - interval '14 minutes'");
@@ -247,7 +269,7 @@ describe('the contact path', function () {
         nsdClaim();
 
         expect(nsdAs($role, fn () => DB::select('SELECT * FROM identity.notification_contact(?::uuid)', [$id])))->toBe('SQLSTATE 42501')
-            ->and(nsdAs($role, fn () => DB::select('SELECT * FROM messaging.claim_notices(1)')))->toBe('SQLSTATE 42501')
+            ->and(nsdAs($role, fn () => DB::select("SELECT * FROM messaging.claim_notices(1, '{sms}')")))->toBe('SQLSTATE 42501')
             ->and(nsdAs($role, fn () => DB::select("SELECT messaging.record_attempt(?::uuid, 'x', true, NULL, NULL)", [$id])))->toBe('SQLSTATE 42501');
     })->with(['gms_citizen', 'gms_staff', 'gms_report']);
 
