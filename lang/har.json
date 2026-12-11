@@ -11,6 +11,7 @@
     "api.filing.identity": "",
     "api.filing.pin": "",
     "api.filing.place": "",
+    "api.letter.not_found": "",
     "api.message.too_many": "",
     "api.receipt.locked": "",
     "api.receipt.mistyped": "",

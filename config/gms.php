@@ -129,6 +129,8 @@ return [
         'filing_per_minute' => (int) env('GMS_RATE_FILING_PER_MINUTE', 600),
         'receipt_per_minute' => (int) env('GMS_RATE_RECEIPT_PER_MINUTE', 1200),
         'case_per_minute' => (int) env('GMS_RATE_CASE_PER_MINUTE', 1200),
+        // The public check of a letter's code (issue #276).
+        'letter_check_per_minute' => (int) env('GMS_RATE_LETTER_CHECK_PER_MINUTE', 600),
     ],
 
     /*

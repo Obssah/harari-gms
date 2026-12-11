@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Citizen\AddEvidence;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\CitizenLetters;
 use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
@@ -184,6 +185,12 @@ final class CaseController
 
             return NoStore::json(['message_id' => $id], 201);
         });
+    }
+
+    /** The filer's issued letters (C15, E04; issue #276). */
+    public function letters(Request $request, string $caseId, CitizenLetters $letters): SymfonyResponse
+    {
+        return self::guard(fn (): SymfonyResponse => NoStore::json(['letters' => $letters->list($caseId, self::proof($request))]));
     }
 
     public function notices(Request $request, string $caseId, NoticeChoices $choices): SymfonyResponse

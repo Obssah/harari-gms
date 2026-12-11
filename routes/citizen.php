@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AppStringsController;
 use App\Http\Controllers\Api\V1\CaseController;
 use App\Http\Controllers\Api\V1\FileCaseController;
 use App\Http\Controllers\Api\V1\GeographyController;
+use App\Http\Controllers\Api\V1\LetterCheckController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
@@ -57,11 +58,15 @@ Route::prefix('api/v1')
             Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->name('api.v1.cases.file');
             Route::post('receipts/open', OpenReceiptController::class)->middleware('throttle:citizen-receipt')->name('api.v1.receipts.open');
 
+            // The public check of a letter's code (issue #276): no proof, rate-limited.
+            Route::get('letters/{code}', LetterCheckController::class)->middleware('throttle:citizen-letter-check')->name('api.v1.letters.check');
+
             // A filer's case, opened with its proof as a bearer token (issue #112).
             Route::prefix('cases/{caseId}')->whereUuid('caseId')->group(function (): void {
                 Route::get('/', [CaseController::class, 'view'])->name('api.v1.cases.view');
                 Route::get('messages', [CaseController::class, 'messages'])->name('api.v1.cases.messages');
                 Route::get('notices', [CaseController::class, 'notices'])->name('api.v1.cases.notices');
+                Route::get('letters', [CaseController::class, 'letters'])->name('api.v1.cases.letters');
                 Route::middleware('throttle:citizen-case')->group(function (): void {
                     Route::post('withdraw', [CaseController::class, 'withdraw'])->name('api.v1.cases.withdraw');
                     Route::post('rating', [CaseController::class, 'rate'])->name('api.v1.cases.rate');
