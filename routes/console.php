@@ -50,3 +50,7 @@ Schedule::command('gms:staff-alerts-send')->everyMinute()->withoutOverlapping()-
 // The executive dashboard's case facts (issue #246; Q91), rebuilt nightly
 // on the worker, after the retention schedule.
 Schedule::command('gms:analytics-refresh')->dailyAt('03:40')->onOneServer();
+
+// Letters (issue #274; Q103): the due letters composed and issued every
+// five minutes, on the worker.
+Schedule::command('gms:letters-issue')->everyFiveMinutes()->withoutOverlapping()->onOneServer();

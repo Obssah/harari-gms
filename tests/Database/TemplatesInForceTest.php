@@ -90,7 +90,7 @@ it('renders a staff alert from the approved template, and lets the worker read i
 });
 
 it('refuses an unknown template', function () {
-    expect(fn () => app(TemplateTexts::class)->text('citizen.notice.other', 'en'))->toThrow(RuntimeException::class, 'Unknown outside template')
+    expect(fn () => app(TemplateTexts::class)->text('citizen.notice.other', 'en'))->toThrow(RuntimeException::class, 'Unknown template')
         ->and(fn () => tifRender('citizen.notice.other', 'en'))->toThrow(RuntimeException::class, 'Unknown notice template');
 });
 

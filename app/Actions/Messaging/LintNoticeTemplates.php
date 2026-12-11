@@ -4,8 +4,6 @@ namespace App\Actions\Messaging;
 
 use App\Domain\Messaging\TemplateProblem;
 use App\Support\Locale\Locales;
-use App\Support\Messaging\NoticeRenderer;
-use App\Support\Messaging\StaffAlertRenderer;
 use App\Support\Messaging\TemplateLinter;
 use App\Support\Messaging\TemplateTexts;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +17,8 @@ use JsonException;
  * reference data that exists now: the names of woredas, kebeles, offices,
  * units, referral destinations and categories (issue #254), with their
  * approved translations, and the fixed words of §5.2 with their approved
- * glossary terms. State labels join it when they exist.
+ * glossary terms. State labels join it when they exist. The letter texts
+ * (issue #274) are checked for their variables only (TemplateLinter).
  */
 final class LintNoticeTemplates
 {
@@ -51,7 +50,7 @@ final class LintNoticeTemplates
         }
 
         $problems = [];
-        foreach (NoticeRenderer::KEYS + StaffAlertRenderer::KEYS as $template => $key) {
+        foreach (TemplateTexts::KEYS as $template => $key) {
             $english = $texts['en'][$key] ?? '';
             foreach ($texts as $locale => $strings) {
                 foreach ($linter->lint($template, $locale, $strings[$key] ?? '', $english) as $found) {
