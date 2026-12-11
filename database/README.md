@@ -1548,3 +1548,13 @@ Migration `2026_12_10_007400_show_resolutions.php` adds the approved resolution 
 - **Never shown:** who proposed or approved it, and the root-cause code.
 
 `tests/Database/CitizenResolutionTest.php` covers it, with the key lists in `tests/Database/CaseApiTest.php`, `tests/Database/ReceiptCredentialTest.php` and `tests/Database/SlaExpectedDateTest.php`.
+
+## The audit log page (issue #240)
+Migration `2026_12_10_007500_create_audit_log_query.php` adds the auditor's queries for C20 (staff-console-map.md C20; domain-model.md §7 Auditor; ADR-0023; Q88).
+
+- **`audit.search_events(actor, case, action, from, to, before, limit)`:** for `gms_staff`, refused (42501) unless `audit.staff_reviews_audit()`. Every filter is optional. `action` matches exactly or as a prefix before a dot (`case` finds `case.note_added`, not `casefile.opened`). `from` is included, `to` is left out. Newest first, `limit` 1 to 200 (22023 otherwise), and `before` takes the last id of the page before.
+- **`audit.export_events(from, to, actor, case, action)`:** the same filters, oldest first, for a range of at most 31 days (22023 otherwise). It spends a step-up grant for `audit.export` with no case (42501 without one) and refuses more than 10 000 events (54000). A refused export keeps the grant, since nothing commits.
+- **As the caller:** both are `SECURITY INVOKER`, so the `staff_read` policy on `audit.events` decides. A case's events show only while the reviewer sees the case: never on a case they are excluded from, nor, for a DPO scoped to offices, on another office's case. Neither returns the hashes; the chain's status is the verify job's (D17).
+- **The actions:** `App\Actions\Audit\SearchAuditLog` returns the rows with `data` decoded. `ExportAuditLog` returns CSV with a header line, and writes `audit.exported` with the range, the filters and the number of rows in the same transaction. Refusals become `AuditLogRefused`, `StepUpRequired`, `InvalidArgumentException` or `AuditExportTooLarge`.
+
+`tests/Database/AuditLogQueryTest.php` covers it.
