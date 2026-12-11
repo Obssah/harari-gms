@@ -835,3 +835,13 @@ Migration `2026_12_10_003500_create_information_reminders.php` adds the two time
 - **Later slices:** escalation of a request unanswered after the second reminder (§5.1, L1), and the reminder's own template.
 
 `tests/Database/InformationRemindersTest.php` covers these rules. Of 29 mutations of the migration, 27 are caught. The two survivors are equivalent: they drop a `REVOKE ... FROM PUBLIC` that the schema's default privileges already apply.
+
+## Escalating an unanswered information request (issue #152)
+Migration `2026_12_10_003600_escalate_unanswered_requests.php` adds the information-request trigger of the L1 row (sla-escalation.md §5.1) to `sla.wanted_escalation`, as replaced in 003000.
+
+- A case whose open request is still unanswered one day after the second reminder wants L1: the officer's supervisor is alerted. The trigger is `information_request` and the reason `information_unanswered` (Q54).
+- It ranks after the breaches and the transfer cap, so a higher level stays.
+- It is not a breach: once the request ends, the existing reset returns the case to L0.
+- `sla.escalation_events` accepts the new trigger and reason. Rolling back fails while such events exist, as events are never changed or removed.
+
+`tests/Database/SlaEscalationTest.php` covers it. Of 7 mutations of the migration, 6 are caught. The survivor is equivalent: it widens the trigger list, but the reason check already ties each reason to one trigger.

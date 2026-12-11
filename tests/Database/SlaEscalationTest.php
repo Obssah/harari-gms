@@ -444,3 +444,74 @@ it('escalates every case with a running clock or a raised level from the command
         ->and(escLevel($closed))->toBe(0)
         ->and(escEvents($done))->toBe([]);
 });
+
+/** An open information request on the case, with its reminders (issue #152). */
+function escRequest(string $caseId, string $opened, int $reminders, ?string $lastReminder): string
+{
+    $message = (string) DB::scalar(
+        "SELECT messaging.append(c, 'staff', ?::uuid, 'case_officer', 'Synthetic: please send the permit number.', 'en', NULL) FROM cases.cases c WHERE c.id = ?",
+        [test()->officer, $caseId],
+    );
+
+    return (string) DB::scalar(
+        'INSERT INTO messaging.information_requests (case_id, message_id, requested_by, opened_at, reminders_sent, last_reminder_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
+        [$caseId, $message, test()->officer, escUtc($opened), $reminders, $lastReminder === null ? null : escUtc($lastReminder)],
+    );
+}
+
+describe('an information request left unanswered (issue #152)', function () {
+    beforeEach(function () {
+        escMove($this->case, 'awaiting_citizen', '2026-09-15 10:00');
+    });
+
+    it('alerts the supervisor a day after the second reminder (L1)', function () {
+        escRequest($this->case, '2026-09-15 10:00', 2, '2026-09-25 10:00');
+
+        expect(escAt($this->case, '2026-09-26 09:00'))->toBe(0)
+            ->and(escAt($this->case, '2026-09-26 10:30'))->toBe(1)
+            ->and(escAt($this->case, '2026-09-27 10:30'))->toBe(1);
+
+        $events = escEvents($this->case);
+        expect($events)->toHaveCount(1)
+            ->and([$events[0]->from_level, $events[0]->level, $events[0]->trigger, $events[0]->reason, $events[0]->alerted])
+            ->toBe([0, 1, 'information_request', 'information_unanswered', 'B Supervisor Esc'])
+            ->and(escLevel($this->case))->toBe(1);
+    });
+
+    it('waits for the second reminder', function () {
+        escRequest($this->case, '2026-09-15 10:00', 1, '2026-09-20 10:00');
+
+        expect(escAt($this->case, '2026-09-30 10:00'))->toBe(0)
+            ->and(escEvents($this->case))->toBe([]);
+    });
+
+    it('returns to L0 once the request has ended', function () {
+        $request = escRequest($this->case, '2026-09-15 10:00', 2, '2026-09-25 10:00');
+        escAt($this->case, '2026-09-26 10:30');
+        DB::update("UPDATE messaging.information_requests SET ended_at = ?, outcome = 'cancelled' WHERE id = ?", [escUtc('2026-09-27 10:00'), $request]);
+
+        expect(escAt($this->case, '2026-09-27 11:00'))->toBe(0);
+
+        $last = escEvents($this->case)[1];
+        expect([$last->from_level, $last->level, $last->trigger, $last->reason])->toBe([1, 0, 'reset', 'left_breach']);
+    });
+
+    it('keeps a higher level', function () {
+        escRequest($this->case, '2026-09-15 10:00', 2, '2026-09-25 10:00');
+        escTransfers($this->case, 2);
+
+        expect(escAt($this->case, '2026-09-26 10:30'))->toBe(3)
+            ->and(escEvents($this->case)[0]->reason)->toBe('transfer_cap');
+    });
+
+    it('accepts the new reason only with its trigger and level', function () {
+        $insert = fn (string $trigger, int $level) => escSqlState(fn () => DB::insert(
+            'INSERT INTO sla.escalation_events (case_id, from_level, level, trigger, reason) VALUES (?, 0, ?, ?, ?)',
+            [$this->case, $level, $trigger, 'information_unanswered'],
+        ));
+
+        expect($insert('information_request', 1))->toBe('none')
+            ->and($insert('information_request', 2))->toBe('23514')
+            ->and($insert('threshold', 1))->toBe('23514');
+    });
+});

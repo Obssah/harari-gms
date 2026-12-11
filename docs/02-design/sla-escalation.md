@@ -175,6 +175,7 @@ The **President's Office viewer** role (domain model §7) sees L3 counts and age
 The triggers that need messages, notes or tasks (§5.1: the on-hold review date, the unanswered information request, "no action logged") come with M5. Who is alerted where §5 names no role: Q50.
 
 - **Result (2026-12-11, #150): the no-reply period and the request reminders.** Built in Phase 1B: `database/README.md`, "Information request reminders and T20". T20 waits for the period of §1 and, with a channel, both reminders. The reminder days and the period both move on by declared shutdown time (§7.3). A case with no policy version uses 14 and 28 days (A28).
+- **Result (2026-12-11, #152): the unanswered information request (L1).** Built in Phase 1B: `database/README.md`, "Escalating an unanswered information request". A request still open one day after the second reminder raises the case to L1 (Q54). Once the request ends, the case returns to L0.
 
 ## 10. For other lanes and issues
 - **#18 Notifications (Lane 2):**

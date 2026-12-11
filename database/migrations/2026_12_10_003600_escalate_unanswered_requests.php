@@ -1,0 +1,194 @@
+<?php
+
+use App\Database\OwnerMigration;
+
+/*
+| Escalation of an information request left unanswered (issue #152;
+| sla-escalation.md §5.1, the L1 row). Module M5, Lane 2.
+|
+| - sla.wanted_escalation (as replaced in 003000) gains one rule: a case
+|   whose open information request is still unanswered a day after the
+|   second reminder wants L1 (the officer's supervisor), trigger
+|   information_request, reason information_unanswered. It is not a
+|   breach, so once the request ends the existing reset returns the case
+|   to L0.
+| - Working assumption (Q54): "unanswered after the second reminder" is
+|   one day after it went.
+| - sla.escalation_events accepts the new trigger and reason. Rolling back
+|   fails while such events exist, as they are never changed or removed.
+*/
+
+return new class extends OwnerMigration
+{
+    public function up(): void
+    {
+        $this->asOwner();
+
+        $this->run([
+            'ALTER TABLE sla.escalation_events DROP CONSTRAINT escalation_events_trigger_check',
+            "ALTER TABLE sla.escalation_events ADD CONSTRAINT escalation_events_trigger_check CHECK (trigger IN ('threshold', 'breach', 'transfer_cap', 'information_request', 'reset'))",
+            'ALTER TABLE sla.escalation_events DROP CONSTRAINT escalation_events_reason',
+            <<<'SQL'
+            ALTER TABLE sla.escalation_events ADD CONSTRAINT escalation_events_reason CHECK (CASE reason
+                  WHEN 'half_time' THEN trigger = 'threshold' AND level = 0
+                  WHEN 'at_risk' THEN trigger = 'threshold' AND level = 1
+                  WHEN 'first_response_breach' THEN trigger = 'breach' AND level = 1
+                  WHEN 'breach_with_reply' THEN trigger = 'breach' AND level = 2
+                  WHEN 'breach_without_reply' THEN trigger = 'breach' AND level = 3
+                  WHEN 'breach_over_7_days' THEN trigger = 'breach' AND level = 3
+                  WHEN 'urgent_breach' THEN trigger = 'breach' AND level = 3
+                  WHEN 'transfer_cap' THEN trigger = 'transfer_cap' AND level = 3
+                  WHEN 'information_unanswered' THEN trigger = 'information_request' AND level = 1
+                  WHEN 'left_breach' THEN trigger = 'reset' AND level = 0
+                  ELSE false END)
+            SQL,
+
+            <<<'SQL'
+            CREATE OR REPLACE FUNCTION sla.wanted_escalation(
+                p_case cases.cases, p_at timestamptz,
+                OUT level smallint, OUT trigger text, OUT reason text, OUT clock_id uuid, OUT in_breach boolean)
+            LANGUAGE plpgsql STABLE
+            SET search_path = pg_catalog, pg_temp
+            AS $$
+            DECLARE
+              r sla.case_clocks;
+              f sla.case_clocks;
+              r_due timestamptz;
+              r_breach boolean;
+              f_breach boolean;
+              pct numeric;
+            BEGIN
+              in_breach := false;
+              SELECT * INTO r FROM sla.case_clocks k
+                WHERE k.case_id = p_case.id AND k.kind = 'resolution' AND k.stopped_at IS NULL;
+              IF NOT FOUND THEN
+                RETURN;
+              END IF;
+              SELECT * INTO f FROM sla.case_clocks k
+                WHERE k.case_id = p_case.id AND k.kind = 'first_response' AND k.stopped_at IS NULL;
+
+              r_due := sla.clock_due_at(r, p_at);
+              r_breach := p_at > r_due;
+              f_breach := false;
+              IF f.id IS NOT NULL THEN
+                f_breach := p_at > sla.clock_due_at(f, p_at);
+              END IF;
+              in_breach := r_breach OR f_breach;
+              clock_id := r.id;
+
+              IF r_breach AND NOT EXISTS (SELECT 1 FROM sla.interim_replies i WHERE i.clock_id = r.id AND i.sent_at <= p_at) THEN
+                level := 3; trigger := 'breach'; reason := 'breach_without_reply';
+              ELSIF r_breach AND p_at - r_due > interval '7 days' THEN
+                level := 3; trigger := 'breach'; reason := 'breach_over_7_days';
+              ELSIF p_case.is_urgent AND in_breach THEN
+                level := 3; trigger := 'breach'; reason := 'urgent_breach';
+                clock_id := CASE WHEN r_breach THEN r.id ELSE f.id END;
+              ELSIF p_case.transfer_count >= cases.transfer_cap(p_case) THEN
+                level := 3; trigger := 'transfer_cap'; reason := 'transfer_cap';
+              ELSIF r_breach THEN
+                level := 2; trigger := 'breach'; reason := 'breach_with_reply';
+              ELSIF f_breach THEN
+                level := 1; trigger := 'breach'; reason := 'first_response_breach'; clock_id := f.id;
+              ELSIF EXISTS (SELECT 1 FROM messaging.information_requests q
+                  WHERE q.case_id = p_case.id AND q.ended_at IS NULL
+                    AND q.reminders_sent >= 2 AND q.last_reminder_at <= p_at - interval '1 day') THEN
+                level := 1; trigger := 'information_request'; reason := 'information_unanswered';
+              ELSE
+                pct := sla.clock_used_pct(r, p_at);
+                IF pct >= (SELECT v.at_risk_pct FROM sla.sla_policy_versions v WHERE v.id = r.policy_version_id) THEN
+                  level := 1; trigger := 'threshold'; reason := 'at_risk';
+                ELSIF pct >= 50 THEN
+                  level := 0; trigger := 'threshold'; reason := 'half_time';
+                ELSE
+                  clock_id := NULL;
+                END IF;
+              END IF;
+            END
+            $$
+            SQL,
+        ]);
+    }
+
+    public function down(): void
+    {
+        $this->asOwner();
+
+        $this->run([
+            <<<'SQL'
+            CREATE OR REPLACE FUNCTION sla.wanted_escalation(
+                p_case cases.cases, p_at timestamptz,
+                OUT level smallint, OUT trigger text, OUT reason text, OUT clock_id uuid, OUT in_breach boolean)
+            LANGUAGE plpgsql STABLE
+            SET search_path = pg_catalog, pg_temp
+            AS $$
+            DECLARE
+              r sla.case_clocks;
+              f sla.case_clocks;
+              r_due timestamptz;
+              r_breach boolean;
+              f_breach boolean;
+              pct numeric;
+            BEGIN
+              in_breach := false;
+              SELECT * INTO r FROM sla.case_clocks k
+                WHERE k.case_id = p_case.id AND k.kind = 'resolution' AND k.stopped_at IS NULL;
+              IF NOT FOUND THEN
+                RETURN;
+              END IF;
+              SELECT * INTO f FROM sla.case_clocks k
+                WHERE k.case_id = p_case.id AND k.kind = 'first_response' AND k.stopped_at IS NULL;
+
+              r_due := sla.clock_due_at(r, p_at);
+              r_breach := p_at > r_due;
+              f_breach := false;
+              IF f.id IS NOT NULL THEN
+                f_breach := p_at > sla.clock_due_at(f, p_at);
+              END IF;
+              in_breach := r_breach OR f_breach;
+              clock_id := r.id;
+
+              IF r_breach AND NOT EXISTS (SELECT 1 FROM sla.interim_replies i WHERE i.clock_id = r.id AND i.sent_at <= p_at) THEN
+                level := 3; trigger := 'breach'; reason := 'breach_without_reply';
+              ELSIF r_breach AND p_at - r_due > interval '7 days' THEN
+                level := 3; trigger := 'breach'; reason := 'breach_over_7_days';
+              ELSIF p_case.is_urgent AND in_breach THEN
+                level := 3; trigger := 'breach'; reason := 'urgent_breach';
+                clock_id := CASE WHEN r_breach THEN r.id ELSE f.id END;
+              ELSIF p_case.transfer_count >= cases.transfer_cap(p_case) THEN
+                level := 3; trigger := 'transfer_cap'; reason := 'transfer_cap';
+              ELSIF r_breach THEN
+                level := 2; trigger := 'breach'; reason := 'breach_with_reply';
+              ELSIF f_breach THEN
+                level := 1; trigger := 'breach'; reason := 'first_response_breach'; clock_id := f.id;
+              ELSE
+                pct := sla.clock_used_pct(r, p_at);
+                IF pct >= (SELECT v.at_risk_pct FROM sla.sla_policy_versions v WHERE v.id = r.policy_version_id) THEN
+                  level := 1; trigger := 'threshold'; reason := 'at_risk';
+                ELSIF pct >= 50 THEN
+                  level := 0; trigger := 'threshold'; reason := 'half_time';
+                ELSE
+                  clock_id := NULL;
+                END IF;
+              END IF;
+            END
+            $$
+            SQL,
+            'ALTER TABLE sla.escalation_events DROP CONSTRAINT escalation_events_reason',
+            <<<'SQL'
+            ALTER TABLE sla.escalation_events ADD CONSTRAINT escalation_events_reason CHECK (CASE reason
+                  WHEN 'half_time' THEN trigger = 'threshold' AND level = 0
+                  WHEN 'at_risk' THEN trigger = 'threshold' AND level = 1
+                  WHEN 'first_response_breach' THEN trigger = 'breach' AND level = 1
+                  WHEN 'breach_with_reply' THEN trigger = 'breach' AND level = 2
+                  WHEN 'breach_without_reply' THEN trigger = 'breach' AND level = 3
+                  WHEN 'breach_over_7_days' THEN trigger = 'breach' AND level = 3
+                  WHEN 'urgent_breach' THEN trigger = 'breach' AND level = 3
+                  WHEN 'transfer_cap' THEN trigger = 'transfer_cap' AND level = 3
+                  WHEN 'left_breach' THEN trigger = 'reset' AND level = 0
+                  ELSE false END)
+            SQL,
+            'ALTER TABLE sla.escalation_events DROP CONSTRAINT escalation_events_trigger_check',
+            "ALTER TABLE sla.escalation_events ADD CONSTRAINT escalation_events_trigger_check CHECK (trigger IN ('threshold', 'breach', 'transfer_cap', 'reset'))",
+        ]);
+    }
+};
