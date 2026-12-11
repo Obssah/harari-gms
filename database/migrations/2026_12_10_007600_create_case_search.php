@@ -96,10 +96,9 @@ return new class extends OwnerMigration
                           to_tsvector('simple', c.description_search) @@ plainto_tsquery('simple', folded)
                           OR c.description_search LIKE '%' || replace(replace(replace(folded, '\', '\\'), '%', '\%'), '_', '\_') || '%'
                           OR folded OPERATOR(public.<%) c.description_search))
-                    OR (c.description_language <> 'am' AND (
-                          to_tsvector('simple', c.description_search) @@ plainto_tsquery('simple', plain)
-                          OR c.description_search LIKE '%' || replace(replace(replace(plain, '\', '\\'), '%', '\%'), '_', '\_') || '%'
-                          OR plain OPERATOR(public.<%) c.description_search)))
+                    OR to_tsvector('simple', c.description_search) @@ plainto_tsquery('simple', plain)
+                    OR c.description_search LIKE '%' || replace(replace(replace(plain, '\', '\\'), '%', '\%'), '_', '\_') || '%'
+                    OR plain OPERATOR(public.<%) c.description_search)
               ) f
               ORDER BY f.rank DESC, f.created_at DESC, f.id DESC
               LIMIT p_limit;

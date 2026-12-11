@@ -87,13 +87,23 @@ it('finds the words of a description, whatever their case', function () {
 });
 
 it('finds a part of a word and a near spelling', function () {
+    $near = $this->asRole('gms_staff', $this->officer->id, fn () => app(SearchCases::class)->handle($this->officer, 'electrisity'));
+
     expect(csrFind($this->officer, 'electric'))->toBe(['HR-2026-CSR02'])
-        ->and(csrFind($this->officer, 'electrisity'))->toBe(['HR-2026-CSR02'])
+        ->and(csrFind($this->officer, 'TRICIT'))->toBe(['HR-2026-CSR02'])
+        ->and(array_column($near, 'reference'))->toBe(['HR-2026-CSR02'])
+        ->and($near[0]['rank'])->toBeGreaterThan(0.5)
         ->and(csrFind($this->officer, 'kebel'))->toBe(['HR-2026-CSR01']);
 });
 
+it('compares text in its normal form', function () {
+    csrCase('HR-2026-CSR12', 'Ask at the résumé office.');
+
+    expect(csrFind($this->officer, "RE\u{301}SUME\u{301}"))->toBe(['HR-2026-CSR12']);
+});
+
 it('takes % and _ as the characters they are', function () {
-    csrCase('HR-2026-CSR04', 'They asked for 50% of the fee and a file_number.');
+    csrCase('HR-2026-CSR04', 'They asked for the file_number and a fee of 50%');
 
     expect(csrFind($this->officer, '50%'))->toBe(['HR-2026-CSR04'])
         ->and(csrFind($this->officer, '%%'))->toBe([])
@@ -113,6 +123,22 @@ it('folds the Amharic homophone letters, in Amharic text only', function () {
         ->and(csrFind($this->officer, 'ሐኪም'))->toEqualCanonicalizing(['HR-2026-CSR05', 'HR-2026-CSR06'])
         ->and(csrFind($this->officer, 'አይኑ'))->toBe(['HR-2026-CSR07'])
         ->and(csrFind($this->officer, 'ጸሀይ'))->toBe(['HR-2026-CSR07']);
+});
+
+it('finds Amharic text by its words, a part of a word or a near spelling, each alone', function () {
+    csrCase('HR-2026-CSR13', 'ሐኪም ቤቱ ዛሬም ነገም እስከ ሳምንቱ መጨረሻ ድረስ በሙሉ ለሁሉም ሰው ተዘግቷል፤ የመሥሪያ ቤቱ ሐኪሞቻችን', 'am');
+
+    $ranks = $this->asRole('gms_staff', $this->officer->id, fn () => array_map(
+        fn (string $query): float => app(SearchCases::class)->handle($this->officer, $query)[0]['rank'],
+        ['ሐኪም', 'ሀኪም'],
+    ));
+
+    expect(csrFind($this->officer, 'ተዘግቷል ሳምንቱ ሐኪም'))->toBe(['HR-2026-CSR13'])
+        ->and(csrFind($this->officer, 'ዘግቷ'))->toBe(['HR-2026-CSR13'])
+        ->and(csrFind($this->officer, 'ተዘግቷለ'))->toBe(['HR-2026-CSR13'])
+        ->and(csrFind($this->officer, 'ሥሪ'))->toBe(['HR-2026-CSR13'])
+        ->and(csrFind($this->officer, 'ሐኪሞቻችነ'))->toBe(['HR-2026-CSR13'])
+        ->and($ranks[0])->toBe($ranks[1]);
 });
 
 it('keeps the folded text in a generated column', function () {
