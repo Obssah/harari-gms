@@ -751,3 +751,129 @@ it('looks only at the open assignment: an earlier officer is not reminded, and a
     expect(escEvents($moved)[0]->alerted)->toBe('A Second Officer Esc')
         ->and([escEvents($returned)[0]->alerted, escEvents($returned)[0]->at_level])->toBe(['A Officer Esc,A Second Officer Esc', 0]);
 });
+
+/**
+ * Publish a default standard policy version as $admin (D06, issue #280).
+ *
+ * @param  array<string, int>  $numbers
+ * @return string the new version's id, or the SQLSTATE that refused it
+ */
+function escPublish(string $admin, array $numbers): string
+{
+    DB::statement('SET LOCAL ROLE gms_staff');
+    DB::select("SELECT set_config('app.staff_id', ?, true)", [$admin]);
+    $id = '';
+    try {
+        $state = escSqlState(function () use ($numbers, &$id): void {
+            $id = (string) DB::scalar("SELECT sla.publish_policy_version(NULL, 'standard', ?::jsonb, NULL)", [json_encode($numbers)]);
+        });
+    } finally {
+        DB::statement('RESET ROLE');
+    }
+
+    return $state === 'none' ? $id : $state;
+}
+
+describe('a ladder configured in the SLA policy (D06, issue #280)', function () {
+    beforeEach(function () {
+        $this->admin = escStaff('E Administrator Esc', 'administrator', 'region');
+        $this->version = escPublish($this->admin, [
+            'half_time_pct' => 30, 'at_risk_pct' => 60, 'late_days' => 2,
+            'hold_overdue_working_days' => 0, 'no_action_working_days' => 1,
+        ]);
+        // Registered at local 2026-09-11 10:00, due 2026-10-02 23:59:59:
+        // 30 % is used at about 2026-09-17 21:24 and 60 % at about 2026-09-24 08:48.
+        $this->ladder = escCase($this->office);
+    });
+
+    it('starts the clock on the new version, and seeds the old ones with the former constants', function () {
+        expect(DB::scalar("SELECT policy_version_id FROM sla.case_clocks WHERE case_id = ? AND kind = 'resolution'", [$this->ladder]))
+            ->toBe($this->version)
+            ->and((array) DB::selectOne(
+                "SELECT v.half_time_pct, v.late_days, v.hold_overdue_working_days, v.no_action_working_days
+                 FROM sla.case_clocks k JOIN sla.sla_policy_versions v ON v.id = k.policy_version_id
+                 WHERE k.case_id = ? AND k.kind = 'resolution'",
+                [$this->case],
+            ))->toBe(['half_time_pct' => 50, 'late_days' => 7, 'hold_overdue_working_days' => 3, 'no_action_working_days' => 3]);
+    });
+
+    it('reminds at the policy half-time share and alerts at its at-risk share', function () {
+        expect(escAt($this->ladder, '2026-09-17 21:10'))->toBe(0)
+            ->and(escEvents($this->ladder))->toBe([])
+            ->and(escAt($this->ladder, '2026-09-17 21:40'))->toBe(0)
+            ->and(escAt($this->ladder, '2026-09-24 08:30'))->toBe(0)
+            ->and(escAt($this->ladder, '2026-09-24 09:10'))->toBe(1)
+            ->and(array_map(fn (object $e): array => [$e->level, $e->reason], escEvents($this->ladder)))
+            ->toBe([[0, 'half_time'], [1, 'at_risk']]);
+    });
+
+    it('keeps a running clock on the numbers it started with', function () {
+        expect(escAt($this->case, '2026-09-21 10:00'))->toBe(0)
+            ->and(escEvents($this->case))->toBe([])
+            ->and(escAt($this->case, '2026-09-25 10:00'))->toBe(0)
+            ->and(escEvents($this->case)[0]->reason)->toBe('half_time');
+    });
+
+    it('goes to L3 once breached by more than the policy late days', function () {
+        escReply($this->ladder, $this->officer, '2026-10-01 10:00');
+
+        expect(escAt($this->ladder, '2026-10-03 01:00'))->toBe(2)
+            ->and(escAt($this->ladder, '2026-10-04 23:30'))->toBe(2)
+            ->and(escAt($this->ladder, '2026-10-05 00:30'))->toBe(3)
+            ->and(escEvents($this->ladder)[1]->reason)->toBe('breach_over_7_days');
+    });
+
+    it('alerts the office head after the policy working days at L1 with no staff action', function () {
+        escAt($this->ladder, '2026-09-24 09:10');
+        $edge = (string) DB::scalar("SELECT sla.add_working_days('2026-09-24', 1)::text");
+        $next = CarbonImmutable::parse($edge)->addDay()->toDateString();
+
+        expect(escAt($this->ladder, $edge.' 23:00'))->toBe(1)
+            ->and(escAt($this->ladder, $next.' 00:30'))->toBe(2)
+            ->and(escEvents($this->ladder)[1]->reason)->toBe('l1_no_action');
+    });
+
+    it('alerts the supervisor once a hold review date is passed by the policy working days', function () {
+        escMove($this->ladder, 'on_hold', '2026-09-15 10:00');
+        DB::insert(
+            "INSERT INTO cases.holds (case_id, reason_code, message_id, review_on, placed_by, placed_at)
+             VALUES (?, 'court_case', (SELECT messaging.append(c, 'staff', ?::uuid, 'supervisor', 'Synthetic: a court is hearing it.', 'en', NULL) FROM cases.cases c WHERE c.id = ?), '2026-09-25', ?, ?)",
+            [$this->ladder, $this->supervisor, $this->ladder, $this->supervisor, escUtc('2026-09-15 10:00')],
+        );
+
+        expect(escAt($this->ladder, '2026-09-25 23:00'))->toBe(0)
+            ->and(escAt($this->ladder, '2026-09-26 00:30'))->toBe(1)
+            ->and(escEvents($this->ladder)[0]->reason)->toBe('hold_review_overdue');
+    });
+
+    it('publishes the ladder numbers, copies those not given, and records them in the audit log', function () {
+        $next = escPublish($this->admin, ['late_days' => 5]);
+
+        expect((array) DB::selectOne(
+            'SELECT version, half_time_pct, at_risk_pct, late_days, hold_overdue_working_days, no_action_working_days FROM sla.sla_policy_versions WHERE id = ?',
+            [$next],
+        ))->toBe(['version' => 3, 'half_time_pct' => 30, 'at_risk_pct' => 60, 'late_days' => 5, 'hold_overdue_working_days' => 0, 'no_action_working_days' => 1])
+            ->and(DB::scalar(
+                "SELECT data->'numbers'->>'late_days' FROM audit.events WHERE action = 'sla.policy_published' AND subject = ?",
+                ['sla.sla_policy_versions:'.$next],
+            ))->toBe('5');
+    });
+
+    it('refuses ladder numbers out of range, or a reminder not below the at-risk share', function (array $numbers) {
+        expect(escPublish($this->admin, $numbers))->toBe('23514');
+    })->with([
+        'half time at the at-risk share' => [['half_time_pct' => 60]],
+        'half time above it' => [['half_time_pct' => 70, 'at_risk_pct' => 65]],
+        'half time 0' => [['half_time_pct' => 0]],
+        'late days 0' => [['late_days' => 0]],
+        'late days 91' => [['late_days' => 91]],
+        'hold days below 0' => [['hold_overdue_working_days' => -1]],
+        'hold days 31' => [['hold_overdue_working_days' => 31]],
+        'no-action days 0' => [['no_action_working_days' => 0]],
+        'no-action days 31' => [['no_action_working_days' => 31]],
+    ]);
+
+    it('refuses an unknown number', function () {
+        expect(escPublish($this->admin, ['ladder_days' => 3]))->toBe('22023');
+    });
+});

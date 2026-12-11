@@ -1757,3 +1757,11 @@ Migration `2026_12_10_009000_create_letter_templates.php` (notifications.md §5,
 - **`GET /api/v1/letters/{code}`** (`checkLetter`; `CitizenLetters::verify` over `citizen.verify_letter`): for anyone holding the letter, the day of issue, the hash and whether it is current; never the content, the case or the person. Case and spaces in the code are ignored; an unknown code, or one over 64 characters, is a 404. Rate-limited on its own (`citizen-letter-check`, `GMS_RATE_LETTER_CHECK_PER_MINUTE`, 600 a minute by default), so a flood of checks does not hold up receipts. `no-store`.
 
 `tests/Database/LetterApiTest.php` covers it.
+
+### Configurable escalation ladders (issue #280)
+- **Five numbers on `sla.sla_policy_versions`** (migration `2026_12_10_009100`; Q105): `half_time_pct` (the L0 reminder, 1–98, CHECK below `at_risk_pct`), `late_days` (L3 once breached by more, 1–90), `hold_overdue_working_days` (L1 once a hold's review date is passed by these working days, 0–30) and `no_action_working_days` (L2 once L1 stood these working days with no staff action, 1–30), beside the existing `at_risk_pct` (L1). Every version until now keeps the old constants (50, 7, 3, 3; `at_risk_pct` 75).
+- **`sla.wanted_escalation`** reads them from the policy version of the case's resolution clock, so a new version never changes a running clock. The triggers' order, who is alerted and the exclusions do not change; nor do the reason keys (`breach_over_7_days` names the rule, not the number).
+- **`sla.publish_policy_version`** takes the four new numbers like the others; numbers not given are copied from the version in force, and the audit event lists them.
+- Rolling back puts the constants back and drops the four columns, with any values published since.
+
+`tests/Database/SlaEscalationTest.php` ("a ladder configured in the SLA policy") covers it.
