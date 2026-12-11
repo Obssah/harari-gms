@@ -1178,3 +1178,27 @@ The notice sender keeps three kinds of record, none with a text or a contact: th
 | `InvalidArgumentException` | An empty or too long note, or an unknown language |
 
 `tests/Database/InternalNotesTest.php` covers it.
+
+## The urgent flag (issue #192)
+**`cases.set_urgent`** sets or clears `cases.cases.is_urgent` (sla-escalation.md §2.4; screens C06 and C05). Each change is a row in **`cases.urgency_changes`**, with who made it, in which role, and why.
+
+- **Setting:** `App\Actions\Cases\SetUrgent`, by a triage officer, case officer, queue handler, supervisor, office head or Grievance Office head (Q64).
+- **Clearing:** `App\Actions\Cases\ClearUrgent`, by a supervisor, office head or Grievance Office head (§2.4; Q64).
+- **Rules:**
+  - the person must see the case
+  - the case must be open: not resolved or closed
+  - the flag must change (it cannot be set twice)
+  - the reason has 10–2000 characters, trimmed
+- **Audit:** `case.urgent_set` or `case.urgent_cleared`, with no text. As a staff event on the case, it counts as action for the L1 to L2 escalation (#156).
+- **Effect:** the escalation ladder reads the flag at once, so any breach on an urgent case goes to L3 (§5.1). No deadline moves: the case keeps its policy version and clocks until a supervisor confirms a clock change (§2.3), which is still to build.
+- **Reading:** through RLS, on the cases the person can see. Only `gms_staff` has a grant on the table.
+- **Never changed:** a change is never edited or deleted. At the tombstone, the reason is cleared; who, when and the direction stay.
+
+| Error | When |
+|---|---|
+| `CaseNotFound` | The person cannot see the case, or it is tombstoned |
+| `TransitionRefused` | The person's role may not set, or clear, the flag |
+| `TransitionNotAllowed` | The case is resolved or closed, or the flag already has that value |
+| `InvalidArgumentException` | The reason is shorter than 10 or longer than 2000 characters |
+
+`tests/Database/UrgentFlagTest.php` covers it.
