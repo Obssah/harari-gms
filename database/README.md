@@ -884,3 +884,12 @@ Two transitions need more than `cases.staff_transition`, so the staff site has i
 - **Difference from the console map:** T9 is taken by the supervisor (or the queue handler) directly, as the transition rules say. An officer's request for a hold that the supervisor approves (`ApproveHold`) comes with the staff console.
 
 `tests/Database/StaffCaseStepsTest.php` covers them, including that `HoldReason` matches the database's list.
+
+## Staff actions for interim replies and extensions (issue #160)
+The SLA functions from issue #125 now have staff-site entry points (sla-escalation.md §3).
+
+- `App\Actions\Sla\SendInterimReply`: the officer or supervisor sends the citizen a reason (`App\Domain\Sla\InterimReason`), an explanation and a new expected date, through `sla.send_interim_reply`. It returns the reply id. The deadline does not move yet.
+- `App\Actions\Sla\ApproveExtension`: approves an interim reply as an extension, through `sla.approve_extension`, and returns the extension id. Later extensions need a step-up. A missing step-up comes back as `StepUpRequired` for `sla.extension_approve` on the reply's case, so the site can show the step-up dialog (C01b).
+- Both run in the staff RLS context and map refusals through `TransitionErrors`. An explanation outside 10–2000 characters, or a language that is not a case language, is refused by the table's CHECK; `SendInterimReply` turns that into `InvalidArgumentException`, like a date outside the allowed range.
+
+`tests/Database/StaffSlaStepsTest.php` covers them, including that `InterimReason` matches the database's list.
