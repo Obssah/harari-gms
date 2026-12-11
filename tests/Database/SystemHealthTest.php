@@ -163,11 +163,26 @@ it('lists Valkey when the cache or the sessions use it', function (string $key) 
 })->with(['cache.default', 'session.driver']);
 
 it('reads the egress allow-list from the environment, trimmed and in lower case', function () {
-    putenv('GMS_EGRESS_ALLOWED_HOSTS= SMS.Example.et , ,esignet.example.et');
+    // As TestCase sets GMS_SITE: in all three places env() reads, since a .env file may already define it.
+    $key = 'GMS_EGRESS_ALLOWED_HOSTS';
+    $before = [$_ENV[$key] ?? null, $_SERVER[$key] ?? null, getenv($key)];
+    $_ENV[$key] = $_SERVER[$key] = ' SMS.Example.et , ,esignet.example.et';
+    putenv($key.'='.$_ENV[$key]);
     try {
         $config = require config_path('gms.php');
     } finally {
-        putenv('GMS_EGRESS_ALLOWED_HOSTS');
+        [$env, $server, $process] = $before;
+        if ($env === null) {
+            unset($_ENV[$key]);
+        } else {
+            $_ENV[$key] = $env;
+        }
+        if ($server === null) {
+            unset($_SERVER[$key]);
+        } else {
+            $_SERVER[$key] = $server;
+        }
+        putenv($process === false ? $key : $key.'='.$process);
     }
 
     expect($config['egress_allowed_hosts'])->toBe(['sms.example.et', 'esignet.example.et']);
