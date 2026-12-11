@@ -237,3 +237,73 @@ it('lets the nightly job read the anchors it checks', function () {
         ->and(Artisan::call('gms:audit-verify'))->toBe(0)
         ->and(DB::scalar('SELECT count(*) FROM audit.chain_checks'))->toBe(1);
 });
+
+it('refuses a check row that could not come from a check', function () {
+    $state = function (string $values): string {
+        try {
+            DB::transaction(fn () => DB::statement("INSERT INTO audit.chain_checks (up_to_event_id, events_checked, first_bad_id, problem, anchors, anchor_problems) VALUES {$values}"));
+
+            return '';
+        } catch (QueryException $e) {
+            return (string) $e->getCode();
+        }
+    };
+
+    expect($state("(0, 0, NULL, NULL, 0, '{}')"))->toBe('')
+        ->and($state("(-1, 0, NULL, NULL, 0, '{}')"))->toBe('23514')
+        ->and($state("(0, -1, NULL, NULL, 0, '{}')"))->toBe('23514')
+        ->and($state("(0, 0, 1, 'lost', 0, '{}')"))->toBe('23514')
+        ->and($state("(0, 0, NULL, NULL, -1, '{}')"))->toBe('23514')
+        ->and($state("(0, 0, NULL, NULL, 0, ARRAY['a', NULL])"))->toBe('23514')
+        ->and($state("(0, 0, 1, NULL, 0, '{}')"))->toBe('23514')
+        ->and($state("(0, 0, NULL, 'altered', 0, '{}')"))->toBe('23514');
+});
+
+it('times each check when it runs and shows the latest check and anchor', function () {
+    $first = app(VerifyAuditChain::class)->handle()->checkId;
+    $this->anchor->handle();
+    ainEvents(1);
+    $this->anchor->handle();
+    $second = app(VerifyAuditChain::class)->handle()->checkId;
+    $anchor = DB::selectOne('SELECT id, up_to_event_id FROM audit.chain_anchors ORDER BY id DESC LIMIT 1');
+
+    $status = $this->asRole('gms_staff', $this->auditor->id, fn () => app(ShowAuditIntegrity::class)->handle($this->auditor));
+
+    expect(DB::scalar('SELECT count(*) FROM audit.chain_anchors'))->toBe(2)
+        ->and(DB::scalar('SELECT (SELECT checked_at FROM audit.chain_checks WHERE id = ?) > (SELECT checked_at FROM audit.chain_checks WHERE id = ?)', [$second, $first]))->toBeTrue()
+        ->and($status['last_check']['id'])->toBe($second)
+        ->and($status['last_anchor']['id'])->toBe($anchor->id)
+        ->and($status['events_since_anchor'])->toBe($status['last_event_id'] - $anchor->up_to_event_id);
+});
+
+it('lists every failing anchor in anchor order, and counts the events it checked', function () {
+    $this->anchor->handle();
+    ainEvents(1);
+    $this->anchor->handle();
+    $anchors = DB::select('SELECT id, up_to_event_id FROM audit.chain_anchors ORDER BY id');
+    ainTamper("UPDATE audit.chain_anchors SET hash = decode(repeat('ab', 32), 'hex')");
+    $first = (int) DB::scalar('SELECT min(id) FROM audit.events');
+    ainTamper("UPDATE audit.events SET data = data || '{\"x\": 1}' WHERE id = ?", [$first]);
+
+    $status = app(VerifyAuditChain::class)->handle();
+    $row = DB::selectOne('SELECT up_to_event_id, events_checked FROM audit.chain_checks WHERE id = ?', [$status->checkId]);
+    $verified = DB::selectOne('SELECT checked FROM audit.verify()');
+
+    expect(array_slice($status->anchorProblems, 0, 2))->toBe([
+        "anchor {$anchors[0]->id} (event {$anchors[0]->up_to_event_id}): hash_mismatch",
+        "anchor {$anchors[1]->id} (event {$anchors[1]->up_to_event_id}): hash_mismatch",
+    ])
+        ->and($row->events_checked)->toBe($verified->checked)
+        ->and($row->events_checked)->not->toBe($row->up_to_event_id);
+});
+
+it('keeps the nightly check as the system even when a staff id is set', function () {
+    $row = $this->asRole('gms_worker', $this->auditor->id, function () {
+        $id = app(VerifyAuditChain::class)->handle()->checkId;
+        DB::statement('RESET ROLE');
+
+        return DB::selectOne("SELECT c.checked_by, e.actor_kind FROM audit.chain_checks c JOIN audit.events e ON e.subject = 'audit.chain_checks:' || c.id WHERE c.id = ?", [$id]);
+    });
+
+    expect($row)->toEqual((object) ['checked_by' => null, 'actor_kind' => 'system']);
+});
