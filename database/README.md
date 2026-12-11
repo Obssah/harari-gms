@@ -1772,3 +1772,11 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back puts the constants back and drops the four columns, with any values published since.
 
 `tests/Database/SlaEscalationTest.php` ("a ladder configured in the SLA policy") covers it.
+
+### Publishing SLA policy versions (issue #285)
+- **`sla.publish_policy_version(category, priority, numbers, reason, source_ip)`** (migration `2026_12_10_009200`; Q107): an administrator in force, a reason of 10 to 2000 characters (trimmed) and a fresh step-up `sla.policy_publish`, spent by the call. The four-argument form is gone.
+- **`sla.sla_policy_versions`** keeps `reason` and `step_up_id`: both or neither (CHECK), so versions published before this keep neither. The audit event `sla.policy_published` carries the reason beside the numbers.
+- **`App\Actions\Sla\SlaPolicies`**: `list` (each policy with the version in force, the region default first), `versions` (a policy's history, newest first) and `publish`, which maps refusals to `SlaPolicyRefused`, `StepUpRequired` or `InvalidArgumentException`.
+- Rolling back drops the two columns and puts the four-argument form back, as migration `009100` left it.
+
+`tests/Database/SlaPoliciesTest.php` covers it, with the publishing tests in `SlaCalendarTest.php`.

@@ -14,6 +14,18 @@ use Illuminate\Support\Facades\DB;
 
 const SLC_REASON = 'Synthetic: mobile internet is off across the region.';
 
+const SLC_POLICY_REASON = 'Synthetic: the office asked for more time on water cases.';
+
+/** Publish an SLA policy version with a fresh step-up (issue #285; Q107), as the role and staff already set. */
+function slcPublish(?string $category, string $priority, string $numbers, ?string $reason = SLC_POLICY_REASON, bool $stepUp = true): mixed
+{
+    if ($stepUp) {
+        DB::select("SELECT access.record_step_up('sla.policy_publish', NULL)");
+    }
+
+    return DB::scalar('SELECT sla.publish_policy_version(?::uuid, ?, ?::jsonb, ?, NULL)', [$category, $priority, $numbers, $reason]);
+}
+
 function slcStaff(string $name, string $role): string
 {
     $id = test()->staff($name);
@@ -116,8 +128,8 @@ describe('policies', function () {
         $category = (string) DB::scalar("INSERT INTO config.categories (key, name) VALUES ('slc_water', 'Synthetic category') RETURNING id");
         $default = DB::scalar('SELECT sla.policy_version_for(NULL, false)');
 
-        $first = slcKeep($admin, fn () => DB::scalar("SELECT sla.publish_policy_version(?::uuid, 'standard', '{\"resolution_days\": 14}', NULL)", [$category]));
-        $second = slcKeep($admin, fn () => DB::scalar("SELECT sla.publish_policy_version(?::uuid, 'standard', '{\"appeal_days\": 20}', NULL)", [$category]));
+        $first = slcKeep($admin, fn () => slcPublish($category, 'standard', '{"resolution_days": 14}'));
+        $second = slcKeep($admin, fn () => slcPublish($category, 'standard', '{"appeal_days": 20}'));
 
         expect(slcVersion($first))->version->toBe(1)->resolution_days->toBe(14)->appeal_days->toBe(30)->created_by->toBe($admin)
             ->and(slcVersion($second))->version->toBe(2)->resolution_days->toBe(14)->appeal_days->toBe(20)
@@ -127,17 +139,24 @@ describe('policies', function () {
 
         $event = slcEvents('sla.policy_published')[1];
         expect($event->actor_role)->toBe('administrator')
-            ->and(json_decode($event->data, true))->toMatchArray(['version' => 2, 'priority' => 'standard'])
-            ->and(json_decode($event->data, true)['numbers'])->toMatchArray(['appeal_days' => 20, 'resolution_days' => 14]);
+            ->and(json_decode($event->data, true))->toMatchArray(['version' => 2, 'priority' => 'standard', 'reason' => SLC_POLICY_REASON])
+            ->and(json_decode($event->data, true)['numbers'])->toMatchArray(['appeal_days' => 20, 'resolution_days' => 14])
+            ->and(json_decode($event->data, true)['numbers'])->not->toHaveKeys(['reason', 'step_up_id'])
+            ->and(slcVersion($second)->reason)->toBe(SLC_POLICY_REASON)
+            ->and(DB::scalar('SELECT action FROM access.step_up_grants WHERE id = ? AND used_at IS NOT NULL', [slcVersion($second)->step_up_id]))
+            ->toBe('sla.policy_publish');
     });
 
     it('refuse a publisher who is not an administrator, unknown numbers and numbers out of range', function () {
         $admin = slcStaff('Admin Two Slc', 'administrator');
         $owner = slcStaff('Owner Slc', 'content_owner');
-        $publish = fn (string $priority, string $numbers) => fn () => DB::scalar('SELECT sla.publish_policy_version(NULL, ?, ?::jsonb, NULL)', [$priority, $numbers]);
+        $publish = fn (string $priority, string $numbers, ?string $reason = SLC_POLICY_REASON, bool $stepUp = true) => fn () => slcPublish(null, $priority, $numbers, $reason, $stepUp);
 
         expect(slcAs($owner, $publish('standard', '{}')))->toBe('SQLSTATE 42501')
-            ->and(slcAs(null, $publish('standard', '{}')))->toBe('SQLSTATE 42501')
+            ->and(slcAs(null, $publish('standard', '{}', stepUp: false)))->toBe('SQLSTATE 42501')
+            ->and(slcAs($admin, $publish('standard', '{}', stepUp: false)))->toBe('SQLSTATE 42501')
+            ->and(slcAs($admin, $publish('standard', '{}', null)))->toBe('SQLSTATE 23502')
+            ->and(slcAs($admin, $publish('standard', '{}', '  Too short  ')))->toBe('SQLSTATE 23514')
             ->and(slcAs($admin, $publish('normal', '{}')))->toBe('SQLSTATE 22023')
             ->and(slcAs($admin, $publish('standard', '[]')))->toBe('SQLSTATE 22023')
             ->and(slcAs($admin, $publish('standard', '{"resolution_dayz": 5}')))->toBe('SQLSTATE 22023')

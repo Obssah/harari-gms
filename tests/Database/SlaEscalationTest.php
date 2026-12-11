@@ -765,7 +765,11 @@ function escPublish(string $admin, array $numbers): string
     $id = '';
     try {
         $state = escSqlState(function () use ($numbers, &$id): void {
-            $id = (string) DB::scalar("SELECT sla.publish_policy_version(NULL, 'standard', ?::jsonb, NULL)", [json_encode($numbers)]);
+            DB::select("SELECT access.record_step_up('sla.policy_publish', NULL)");
+            $id = (string) DB::scalar(
+                "SELECT sla.publish_policy_version(NULL, 'standard', ?::jsonb, 'Synthetic: a tighter ladder for the test.', NULL)",
+                [json_encode($numbers)],
+            );
         });
     } finally {
         DB::statement('RESET ROLE');
