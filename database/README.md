@@ -1357,3 +1357,18 @@ Migration `2026_12_10_005800_purge_staff_alerts.php` adds `messaging.purge_staff
 - **The guard:** `messaging.guard_staff_alert` now lets exactly those alerts be deleted, and refuses any other delete as before (55000).
 
 `tests/Database/StaffAlertRetentionTest.php` covers it.
+
+## System alerts in the staff notification centre (issue #208)
+Migration `2026_12_10_005900_create_staff_system_alerts.php` adds `messaging.staff_system_alerts()`, for `gms_staff` only (notifications.md §6; Q72). It returns the system alerts for the signed-in person's roles, worked out when asked. Nothing is stored per alert, and no alert carries case data. The `_at(at)` form is for the owner only, so tests can choose the time.
+
+| Kind | For | When |
+|---|---|---|
+| `holiday_calendar_missing` | administrators, content owners | An Ethiopian year has no confirmed movable holiday that was not removed. The current year is always checked; the next one from 60 days before its Meskerem 1 (sla-escalation.md §6). |
+| `shutdown_still_declared` | Grievance Office head, shutdown deputies | The open shutdown started 7 or more days ago. Its time is the start plus whole days, so it is unread again each day (sla-escalation.md §7). |
+| `delivery_failures` | administrators | In the past hour, on one channel, at least 10 tries at citizen notices, and a quarter or more of them failed. |
+
+- **The action:** `App\Actions\Messaging\ListSystemAlerts` lists them newest first, with the year, the days, or the channel with its tries and failures. An alert is unread when its time is after the centre's one "seen until" mark (Q58).
+- **Not counted outside:** the staff alert queue still counts only case items, as `staff.alert` counts cases.
+- **Later:** the SMS gateway failover, and unseal requests waiting (a case item).
+
+`tests/Database/StaffSystemAlertsTest.php` covers it.

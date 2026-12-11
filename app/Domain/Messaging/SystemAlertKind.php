@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Domain\Messaging;
+
+/**
+ * The system alerts in the staff notification centre (notifications.md
+ * §6; issue #208; Q72). Each is about the system, not a case, and is
+ * worked out from the records when asked.
+ */
+enum SystemAlertKind: string
+{
+    /** An Ethiopian year has no confirmed movable holiday: the current one, or the next from 60 days before it (SLA §6). For administrators and content owners. */
+    case HolidayCalendarMissing = 'holiday_calendar_missing';
+
+    /** The open shutdown started 7 or more days ago; a new reminder each day (SLA §7.4). For the Grievance Office head and shutdown deputies. */
+    case ShutdownStillDeclared = 'shutdown_still_declared';
+
+    /** In the past hour, a quarter or more of at least 10 tries at citizen notices on one channel failed. For administrators. */
+    case DeliveryFailures = 'delivery_failures';
+}

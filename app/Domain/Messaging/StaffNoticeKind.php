@@ -5,7 +5,8 @@ namespace App\Domain\Messaging;
 /**
  * The kinds of item in the staff notification centre (notifications.md
  * §6; Q58). Each comes from a case record; nothing is stored per notice.
- * Translator queue items and system alerts come later.
+ * Translator queue items come later; system alerts are listed apart
+ * (SystemAlertKind, issue #208).
  */
 enum StaffNoticeKind: string
 {

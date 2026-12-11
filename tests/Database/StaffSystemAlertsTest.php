@@ -1,0 +1,241 @@
+<?php
+
+use App\Actions\Messaging\ListSystemAlerts;
+use App\Domain\Messaging\SystemAlertKind;
+use App\Models\StaffUser;
+use Illuminate\Support\Facades\DB;
+
+/*
+| System alerts in the staff notification centre (issue #208;
+| notifications.md §6; sla-escalation.md §6, §7; Q72). Synthetic staff,
+| holidays, shutdowns and notices only.
+|
+| The fixed time is 1 July 2027, 10:00 in Addis Ababa: Ethiopian year 2019,
+| whose next Meskerem 1 is 12 September 2027, so the next year is checked
+| from 14 July 2027.
+*/
+
+const SYS_AT = '2027-07-01 10:00:00+03';
+
+function sysStaff(string $name, string ...$roles): string
+{
+    $id = test()->staff($name);
+    foreach ($roles as $role) {
+        DB::insert(
+            "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, granted_by, approved_by) VALUES (?, ?, 'region', ?, ?)",
+            [$id, $role, test()->granter, test()->approver],
+        );
+    }
+
+    return $id;
+}
+
+/**
+ * The alerts for $staffId at $at, as "kind year/days/channel tries failed @ at" lines.
+ *
+ * @return list<string>
+ */
+function sysAlerts(string $staffId, string $at = SYS_AT): array
+{
+    DB::beginTransaction();
+    try {
+        DB::select("SELECT set_config('app.staff_id', ?, true), set_config('TimeZone', 'Africa/Addis_Ababa', true)", [$staffId]);
+        $rows = DB::select(
+            'SELECT kind, at::text AS at, eth_year, days, channel, tries, failed
+             FROM messaging.staff_system_alerts_at(?::timestamptz) ORDER BY kind, at, eth_year, channel',
+            [$at],
+        );
+    } finally {
+        DB::rollBack();
+    }
+
+    return array_map(fn (object $r): string => trim(implode(' ', array_filter(
+        [$r->kind, $r->eth_year, $r->days === null ? null : $r->days.'d', $r->channel, $r->tries, $r->failed === null ? null : '/'.$r->failed, '@ '.$r->at],
+        fn (mixed $v): bool => $v !== null,
+    ))), $rows);
+}
+
+function sysHoliday(int $year, string $date, bool $confirmed = true, bool $removed = false): void
+{
+    DB::insert(
+        "INSERT INTO sla.holidays (name_key, gregorian_date, eth_year, entered_by, confirmed_by, confirmed_at, removed_by, removed_at)
+         VALUES ('sla.holiday.fasika', ?::date, ?, ?, ?, CASE WHEN ? THEN now() END, ?, CASE WHEN ? THEN now() END)",
+        [$date, $year, test()->granter, $confirmed ? test()->approver : null, $confirmed, $removed ? test()->granter : null, $removed],
+    );
+}
+
+/** A shutdown declared at $from (an SQL time), ended at $to if given. */
+function sysShutdown(string $from, ?string $to = null): void
+{
+    $head = test()->granter;
+    $from = DB::getPdo()->quote((string) DB::scalar("SELECT ({$from})::text"));
+    $id = (string) DB::scalar(
+        "WITH g AS (INSERT INTO access.step_up_grants (staff_user_id, action, granted_at, expires_at)
+                    VALUES (?, 'sla.shutdown_declare', {$from}, {$from}::timestamptz + interval '5 minutes') RETURNING id)
+         INSERT INTO sla.shutdown_declarations (kind, declared_by, declared_at, started_at, reason, public_note_key, declare_step_up_id)
+         SELECT 'internet', ?, {$from}, {$from}, 'Synthetic: mobile internet is off.', 'sla.shutdown.internet', g.id FROM g RETURNING id",
+        [$head, $head],
+    );
+    if ($to !== null) {
+        $to = DB::getPdo()->quote((string) DB::scalar("SELECT ({$to})::text"));
+        DB::update(
+            "WITH g AS (INSERT INTO access.step_up_grants (staff_user_id, action, granted_at, expires_at)
+                        VALUES (?, 'sla.shutdown_end', {$to}, {$to}::timestamptz + interval '5 minutes') RETURNING id)
+             UPDATE sla.shutdown_declarations SET ended_at = {$to}, ended_by = ?, end_recorded_at = {$to},
+                    end_reason = 'Synthetic: it is back.', end_step_up_id = (SELECT id FROM g) WHERE id = ?",
+            [$head, $head, $id],
+        );
+    }
+}
+
+/** $tries tries on $channel, the first $failed of them failed, each $minutesAgo before SYS_AT. */
+function sysAttempts(string $channel, int $tries, int $failed, int $minutesAgo = 10): void
+{
+    static $n = 0;
+    $outbox = (string) DB::scalar(
+        "INSERT INTO messaging.notification_outbox (case_id, channel, template_key, locale, events, status, created_at, available_at)
+         VALUES (?, ?, 'citizen.notice.generic', 'om', '{t3}', 'sending', ?::timestamptz - interval '2 hours', ?::timestamptz - interval '2 hours') RETURNING id",
+        [test()->case('GMS-2019-0091'.str_pad((string) ++$n, 2, '0', STR_PAD_LEFT), null), $channel, SYS_AT, SYS_AT],
+    );
+    for ($i = 1; $i <= $tries; $i++) {
+        $fail = $i <= $failed;
+        DB::insert(
+            "INSERT INTO messaging.delivery_attempts (outbox_id, attempt_no, provider, outcome, error_code, created_at)
+             VALUES (?, ?, 'test_gateway', ?, ?, ?::timestamptz - make_interval(mins => ?) + make_interval(secs => ?))",
+            [$outbox, $i, $fail ? 'failed' : 'accepted', $fail ? 'timeout' : null, SYS_AT, $minutesAgo, $i],
+        );
+    }
+}
+
+beforeEach(function () {
+    $this->granter = $this->staff('Granter Sys');
+    $this->approver = $this->staff('Approver Sys');
+    // The current year's calendar, so only what a test leaves out is missing.
+    sysHoliday(2019, '2027-05-02');
+});
+
+it('tells administrators and content owners when a year has no confirmed movable holiday', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    $owner = sysStaff('Content Owner Sys', 'content_owner');
+    $officer = sysStaff('Officer Sys', 'case_officer');
+    DB::delete('DELETE FROM sla.holidays');
+
+    expect(sysAlerts($admin))->toBe(['holiday_calendar_missing 2019 @ 2026-09-11 00:00:00+03'])
+        ->and(sysAlerts($owner))->toBe(['holiday_calendar_missing 2019 @ 2026-09-11 00:00:00+03'])
+        ->and(sysAlerts($officer))->toBe([]);
+
+    // The next year from 60 days before its Meskerem 1 (12 September 2027), not before.
+    sysHoliday(2019, '2027-05-02');
+    expect(sysAlerts($admin, '2027-07-13 23:59:59+03'))->toBe([])
+        ->and(sysAlerts($admin, '2027-07-14 00:00:00+03'))->toBe(['holiday_calendar_missing 2020 @ 2027-07-14 00:00:00+03'])
+        ->and(sysAlerts($admin, '2027-09-11 23:59:59+03'))->toBe(['holiday_calendar_missing 2020 @ 2027-07-14 00:00:00+03']);
+
+    // On Meskerem 1, 2020 is the current year, and 2021 is far off.
+    expect(sysAlerts($admin, '2027-09-12 00:00:00+03'))->toBe(['holiday_calendar_missing 2020 @ 2027-09-12 00:00:00+03']);
+});
+
+it('counts only a confirmed movable holiday of that year that was not removed', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    $at = '2027-08-01 10:00:00+03';
+    $missing = ['holiday_calendar_missing 2020 @ 2027-07-14 00:00:00+03'];
+
+    sysHoliday(2020, '2028-04-16', confirmed: false);
+    sysHoliday(2020, '2028-04-17', removed: true);
+    DB::insert("INSERT INTO sla.holidays (name_key, eth_month, eth_day, entered_by, confirmed_by, confirmed_at) VALUES ('sla.holiday.meskel', 1, 17, ?, ?, now())", [$this->granter, $this->approver]);
+    sysHoliday(2021, '2029-04-08');
+    expect(sysAlerts($admin, $at))->toBe($missing);
+
+    sysHoliday(2020, '2028-04-18');
+    expect(sysAlerts($admin, $at))->toBe([]);
+});
+
+it('reminds the Grievance Office head and deputies each day of a shutdown declared 7 or more days ago', function () {
+    $head = sysStaff('Head Sys', 'grievance_office_head');
+    $deputy = sysStaff('Deputy Sys', 'shutdown_deputy');
+    $admin = sysStaff('Administrator Sys', 'administrator');
+
+    sysShutdown("'".SYS_AT."'::timestamptz - interval '6 days 23 hours 59 minutes'");
+    expect(sysAlerts($head))->toBe([]);
+    expect(sysAlerts($head, '2027-07-01 10:01:00+03'))->toBe(['shutdown_still_declared 7d @ 2027-07-01 10:01:00+03'])
+        ->and(sysAlerts($deputy, '2027-07-03 22:00:00+03'))->toBe(['shutdown_still_declared 9d @ 2027-07-03 10:01:00+03'])
+        ->and(sysAlerts($admin, '2027-07-03 22:00:00+03'))->toBe([]);
+});
+
+it('stops reminding once the shutdown has ended', function () {
+    $head = sysStaff('Head Sys', 'grievance_office_head');
+    sysShutdown("'".SYS_AT."'::timestamptz - interval '20 days'", "'".SYS_AT."'::timestamptz - interval '1 hour'");
+
+    expect(sysAlerts($head))->toBe([]);
+});
+
+it('tells administrators when a quarter or more of at least 10 tries on a channel failed in the past hour', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    $head = sysStaff('Head Sys', 'grievance_office_head');
+
+    sysAttempts('sms', 12, 3);
+    sysAttempts('email', 9, 9);
+    expect(sysAlerts($admin))->toBe(['delivery_failures sms 12 /3 @ 2027-07-01 09:50:03+03'])
+        ->and(sysAlerts($head))->toBe([]);
+
+    // A tenth email try, and the email line counts too.
+    sysAttempts('email', 1, 0, 5);
+    expect(sysAlerts($admin))->toBe([
+        'delivery_failures sms 12 /3 @ 2027-07-01 09:50:03+03',
+        'delivery_failures email 10 /9 @ 2027-07-01 09:50:09+03',
+    ]);
+});
+
+it('does not alert below a quarter, or for tries outside the past hour', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+
+    sysAttempts('sms', 10, 2);
+    sysAttempts('push', 10, 10, 61);
+    expect(sysAlerts($admin))->toBe([]);
+
+    // Ten tries that start just inside the hour; the tries after the time do not count.
+    sysAttempts('email', 10, 10, 60);
+    sysAttempts('email', 5, 5, -1);
+    expect(sysAlerts($admin))->toBe(['delivery_failures email 10 /10 @ 2027-07-01 09:00:10+03'])
+        ->and(sysAlerts($admin, '2027-07-01 10:00:01+03'))->toBe([]);
+});
+
+it('shows nothing to a disabled administrator or someone without a staff id', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    DB::delete('DELETE FROM sla.holidays');
+    DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = now() WHERE id = ?", [$admin]);
+
+    expect(sysAlerts($admin))->toBe([])
+        ->and(sysAlerts(''))->toBe([]);
+});
+
+it('lets only staff ask for the alerts, and nobody call the version at a given time', function () {
+    $callers = fn (string $signature): array => array_column(DB::select(
+        "SELECT r.rolname FROM pg_roles r
+         WHERE r.rolname IN ('gms_citizen', 'gms_staff', 'gms_worker', 'gms_audit', 'gms_report')
+           AND has_function_privilege(r.rolname, ?, 'EXECUTE') ORDER BY r.rolname",
+        [$signature],
+    ), 'rolname');
+
+    expect($callers('messaging.staff_system_alerts()'))->toBe(['gms_staff'])
+        ->and($callers('messaging.staff_system_alerts_at(timestamptz)'))->toBe([]);
+});
+
+it('lists the alerts newest first with the unread ones marked', function () {
+    $id = sysStaff('Administrator Head Sys', 'administrator', 'grievance_office_head');
+    $user = StaffUser::query()->findOrFail($id);
+    DB::delete('DELETE FROM sla.holidays');
+    sysHoliday((int) DB::scalar('SELECT cases.ethiopian_year(now()) + 1'), '2030-01-01');
+    sysShutdown("now() - interval '8 days 1 hour'");
+
+    $list = (new ListSystemAlerts)->handle($user);
+    expect($list['unread'])->toBe(2)
+        ->and(array_column($list['items'], 'kind'))->toBe([SystemAlertKind::ShutdownStillDeclared, SystemAlertKind::HolidayCalendarMissing])
+        ->and($list['items'][0])->toMatchArray(['days' => 8, 'eth_year' => null, 'channel' => null, 'unread' => true])
+        ->and($list['items'][1]['eth_year'])->toBe((int) DB::scalar('SELECT cases.ethiopian_year(now())'));
+
+    // Seen since today's reminder: both read. Seen before it: the reminder is unread again.
+    DB::insert("INSERT INTO access.staff_notice_reads (staff_user_id, seen_until) VALUES (?, now() - interval '30 minutes')", [$id]);
+    expect((new ListSystemAlerts)->handle($user)['unread'])->toBe(0);
+    DB::update("UPDATE access.staff_notice_reads SET seen_until = now() - interval '2 hours' WHERE staff_user_id = ?", [$id]);
+    expect(array_column((new ListSystemAlerts)->handle($user)['items'], 'unread'))->toBe([true, false]);
+});
