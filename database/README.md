@@ -1202,3 +1202,26 @@ The notice sender keeps three kinds of record, none with a text or a contact: th
 | `InvalidArgumentException` | The reason is shorter than 10 or longer than 2000 characters |
 
 `tests/Database/UrgentFlagTest.php` covers it.
+
+## Escalating a case by hand (issue #194)
+**`sla.escalate_manually`** (`App\Actions\Sla\EscalateManually`) raises a case on the escalation ladder by hand (sla-escalation.md §5; screen C07). Each step is an `sla.escalation_events` row with trigger and reason `manual`; **`sla.manual_escalations`** keeps who made it, in which role, and why.
+
+- **Who:** a person who can see the case and is an officer, triage officer, queue handler, supervisor or office head (Q65). A person with several of these roles acts in the most senior one.
+- **To which level:** one above both the case's level and the person's own level. An officer raises the case to L1, a supervisor to L2 and an office head to L3. Nothing goes above L3.
+- **When:** while the case's resolution clock runs, paused or not.
+- **Reason:** 10–2000 characters, trimmed.
+- **Alert:** through `sla.route_alert`, as on the automatic ladder, so an excluded person is skipped and the next level up is alerted (§5.2).
+- **Audit:** `sla.escalated_manually`, with the levels and the number alerted, and no text.
+- **How long it holds:** `sla.escalate_at` still raises the case when a rule wants a higher level. It does not reset the case to L0 while a manual step stands, meaning one with no reset after it, and the resolution clock runs (`sla.manual_step_stands`). Once the clock stops, the reset works as before.
+- **Reading:** through RLS, on the escalation events the person can see. Only `gms_staff` has a grant.
+- **Never changed:** a manual step is never edited or deleted. At the tombstone, the reason is cleared.
+- **Rollback:** it fails while manual events exist, as events are never changed or removed.
+
+| Error | When |
+|---|---|
+| `CaseNotFound` | The person cannot see the case, or it is tombstoned |
+| `TransitionRefused` | The person's role does not escalate |
+| `TransitionNotAllowed` | The resolution clock has stopped, or the step would go above L3 |
+| `InvalidArgumentException` | The reason is shorter than 10 or longer than 2000 characters |
+
+`tests/Database/ManualEscalationTest.php` covers it.

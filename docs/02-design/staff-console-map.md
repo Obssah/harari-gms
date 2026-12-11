@@ -133,6 +133,7 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
 - **Result (2026-12-11, #180): holds are renewed.** From C05, a supervisor or the queue handler gives a case on hold a later review date with a public note (`RenewHold`, Q61). The case stays on hold, and it leaves the "On hold, review due" tab until the new date (`database/README.md`, "Renewing a hold's review date").
 - **Result (2026-12-11, #190): internal notes.** The C05 Notes tab has its database and actions: `AddInternalNote` and `ListInternalNotes` (`database/README.md`, "Internal notes"). Case-handling roles write notes (Q63); everyone who can see the case reads them. A note is never changed, and the citizen never sees it.
 - **Result (2026-12-11, #192): the urgent flag.** `SetUrgent` (C06, C05) and `ClearUrgent` (C05) have their database and actions (`database/README.md`, "The urgent flag"). Triage, the officer and the roles above them set the flag; a supervisor or above clears it (Q64). Each change keeps its reason.
+- **Result (2026-12-11, #194): manual escalation.** `EscalateManually` (C07) has its database and action (`database/README.md`, "Escalating a case by hand"). Officers, triage officers, queue handlers, supervisors and office heads escalate, with a reason; the case goes one level above both its own level and theirs (Q65).
 
 ## 5. Screen map: the `admin` panel
 
