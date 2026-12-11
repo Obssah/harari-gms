@@ -155,4 +155,16 @@ return [
 
     'citizen_host' => (string) env('GMS_CITIZEN_HOST', ''),
 
+    /*
+    | The egress forward proxy's hostname allow-list (architecture §6;
+    | hosting annex §7), copied here so the system health page (D18; Q106)
+    | flags an outside destination that the proxy would refuse. The proxy
+    | itself enforces the list; this copy only reports.
+    */
+
+    'egress_allowed_hosts' => array_values(array_filter(array_map(
+        'strtolower',
+        array_map('trim', explode(',', (string) env('GMS_EGRESS_ALLOWED_HOSTS', ''))),
+    ))),
+
 ];
