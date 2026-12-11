@@ -56,7 +56,7 @@ final class ReferralDestinations
             foreach (self::LOCALES as $locale) {
                 $translated[$locale] = [
                     'name' => in_array($locale.':name', $current, true),
-                    'hours' => $r->hours !== null && in_array($locale.':hours', $current, true),
+                    'hours' => in_array($locale.':hours', $current, true),
                 ];
             }
 
@@ -150,7 +150,6 @@ final class ReferralDestinations
     private static function refusal(QueryException $e): Throwable
     {
         return match ($e->getCode()) {
-            '42501' => new DirectoryChangeRefused('Only a content owner keeps the referral directory.', previous: $e),
             '23505' => new DirectoryCodeTaken('Another referral destination already has this code.', previous: $e),
             '23514', '23502', '22P02', '22001' => new InvalidArgumentException(
                 'A referral destination needs a code of 2 to 16 capitals, digits and hyphens, one of the kinds '

@@ -112,6 +112,13 @@ it('changes the kind, name, contact, hours and active state, never the code, wit
         ->and(rfdThrown(fn () => $this->referrals->change($this->owner, $id, ['code' => 'R-Y'])))->toBeInstanceOf(InvalidArgumentException::class);
 });
 
+it('says which field must be text or true or false', function () {
+    $id = $this->referrals->add($this->owner, 'R-T', 'police', 'Synthetic police', 'Call 991');
+
+    expect(rfdThrown(fn () => $this->referrals->change($this->owner, $id, ['name' => true]))?->getMessage())->toBe('The name is text.')
+        ->and(rfdThrown(fn () => $this->referrals->change($this->owner, $id, ['active' => 'no']))?->getMessage())->toBe('Active is true or false.');
+});
+
 it('lets only a content owner add or change a destination', function () {
     $id = $this->referrals->add($this->owner, 'R-Z', 'police', 'Synthetic police', 'Call 991');
 
