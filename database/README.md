@@ -1525,3 +1525,14 @@ Migration `2026_12_10_007200_list_handover_items.php` adds `case_handed_over` it
 - **The action:** `ListStaffNotices` returns it as `StaffNoticeKind::CaseHandedOver`.
 
 `tests/Database/StaffNoticeHandoverTest.php` covers it.
+
+## What a resolution proposal says to the citizen (issue #236)
+Migration `2026_12_10_007300_add_resolution_texts.php` completes `cases.resolution_proposals` (domain-model.md T11 and §8 rule 4; data-model.md §3.1; staff-console-map.md C09; FM-046; Q86).
+
+- **The columns:** `citizen_explanation` (1 to 4000 characters), `explanation_locale` (the case's `locale`), `corrective_action` (1 to 2000) and `root_cause_code` (optional; lower-case letters, digits and underscores, at most 64; the list comes with C16). The three texts are present together or not at all.
+- **`cases.propose_resolution(case, role, outcome, explanation, corrective action, root cause, ip)`:** for `gms_staff`. T11 through `cases.staff_transition`, so visibility, the role, the state and the outcome code are checked as for every transition, then the texts, trimmed, on the new proposal. A case with no `locale` is refused (55000). Bad texts are refused (22023) and nothing is kept.
+- **At commit:** a deferred constraint trigger, `resolution_proposals_have_texts`, refuses a proposal without its texts (23514). T11 through `cases.staff_transition` alone, or any other path, no longer commits.
+- **Never changed:** the texts and the code are set once, together, while the proposal is open; the decision (T12, T13) leaves them as written. The tombstone clears the three texts and keeps the code.
+- **The actions:** `App\Actions\Cases\ProposeResolution` maps refusals as the transitions do. `ListResolutionProposals` lists a case's proposals, oldest first, with the names of who proposed and who decided.
+
+`tests/Database/ResolutionTextsTest.php` covers it.

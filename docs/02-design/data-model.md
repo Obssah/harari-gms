@@ -355,6 +355,7 @@ CREATE POLICY staff_read ON cases.cases FOR SELECT TO gms_staff USING (cases.sta
   - The trigger also guards `lead_office_id`, the counters and the closure columns.
   - Clocks and outbox rows are not written yet: they arrive with the SLA module and messaging (Lane 2), called from the same function.
   - `cases.resolution_proposals` has the decision columns only. The citizen explanation and corrective action come with the resolution screen.
+- **Result (2026-12-11, #236): the proposal's texts.** `cases.resolution_proposals` now has `citizen_explanation`, `explanation_locale`, `corrective_action` and `root_cause_code`, set through `cases.propose_resolution` with T11, and a deferred check refuses a proposal without them at commit (`database/README.md`, "What a resolution proposal says to the citizen"; Q86).
 
 ## 7. Search
 - **Per-language normalisation**, as a generated column built from `(text, language)`:
