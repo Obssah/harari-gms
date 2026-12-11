@@ -1834,3 +1834,18 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the function and the columns and restores the check as migration `001900` left it.
 
 `tests/Database/RetentionPoliciesTest.php` covers it. ⚠ The periods themselves need legal confirmation (Q11, LQ-16).
+
+### Leavers and the cases they leave (issue #297)
+- **`access.disable_staff(staff, reason, source_ip)`** (migration `2026_12_10_009400`; Q109):
+  - Only an administrator in force may call it, never on their own account, with a reason of 10 to 2000 characters and a fresh step-up `access.staff_disable`, spent by the call. An account already disabled is refused.
+  - In one transaction it ends every role in force now (an `access.role_ends` row each, with the trimmed reason and the step-up), rebuilds the case scopes (none are left), and sets the account `disabled`; the existing triggers end the sessions. A role that has not started yet is left as it is.
+  - It returns the number of open cases the person had accepted. The audit event `access.staff_disabled` carries the roles ended, that number and the step-up grant.
+- **`cases.cases_without_officer()`**: for a supervisor or an independent queue handler in force, the open cases they see whose accepted officer can no longer act on them, oldest acceptance first, with `why`:
+  - `account_disabled`: the account is disabled;
+  - `no_officer_role`: no `case_officer` or `independent_queue_handler` role in force;
+  - `out_of_scope`: the officer no longer sees the case (a move on D11, or an exclusion since).
+- **`cases.officer_cannot_act(case, officer)`** gives that reason, or NULL. It checks visibility with `cases.staff_can_see` for the officer and is not granted to anyone.
+- **`App\Actions\Access\DisableStaff`** and **`App\Actions\Cases\ListCasesWithoutOfficer`** wrap them; the supervisor hands each case on with `HandOverCase` (#232).
+- Rolling back drops the three functions.
+
+`tests/Database/StaffLeaversTest.php` covers it.
