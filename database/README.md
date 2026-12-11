@@ -1580,3 +1580,15 @@ Migration `2026_12_10_007700_create_chain_checks.php` keeps every check of the a
 - **The actions:** `VerifyAuditChain` (the `gms:audit-verify` command) now stores its check and returns it with `checkId`. `CheckAuditChainNow` runs it for a reviewer, and `ShowAuditIntegrity` returns the status. Refusals become `AuditLogRefused`.
 
 `tests/Database/AuditIntegrityTest.php` covers it, with `tests/Database/AuditAnchorTest.php`.
+
+## The executive dashboard (issue #246)
+Migration `2026_12_10_007800_create_executive_dashboard.php` builds the facts behind C17 and the one function that reads them (staff-console-map.md C17; data-model.md §3.8; Q91).
+
+- **`analytics.case_facts`:** one row per case: a keyed hash of its id (`case_key`), the month it was filed (Addis Ababa time), woreda, lead office, category, channel, state, whether it is closed and in how many days, whether its latest resolution clock met its original deadline, whether it was appealed, its rating, and whether it is open at L3. No text, no identity, no exact date. Merged duplicates are left out. The hash key is in `analytics.fact_key`, which no runtime role reads; no runtime role reads the facts either, nor `analytics.facts_built` (when they were last rebuilt).
+- **`analytics.refresh_case_facts()`:** for `gms_worker`. Rebuilds every fact from the case tables and returns how many; `gms:analytics-refresh` runs it nightly at 03:40.
+- **`analytics.dashboard(from, to, by)`:** for `gms_staff`, refused (42501) unless the person is the President's Office viewer (`president_office_viewer`, region scope) or an office head (`office_head`, office scope) in force and active. One row per month, from the month of `from` to the month of `to` (1 to 24 months, else 22023), and per group: `region`, each office, each woreda or each channel (else 22023). An office head counts only the cases led by their offices, and sees only their offices' rows. Each row has the cases filed, still open and open at L3; the on-time rate, median days to close, appeal rate and mean rating; and when the facts were built.
+- **k = 5:** a count under 5 is null, zero included, and every office (active or not), woreda and channel has a row, so a row never says whether a case exists. When only one count in a month's column is hidden, the smallest shown count of that column is hidden too, so the hidden one cannot be worked out from the region's total. A rate is null over fewer than 5 cases. Closed counts are not given, so filed minus open gives nothing.
+- **Access:** `gms_staff` has USAGE on `analytics` for the function only, and no right on its tables. `gms_report` keeps the schema for the open data of A28 (v1.1).
+- **The actions:** `ShowExecutiveDashboard` returns the cells and when the facts were built; refusals become `DashboardRefused`, a bad range or grouping `InvalidArgumentException`. `RefreshCaseFacts` runs the rebuild.
+
+`tests/Database/ExecutiveDashboardTest.php` covers it.

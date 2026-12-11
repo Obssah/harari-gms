@@ -46,3 +46,7 @@ Schedule::command('gms:staff-alerts-queue')->everyFifteenMinutes()->onOneServer(
 // Staff alerts (issue #204): sent every minute, on the sender, for the
 // channels it enables.
 Schedule::command('gms:staff-alerts-send')->everyMinute()->withoutOverlapping()->onOneServer();
+
+// The executive dashboard's case facts (issue #246; Q91), rebuilt nightly
+// on the worker, after the retention schedule.
+Schedule::command('gms:analytics-refresh')->dailyAt('03:40')->onOneServer();
