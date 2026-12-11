@@ -1741,3 +1741,13 @@ Migration `2026_12_10_008900_create_letters.php` (notifications.md §8; staff-co
 - **At the tombstone** (trigger `letters_tombstone`): the content of issued letters is cleared (`content_cleared_at`), their hash and code kept, and letters not yet issued are cancelled.
 
 `tests/Database/LettersTest.php` covers it.
+
+### Composing and issuing letters (issue #274)
+Migration `2026_12_10_009000_create_letter_templates.php` (notifications.md §5, §8; staff-console-map.md C15, D08; Q103).
+
+- **Letter templates:** `config.message_template_variables` gains the letter templates (`letter.opening`, `letter.t4.redirected`, `letter.t4.referral_hours`, `letter.t4.not_accepted`, `letter.t12`, `letter.t12.corrective_action`, `letter.t17`, `letter.t18`, `letter.t20`, `letter.reasons`, `letter.appeal_by`, `letter.rate_by`, `letter.closing`) and their variables, so they are saved, approved and versioned in `config.message_templates` like the notice texts. `down()` restores the function of `2026_12_10_008600`.
+- **Linting:** `TemplateLinter` checks a letter text for its variables and the English placeholders only; the SMS rules (GSM-7, length, deny-list) are for outside texts. `gms:notices-lint` checks the letter texts of the language files too.
+- **`App\Support\Letters\LetterComposer`:** builds the content from `cases.letter_facts`: the case reference, the kind, the letter's language, the day of the decision and that day as written (the Ethiopian date, the Gregorian beside it), and the paragraphs. Each paragraph is `{text, lang}`: the fixed texts from `TemplateTexts::entry` (the approved template, else the language file, down the fallback chain, with the locale it came from), and what the office wrote as written, in its language. Per kind: T4 says where the citizen was referred (with the opening hours, when known) or that the grievance was not accepted, then the explanation, then the last day to appeal; T12 says what the office found, what will be done and the last day to rate; T17 and T18 give the outcome and its reasons; T20 says the case was closed for want of an answer.
+- **`App\Actions\Letters\IssueLetters`** and **`gms:letters-issue`** (every five minutes, on the worker, as `gms_worker`): claim the due letters, read their facts with the referral in the letter's language, compose, and issue. A letter that fails stays claimed and is taken back after 15 minutes; the run then fails. Nothing logs a letter's content.
+
+`tests/Database/LetterIssueTest.php` covers it.
