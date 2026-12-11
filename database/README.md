@@ -1787,3 +1787,10 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Refusals map to `HolidayChangeRefused` (not a content owner, or confirming one's own entry), `HolidayNotFound` (unknown, removed or not a uuid) and `InvalidArgumentException` (a past date, a duplicate, a bad key, month, day or date).
 
 `tests/Database/HolidayCalendarTest.php` covers it.
+
+### Referral directory actions (issue #289)
+- **`App\Actions\Directory\ReferralDestinations`** is screen D09 over `directory.referral_destinations` (issue #86), with no migration: the content owner's column grants and RLS policies already allow the writes, and `directory.audit_change` records each one.
+- `list` gives every destination, active ones first, with per locale (`har`, `om`, `am`) whether the name and the hours have an approved translation made from the current English (`config.reference_translations`, issue #100).
+- `add` and `change` trim the text; the code is never changed. Refusals map to `DirectoryChangeRefused`, `DirectoryCodeTaken`, `DirectoryEntryNotFound` and `InvalidArgumentException`.
+
+`tests/Database/ReferralDestinationsTest.php` covers it.
