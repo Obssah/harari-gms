@@ -138,6 +138,7 @@
   - Email goes through the mailer, from "Harari GMS", or "Harari Service" in discreet mode (Q37). SMS has no gateway until the aggregator is chosen (Q13). A channel without a gateway claims nothing and reads no contact; its notices wait.
   - Push waits for devices. Delivery reports and the fallback aggregator after 3 failures come with the aggregator.
 - **Result (2026-12-11, #188): the sender's records go after 90 days (point 5).** Built in Phase 1B: `database/README.md`, "Deleting the sender's records after 90 days". The daily retention run deletes delivery attempts and contact reads older than 90 days, then the ended notices made more than 90 days ago (DPIA §5), except for a case on a legal hold.
+- **Result (2026-12-11, #234): a case handed to me.** Built in Phase 1B: `database/README.md`, "A case handed to me in the staff notification centre". The officer a supervisor hands a case to (#232) gets a `case_handed_over` item for 30 days while they hold it and see it, and so an external staff alert; nobody else is told (Q85).
 
 ## 8. Letters (E04, C15)
 - **Made for:** T4 (`redirected`, `not_accepted`), T12 (decision), T17 and T18 (appeal outcome), and T20 (no response). Each letter is a PDF in the **case locale**, with English on request, and the Ethiopian date with the Gregorian date beside it (i18n §6.1).

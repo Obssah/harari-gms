@@ -1515,3 +1515,13 @@ Migration `2026_12_10_007100_create_officer_handovers.php` lets a supervisor mov
 - **The actions:** `App\Actions\Cases\HandOverCase` maps refusals as the transitions do (`CaseNotFound`, `TransitionNotAllowed` when nobody has accepted the case, `InvalidArgumentException` for the officer or the reason, `TransitionRefused` for the role). `ListCaseAssignments` lists the case's assignments with the officer's name and, for a handed-over one, who handed it and why.
 
 `tests/Database/OfficerHandoverTest.php` covers it.
+
+## A case handed to me in the staff notification centre (issue #234)
+Migration `2026_12_10_007200_list_handover_items.php` adds `case_handed_over` items to `messaging.staff_notice_items` (notifications.md §6; Q84, Q85). Its `down()` puts the function back, byte for byte.
+
+- **Who:** the officer a case was handed to (`cases.officer_handovers`, #232), while they still hold that assignment and see the case. Handed on again, the item moves to the next officer.
+- **The item:** the case and its reference, at the moment of the handover. It shows for 30 days, like the other dated items.
+- **Staff alerts:** `messaging.queue_staff_alerts_at` reads the same feed, so an immediate or daily alert counts the case, unchanged.
+- **The action:** `ListStaffNotices` returns it as `StaffNoticeKind::CaseHandedOver`.
+
+`tests/Database/StaffNoticeHandoverTest.php` covers it.

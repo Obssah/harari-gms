@@ -26,4 +26,7 @@ enum StaffNoticeKind: string
 
     /** A citizen text in a language I translate waits for a translation (Q66). It carries no case and no reference (issue #212; Q74). */
     case TranslationWaiting = 'translation_waiting';
+
+    /** A supervisor handed me a case another officer held, and I still hold it (issue #234; Q84, Q85). */
+    case CaseHandedOver = 'case_handed_over';
 }
