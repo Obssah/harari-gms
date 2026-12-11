@@ -1345,3 +1345,15 @@ Migration `2026_12_10_005700_create_staff_alert_sender.php` is the last of three
 - **The process:** `SendStaffAlerts` (every minute: `gms:staff-alerts-send`, on the channels in `GMS_NOTICE_CHANNELS`) uses the citizen notices' gateways. `StaffAlertRenderer` renders `staff.alert` with the count only, in the person's language with the usual fallback. `gms:notices-lint` checks `staff.alert` too.
 
 `tests/Database/StaffAlertSenderTest.php` covers it.
+
+## Deleting staff alerts after 90 days (issue #206)
+Migration `2026_12_10_005800_purge_staff_alerts.php` adds `messaging.purge_staff_alerts()`, for `gms_worker` only, to the daily retention run (`ApplyRetention`, `gms:retention`; Q71, DPIA §5.1).
+
+- **What goes:**
+  - Staff alerts that ended (`sent`, `failed`, `cancelled`) or found nothing (`empty`), once queued more than 90 days ago. Queued and sending alerts stay.
+  - The alert choice, with any phone number, of an account disabled more than 90 days ago.
+- **No legal hold:** staff alerts belong to no case.
+- **The record:** it returns both counts. When anything went, one audit event, `retention.staff_alerts_deleted`, records them.
+- **The guard:** `messaging.guard_staff_alert` now lets exactly those alerts be deleted, and refuses any other delete as before (55000).
+
+`tests/Database/StaffAlertRetentionTest.php` covers it.

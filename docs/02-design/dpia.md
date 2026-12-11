@@ -165,6 +165,7 @@ Every period below is a **working value** ⚠ needs legal confirmation (LQ-16, Q
 | App and edge logs | 14–90 days | Delete | Threat model §9 |
 | Key-manager audit, bastion logs | 1 year | Delete | Threat model §9 |
 | Drafts on the citizen's device | Until submitted or deleted | Cleared | ADR-0021 |
+| Staff alerts (`staff.alert` counts) and a disabled person's alert choice with its phone number | 90 days after the alert was queued; 90 days after the account was disabled | Delete | Notifications design §6; Q71 |
 
 ### 5.2 Backups (LQ-02)
 - **What and where:** daily backups kept 35 days, and monthly backups kept 6 months. They are encrypted with the offline `backup` key (threat model §7) and held only in Ethiopia (DR site and Harar).

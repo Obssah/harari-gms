@@ -19,6 +19,8 @@ use Throwable;
  *    deleted is reported and left: without its key it is noise.
  * 4. The notice sender's delivery attempts, contact reads and ended
  *    notices go after 90 days (issue #188; notifications.md §7.5).
+ * 5. Ended staff alerts go after 90 days, and so does the alert choice of
+ *    an account disabled for 90 days (issue #206; Q71).
  */
 final class ApplyRetention
 {
@@ -27,7 +29,7 @@ final class ApplyRetention
     public function __construct(private readonly EvidenceStore $store) {}
 
     /**
-     * @return array{contacts: int, cases: int, objects: int, object_failures: int, sender_notices: int, sender_attempts: int, sender_reads: int}
+     * @return array{contacts: int, cases: int, objects: int, object_failures: int, sender_notices: int, sender_attempts: int, sender_reads: int, staff_alerts: int, staff_alert_choices: int}
      */
     public function handle(int $batch = self::BATCH): array
     {
@@ -59,9 +61,13 @@ final class ApplyRetention
         /** @var object{notices: int, attempts: int, reads: int} $log */
         $log = DB::transaction(fn (): object => DB::selectOne('SELECT notices, attempts, reads FROM messaging.purge_sender_log()'));
 
+        /** @var object{alerts: int, choices: int} $staff */
+        $staff = DB::transaction(fn (): object => DB::selectOne('SELECT alerts, choices FROM messaging.purge_staff_alerts()'));
+
         return [
             'contacts' => $contacts, 'cases' => count($due), 'objects' => $objects, 'object_failures' => $failures,
             'sender_notices' => (int) $log->notices, 'sender_attempts' => (int) $log->attempts, 'sender_reads' => (int) $log->reads,
+            'staff_alerts' => (int) $staff->alerts, 'staff_alert_choices' => (int) $staff->choices,
         ];
     }
 }
