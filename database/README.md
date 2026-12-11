@@ -1558,3 +1558,14 @@ Migration `2026_12_10_007500_create_audit_log_query.php` adds the auditor's quer
 - **The actions:** `App\Actions\Audit\SearchAuditLog` returns the rows with `data` decoded. `ExportAuditLog` returns CSV with a header line, and writes `audit.exported` with the range, the filters and the number of rows in the same transaction. Refusals become `AuditLogRefused`, `StepUpRequired`, `InvalidArgumentException` or `AuditExportTooLarge`.
 
 `tests/Database/AuditLogQueryTest.php` covers it.
+
+## Searching cases (issue #242)
+Migration `2026_12_10_007600_create_case_search.php` adds the staff case search for C04 (staff-console-map.md C04; data-model.md §7; ADR-0005; Q89). It installs `pg_trgm` in `public` if it is not there, as data-model.md §1 allows; the owner holds `CREATE` on the database for it (`database/sql/roles.sql`).
+
+- **`cases.search_fold(text, language)`:** NFC and lower case; for `am`, the homophone letters in all seven orders fold to one (ሐ, ኀ, ኸ → ሀ; ሠ → ሰ; ዐ → አ; ፀ → ጸ). Harari, Afaan Oromoo, English and `und` are not folded (Q19). `IMMUTABLE`: a change means rebuilding the column.
+- **`cases.cases.description_search`:** a stored generated column, `search_fold(description, description_language)`, so it follows the description, the tombstone included. Indexes: `cases_description_search_words` (`to_tsvector('simple', …)`) and `cases_description_search_parts` (`gin_trgm_ops`). References and receipts are not in it.
+- **`cases.search_cases(query, state, office, limit)`:** for `gms_staff`, as the caller. The query is trimmed, 2 to 200 characters; the limit 1 to 100 (22023 otherwise). A case whose reference is the query, upper-cased, ranks 3; otherwise the description's words (`plainto_tsquery('simple', …)`), a part of a word (`LIKE`, with `%`, `_` and `\` taken as themselves) or a near spelling (`<%`) match, folded as the case's language is, ranked by `ts_rank` plus `word_similarity`. Then the newest first. Optional filters: the state and the lead office.
+- **No hidden hits:** `cases.cases`'s policy decides, so a case the person does not see, or is excluded from, gives no hit. No case text is returned.
+- **The action:** `App\Actions\Cases\SearchCases` returns the id, reference, state, lead office, filing time, what matched (`reference` or `description`) and the rank, and turns 22023 into `InvalidArgumentException`.
+
+`tests/Database/CaseSearchTest.php` covers it.
