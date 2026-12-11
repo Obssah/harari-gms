@@ -1615,3 +1615,14 @@ Migration `2026_12_10_007900_create_role_requests.php` (staff-console-map.md D11
 - **App:** `RequestRole`, `DecideRoleRequest`, `EndRole` and `ListRoleRequests` (pending first, oldest first; then decided, newest first). Errors: `RoleChangeRefused` (not an administrator, or the requester or the person deciding), `StepUpRequired`, `RoleChangeNotFound` (no such pending request, role in force or active person), `RoleChangeNotAllowed` (already held or waiting, or the person left) and `InvalidArgumentException` (a role, scope or reason it cannot take).
 
 `tests/Database/RoleGrantsTest.php` covers it.
+
+## Feature flags and AI kill switches (issue #252)
+Migration `2026_12_10_008000_create_feature_switches.php` (staff-console-map.md D13; ADR-0012; ADR-0016; Q93).
+
+- **`config.feature_flags`:** `locale.so`, `intake.voice_notes`, `citizen.fayda_sign_in` and `public.statistics`, plus the locked channel flags `channel.telegram`, `channel.push`, `channel.foreign_email` and `channel.foreign_sms`. All are off at launch. A locked flag cannot be on (`feature_flags_locked_stays_off`); only a migration, after an ADR, a DPIA entry and counsel (LEG-12), unlocks one.
+- **`ai.capability_switches`:** one row per capability (`category`, `office`, `duplicate`, `spam`, `redaction`, `language_hint`, `translation`, `transcription`) and language (`har`, `om`, `am`, `en`), all off. Harari translation and transcription can never be on (`capability_switches_harari_human_only`; ADR-0012 rule 5).
+- **`config.set_feature_flag`, `ai.set_capability_switch`:** SECURITY DEFINER, for `gms_staff`, for an active administrator in force. A reason of 10 to 2000 characters. Turning on needs a fresh step-up (`config.feature_enable`, `ai.capability_enable`) and, for a switch, one language; turning off needs none and, for a switch, may cover every language (no locale). A change that changes nothing is not kept. Each change is kept in `config.feature_flag_changes` or `ai.capability_switch_changes` (read by administrators only) and appended to the audit chain as `config.feature_flag_changed` or `ai.capability_switch_changed`.
+- **Reading:** `config.feature_enabled(key)` and `ai.capability_enabled(capability, locale)` for the staff site and the worker; `citizen.feature_enabled(key)` for the citizen site, for `locale.*`, `intake.*`, `citizen.*` and `public.*` flags only. Anything unknown is off. Any staff member reads both tables.
+- **App:** `SetFeatureFlag`, `SetCapabilitySwitch` and `ListFeatureSwitches`. Errors: `FeatureChangeRefused` (not an administrator), `StepUpRequired`, `FeatureNotFound`, `FeatureLocked` (a locked flag, or Harari translation or transcription) and `InvalidArgumentException`.
+
+`tests/Database/FeatureSwitchesTest.php` covers it.
