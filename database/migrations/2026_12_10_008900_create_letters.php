@@ -305,7 +305,7 @@ return new class extends OwnerMigration
               END IF;
               IF l.status <> 'issued' OR c.tombstoned_at IS NOT NULL
                  OR EXISTS (SELECT 1 FROM cases.letters x WHERE x.reissue_of = l.id) THEN
-                RAISE EXCEPTION 'only the newest issued letter of a case is issued again' USING ERRCODE = '55000';
+                RAISE EXCEPTION 'a letter is asked for again once, from its newest issued copy' USING ERRCODE = '55000';
               END IF;
               IF p_reason IS NULL OR char_length(btrim(p_reason)) NOT BETWEEN 10 AND 2000 THEN
                 RAISE EXCEPTION 'the reason is 10 to 2000 characters' USING ERRCODE = 'invalid_parameter_value';

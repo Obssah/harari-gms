@@ -261,7 +261,7 @@ it('gives the worker the facts of the other letters, and only while composing', 
     );
     ltrForce($upheld, 'assigned');
     $silent = ltrCase('HR-2026-LTR09', 'awaiting_citizen');
-    ltrForce($silent, 'closed', 'no_response');
+    ltrForce($silent, 'closed', 'no_response', "now() - interval '3 days'");
     $due = ltrCase('HR-2026-LTR10', 'awaiting_citizen');
     ltrForce($due, 'closed', 'no_response');
 
@@ -367,7 +367,7 @@ it('keeps each letter whole', function () {
         ->and($insert('kind, status, issued_at, locale, content, content_sha256, verify_code', "'t20', 'issued', now(), 'am', '{}', '{$hash}', 'ABCDEF0123456789ABCD'"))->toBe('')
         ->and($insert('kind, reissue_of, reissue_reason, requested_by', "'t20', '{$letter}', 'Synthetic: a reason.', '{$this->supervisor->id}'"))->toBe('')
         ->and(ltrState(
-            "INSERT INTO cases.letters (case_id, kind, occasion_at) SELECT case_id, kind, occasion_at FROM cases.letters WHERE id = ?", [$letter],
+            'INSERT INTO cases.letters (case_id, kind, occasion_at) SELECT case_id, kind, occasion_at FROM cases.letters WHERE id = ?', [$letter],
         ))->toBe('23505')
         ->and(ltrState(
             "INSERT INTO cases.letters (case_id, kind, occasion_at, status, issued_at, locale, content, content_sha256, verify_code)
@@ -379,8 +379,8 @@ it('keeps each letter whole', function () {
         ->and(ltrState("UPDATE cases.letters SET verify_code = 'ABCDEF0123456789ABCD' WHERE id = ?", [$letter]))->toBe('55000')
         ->and(ltrState('DELETE FROM cases.letters WHERE id = ?', [$letter]))->toBe('55000')
         ->and(ltrState("UPDATE cases.letters SET kind = 't12' WHERE case_id = ?", [$due]))->toBe('55000')
-        ->and(ltrState("UPDATE cases.letters SET occasion_at = now() WHERE case_id = ?", [$due]))->toBe('55000')
-        ->and(ltrState("UPDATE cases.letters SET case_id = ? WHERE case_id = ?", [$case, $due]))->toBe('55000')
+        ->and(ltrState('UPDATE cases.letters SET occasion_at = now() WHERE case_id = ?', [$due]))->toBe('55000')
+        ->and(ltrState('UPDATE cases.letters SET case_id = ? WHERE case_id = ?', [$case, $due]))->toBe('55000')
         ->and(ltrState("UPDATE cases.letters SET status = 'composing', claimed_at = now() WHERE case_id = ?", [$due]))->toBe('');
 });
 
