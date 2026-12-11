@@ -1386,3 +1386,13 @@ Migration `2026_12_10_006000_list_unseal_requests_waiting.php` adds pending unse
 - **Staff alerts:** the queue counts it with the other approvals waiting, and leaves out a case the person is excluded from or cannot see.
 
 `tests/Database/StaffNoticeUnsealTest.php` covers it.
+
+## Translator queue items in the staff notification centre (issue #212)
+Migration `2026_12_10_006100_list_translator_items.php` adds `translation_waiting` items to `messaging.staff_notice_items` (notifications.md §6; Q66, Q74). Its `down()` puts back both functions it changes, byte for byte.
+
+- **Which requests:** those in `cases.translation_queue()`, as the translator sees them: open, for a language the person translates, on a case they are not excluded from, with the text still there.
+- **The item:** no case and no reference, as Q66 hides the case from translators; only the time of the request. It is listed for as long as the request is open.
+- **Staff alerts:** `messaging.queue_staff_alerts_at` counts each such item as one, beside the distinct cases of the other items. A daily digest counts it while it waits, as it does an assignment.
+- **The action:** `ListStaffNotices` returns it with `case_id` and `reference` null.
+
+`tests/Database/StaffNoticeTranslationTest.php` covers it.

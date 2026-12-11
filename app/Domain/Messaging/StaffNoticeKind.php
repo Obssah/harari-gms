@@ -5,8 +5,7 @@ namespace App\Domain\Messaging;
 /**
  * The kinds of item in the staff notification centre (notifications.md
  * §6; Q58). Each comes from a case record; nothing is stored per notice.
- * Translator queue items come later; system alerts are listed apart
- * (SystemAlertKind, issue #208).
+ * System alerts are listed apart (SystemAlertKind, issue #208).
  */
 enum StaffNoticeKind: string
 {
@@ -24,4 +23,7 @@ enum StaffNoticeKind: string
 
     /** A resolution proposal or an interim reply by someone else waits for my approval (the Approvals tab; issue #182), or an unseal request waits for my decision as supervisor or DPO (issue #210). */
     case ApprovalWaiting = 'approval_waiting';
+
+    /** A citizen text in a language I translate waits for a translation (Q66). It carries no case and no reference (issue #212; Q74). */
+    case TranslationWaiting = 'translation_waiting';
 }

@@ -25,6 +25,10 @@ use Illuminate\Support\Facades\DB;
  * clock with no extension yet, for supervisors and office heads, never
  * their own. A pending unseal request is one too, for each supervisor or
  * DPO who could still decide it (issue #210; Q73).
+ *
+ * A translation waiting (issue #212; Q74) is an open request in the
+ * translator queue for a language the person translates. As Q66 hides
+ * the case from translators, it has no case id and no reference.
  */
 final class ListStaffNotices
 {
@@ -35,7 +39,7 @@ final class ListStaffNotices
 
     /**
      * @param  DateTimeInterface|null  $today  the local date for hold reviews; today in Addis Ababa by default
-     * @return array{seen_until: ?string, unread: int, items: list<array{kind: StaffNoticeKind, case_id: string, reference: string, at: string, level: ?int, unread: bool}>}
+     * @return array{seen_until: ?string, unread: int, items: list<array{kind: StaffNoticeKind, case_id: ?string, reference: ?string, at: string, level: ?int, unread: bool}>}
      */
     public function handle(StaffUser $user, ?DateTimeInterface $today = null): array
     {
@@ -45,7 +49,7 @@ final class ListStaffNotices
             /** @var ?string $seenUntil */
             $seenUntil = DB::scalar('SELECT seen_until FROM access.staff_notice_reads WHERE staff_user_id = access.current_staff_id()');
 
-            /** @var list<object{kind: string, case_id: string, reference: string, at: string, level: ?int, unread: bool}> $rows */
+            /** @var list<object{kind: string, case_id: ?string, reference: ?string, at: string, level: ?int, unread: bool}> $rows */
             $rows = DB::select(
                 "SELECT n.kind, n.case_id, n.reference, n.at, n.level,
                         n.at > coalesce((SELECT r.seen_until FROM access.staff_notice_reads r
