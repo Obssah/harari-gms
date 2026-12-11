@@ -16,7 +16,7 @@ use Spatie\Health\ResultStores\ResultStore;
 | Synthetic staff and host names only.
 */
 
-function sysStaff(string $name, ?string $role): StaffUser
+function shpStaff(string $name, ?string $role): StaffUser
 {
     $id = test()->staff($name);
     if ($role !== null) {
@@ -30,16 +30,16 @@ function sysStaff(string $name, ?string $role): StaffUser
 }
 
 /** @return array{checked_at: ?string, checks: list<array{name: string, status: string, summary: string}>, outbound: list<array{purpose: string, host: string, port: ?int, route: string, listed: ?bool}>} */
-function sysShow(StaffUser $user): array
+function shpShow(StaffUser $user): array
 {
     return app(ShowSystemHealth::class)->handle($user);
 }
 
 /** The outbound list as purpose => [host, port, route, listed]. */
-function sysOutbound(StaffUser $user): array
+function shpOutbound(StaffUser $user): array
 {
     $list = [];
-    foreach (sysShow($user)['outbound'] as $d) {
+    foreach (shpShow($user)['outbound'] as $d) {
         expect(array_keys($d))->toBe(['purpose', 'host', 'port', 'route', 'listed']);
         $list[$d['purpose']] = [$d['host'], $d['port'], $d['route'], $d['listed']];
     }
@@ -50,7 +50,7 @@ function sysOutbound(StaffUser $user): array
 beforeEach(function () {
     $this->granter = $this->staff('Granter Sys');
     $this->approver = $this->staff('Approver Sys');
-    $this->admin = sysStaff('Admin Sys', 'administrator');
+    $this->admin = shpStaff('Admin Sys', 'administrator');
 });
 
 it('shows the administrator the latest result of each check in page order, and the others as not run', function () {
@@ -60,7 +60,7 @@ it('shows the administrator the latest result of each check in page order, and t
         Result::make()->warning()->shortSummary('Slow')->check(CacheCheck::new()->name('cache')),
     ]));
 
-    $page = sysShow($this->admin);
+    $page = shpShow($this->admin);
 
     expect($page['checked_at'])->toMatch('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/')
         ->and(array_column($page['checks'], 'name'))->toBe(HealthChecks::NAMES)
@@ -74,7 +74,7 @@ it('shows the administrator the latest result of each check in page order, and t
 });
 
 it('shows no time and every check as not run before the first run', function () {
-    $page = sysShow($this->admin);
+    $page = shpShow($this->admin);
 
     expect($page['checked_at'])->toBeNull()
         ->and(array_unique(array_column($page['checks'], 'status')))->toBe(['not_run'])
@@ -83,9 +83,9 @@ it('shows no time and every check as not run before the first run', function () 
 
 it('shows the page only to an administrator in force', function (string $who) {
     $user = match ($who) {
-        'case officer' => sysStaff('Officer Sys', 'case_officer'),
-        'auditor' => sysStaff('Auditor Sys', 'auditor'),
-        'no role' => sysStaff('Nobody Sys', null),
+        'case officer' => shpStaff('Officer Sys', 'case_officer'),
+        'auditor' => shpStaff('Auditor Sys', 'auditor'),
+        'no role' => shpStaff('Nobody Sys', null),
         'ended administrator' => $this->admin,
         'disabled administrator' => $this->admin,
     };
@@ -99,7 +99,7 @@ it('shows the page only to an administrator in force', function (string $who) {
         DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = clock_timestamp() WHERE id = ?", [$user->id]);
     }
 
-    expect(fn () => sysShow($user))->toThrow(SystemHealthRefused::class);
+    expect(fn () => shpShow($user))->toThrow(SystemHealthRefused::class);
 })->with(['case officer', 'auditor', 'no role', 'ended administrator', 'disabled administrator']);
 
 it('lists every destination the configuration points to, and flags an outside host the egress proxy would refuse', function () {
@@ -118,7 +118,7 @@ it('lists every destination the configuration points to, and flags an outside ho
         'gms.egress_allowed_hosts' => ['sms.example.et'],
     ]);
 
-    expect(sysOutbound($this->admin))->toBe([
+    expect(shpOutbound($this->admin))->toBe([
         'database' => ['db.gms.internal', 5432, 'private_network', null],
         'valkey' => ['valkey.gms.internal', 6379, 'private_network', null],
         'malware_scanner' => ['scan.gms.internal', 3310, 'private_network', null],
@@ -128,7 +128,7 @@ it('lists every destination the configuration points to, and flags an outside ho
 
     config(['gms.egress_allowed_hosts' => ['sms.example.et', 'esignet.example.et'], 'gms.fayda.issuer' => 'https://ESIGNET.example.et:8443']);
 
-    expect(sysOutbound($this->admin)['fayda_esignet'])->toBe(['ESIGNET.example.et', 8443, 'egress_proxy', true]);
+    expect(shpOutbound($this->admin)['fayda_esignet'])->toBe(['ESIGNET.example.et', 8443, 'egress_proxy', true]);
 });
 
 it('leaves out what is not configured, and shows a local scanner socket without a host', function () {
@@ -142,7 +142,7 @@ it('leaves out what is not configured, and shows a local scanner socket without 
         'gms.fayda.issuer' => 'https://esignet.example.et',
     ]);
 
-    expect(sysOutbound($this->admin))->toBe([
+    expect(shpOutbound($this->admin))->toBe([
         'database' => ['db.gms.internal', null, 'private_network', null],
         'malware_scanner' => ['', null, 'local_socket', null],
     ]);
@@ -153,13 +153,13 @@ it('leaves out what is not configured, and shows a local scanner socket without 
         'mail.default' => 'array', 'mail.mailers.array' => ['transport' => 'array', 'host' => 'relay.gms.internal'],
     ]);
 
-    expect(array_keys(sysOutbound($this->admin)))->toBe(['database']);
+    expect(array_keys(shpOutbound($this->admin)))->toBe(['database']);
 });
 
 it('lists Valkey when the cache or the sessions use it', function (string $key) {
     config(['queue.default' => 'sync', 'cache.default' => 'array', 'session.driver' => 'array', $key => 'redis', 'database.redis.default.host' => 'valkey.gms.internal']);
 
-    expect(sysOutbound($this->admin)['valkey'][0] ?? null)->toBe('valkey.gms.internal');
+    expect(shpOutbound($this->admin)['valkey'][0] ?? null)->toBe('valkey.gms.internal');
 })->with(['cache.default', 'session.driver']);
 
 it('reads the egress allow-list from the environment, trimmed and in lower case', function () {
