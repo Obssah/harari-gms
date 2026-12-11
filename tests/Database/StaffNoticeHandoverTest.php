@@ -128,3 +128,12 @@ it('sends the new officer an immediate alert for it', function () {
     expect(DB::select('SELECT cadence, case_count, status FROM messaging.staff_alerts WHERE staff_user_id = ?', [$this->colleague->id]))
         ->toEqual([(object) ['cadence' => 'immediate', 'case_count' => 1, 'status' => 'queued']]);
 });
+
+it('sends no alert for a case the officer has since been excluded from', function () {
+    DB::insert("INSERT INTO access.staff_alert_choices (staff_user_id, channel, cadence, locale) VALUES (?, 'email', 'immediate', 'am')", [$this->colleague->id]);
+    shnHand($this->colleague);
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $this->colleague->id]);
+    DB::scalar("SELECT messaging.queue_staff_alerts_at(now() + interval '1 minute')");
+
+    expect(DB::scalar('SELECT count(*) FROM messaging.staff_alerts WHERE staff_user_id = ?', [$this->colleague->id]))->toBe(0);
+});
