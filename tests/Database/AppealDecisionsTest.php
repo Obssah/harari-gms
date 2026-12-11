@@ -115,7 +115,8 @@ it('dismisses an appeal with written reasons, closes the case and records the de
         ->ip->toBe('10.20.0.5')
         ->and(json_decode($event->data, true))->toEqualCanonicalizing(['decision' => 'dismissed', 'reason_code' => 'decision_stands', 'written_reasons' => true])
         ->and($event->data)->not->toContain('Synthetic')
-        ->and(DB::scalar("SELECT data->>'reason_code' FROM audit.events WHERE case_id = ? AND action = 'case.state_changed'", [$this->case]))->toBe('decision_stands');
+        ->and(DB::selectOne("SELECT data->>'reason_code' AS reason, host(source_ip) AS ip FROM audit.events WHERE case_id = ? AND action = 'case.state_changed'", [$this->case]))
+        ->reason->toBe('decision_stands')->ip->toBe('10.20.0.5');
 });
 
 it('upholds an appeal and sends the case to its new lead office (T17), with or without written reasons', function () {
@@ -235,6 +236,7 @@ it('keeps a decision whole in the table', function () {
         ->and($insert('decided_at', 'now()'))->toBe('23514')
         ->and($insert('decision, decided_at', "'dismissed', now()"))->toBe('23514')
         ->and($insert('decision_reasons, decision_language', "'Synthetic reasons.', 'en'"))->toBe('23514')
+        ->and($insert('decision_language', "'en'"))->toBe('23514')
         ->and($insert('decision, decided_at, appellate_officer_id, decision_reasons', "'dismissed', now(), '{$this->appellate->id}', 'Synthetic reasons.'"))->toBe('23514')
         ->and($insert('decision, decided_at, appellate_officer_id, decision_reasons, decision_language', "'dismissed', now(), '{$this->appellate->id}', '', 'en'"))->toBe('23514')
         ->and($insert('decision, decided_at, appellate_officer_id, decision_language', "'dismissed', now(), '{$this->appellate->id}', 'und'"))->toBe('23514')
