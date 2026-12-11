@@ -49,6 +49,8 @@ tags:
     description: Opening cases with the receipt and PIN (ADR-0017).
   - name: case
     description: What a filer does with an open case.
+  - name: letters
+    description: Checking a letter's code (E04, FM-059).
 
 paths:
   /i18n/{locale}:
@@ -672,6 +674,78 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /cases/{caseId}/letters:
+    get:
+      operationId: listCaseLetters
+      tags: [case]
+      summary: The letters of this case (C15, E04)
+      description: |
+        The issued letters, oldest first: each decision the citizen is told
+        of by letter (T4, T12, T17, T18, T20), and any copy issued again.
+        Each comes with its content as frozen when issued, its verification
+        code, the SHA-256 of its content and whether it is still current
+        (not replaced by a copy issued since). After the case is tombstoned
+        the content is null; the code and hash stay (Q102).
+      x-status: live
+      x-action: App\Actions\Citizen\CitizenLetters::list
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The letters.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [letters]
+                properties:
+                  letters:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Letter'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /letters/{code}:
+    get:
+      operationId: checkLetter
+      tags: [letters]
+      summary: Check a letter's code (E04, FM-059)
+      description: |
+        The check behind a letter's QR code, open to anyone holding the
+        letter. It answers the day the letter was issued, the SHA-256 of its
+        content and whether it is still current; never the content, the case
+        or the person. Case and spaces in the code are ignored. An unknown
+        code is a 404.
+      x-status: live
+      x-action: App\Actions\Citizen\CitizenLetters::verify
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The letter's check.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LetterCheck'
+        '404':
+          description: No letter has this code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
 components:
   securitySchemes:
     proof:
@@ -1179,3 +1253,76 @@ components:
         asked_at:
           type: string
           format: date-time
+
+    LetterCheck:
+      type: object
+      required: [issued_on, content_sha256, current]
+      properties:
+        issued_on:
+          type: string
+          format: date
+          description: The local day the letter was issued.
+        content_sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: The SHA-256 of the letter's content as frozen when issued.
+        current:
+          type: boolean
+          description: False once a copy issued again has replaced it.
+
+    Letter:
+      type: object
+      required: [id, kind, locale, issued_on, verify_code, content_sha256, current, content]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [t4, t12, t17, t18, t20]
+          description: The decision the letter tells of (notifications.md §8).
+        locale:
+          $ref: '#/components/schemas/Locale'
+        issued_on:
+          type: string
+          format: date
+        verify_code:
+          type: string
+          pattern: '^[0-9A-F]{20}$'
+          description: The code printed on the letter, for checkLetter.
+        content_sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+        current:
+          type: boolean
+        content:
+          description: The letter as frozen when issued (Q103); null once the case is tombstoned.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [reference, kind, locale, dated, date_text, paragraphs]
+              properties:
+                reference:
+                  type: string
+                kind:
+                  type: string
+                locale:
+                  $ref: '#/components/schemas/Locale'
+                dated:
+                  type: string
+                  format: date
+                  description: The local day of the decision.
+                date_text:
+                  type: string
+                  description: That day as the letter writes it, the Ethiopian date with the Gregorian beside it.
+                paragraphs:
+                  type: array
+                  items:
+                    type: object
+                    required: [text, lang]
+                    properties:
+                      text:
+                        type: string
+                      lang:
+                        type: string
+                        description: The language this paragraph is in, which may differ from the letter's.

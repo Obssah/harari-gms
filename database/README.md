@@ -1751,3 +1751,9 @@ Migration `2026_12_10_009000_create_letter_templates.php` (notifications.md §5,
 - **`App\Actions\Letters\IssueLetters`** and **`gms:letters-issue`** (every five minutes, on the worker, as `gms_worker`): claim the due letters, read their facts with the referral in the letter's language, compose, and issue. A letter that fails stays claimed and is taken back after 15 minutes; the run then fails. Nothing logs a letter's content.
 
 `tests/Database/LetterIssueTest.php` covers it.
+
+### Letters on /api/v1 (issue #276)
+- **`GET /api/v1/cases/{case}/letters`** (`listCaseLetters`; `CitizenLetters::list` over `citizen.case_letters`): the case's issued letters, oldest first, each with its kind, language, day of issue, verification code, hash, whether it is still current and its content (null once the case is tombstoned). With the case proof; 404 alike for no proof, a wrong one or an unknown case. `no-store`.
+- **`GET /api/v1/letters/{code}`** (`checkLetter`; `CitizenLetters::verify` over `citizen.verify_letter`): for anyone holding the letter, the day of issue, the hash and whether it is current; never the content, the case or the person. Case and spaces in the code are ignored; an unknown code, or one over 64 characters, is a 404. Rate-limited on its own (`citizen-letter-check`, `GMS_RATE_LETTER_CHECK_PER_MINUTE`, 600 a minute by default), so a flood of checks does not hold up receipts. `no-store`.
+
+`tests/Database/LetterApiTest.php` covers it.

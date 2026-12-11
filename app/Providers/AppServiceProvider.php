@@ -41,7 +41,7 @@ class AppServiceProvider extends ServiceProvider
         // edge limits each client; the citizen site never sees the client's
         // address (architecture.md §4.1 rule 8), so these count all requests
         // to a route together and only stop a flood the edge let through.
-        foreach (['citizen-filing' => 'filing_per_minute', 'citizen-receipt' => 'receipt_per_minute', 'citizen-case' => 'case_per_minute'] as $name => $setting) {
+        foreach (['citizen-filing' => 'filing_per_minute', 'citizen-receipt' => 'receipt_per_minute', 'citizen-case' => 'case_per_minute', 'citizen-letter-check' => 'letter_check_per_minute'] as $name => $setting) {
             RateLimiter::for($name, fn (): Limit => Limit::perMinute((int) config("gms.rate_limits.{$setting}"))
                 ->by($name)
                 ->response(fn (Request $request, array $headers) => response()->json(['message' => __('api.error.too_many')], 429, $headers)));
