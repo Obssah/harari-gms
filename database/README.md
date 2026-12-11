@@ -1592,3 +1592,13 @@ Migration `2026_12_10_007800_create_executive_dashboard.php` builds the facts be
 - **The actions:** `ShowExecutiveDashboard` returns the cells and when the facts were built; refusals become `DashboardRefused`, a bad range or grouping `InvalidArgumentException`. `RefreshCaseFacts` runs the rebuild.
 
 `tests/Database/ExecutiveDashboardTest.php` covers it.
+
+## Declaring and ending a shutdown (issue #248)
+No migration: the staff site's actions for D05 over the functions of "SLA policies, holidays and shutdowns" (sla-escalation.md §7; Q25).
+
+- **`DeclareShutdown`:** the kind (`internet`, `sms` or `both`), when it began (now if not given; at most 72 hours back, never ahead), the reason (10 to 2000 characters) and the public note key (`sla.shutdown.<kind>` if not given), through `sla.declare_shutdown` with the source IP. It needs a fresh step-up for `sla.shutdown_declare`.
+- **`EndShutdown`:** the open shutdown's id, when it ended (now if not given; after it began, at most 72 hours back) and the reason, through `sla.end_shutdown`. It needs a fresh step-up for `sla.shutdown_end`.
+- **Errors:** someone who is not the Grievance Office head or a named deputy gets `ShutdownRefused`; a missing step-up `StepUpRequired` with its action; a shutdown that is not open `ShutdownNotFound`; a second open shutdown `ShutdownAlreadyDeclared`; a bad kind, time, reason or note key `InvalidArgumentException`.
+- **`ListShutdowns`:** for any staff member (the declarations hold no case data): the open one first, then by start, newest first, 1 to 200, with who declared and ended each.
+
+`tests/Database/ShutdownActionsTest.php` covers the actions; `tests/Database/SlaCalendarTest.php` covers the rules.
