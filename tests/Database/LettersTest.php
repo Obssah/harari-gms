@@ -223,6 +223,12 @@ it('gives the worker the facts of a T4 letter, with the referral in the case lan
         [$referral, $this->granter, $this->approver, $referral, $this->granter, $this->approver],
     );
     $case = ltrCase('HR-2026-LTR06');
+    // An earlier closing of the same case says nothing in this letter.
+    DB::insert(
+        "INSERT INTO cases.early_closures (case_id, closure_reason, reason_code, citizen_explanation, explanation_locale, closed_by, closed_at)
+         VALUES (?, 'not_accepted', 'earlier_code', 'Synthetic: an earlier closing.', 'am', ?, now() - interval '40 days')",
+        [$case, $this->triage->id],
+    );
     app(CloseEarly::class)->handle($this->triage, $case, 'triage_officer', ClosureReason::Redirected, 'outside_mandate', 'R-LTR1', LTR_EXPLANATION);
     $letter = ltrComposing($case);
     $day = (string) DB::scalar('SELECT sla.local_day(closed_at)::text FROM cases.cases WHERE id = ?', [$case]);
@@ -249,8 +255,8 @@ it('gives the worker the facts of the other letters, and only while composing', 
     $resolved = ltrCase('HR-2026-LTR07', 'pending_approval');
     DB::insert(
         "INSERT INTO cases.resolution_proposals (case_id, outcome_code, proposed_by, decision, decided_by, decided_at, step_up_grant_id, citizen_explanation, explanation_locale, corrective_action, root_cause_code)
-         VALUES (?, 'remedied', ?, 'approved', ?, now() - interval '1 hour', ?, ?, 'am', 'Synthetic: the permit is issued.', 'late_service'),
-                (?, 'not_upheld', ?, 'returned', ?, now() - interval '2 hours', NULL, NULL, NULL, NULL, NULL)",
+         VALUES (?, 'remedied', ?, 'approved', ?, now() - interval '2 hours', ?, ?, 'am', 'Synthetic: the permit is issued.', 'late_service'),
+                (?, 'not_upheld', ?, 'returned', ?, now() - interval '1 hour', NULL, NULL, NULL, NULL, NULL)",
         [$resolved, $proposer->id, $this->supervisor->id, $grant, LTR_EXPLANATION, $resolved, $proposer->id, $this->supervisor->id],
     );
     ltrForce($resolved, 'resolved');
@@ -358,7 +364,7 @@ it('keeps each letter whole', function () {
         ->and($insert('kind, content_cleared_at', "'t20', now()"))->toBe('23514')
         ->and($insert('kind, status, issued_at, locale, content, content_sha256, verify_code', "'t20', 'issued', now(), 'so', '{}', '{$hash}', 'ABCDEF0123456789ABCD'"))->toBe('23514')
         ->and($insert('kind, status, issued_at, locale, content, content_sha256, verify_code', "'t20', 'issued', now(), 'am', '[]', '{$hash}', 'ABCDEF0123456789ABCD'"))->toBe('23514')
-        ->and($insert('kind, status, issued_at, locale, content, content_sha256, verify_code', "'t20', 'issued', now(), 'am', '{}', 'ABC', 'ABCDEF0123456789ABCD'"))->toBe('23514')
+        ->and($insert('kind, status, issued_at, locale, content, content_sha256, verify_code', "'t20', 'issued', now(), 'am', '{}', 'abc', 'ABCDEF0123456789ABCD'"))->toBe('23514')
         ->and($insert('kind, status, issued_at, locale, content, content_sha256, verify_code', "'t20', 'issued', now(), 'am', '{}', '{$hash}', 'abcdef0123456789abcd'"))->toBe('23514')
         ->and($insert('kind, reissue_reason', "'t20', 'Synthetic: a reason.'"))->toBe('23514')
         ->and($insert('kind, reissue_of, reissue_reason', "'t20', '{$letter}', 'Synthetic: a reason.'"))->toBe('23514')
@@ -366,6 +372,11 @@ it('keeps each letter whole', function () {
         ->and($insert('kind, reissue_of, reissue_reason, requested_by', "'t20', '{$letter}', 'Too short', '{$this->supervisor->id}'"))->toBe('23514')
         ->and($insert('kind, status, issued_at, locale, content, content_sha256, verify_code', "'t20', 'issued', now(), 'am', '{}', '{$hash}', 'ABCDEF0123456789ABCD'"))->toBe('')
         ->and($insert('kind, reissue_of, reissue_reason, requested_by', "'t20', '{$letter}', 'Synthetic: a reason.', '{$this->supervisor->id}'"))->toBe('')
+        ->and(ltrState(
+            "INSERT INTO cases.letters (case_id, occasion_at, kind, reissue_of, reissue_reason, requested_by)
+             VALUES (?, now(), 't20', ?, 'Synthetic: a reason.', ?), (?, now(), 't20', ?, 'Synthetic: a second copy.', ?)",
+            [$case, $letter, $this->supervisor->id, $case, $letter, $this->supervisor->id],
+        ))->toBe('23505')
         ->and(ltrState(
             'INSERT INTO cases.letters (case_id, kind, occasion_at) SELECT case_id, kind, occasion_at FROM cases.letters WHERE id = ?', [$letter],
         ))->toBe('23505')
@@ -415,10 +426,16 @@ it('lets a supervisor ask for the newest letter again, once, with a reason and a
 
     // The old letter stays current until the new one is issued.
     $verify = fn (string $code) => test()->asRole('gms_citizen', null, fn () => DB::selectOne('SELECT current FROM citizen.verify_letter(?)', [$code])?->current);
-    expect($verify($code))->toBeTrue();
+    $proof = ltrProof($case);
+    $current = fn () => test()->asRole('gms_citizen', null, fn () => array_column(
+        DB::select('SELECT id, current FROM citizen.case_letters(?::uuid, ?)', [$case, $proof]), 'current', 'id',
+    ));
+    expect($verify($code))->toBeTrue()
+        ->and($current())->toBe([$letter => true]);
     DB::update("UPDATE cases.letters SET status = 'composing', claimed_at = now() WHERE id = ?", [$again]);
     $newCode = ltrIssue($again, ltrContent($case, 't20'), 'en');
     expect($verify($code))->toBeFalse()
+        ->and($current())->toBe([$letter => false, $again => true])
         ->and($verify($newCode))->toBeTrue()
         ->and(json_decode((string) DB::scalar("SELECT data FROM audit.events WHERE action = 'case.letter_issued' ORDER BY id DESC LIMIT 1"), true)['reissue_of'])->toBe($letter);
 });
