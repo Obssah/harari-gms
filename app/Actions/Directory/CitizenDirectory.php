@@ -71,6 +71,28 @@ final class CitizenDirectory
         return ['version_id' => $row->version_id, 'schema' => $schema];
     }
 
+    /**
+     * The approved translations of a published or retired questionnaire
+     * version (A08; issue #258; Q96), by text key ("<field>.label",
+     * "<field>.help", "<field>.option.<option>"), each in the first language
+     * of the visitor's chain that has one. A key not listed shows in English
+     * from the schema.
+     *
+     * @return array<string, array{text: string, lang: string}>
+     */
+    public function questionnaireTexts(string $versionId, string $locale): array
+    {
+        /** @var list<object{text_key: string, text: string, lang: string}> $rows */
+        $rows = DB::select('SELECT text_key, text, lang FROM citizen.questionnaire_texts(?::uuid, ?::text[])', [$versionId, $this->chain($locale)]);
+
+        $texts = [];
+        foreach ($rows as $row) {
+            $texts[$row->text_key] = ['text' => $row->text, 'lang' => $row->lang];
+        }
+
+        return $texts;
+    }
+
     /** The translated locales to try, as a PostgreSQL array literal: English is the row itself. */
     private function chain(string $locale): string
     {

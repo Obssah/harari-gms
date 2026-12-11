@@ -1653,3 +1653,14 @@ Migration `2026_12_10_008200_create_questionnaires.php` (staff-console-map.md D0
 - **Later:** translated labels (part b), and checking a case's answers against its version at filing (part c).
 
 `tests/Database/QuestionnairesTest.php` covers it.
+
+## Questionnaire texts (issue #258)
+Migration `2026_12_10_008300_create_questionnaire_texts.php` (staff-console-map.md D04; screen-index.md A08; Q96).
+
+- **Keys:** each text of a version is `<field>.label`, `<field>.help` or `<field>.option.<option>`. `config.questionnaire_text_keys(version)` lists them with their English, in form order (owner only).
+- **`config.questionnaire_texts`:** one translation per version, key and language (`har`, `om`, `am`), trimmed, 1 to 500 characters, with the English it was made from (`source_text`), `draft` or `approved`, and a second person to approve (`questionnaire_texts_second_person`, `questionnaire_texts_approval_complete`). Staff and the worker read it; nobody writes it directly.
+- **Writes:** `config.edit_questionnaire_text(version, key, locale, text, ip)` for a translator or language reviewer for the language, and `config.approve_questionnaire_text(version, key, locale, ip)` for a different language reviewer, only while the English is the one translated. On the audit chain as `translation.questionnaire_edited` and `translation.questionnaire_approved`.
+- **Reading:** `config.questionnaire_text_states(version, locale)` gives each key with its English, its translation and `approved`, `draft`, `stale` or `missing`, for staff. `citizen.questionnaire_texts(version, locales)` gives the citizen site the approved, current texts of a published or retired version, each in the first language of the chain.
+- **App:** `ManageQuestionnaireTexts` (`edit`, `approve`, `states`) and `CitizenDirectory::questionnaireTexts`.
+
+`tests/Database/QuestionnaireTextsTest.php` covers it.
