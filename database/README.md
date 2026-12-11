@@ -1280,3 +1280,29 @@ Errors from `App\Actions\Sla\ConfirmClockChange`:
 | `InvalidArgumentException` | The reason is shorter than 10 or longer than 2000 characters |
 
 `tests/Database/ClockChangeTest.php` covers it.
+
+## Staff alert choices (issue #200)
+Migration `2026_12_10_005500_create_staff_alert_choices.php` is the first of three slices of the external staff alerts (`staff.alert`, notifications.md §5.3, §6; Q68). The queue and the sender come next.
+
+- **One feed:** `messaging.staff_notice_items(day)` gives the notification centre's items for the person in `app.staff_id`: escalations, unaccepted assignments, answered information requests, due hold reviews and approvals waiting (#172, #182).
+  - Each item's case passes `cases.staff_can_see` inside the function. So a caller outside the person's own RLS context, such as the alert queue, counts the same items and never a case the person is excluded from.
+  - `ListStaffNotices` now reads it; what it shows is unchanged.
+- **The choices:** `access.staff_alert_choices`, one row per person who wants alerts outside the staff site.
+  - Channel: SMS or email.
+  - Cadence: a daily digest or immediate alerts.
+  - Language: `har`, `om`, `am` or `en`.
+  - Email goes to the account address. SMS goes to an Ethiopian mobile number (`+2519…` or `+2517…`), kept only while SMS is chosen.
+  - No row means no external alert. The centre in the staff site still lists everything.
+- **Setting them:** `access.set_staff_alerts(channel, cadence, locale, phone, ip)`, for the signed-in person only (`SetStaffAlerts`).
+  - A NULL channel turns the alerts off and removes the row.
+  - Audit event: `staff.alerts_changed`, with the channel, cadence and language, never the number. Turning off alerts that were not on records nothing.
+- **Reading them:** staff read only their own row (`ShowStaffAlerts`, which shows the last two digits of the number). No other runtime role reads the table or calls the functions.
+
+Errors from `App\Actions\Messaging\SetStaffAlerts`:
+
+| Exception | When |
+|---|---|
+| `TransitionRefused` | No signed-in staff member |
+| `InvalidArgumentException` | An unknown channel, cadence or language, or SMS without an Ethiopian mobile number |
+
+`tests/Database/StaffAlertChoicesTest.php` and `tests/Database/StaffNoticesTest.php` cover it.
