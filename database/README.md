@@ -1455,3 +1455,15 @@ Migration `2026_12_10_006600_create_sensitivity_changes.php` adds `cases.sensiti
 - **The actions:** `App\Actions\Cases\SetSensitivity` and `ListSensitivityChanges`, which lists a case's changes oldest first.
 
 `tests/Database/SensitivityTest.php` covers it.
+
+## Suspected duplicates (issue #224)
+Migration `2026_12_10_006700_create_duplicate_suspicions.php` adds `cases.duplicate_suspicions` and two functions for `gms_staff` (staff-console-map.md C06; domain-model.md §1, §3; Q80).
+
+- **The table:** a suspected case and its original, who marked it, in which role and why. At most one open suspicion per pair, whichever way round. Never deleted; cleared once, with a reason.
+- **`cases.mark_duplicate_suspected(case, original, reason, ip)`:** triage, the officer or their seniors, who can see both cases. The suspected case is open; the original may be in any state; neither is tombstoned. The reason has 1 to 1000 characters. The case gets the flag `duplicate_suspected` in `cases.cases.flags`.
+- **`cases.clear_duplicate_suspicion(suspicion, reason, ip)`:** a supervisor or above, who can see both cases, in any state of the case. The flag goes once the case has no open suspicion left; other flags are kept.
+- **Audit:** `case.duplicate_suspected` and `case.duplicate_cleared`, on the suspected case only, without the reason.
+- **Reading:** through RLS, a suspicion only when the person can see both of its cases.
+- **The actions:** `App\Actions\Cases\MarkDuplicateSuspected`, `ClearDuplicateSuspicion` and `ListDuplicateSuspicions`, which lists a case's open suspicions, either way round, oldest first, with the other case's reference and state.
+
+`tests/Database/DuplicateSuspicionTest.php` covers it.
