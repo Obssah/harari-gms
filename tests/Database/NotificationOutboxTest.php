@@ -226,7 +226,7 @@ describe('queueing', function () {
             ['push', 'citizen.notice.generic', 'om', 't3', 'queued'],
             ['sms', 'citizen.notice.generic', 'om', 't3', 'queued'],
         ])->and(array_keys((array) DB::selectOne('SELECT * FROM messaging.notification_outbox LIMIT 1')))->toBe([
-            'id', 'case_id', 'channel', 'template_key', 'locale', 'events', 'status', 'created_at', 'available_at',
+            'id', 'case_id', 'channel', 'template_key', 'locale', 'events', 'status', 'created_at', 'available_at', 'claimed_at',
         ]);
 
         foreach ($notices as $notice) {

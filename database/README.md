@@ -797,3 +797,23 @@ Migration `2026_12_10_003300_create_notification_outbox.php` adds `messaging.not
 - **Later slices:** the sender and delivery attempts, templates and the linter, devices, the reminders on day 5 and day 10 of an information request, interim-reply and extension notices, and the API for A26.
 
 `tests/Database/NotificationOutboxTest.php` covers these rules. Of 72 mutations of the migration, 71 are caught. The survivor is equivalent: every real move into `assigned` other than T3 is a transfer or T17.
+
+## The notice sender (issue #146)
+Migration `2026_12_10_003400_create_notice_sender.php` adds the database side of sending notices (notifications.md §7; data-model.md §5.4; threat model §6.7). Only `gms_worker` may call its functions, and it reads no table directly.
+
+- **Claiming:** `messaging.claim_notices(limit)` (1 to 500) moves due notices from `queued` to `sending`, oldest first, and skips rows another worker holds.
+  - It returns what the sender needs: the id (the provider's client reference), the channel, template, locale, notice tag and the tries so far.
+  - A claim older than 15 minutes is taken again (`claimed_at`).
+  - Due notices that are no longer allowed (channel off, wrong form for discreet mode), or whose case is tombstoned, are cancelled.
+- **The contact path:** `identity.notification_contact(outbox_id)` is the only routine read of the vault.
+  - It returns the sealed contact only for a notice that is `sending` and still allowed, on a channel the case has a contact for.
+  - Each read writes `contact.resolved` (the channel, no value) and a row in `messaging.contact_reads`.
+  - Past 600 reads in an hour it refuses with 53400, so a looping sender stops (Q53).
+- **Tries:** `messaging.record_attempt(outbox_id, provider, accepted, provider_message_id, error_code)` writes `messaging.delivery_attempts`: no text, no contact.
+  - Accepted: `sent`.
+  - Failed: back to `queued` after 5 minutes, doubling each try (`messaging.retry_time`), with SMS kept out of 21:00–07:00. It becomes `failed` once the next try would fall more than 24 hours after the notice was made.
+- The outbox guard now lets `available_at` grow, but only for such a retry.
+- Attempts and contact reads are never changed and may be removed only after 90 days.
+- **Later slices:** the PHP sender and its gateway ports, rendering, delivery reports, the fallback SMS aggregator after 3 failures, the 90-day deletion job and the shutdown hold.
+
+`tests/Database/NoticeSenderTest.php` covers these rules. Of 31 mutations of the migration, 30 are caught. The survivor is equivalent: for a notice that is not being sent, the outbox guard refuses the status change anyway.

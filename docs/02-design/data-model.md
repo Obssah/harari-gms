@@ -179,6 +179,10 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
   - The outbox row has no `recipient_ref`: the sender resolves the case's contact when it sends.
   - It has `template_key` in place of `template_version_id` until templates are built, and `events` in place of `payload` and `coalesce_key`.
   - `merged` is not a status: a later event joins the notice instead.
+- **Result (2026-12-11, #146): the notice sender in the database.** Built in Phase 1B: `database/README.md`, "The notice sender". Differences from §3.4 and §5.4:
+  - `messaging.delivery_attempts` has `attempt_no`, and `outcome` (`accepted`, `failed`) in place of `status`; delivery reports come later.
+  - `identity.notification_contact` finds the contact by the notice's case and channel, as the outbox has no `recipient_ref`, and checks the notice is still allowed in place of a `discreet` flag on the row.
+  - Reads are capped per hour through `messaging.contact_reads` (threat model §6.7, Q53).
 
 ### 3.7 `access` (M10)
 
