@@ -291,3 +291,31 @@ it('stops the senders on a paused channel and leaves its notices and alerts wait
     DB::update("UPDATE config.channel_settings SET paused = false WHERE channel = 'sms'");
     expect($asWorker(fn () => app(SendNotices::class)->handle('sms'))['sent'])->toBe(1);
 });
+
+it('gives each refusal its own SQL state, keeps the source address of a pause, and reads a blank short code as none', function () {
+    $state = fn (string $sql, array $bindings): string => (function () use ($sql, $bindings): string {
+        try {
+            DB::transaction(fn () => DB::select($sql, $bindings));
+
+            return '';
+        } catch (QueryException $e) {
+            return (string) $e->getCode();
+        }
+    })();
+
+    $seen = chsAs($this->admin, ChannelSettings::SMS_SENDER_STEP_UP, fn () => [
+        $state('SELECT config.set_channel_paused(?, NULL, ?, NULL)', ['sms', CHS_REASON]),
+        $state('SELECT config.set_channel_paused(?, true, ?, NULL)', ['telegram', CHS_REASON]),
+        chs()->pause($this->admin, 'sms', CHS_REASON, '192.0.2.20'),
+        DB::scalar("SELECT host(source_ip) FROM audit.events WHERE action = 'config.channel_paused' ORDER BY id DESC LIMIT 1"),
+        chs()->setSmsSender($this->admin, 'HarariGMS', '   ', CHS_REASON),
+        (array) DB::selectOne("SELECT sms_sender_id, sms_short_code FROM config.channel_settings WHERE channel = 'sms'"),
+    ]);
+
+    expect($seen[0])->toBe('22023')
+        ->and($seen[1])->toBe('P0002')
+        ->and($seen[2])->toBeTrue()
+        ->and($seen[3])->toBe('192.0.2.20')
+        ->and($seen[4])->toBeTrue()
+        ->and($seen[5])->toBe(['sms_sender_id' => 'HarariGMS', 'sms_short_code' => null]);
+});
