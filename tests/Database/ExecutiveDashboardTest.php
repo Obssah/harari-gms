@@ -376,3 +376,92 @@ it('rebuilds the facts from the nightly command', function () {
         ->and(Artisan::output())->toContain('Rebuilt 3 case facts.')
         ->and(DB::scalar('SELECT count(*) FROM analytics.case_facts'))->toBe(3);
 });
+
+it('keeps L3 for open cases only, and on time for the resolution clock only', function () {
+    $closedAtL3 = exdCase(['state' => 'closed', 'escalation_level' => 3]);
+    exdCase(['escalation_level' => 2]);
+    exdClock($closedAtL3, 1, true);
+    DB::statement('SET LOCAL session_replication_role = replica');
+    DB::insert(
+        "INSERT INTO sla.case_clocks (case_id, kind, generation, policy_version_id, started_at, original_due_at, due_at, stopped_at, met_original)
+         VALUES (?, 'first_response', 3, gen_random_uuid(), '2026-03-10', '2026-03-12', '2026-03-12', '2026-03-13', false)",
+        [$closedAtL3],
+    );
+    DB::statement('SET LOCAL session_replication_role = origin');
+
+    app(RefreshCaseFacts::class)->handle();
+
+    expect(DB::select('SELECT closed, at_l3, on_time FROM analytics.case_facts ORDER BY closed'))->toEqual([
+        (object) ['closed' => false, 'at_l3' => false, 'on_time' => null],
+        (object) ['closed' => true, 'at_l3' => false, 'on_time' => true],
+    ]);
+});
+
+it('refuses a key or a count that breaks its rules', function () {
+    exdCase();
+    app(RefreshCaseFacts::class)->handle();
+    $state = function (string $sql): string {
+        try {
+            DB::transaction(fn () => DB::statement($sql));
+
+            return '';
+        } catch (QueryException $e) {
+            return (string) $e->getCode();
+        }
+    };
+
+    expect($state("UPDATE analytics.fact_key SET salt = '\\x00'"))->toBe('23514')
+        ->and($state('UPDATE analytics.fact_key SET salt = sha256(salt)'))->toBe('')
+        ->and($state('UPDATE analytics.facts_built SET facts = -1'))->toBe('23514')
+        ->and($state('UPDATE analytics.facts_built SET facts = 0'))->toBe('');
+});
+
+it('counts the facts of the last rebuild', function () {
+    exdCase();
+    app(RefreshCaseFacts::class)->handle();
+    exdCases(2);
+    app(RefreshCaseFacts::class)->handle();
+
+    expect(DB::scalar('SELECT facts FROM analytics.facts_built'))->toBe(3);
+});
+
+it('hides a median over fewer than 5 closed cases and a rate over fewer than 5 filed', function () {
+    exdCases(4, ['state' => 'closed', 'appeal_count' => 1]);
+    exdCases(1);
+    exdCases(4, ['state' => 'closed', 'appeal_count' => 1, 'created_at' => '2026-04-02 09:00:00+03', 'closed_at' => '2026-04-20 09:00:00+03']);
+
+    $cells = exdShow($this->viewer, to: '2026-04-30');
+
+    expect(exdCell($cells, 'region'))->toMatchArray(['filed' => 5, 'median_days' => null, 'appeal_rate' => 0.8])
+        ->and(exdCell($cells, 'region', '2026-04-01'))->toMatchArray(['filed' => null, 'median_days' => null, 'appeal_rate' => null]);
+});
+
+it('hides one more count per month, and orders the cells by month then group', function () {
+    foreach (['2026-03-10 09:00:00+03', '2026-04-10 09:00:00+03'] as $at) {
+        exdCases(7, ['created_at' => $at]);
+        exdCases(6, ['lead_office_id' => $this->officeB, 'created_at' => $at]);
+        exdCases(2, ['lead_office_id' => $this->officeC, 'created_at' => $at]);
+    }
+
+    $cells = exdShow($this->viewer, to: '2026-04-30', by: 'office');
+    $groups = [$this->officeA, $this->officeB, $this->officeC];
+    sort($groups);
+
+    expect(array_map(fn (array $c): string => $c['month'].' '.$c['group'], $cells))
+        ->toBe([...array_map(fn ($g) => "2026-03-01 {$g}", $groups), ...array_map(fn ($g) => "2026-04-01 {$g}", $groups)])
+        ->and(array_column($cells, 'filed'))->toBe(array_map(fn (array $c) => $c['group'] === $this->officeA ? 7 : null, $cells));
+});
+
+it('refuses a missing from month', function () {
+    $state = $this->asRole('gms_staff', $this->viewer->id, function (): string {
+        try {
+            DB::select("SELECT * FROM analytics.dashboard(NULL, '2026-03-31', 'region')");
+
+            return '';
+        } catch (QueryException $e) {
+            return (string) $e->getCode();
+        }
+    });
+
+    expect($state)->toBe('22023');
+});
