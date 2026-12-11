@@ -122,7 +122,7 @@ it('records the outcome, what the citizen is told in the case language, the corr
             'corrective_action' => 'The office will answer within ten working days.', 'root_cause_code' => 'late_service',
             'proposed_by' => $this->officer->id, 'decision' => null])
         ->and(rspCommitCheck())->toBe('')
-        ->and(DB::scalar("SELECT count(*) FROM audit.events WHERE case_id = ? AND action = 'case.state_changed' AND data->>'to' = 'pending_approval'", [$this->case]))->toBe(1);
+        ->and(DB::scalar("SELECT host(source_ip) FROM audit.events WHERE case_id = ? AND action = 'case.state_changed' AND data->>'to' = 'pending_approval'", [$this->case]))->toBe('192.0.2.140');
 });
 
 it('takes no root-cause code, and keeps the texts through approval', function () {
@@ -212,13 +212,27 @@ it('keeps what a proposal says: set once, together, while it is open', function 
         ->and($update('root_cause_code = NULL'))->toBe('55000')
         ->and($update('citizen_explanation = NULL, explanation_locale = NULL, corrective_action = NULL'))->toBe('55000');
 
+    $codeless = rspCase('HR-2026-RSP03');
+    $other = rspPropose(rootCause: null, case: $codeless);
+    expect(rspState("UPDATE cases.resolution_proposals SET citizen_explanation = 'Another.' WHERE id = ?", [$other]))->toBe('55000')
+        ->and(rspState("UPDATE cases.resolution_proposals SET root_cause_code = 'late' WHERE id = ?", [$other]))->toBe('55000');
+
     // A proposal reached without texts takes them only while it is open.
     rspDecide(CaseAction::ReturnProposal);
     $bare = (string) DB::scalar("INSERT INTO cases.resolution_proposals (case_id, outcome_code, proposed_by) VALUES (?, 'remedied', ?) RETURNING id", [$this->case, $this->officer->id]);
     $fill = "citizen_explanation = 'E.', explanation_locale = 'om', corrective_action = 'C.'";
     expect(rspState("UPDATE cases.resolution_proposals SET {$fill} WHERE id = ?", [$bare]))->toBe('')
         ->and(rspState("UPDATE cases.resolution_proposals SET {$fill}, root_cause_code = 'x' WHERE id = ?", [$id]))->toBe('55000')
-        ->and(rspState("UPDATE cases.resolution_proposals SET root_cause_code = 'x' WHERE id = ?", [$bare]))->toBe('55000');
+        ->and(rspState("UPDATE cases.resolution_proposals SET root_cause_code = 'x' WHERE id = ?", [$bare]))->toBe('55000')
+        // Not with a decision in the same change, nor by undoing one.
+        ->and(rspState("UPDATE cases.resolution_proposals SET {$fill}, decision = 'returned', decided_by = ?, decided_at = now() WHERE id = ?", [$this->supervisor->id, $bare]))->toBe('55000')
+        ->and(rspState("UPDATE cases.resolution_proposals SET {$fill}, decision = NULL, decided_by = NULL, decided_at = NULL WHERE id = ?", [$id]))->toBe('55000');
+
+    // A proposal reached with a code and no texts keeps its code as it is.
+    DB::statement('UPDATE cases.resolution_proposals SET decision = ?, decided_by = ?, decided_at = now() WHERE id = ?', ['returned', $this->supervisor->id, $bare]);
+    expect(rspState("UPDATE cases.resolution_proposals SET {$fill}, decision = NULL, decided_by = NULL, decided_at = NULL WHERE id = ?", [$bare]))->toBe('55000');
+    $coded = (string) DB::scalar("INSERT INTO cases.resolution_proposals (case_id, outcome_code, proposed_by, root_cause_code) VALUES (?, 'remedied', ?, 'late') RETURNING id", [$this->case, $this->officer->id]);
+    expect(rspState("UPDATE cases.resolution_proposals SET {$fill} WHERE id = ?", [$coded]))->toBe('55000');
 });
 
 it('keeps the three texts together, and the code well formed, in the table itself', function () {
@@ -230,6 +244,7 @@ it('keeps the three texts together, and the code well formed, in the table itsel
     expect($insert('citizen_explanation', "'E.'"))->toBe('23514')
         ->and($insert('citizen_explanation, explanation_locale', "'E.', 'om'"))->toBe('23514')
         ->and($insert('corrective_action', "'C.'"))->toBe('23514')
+        ->and($insert('citizen_explanation, corrective_action', "'E.', 'C.'"))->toBe('23514')
         ->and($insert('citizen_explanation, explanation_locale, corrective_action', "'E.', 'xx', 'C.'"))->toBe('23514')
         ->and($insert('citizen_explanation, explanation_locale, corrective_action', "' ', 'om', 'C.'"))->toBe('23514')
         ->and($insert('citizen_explanation, explanation_locale, corrective_action', "'E.', 'om', ' '"))->toBe('23514')
@@ -238,6 +253,7 @@ it('keeps the three texts together, and the code well formed, in the table itsel
 });
 
 it('clears the texts when the case is tombstoned, and keeps the code', function () {
+    $kept = rspPropose(case: rspCase('HR-2026-RSP04'));
     $id = rspPropose();
     rspDecide(CaseAction::ApproveResolution);
     DB::select("SELECT set_config('app.in_transition', 'on', true)");
@@ -248,7 +264,9 @@ it('clears the texts when the case is tombstoned, and keeps the code', function 
 
     expect(DB::selectOne('SELECT citizen_explanation, explanation_locale, corrective_action, root_cause_code FROM cases.resolution_proposals WHERE id = ?', [$id]))
         ->toEqual((object) ['citizen_explanation' => null, 'explanation_locale' => null, 'corrective_action' => null, 'root_cause_code' => 'late_service'])
-        ->and(rspState("UPDATE cases.resolution_proposals SET citizen_explanation = 'Back.', explanation_locale = 'om', corrective_action = 'Back.' WHERE id = ?", [$id]))->toBe('55000');
+        ->and(rspState("UPDATE cases.resolution_proposals SET citizen_explanation = 'Back.', explanation_locale = 'om', corrective_action = 'Back.' WHERE id = ?", [$id]))->toBe('55000')
+        ->and(rspState("UPDATE cases.resolution_proposals SET root_cause_code = 'other' WHERE id = ?", [$id]))->toBe('55000')
+        ->and(DB::scalar('SELECT citizen_explanation IS NOT NULL FROM cases.resolution_proposals WHERE id = ?', [$kept]))->toBeTrue();
 });
 
 it('lets only staff propose this way', function () {
