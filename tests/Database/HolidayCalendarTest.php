@@ -89,8 +89,11 @@ it('marks a movable holiday that has passed as read-only, and leaves out removed
     $this->calendar->remove($this->second, $removed);
 
     $rows = $this->calendar->year($this->officer, hclYear($past));
+    $today = $this->calendar->enterMovable($this->owner, 'sla.holiday.mawlid', hclToday()->toDateString());
+    $todayRow = collect($this->calendar->year($this->officer, hclYear(hclToday())))->firstWhere('id', $today);
 
     expect(array_column($rows, 'editable', 'name_key'))->toBe(['sla.holiday.eid_al_adha' => false])
+        ->and($todayRow['editable'] ?? null)->toBeTrue()
         ->and(fn () => $this->calendar->remove($this->owner, $removed))->toThrow(HolidayNotFound::class);
 });
 
