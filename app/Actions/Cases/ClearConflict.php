@@ -15,8 +15,10 @@ use InvalidArgumentException;
 /**
  * A supervisor clears a conflict declaration, with a reason, so the
  * declarer sees the case again (screen C11; issue #218; Q77). It needs a
- * step-up for conflict.clear on the declaration's case. The declarer
- * never clears their own. The rules are in cases.clear_conflict.
+ * step-up for conflict.clear on the declaration's case; for a
+ * declaration about an official (issue #228; Q82), a step-up that names
+ * no case, by a supervisor whose scope covers the official's office. The
+ * declarer never clears their own. The rules are in cases.clear_conflict.
  */
 final class ClearConflict
 {
@@ -31,7 +33,7 @@ final class ClearConflict
 
         try {
             StaffContext::run($user->id, function () use ($declarationId, $reason, $sourceIp, &$caseId): void {
-                // The step-up is for the declaration's case; supervisors read the declarations on cases they see.
+                // The step-up is for the declaration's case, or no case for one about an official.
                 $found = DB::scalar('SELECT case_id FROM cases.conflict_declarations WHERE id = ?::uuid', [$declarationId]);
                 $caseId = is_string($found) ? $found : null;
 

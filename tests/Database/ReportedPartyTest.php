@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Cases\AddReportedParty;
+use App\Actions\Cases\DeclareConflict;
 use App\Actions\Cases\ListReportedParties;
 use App\Actions\Cases\RemoveReportedParty;
 use App\Domain\Cases\CaseNotFound;
@@ -256,8 +257,9 @@ it('drops a line-manager exclusion of a person who stays excluded as a named off
 
 it('leaves declaration and manual exclusions alone, and other cases too', function () {
     $other = $this->case('HR-2026-RPT02', $this->office);
-    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'declaration'), (?, ?, 'manual'), (?, ?, 'manual')",
-        [$this->case, $this->clerk->id, $this->case, $this->head->id, $other, $this->clerk2->id]);
+    app(DeclareConflict::class)->handle($this->clerk, $this->case, 'The complainant is my neighbour.');
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual'), (?, ?, 'manual')",
+        [$this->case, $this->head->id, $other, $this->clerk2->id]);
 
     $id = rptAdd($this->triage, $this->clerkOfficial);
     expect(rptExcluded())->toBe(['Clerk Rpt:declaration', 'Clerk Rpt:reported_official', 'Head Rpt:manual', 'Manager Rpt:line_manager']);

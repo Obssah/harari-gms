@@ -1480,3 +1480,17 @@ Migration `2026_12_10_006800_create_case_parties.php` adds `cases.case_parties`,
 - **The actions:** `App\Actions\Cases\AddReportedParty`, `RemoveReportedParty` and `ListReportedParties`, which lists a case's open parties, oldest first, with the office's and the official's names.
 
 `tests/Database/ReportedPartyTest.php` covers it.
+
+## Conflict declarations about an official (issue #228)
+Migration `2026_12_10_006900_create_official_conflict_declarations.php` lets a declaration name an official instead of a case, and makes the `declaration` exclusions derived (domain-model.md §5 rules 1, 3 and 5; data-model.md §3.1; Q77; Q82).
+
+- **The table:** `cases.conflict_declarations` names a case or an official (`official_id`), never both (CHECK). One open declaration per person and official. The guard keeps the official, as it keeps the case.
+- **`cases.refresh_exclusions(case)`:** now also derives the case's `declaration` exclusions: everyone with an open declaration on the case, and everyone with an open declaration about an official the case names as an open party. It still never touches `manual` rows.
+- **`cases.declare_conflict_about_official(official, reason, ip)`:** any member of staff, about any official in the directory, with a reason of 1 to 1000 characters. It refreshes every case naming the official, so the declarer loses sight of them at once; naming the official on a case later excludes them too.
+- **`cases.clear_conflict(declaration, reason, ip)`:** now clears both kinds and refreshes the cases concerned. For a declaration about an official: a supervisor in force whose scope covers the official's office (`cases.staff_covers_official`), with a step-up for `conflict.clear` that names no case.
+- **Reading:** supervisors also read, through RLS, the declarations about the officials their scope covers.
+- **Locks:** both functions lock the official's row. Naming a party takes a key share on it, so a declaration and a new party never miss each other.
+- **Audit:** `conflict.declared` and `conflict.cleared`, without a case and without the reason.
+- **The actions:** `App\Actions\Cases\DeclareConflictAboutOfficial`; `ClearConflict`, and `ListConflictDeclarations`, which adds `official_id` and `official_name` and can filter by official.
+
+`tests/Database/OfficialConflictTest.php` covers it.
