@@ -347,3 +347,43 @@ it('lets staff and the worker read categories, and the citizen site only the tre
     expect(test()->asRole('gms_worker', null, fn () => DB::scalar('SELECT key FROM config.categories WHERE id = ?', [$id])))->toBe('visible')
         ->and(catAs($this->officer, fn () => DB::scalar('SELECT count(*) FROM config.categories')))->toBe(1);
 });
+
+it('keeps names trimmed, refuses a loop by name, and dates each change', function () {
+    $a = catMake('loop_a');
+    $b = catMake('loop_b', $a);
+    $old = (string) DB::scalar("INSERT INTO config.categories (key, name, created_at, updated_at) VALUES ('dated', 'Dated', now() - interval '2 days', now() - interval '2 days') RETURNING id");
+
+    $outcome = catAs($this->owner, function () use ($a, $b, $old) {
+        $untrimmed = catThrown(fn () => DB::transaction(fn () => DB::insert("INSERT INTO config.categories (key, name) VALUES ('untrimmed', ' Untrimmed ')")));
+        $loop = catThrown(fn () => DB::transaction(fn () => DB::update('UPDATE config.categories SET parent_id = ? WHERE id = ?', [$b, $a])));
+        DB::update("UPDATE config.categories SET name = 'Dated' WHERE id = ?", [$old]);
+        $sameTouched = DB::scalar('SELECT updated_at > created_at + interval \'1 day\' FROM config.categories WHERE id = ?', [$old]);
+        app(UpdateCategory::class)->handle($this->owner, $old, ['sort_order' => 7]);
+        DB::statement('RESET ROLE');
+
+        return [$untrimmed, $loop, DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'config.category_updated'"), $sameTouched,
+            DB::scalar('SELECT updated_at > created_at + interval \'1 day\' FROM config.categories WHERE id = ?', [$old]),
+            json_decode((string) DB::scalar("SELECT data FROM audit.events WHERE action = 'config.category_updated'"), true)];
+    });
+
+    expect($outcome[0])->toBeInstanceOf(QueryException::class)
+        ->and($outcome[0]->getCode())->toBe('23514')
+        ->and($outcome[1]?->getMessage())->toContain('a category cannot sit under itself')
+        ->and($outcome[2])->toBe(1)
+        ->and($outcome[3])->toBeTrue()
+        ->and($outcome[4])->toBeTrue()
+        ->and($outcome[5])->toBe(['changes' => ['sort_order' => [0, 7]]]);
+});
+
+it('changes nothing for staff who are not content owners, and hides a branch under an inactive top', function () {
+    $id = catMake('guarded');
+    $top = catMake('closed_top', active: false);
+    catMake('open_child', $top);
+
+    $updated = catAs($this->officer, fn () => DB::update("UPDATE config.categories SET name = 'Changed name' WHERE id = ?", [$id]));
+    $tree = test()->asRole('gms_citizen', null, fn () => app(CitizenDirectory::class)->categories('en'));
+
+    expect($updated)->toBe(0)
+        ->and(DB::scalar('SELECT name FROM config.categories WHERE id = ?', [$id]))->toBe('Synthetic guarded')
+        ->and(catKeys($tree))->toBe(['guarded']);
+});
