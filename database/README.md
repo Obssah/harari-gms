@@ -1536,3 +1536,15 @@ Migration `2026_12_10_007300_add_resolution_texts.php` completes `cases.resoluti
 - **The actions:** `App\Actions\Cases\ProposeResolution` maps refusals as the transitions do. `ListResolutionProposals` lists a case's proposals, oldest first, with the names of who proposed and who decided.
 
 `tests/Database/ResolutionTextsTest.php` covers it.
+
+## The approved resolution on the citizen's case page (issue #238)
+Migration `2026_12_10_007400_show_resolutions.php` adds the approved resolution to `citizen.case_view` (domain-model.md T12, §1.5 P4; screen A17; Q86, Q87). Its `down()` puts back the function of `2026_12_10_004600`, byte for byte. `ViewCase` and `GET /api/v1/cases/{caseId}` return it as `resolution`:
+
+- **`outcome`:** the outcome code. The client gives it a label.
+- **`explanation` and `language`:** what the officer wrote for the filer, in the case language, as approved (Q86).
+- **`corrective_action`:** what the office will correct.
+- **`resolved_on`:** the local date (Africa/Addis_Ababa, Gregorian) of the approval.
+- **When:** the filer's own latest approved proposal, while the case is resolved, under appeal, closed after rating or closed after a dismissed appeal. Null before approval, once an upheld appeal or a reopening sends the case back to work, on a withdrawn case and on a merged case.
+- **Never shown:** who proposed or approved it, and the root-cause code.
+
+`tests/Database/CitizenResolutionTest.php` covers it, with the key lists in `tests/Database/CaseApiTest.php`, `tests/Database/ReceiptCredentialTest.php` and `tests/Database/SlaExpectedDateTest.php`.

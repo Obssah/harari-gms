@@ -118,6 +118,8 @@ These are the five stages of Gate D screen A17, plus **Appeal**, which shows onl
 
 The public stage is **computed** only from the state, the closure reason and these flags. Staff never type it, and no free text from internal notes reaches it.
 
+- **Result (2026-12-11, #238): the decision at P4.** The case page also shows the filer's approved resolution while it stands: the outcome code, the explanation written for them in the case language, the corrective action and the date of the approval (`database/README.md`, "The approved resolution on the citizen's case page"; Q87). It is text staff wrote for the citizen in the proposal (Q86), approved by a supervisor; nothing from internal notes.
+
 ### 1.6 Clocks
 The numbers are set in the SLA and escalation design (#17, Lane 2). Until then, A09 applies. This section fixes only *when* each clock starts, pauses and stops.
 

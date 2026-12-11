@@ -1051,6 +1051,33 @@ components:
                 decided_on:
                   type: string
                   format: date
+        resolution:
+          description: |
+            The filer's approved resolution while it stands (domain-model.md
+            T12; issues #236, #238; Q86, Q87): the outcome code, the
+            explanation written for the filer and its language (the case
+            language), the corrective action and the local date
+            (Africa/Addis_Ababa, Gregorian) of the approval. Shown while the
+            case is resolved, under appeal, closed after the resolution or
+            after a dismissed appeal; null otherwise, and on a merged case.
+            Never names staff and never gives the root-cause code.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [outcome, explanation, language, corrective_action, resolved_on]
+              properties:
+                outcome:
+                  type: string
+                explanation:
+                  type: [string, 'null']
+                language:
+                  type: [string, 'null']
+                  enum: [har, om, am, en, null]
+                corrective_action:
+                  type: [string, 'null']
+                resolved_on:
+                  type: string
+                  format: date
 
     Message:
       type: object
