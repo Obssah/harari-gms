@@ -84,6 +84,7 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
   - The Ethiopian year for references is computed in the database (`cases.ethiopian_year`). The PHP calendar (port list part 1, Lane 2) must give the same year; a shared test vector is in `tests/Database/RegisterCaseTest.php`.
 
 - **Result (2026-12-10, #68): ratings and appeals.** `cases.ratings` adds `comment_language`. `cases.appeals` adds `grounds_code`: the three reasons on screen A22, plus `wrongly_closed` for T16. The rating and appeal windows are checked inside the `citizen.*` functions (`database/README.md`, "The citizen's own actions").
+- **Result (2026-12-11, #196): `case_text_translations`.** Built in Phase 1B: `database/README.md`, "Translations of citizen text". Differences from the row above: the source is named by `cases.translation_requests` (`source_kind` `case_description` or `message`, `source_id`, `source_language`, `target_locale`), and each translation points to its request. `method` is `human` only, as A19 requires for the MVP.
 
 ### 3.2 `identity` (M2): the most protected schema
 

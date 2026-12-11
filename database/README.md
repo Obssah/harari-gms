@@ -1225,3 +1225,26 @@ The notice sender keeps three kinds of record, none with a text or a contact: th
 | `InvalidArgumentException` | The reason is shorter than 10 or longer than 2000 characters |
 
 `tests/Database/ManualEscalationTest.php` covers it.
+
+## Translations of citizen text (issue #196)
+Staff who do not read the citizen's language ask a **human translator** for the text (i18n.md §3.1; A19). The original is the record and never changes. The translation is a separate row in **`cases.case_text_translations`**, made for one request in **`cases.translation_requests`**.
+
+- **Asking:** `cases.request_translation` (`App\Actions\Cases\RequestTranslation`).
+  - **Who:** the case-handling roles of internal notes (Q63), on a case they can see.
+  - **What:** the case description (`case_description`, the case's id) or a citizen message (`message`, the message's id). A staff message, another case's text or a tombstoned case is not found.
+  - **Languages:** the text's language must be known (not `und`). The target is another of `har`, `om`, `am` and `en`.
+  - **Once:** one request per text and target language.
+- **The queue:** `cases.translation_queue()` (`App\Actions\Cases\ListTranslationQueue`), oldest first. It shows the open requests whose text is in a language the person is a translator for, with the text alone: no case reference, filer or other content (Q66). A translator excluded from the case never sees its requests. Translators get no other access to the case.
+- **Translating:** `cases.submit_translation` (`App\Actions\Cases\SubmitTranslation`), by such a translator. The translation has 1–20000 characters, trimmed, and `method` is `human` only. It closes the request.
+- **Reading:** through RLS, on the cases the person can see (`App\Actions\Cases\ListCaseTranslations`), with each request and its translation once made.
+- **Audit:** `translation.requested` and `translation.submitted`, with the two languages and no text.
+- **Never changed:** requests and translations are never edited or deleted; a request only closes, once. At the tombstone, translation texts are cleared and open requests leave the queue.
+
+| Error | When |
+|---|---|
+| `CaseNotFound` | The case or the text is not found, or, for a translator, the request is not theirs to see |
+| `TransitionRefused` | The person holds no case-handling role |
+| `TransitionNotAllowed` | The text's language is unknown, the translation is already asked for, or the request is already translated |
+| `InvalidArgumentException` | The target is not another of the four languages, or the translation is empty or too long |
+
+`tests/Database/CaseTranslationsTest.php` covers it.
