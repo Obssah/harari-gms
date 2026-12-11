@@ -224,3 +224,125 @@ it('refuses a tab the person holds no role for now', function () {
     DB::update("UPDATE access.role_assignments SET valid_from = now() - interval '2 days', valid_to = now() - interval '1 day' WHERE staff_user_id = ?", [$this->supervisorA->id]);
     expect(fn () => sqQueue($this->supervisorA, CaseQueue::AwaitingCitizen))->toThrow(QueueNotAllowed::class);
 });
+
+/** A case registered $daysAgo days ago (its resolution clock starts then), in $state since $stateDaysAgo days. */
+function sqAgedCase(string $reference, string $state, int $daysAgo, int $stateDaysAgo, ?string $office = SQ_OFFICE_A): string
+{
+    DB::select("SELECT set_config('app.in_transition', 'on', true)");
+    $id = (string) DB::scalar(
+        'INSERT INTO cases.cases (reference, lead_office_id, created_at, state_changed_at)
+         VALUES (?, ?, now() - make_interval(days => ?), now() - make_interval(days => ?)) RETURNING id',
+        [$reference, $office, $daysAgo, $daysAgo],
+    );
+    DB::update(
+        "UPDATE cases.cases SET state = ?, state_changed_at = now() - make_interval(days => ?),
+            closure_reason = CASE WHEN ? = 'closed' THEN 'withdrawn' END, closed_at = CASE WHEN ? = 'closed' THEN now() - make_interval(days => ?) END
+         WHERE id = ?",
+        [$state, $stateDaysAgo, $state, $state, $stateDaysAgo, $id],
+    );
+    DB::select("SELECT set_config('app.in_transition', 'off', true)");
+
+    return $id;
+}
+
+/** An escalation step of the case, $daysAgo days ago, alerting $to at $atLevel; the case's level becomes $caseLevel. */
+function sqEscalation(string $caseId, int $from, int $level, string $reason, float $daysAgo, ?StaffUser $to, int $atLevel, int $caseLevel): void
+{
+    $trigger = match ($reason) {
+        'left_breach' => 'reset',
+        'breach_without_reply' => 'breach',
+        default => 'threshold',
+    };
+    $event = (string) DB::scalar(
+        'INSERT INTO sla.escalation_events (case_id, from_level, level, trigger, reason, occurred_at)
+         VALUES (?, ?, ?, ?, ?, now() - make_interval(secs => ?)) RETURNING id',
+        [$caseId, $from, $level, $trigger, $reason, (int) round($daysAgo * 86400)],
+    );
+    if ($to !== null) {
+        DB::insert('INSERT INTO sla.escalation_alerts (event_id, staff_id, at_level) VALUES (?, ?, ?)', [$event, $to->id, $atLevel]);
+    }
+    DB::update('UPDATE cases.cases SET escalation_level = ? WHERE id = ?', [$caseLevel, $caseId]);
+}
+
+it('lists cases whose staff clocks are at risk or breached, in my scope', function () {
+    sqAgedCase('GMS-2019-000781', 'investigation', 18, 17);
+    sqAgedCase('GMS-2019-000782', 'investigation', 3, 2);
+    // past half its time, short of the at-risk share
+    sqAgedCase('GMS-2019-000790', 'investigation', 13, 12);
+    sqAgedCase('GMS-2019-000783', 'investigation', 25, 24);
+    sqAgedCase('GMS-2019-000784', 'investigation', 18, 17, SQ_OFFICE_B);
+    // the first response (3 working days) breached; the resolution clock is under half used
+    sqAgedCase('GMS-2019-000785', 'assigned', 10, 9);
+    // the appeal decision (30 days) breached
+    sqAgedCase('GMS-2019-000786', 'appeal', 60, 35);
+    // on hold since the day after registration: paused time is left out
+    sqAgedCase('GMS-2019-000787', 'on_hold', 18, 17);
+    // only the citizen's rating window runs, and it is over: not a staff deadline
+    sqAgedCase('GMS-2019-000788', 'resolved', 40, 20);
+    sqAgedCase('GMS-2019-000789', 'closed', 40, 1);
+
+    $expected = ['GMS-2019-000786', 'GMS-2019-000783', 'GMS-2019-000781', 'GMS-2019-000785'];
+    expect(sqQueue($this->officerA, CaseQueue::AtRiskOrBreached))->toBe($expected)
+        ->and(sqQueue($this->supervisorA, CaseQueue::AtRiskOrBreached))->toBe($expected)
+        ->and(sqQueue($this->headA, CaseQueue::AtRiskOrBreached))->toBe($expected)
+        ->and(sqQueue($this->officerB, CaseQueue::AtRiskOrBreached))->toBe(['GMS-2019-000784']);
+});
+
+it('tells the health of a case only to someone who may see it', function () {
+    $atRisk = sqAgedCase('GMS-2019-000791', 'investigation', 18, 17);
+    $breached = sqAgedCase('GMS-2019-000792', 'investigation', 25, 24);
+    $onTrack = sqAgedCase('GMS-2019-000793', 'investigation', 3, 2);
+    $closed = sqAgedCase('GMS-2019-000794', 'closed', 40, 1);
+    $health = fn (StaffUser $user, string $case) => $this->asRole('gms_staff', $user->id, fn () => DB::scalar('SELECT sla.case_health(?::uuid)', [$case]));
+
+    expect($health($this->officerA, $atRisk))->toBe('at_risk')
+        ->and($health($this->officerA, $breached))->toBe('breached')
+        ->and($health($this->officerA, $onTrack))->toBe('on_track')
+        ->and($health($this->officerA, $closed))->toBeNull()
+        ->and($health($this->officerB, $breached))->toBeNull();
+
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$breached, $this->officerA->id]);
+    expect($health($this->officerA, $breached))->toBeNull()
+        ->and(sqQueue($this->officerA, CaseQueue::AtRiskOrBreached))->toBe(['GMS-2019-000791']);
+});
+
+it('lists cases the ladder escalated to me, until the case is reset', function () {
+    $goHead = sqStaff('Grievance Head Sq', 'grievance_office_head');
+    $mine = sqAgedCase('GMS-2019-000801', 'investigation', 18, 17);
+    sqEscalation($mine, 0, 1, 'at_risk', 2, $this->supervisorA, 1, 1);
+    $climbed = sqAgedCase('GMS-2019-000802', 'investigation', 25, 24);
+    sqEscalation($climbed, 0, 1, 'at_risk', 4, $this->supervisorA, 1, 1);
+    sqEscalation($climbed, 1, 3, 'breach_without_reply', 3, $goHead, 3, 3);
+    $reset = sqAgedCase('GMS-2019-000803', 'investigation', 18, 17);
+    sqEscalation($reset, 0, 1, 'at_risk', 3, $this->supervisorA, 1, 1);
+    sqEscalation($reset, 1, 0, 'left_breach', 2, null, 0, 0);
+    $again = sqAgedCase('GMS-2019-000804', 'investigation', 18, 17);
+    sqEscalation($again, 0, 1, 'at_risk', 3, $this->supervisorA, 1, 1);
+    sqEscalation($again, 1, 0, 'left_breach', 2, null, 0, 0);
+    // escalated again at the moment of the reset (one ladder step does both)
+    sqEscalation($again, 0, 1, 'at_risk', 2, $this->headA, 2, 1);
+
+    expect(sqQueue($this->supervisorA, CaseQueue::EscalatedToMe))->toBe(['GMS-2019-000802', 'GMS-2019-000801'])
+        ->and(sqQueue($this->headA, CaseQueue::EscalatedToMe))->toBe(['GMS-2019-000804'])
+        ->and(sqQueue($goHead, CaseQueue::EscalatedToMe))->toBe(['GMS-2019-000802']);
+});
+
+it('leaves out reminders: an L0 alert is not an escalation', function () {
+    $reminded = sqAgedCase('GMS-2019-000811', 'investigation', 12, 11);
+    // nobody at L0, so the half-time reminder climbed to the supervisor (rule 8)
+    sqEscalation($reminded, 0, 0, 'half_time', 1, $this->supervisorA, 1, 0);
+    $raised = sqAgedCase('GMS-2019-000812', 'investigation', 18, 17);
+    sqEscalation($raised, 0, 0, 'half_time', 3, $this->supervisorA, 0, 0);
+    sqEscalation($raised, 0, 1, 'at_risk', 2, $this->headA, 1, 1);
+
+    expect(sqQueue($this->supervisorA, CaseQueue::EscalatedToMe))->toBe([])
+        ->and(sqQueue($this->headA, CaseQueue::EscalatedToMe))->toBe(['GMS-2019-000812']);
+
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$raised, $this->headA->id]);
+    expect(sqQueue($this->headA, CaseQueue::EscalatedToMe))->toBe([]);
+});
+
+it('refuses the new tabs to people without their roles', function () {
+    expect(fn () => sqQueue($this->triage, CaseQueue::AtRiskOrBreached))->toThrow(QueueNotAllowed::class)
+        ->and(fn () => sqQueue($this->officerA, CaseQueue::EscalatedToMe))->toThrow(QueueNotAllowed::class);
+});

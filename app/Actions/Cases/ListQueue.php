@@ -72,6 +72,15 @@ final class ListQueue
             // A hold is open exactly while the case is on hold (#154).
             CaseQueue::OnHoldReviewDue => 'EXISTS (SELECT 1 FROM cases.holds h
                 WHERE h.case_id = c.id AND h.ended_at IS NULL AND h.review_on <= ?::date)',
+            CaseQueue::AtRiskOrBreached => "sla.case_health(c.id) IN ('at_risk', 'breached')",
+            // Alerts at L1 or above since the case's last reset (SLA §5.1); a
+            // reset alerts nobody. An L0 reminder that climbed to a supervisor
+            // (rule 8) leaves the case at L0, so it is not an escalation.
+            CaseQueue::EscalatedToMe => "c.escalation_level > 0 AND EXISTS (SELECT 1 FROM sla.escalation_alerts a
+                JOIN sla.escalation_events e ON e.id = a.event_id
+                WHERE e.case_id = c.id AND a.staff_id = access.current_staff_id() AND a.at_level > 0
+                  AND e.occurred_at >= coalesce((SELECT max(r.occurred_at) FROM sla.escalation_events r
+                    WHERE r.case_id = c.id AND r.trigger = 'reset'), '-infinity'))",
             // Four-eyes: never a proposal or an interim reply of my own. A
             // proposal is undecided exactly while the case is pending_approval.
             CaseQueue::Approvals => 'EXISTS (SELECT 1 FROM cases.resolution_proposals p

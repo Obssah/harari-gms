@@ -952,3 +952,25 @@ SLA design §5 sends L0 to "the assigned officer". Until case assignments existe
 - L1 and above are unchanged.
 
 `tests/Database/SlaEscalationTest.php` covers it.
+
+## At risk / breached and Escalated to me queues (issue #170)
+Two more tabs of `ListQueue` (staff-console-map.md §4).
+
+| Tab | Filter | Roles |
+|---|---|---|
+| At risk / breached | `sla.case_health(c.id)` is `at_risk` or `breached` | case officer, supervisor, office head |
+| Escalated to me | case at L1 or above, and the ladder alerted me at L1 or above since the case's last reset | supervisor, office head, Grievance Office head |
+
+- **`sla.case_health(case)`** is the worst health of the case's running staff clocks: first response, resolution and appeal decision. The rating window is the citizen's deadline, so it does not count.
+  - `breached`: now is past the deadline the clock would have if its open pauses ended now. This is the escalation ladder's reading.
+  - `at_risk`: the policy's at-risk share of the allowed time is used, with paused time left out (SLA §1.3, as `SlaHealth`).
+  - `on_track`: otherwise.
+- `case_health` returns NULL when no staff clock runs, or when the signed-in person may not see the case (`cases.staff_can_see`).
+- It is SECURITY DEFINER because staff cannot run the clock functions themselves. It is executable by `gms_staff` only.
+- **Escalated to me** reads `sla.escalation_alerts`. Two things never put a case in this tab:
+  - an L0 reminder, even one that climbed to a supervisor because nobody was at L0 (rule 8). The case stays at L0.
+  - an alert from before a reset. A step that escalates again at the moment of a reset counts.
+
+  Once escalated to me, the case stays in my tab when it climbs higher, until it is reset. An excluded person is never alerted and never sees the case.
+
+`tests/Database/StaffQueuesTest.php` covers it.
