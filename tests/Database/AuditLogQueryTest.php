@@ -9,6 +9,7 @@ use App\Domain\Audit\AuditLogRefused;
 use App\Models\StaffUser;
 use App\Support\Auth\StepUpRequired;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /*
@@ -167,6 +168,20 @@ it('refuses a page outside 1 to 200 events and a range that ends before it start
     'backwards' => [50, -1],
 ]);
 
+it('refuses a page with no size', function () {
+    $state = aulAs($this->auditor, function (): string {
+        try {
+            DB::select('SELECT * FROM audit.search_events(NULL, NULL, NULL, NULL, NULL, NULL, NULL)');
+        } catch (QueryException $e) {
+            return (string) $e->getCode();
+        }
+
+        return '';
+    });
+
+    expect($state)->toBe('22023');
+});
+
 it('takes a page of exactly 200 events, and an empty range', function () {
     expect(aulAs($this->auditor, fn () => count(aulSearch($this->auditor, actor: $this->officer->id, limit: 200))))->toBe(4)
         ->and(aulAs($this->auditor, fn () => count(aulSearch($this->auditor, from: aulNow(), to: aulNow()))))->toBe(0);
@@ -177,7 +192,15 @@ it('hides the events of a case the reviewer is excluded from, and of a case outs
     $scopedDpo = aulStaff('Office Dpo Aul', 'dpo', $otherOffice);
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $this->auditor->id]);
 
+    $exported = aulAs($this->auditor, function () {
+        aulStepUp($this->auditor);
+
+        return app(ExportAuditLog::class)->handle($this->auditor, aulNow(), aulNow()->addDay(), $this->officer->id);
+    });
+
     expect(aulAs($this->auditor, fn () => aulActions(aulSearch($this->auditor, actor: $this->officer->id))))->toBe(['auth.login'])
+        ->and(substr_count($exported, "\n"))->toBe(2)
+        ->and($exported)->toContain(',auth.login,')
         ->and(aulAs($this->auditor, fn () => aulSearch($this->auditor, case: $this->case)))->toBe([])
         ->and(aulAs($scopedDpo, fn () => aulActions(aulSearch($scopedDpo, actor: $this->officer->id))))->toBe(['auth.login'])
         ->and(aulAs($this->dpo, fn () => count(aulSearch($this->dpo, case: $this->case))))->toBe(3);
@@ -206,7 +229,7 @@ it('exports a range as CSV, oldest first, after a step-up, and puts the export o
         ->and($exported->actor_ref)->toBe($this->auditor->id)
         ->and($exported->case_id)->toBeNull()
         ->and(json_decode($exported->data, true))->toEqual([
-            'from' => aulNow()->subDay()->format(DATE_ATOM), 'to' => aulNow()->addDay()->format(DATE_ATOM),
+            'from' => aulNow()->subDay()->format(SearchAuditLog::TIME_FORMAT), 'to' => aulNow()->addDay()->format(SearchAuditLog::TIME_FORMAT),
             'actor' => $this->officer->id, 'case_id' => null, 'action' => 'case', 'rows' => 2,
         ])
         ->and($unused)->toBe(0);
@@ -304,7 +327,23 @@ it('exports 10 000 events, and refuses more, keeping neither the export event no
         ];
     });
 
+    $narrowed = aulAs($this->auditor, function () {
+        $export = function (...$filters): int {
+            aulStepUp($this->auditor);
+
+            return substr_count(app(ExportAuditLog::class)->handle($this->auditor, ...$filters), "\n");
+        };
+
+        return [
+            'actor' => $export(aulNow(), aulNow()->addDay(), $this->officer->id),
+            'case' => $export(aulNow(), aulNow()->addDay(), caseId: $this->case),
+            'before' => $export(aulNow()->subDays(2), aulNow()->subDay(), action: 'aul'),
+            'until now' => $export(aulNow()->subDay(), aulNow(), $this->officer->id),
+        ];
+    });
+
     expect($lines)->toBe(10001)
+        ->and($narrowed)->toBe(['actor' => 5, 'case' => 4, 'before' => 1, 'until now' => 1])
         ->and($refused)->toBeInstanceOf(AuditExportTooLarge::class)
         ->and($exported)->toBe(0)
         ->and($unused)->toBe(1);

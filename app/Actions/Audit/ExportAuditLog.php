@@ -51,12 +51,12 @@ final class ExportAuditLog
                 $found = DB::select(
                     'SELECT id, occurred_at, actor_kind, actor_ref, actor_role, action, case_id, subject, data, source_ip
                      FROM audit.export_events(?::timestamptz, ?::timestamptz, ?::uuid, ?::uuid, ?)',
-                    [$from->format(DATE_ATOM), $to->format(DATE_ATOM), $actorId, $caseId, $action],
+                    [$from->format(SearchAuditLog::TIME_FORMAT), $to->format(SearchAuditLog::TIME_FORMAT), $actorId, $caseId, $action],
                 );
 
                 $this->audit->record(AuditEvent::staff($user->id, 'audit.exported', data: [
-                    'from' => $from->format(DATE_ATOM),
-                    'to' => $to->format(DATE_ATOM),
+                    'from' => $from->format(SearchAuditLog::TIME_FORMAT),
+                    'to' => $to->format(SearchAuditLog::TIME_FORMAT),
                     'actor' => $actorId,
                     'case_id' => $caseId,
                     'action' => $action,

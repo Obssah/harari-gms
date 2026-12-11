@@ -22,6 +22,9 @@ final class SearchAuditLog
 {
     public const MAX_PAGE = 200;
 
+    /** Times go to the database to the microsecond, as the events hold them. */
+    public const TIME_FORMAT = 'Y-m-d\\TH:i:s.uP';
+
     /**
      * @return list<array{id: int, occurred_at: string, actor_kind: string, actor_ref: ?string, actor_role: ?string, action: string, case_id: ?string, subject: ?string, data: array<string, mixed>, source_ip: ?string}>
      *
@@ -42,7 +45,7 @@ final class SearchAuditLog
             $rows = StaffContext::run($user->id, fn (): array => DB::select(
                 'SELECT id, occurred_at, actor_kind, actor_ref, actor_role, action, case_id, subject, data, source_ip
                  FROM audit.search_events(?::uuid, ?::uuid, ?, ?::timestamptz, ?::timestamptz, ?::bigint, ?::integer)',
-                [$actorId, $caseId, $action, $from?->format(DATE_ATOM), $to?->format(DATE_ATOM), $before, $limit],
+                [$actorId, $caseId, $action, $from?->format(self::TIME_FORMAT), $to?->format(self::TIME_FORMAT), $before, $limit],
             ));
         } catch (QueryException $e) {
             throw AuditLogErrors::map($e);
