@@ -1849,3 +1849,16 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the three functions.
 
 `tests/Database/StaffLeaversTest.php` covers it.
+
+### The translation editor's lists (issue #299)
+- **`App\Actions\Translation\TranslationEditor`** reads `config.ui_source_strings` and `config.ui_translations` under row-level security; it adds no table or function (Q110).
+- **`strings(user, locale, state, search, limit, offset)`**:
+  - is for a translator or language reviewer of that language (`config.staff_acts_for_locale`);
+  - gives each key in use with its English, the translation and its state. The state is `missing` (no translation), `draft`, `approved`, or `stale` (made from older English than the key has now, whatever its status).
+- **`coverage(user)`**:
+  - is for any active staff member;
+  - gives, for `har`, `om` and `am`, the number of keys in each state, and how many keys of the citizen set (`CITIZEN_PREFIXES`) are approved;
+  - marks a language `citizen_ready` when every key of that set is approved and not stale.
+- Retired keys are left out of both.
+
+`tests/Database/TranslationEditorTest.php` covers it.
