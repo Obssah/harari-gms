@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\V1\GeographyController;
 use App\Http\Controllers\Api\V1\LetterCheckController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\ReferralController;
+use App\Http\Controllers\Citizen\LetterCheckPage;
+use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
 use App\Http\Middleware\NoIndexOutsideProduction;
 use App\Http\Middleware\SetApiLanguage;
@@ -30,11 +32,19 @@ Route::get('/', RedirectToPreferredLocale::class)
     ->middleware(NoIndexOutsideProduction::class)
     ->name('citizen.root');
 
+// The address in a letter's QR code (issue #278; Q104): to the check page in the reader's language.
+Route::get('letters/{code}', RedirectLetterCheck::class)
+    ->where('code', '[0-9A-Za-z]{1,64}')
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+    ->middleware(NoIndexOutsideProduction::class)
+    ->name('citizen.letters.redirect');
+
 Route::prefix('{locale}')
     ->where(['locale' => implode('|', Locales::all())])
     ->middleware([SetLocale::class, NoIndexOutsideProduction::class])
     ->group(function (): void {
         Route::view('/', 'citizen.home')->name('citizen.home');
+        Route::get('letters/{code}', LetterCheckPage::class)->where('code', '[0-9A-Za-z]{1,64}')->middleware('throttle:citizen-letter-check')->name('citizen.letters.check');
     });
 
 /*
@@ -67,6 +77,7 @@ Route::prefix('api/v1')
                 Route::get('messages', [CaseController::class, 'messages'])->name('api.v1.cases.messages');
                 Route::get('notices', [CaseController::class, 'notices'])->name('api.v1.cases.notices');
                 Route::get('letters', [CaseController::class, 'letters'])->name('api.v1.cases.letters');
+                Route::get('letters/{letterId}/pdf', [CaseController::class, 'letterPdf'])->whereUuid('letterId')->middleware('throttle:citizen-case')->name('api.v1.cases.letters.pdf');
                 Route::middleware('throttle:citizen-case')->group(function (): void {
                     Route::post('withdraw', [CaseController::class, 'withdraw'])->name('api.v1.cases.withdraw');
                     Route::post('rating', [CaseController::class, 'rate'])->name('api.v1.cases.rate');

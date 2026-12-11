@@ -149,7 +149,7 @@ final class LetterComposer
     }
 
     /** A local day (YYYY-MM-DD) as a letter writes it: the Ethiopian date, the Gregorian date beside it. */
-    private function day(string $day, string $locale): string
+    public function day(string $day, string $locale): string
     {
         $date = CarbonImmutable::createFromFormat('!Y-m-d', $day, EthiopianCalendar::timezone())
             ?: throw new InvalidArgumentException("Not a day: {$day}.");

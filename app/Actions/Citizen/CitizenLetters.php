@@ -48,6 +48,26 @@ final class CitizenLetters
     }
 
     /**
+     * One issued letter of the case, with its content, for its PDF (issue
+     * #278). Null when the case has no such letter, or its content was
+     * cleared at the tombstone.
+     *
+     * @return array{id: string, kind: string, locale: string, issued_on: string, verify_code: string, content_sha256: string, current: bool, content: array<string, mixed>}|null
+     *
+     * @throws CaseNotFound for an unknown case or a proof that does not open it, alike
+     */
+    public function one(string $caseId, string $proof, string $letterId): ?array
+    {
+        foreach ($this->list($caseId, $proof) as $letter) {
+            if ($letter['id'] === $letterId && $letter['content'] !== null) {
+                return [...$letter, 'content' => $letter['content']];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * What anyone holding a letter may check: the day it was issued, the
      * hash of its content and whether it is still current. Never the
      * content, the case or the person. Null for an unknown code.

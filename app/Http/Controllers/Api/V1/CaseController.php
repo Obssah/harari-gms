@@ -16,6 +16,7 @@ use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceRefused;
 use App\Domain\Intake\Submission;
 use App\Domain\Messaging\MessageLimitReached;
+use App\Support\Letters\LetterPdf;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\QueryException;
@@ -191,6 +192,29 @@ final class CaseController
     public function letters(Request $request, string $caseId, CitizenLetters $letters): SymfonyResponse
     {
         return self::guard(fn (): SymfonyResponse => NoStore::json(['letters' => $letters->list($caseId, self::proof($request))]));
+    }
+
+    /**
+     * GET /api/v1/cases/{caseId}/letters/{letterId}/pdf (operation
+     * downloadLetter; issue #278; ADR-0026): the letter's PDF, drawn from
+     * its issued content. A letter that is not the case's, or whose content
+     * was cleared, is a 404.
+     */
+    public function letterPdf(Request $request, string $caseId, string $letterId, CitizenLetters $letters, LetterPdf $pdf): SymfonyResponse
+    {
+        return self::guard(function () use ($request, $caseId, $letterId, $letters, $pdf): SymfonyResponse {
+            $letter = $letters->one($caseId, self::proof($request), $letterId);
+            if ($letter === null) {
+                return NoStore::json(['message' => __('api.letter.not_found')], 404);
+            }
+
+            return response($pdf->render($letter['content'], $letter['verify_code'], $letter['content_sha256']), 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="letter-'.$letter['verify_code'].'.pdf"',
+                'Cache-Control' => 'no-store, private',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        });
     }
 
     public function notices(Request $request, string $caseId, NoticeChoices $choices): SymfonyResponse

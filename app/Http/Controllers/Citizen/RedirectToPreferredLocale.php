@@ -22,11 +22,7 @@ final class RedirectToPreferredLocale
 {
     public function __invoke(Request $request): RedirectResponse
     {
-        $cookie = $request->cookie(Locales::COOKIE);
-
-        $locale = is_string($cookie) && Locales::isSupported($cookie)
-            ? $cookie
-            : (Locales::fromAcceptLanguage($request->header('Accept-Language'), shownOnly: true) ?? Locales::default());
+        $locale = self::chosen($request);
 
         // The visitor's own query string, unsorted (campaign links stay recognisable).
         $query = $request->server->getString('QUERY_STRING');
@@ -35,5 +31,15 @@ final class RedirectToPreferredLocale
             // The answer depends on who asks: never let a cache share it.
             ->header('Cache-Control', 'private, no-store')
             ->header('Vary', 'Accept-Language, Cookie');
+    }
+
+    /** The visitor's language: the remembered cookie, then the browser's, then the site default. */
+    public static function chosen(Request $request): string
+    {
+        $cookie = $request->cookie(Locales::COOKIE);
+
+        return is_string($cookie) && Locales::isSupported($cookie)
+            ? $cookie
+            : (Locales::fromAcceptLanguage($request->header('Accept-Language'), shownOnly: true) ?? Locales::default());
     }
 }
