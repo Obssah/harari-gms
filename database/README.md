@@ -1431,3 +1431,15 @@ Migration `2026_12_10_006400_create_conflict_declarations.php` adds `cases.confl
 - **Later:** declarations about an official (with a case's reported parties), and telling supervisors of a new declaration.
 
 `tests/Database/ConflictDeclarationTest.php` covers it.
+
+## Linked cases (issue #220)
+Migration `2026_12_10_006500_create_case_links.php` adds `cases.case_links` and two functions for `gms_staff` (staff-console-map.md C08; data-model.md §3.1; Q78).
+
+- **The table:** links of kind `link` only, with no direction; one open link per pair of cases. Never deleted; removed once, with a reason. A merge is already `cases.primary_case_id` (T21).
+- **`cases.link_cases(case, other, reason, ip)`:** a supervisor in force who can see both cases, neither tombstoned, with a reason of 1 to 1000 characters. A case is never linked to itself.
+- **`cases.unlink_cases(link, reason, ip)`:** the same kind of supervisor, who can see both cases, with a reason. The pair may be linked again afterwards.
+- **Audit:** `case.linked` and `case.unlinked`, on both cases, without the reason.
+- **Reading:** through RLS, a link only when the person can see both of its cases, so a link never shows that a hidden case exists.
+- **The actions:** `App\Actions\Cases\LinkCases`, `UnlinkCases` and `ListLinkedCases`, which lists a case's open links, oldest first, with the other case's reference and state.
+
+`tests/Database/CaseLinkTest.php` covers it.
