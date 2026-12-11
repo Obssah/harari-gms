@@ -2,7 +2,9 @@
 
 namespace App\Actions\Messaging;
 
+use App\Domain\Messaging\ChannelPaused;
 use App\Domain\Messaging\DeliveryResult;
+use App\Domain\Messaging\GatewayNotConfigured;
 use App\Domain\Messaging\NoticeMessage;
 use App\Support\Messaging\NoticeGateways;
 use App\Support\Messaging\StaffAlertRenderer;
@@ -35,11 +37,18 @@ final class SendStaffAlerts
 
     /**
      * @return array{claimed: int, sent: int, retried: int, failed: int}
+     *
+     * @throws ChannelPaused when an administrator has paused the channel (D16)
+     * @throws GatewayNotConfigured when the channel has no gateway
+     * @throws \InvalidArgumentException for a channel with no sender
      */
     public function handle(string $channel, int $limit = 50): array
     {
         if (! in_array($channel, self::CHANNELS, true)) {
             throw new \InvalidArgumentException("No staff alerts on {$channel}.");
+        }
+        if ((bool) DB::scalar('SELECT config.channel_paused(?)', [$channel])) {
+            throw new ChannelPaused("An administrator has paused {$channel}; its alerts wait.");
         }
         $gateway = $this->gateways->for($channel);
 

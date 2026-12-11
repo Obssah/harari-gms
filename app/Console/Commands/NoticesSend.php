@@ -3,13 +3,16 @@
 namespace App\Console\Commands;
 
 use App\Actions\Messaging\SendNotices;
+use App\Domain\Messaging\ChannelPaused;
 use App\Domain\Messaging\GatewayNotConfigured;
 use Illuminate\Console\Command;
 
 /**
  * Every minute, on the sender (issue #148): sends the due notices on each
  * channel this deployment enables (GMS_NOTICE_CHANNELS; none by default).
- * An enabled channel without a gateway fails, and its notices wait.
+ * An enabled channel without a gateway fails, and its notices wait. A
+ * channel an administrator has paused (D16; issue #268) is skipped with a
+ * warning.
  */
 final class NoticesSend extends Command
 {
@@ -27,6 +30,10 @@ final class NoticesSend extends Command
         foreach ($channels as $channel) {
             try {
                 $result = $send->handle($channel, $limit);
+            } catch (ChannelPaused $e) {
+                $this->warn($e->getMessage());
+
+                continue;
             } catch (GatewayNotConfigured|\InvalidArgumentException $e) {
                 $this->error($e->getMessage());
                 $status = self::FAILURE;

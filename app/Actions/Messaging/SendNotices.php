@@ -2,7 +2,9 @@
 
 namespace App\Actions\Messaging;
 
+use App\Domain\Messaging\ChannelPaused;
 use App\Domain\Messaging\DeliveryResult;
+use App\Domain\Messaging\GatewayNotConfigured;
 use App\Domain\Messaging\Notice;
 use App\Domain\Messaging\NoticeMessage;
 use App\Support\Crypto\VaultCipher;
@@ -40,11 +42,18 @@ final class SendNotices
 
     /**
      * @return array{claimed: int, sent: int, retried: int, failed: int, paused: bool}
+     *
+     * @throws ChannelPaused when an administrator has paused the channel (D16)
+     * @throws GatewayNotConfigured when the channel has no gateway
+     * @throws \InvalidArgumentException for a channel with no sender
      */
     public function handle(string $channel, int $limit = 50): array
     {
         if (! in_array($channel, self::CHANNELS, true)) {
             throw new \InvalidArgumentException("No sender for {$channel} yet.");
+        }
+        if ((bool) DB::scalar('SELECT config.channel_paused(?)', [$channel])) {
+            throw new ChannelPaused("An administrator has paused {$channel}; its notices wait.");
         }
         $gateway = $this->gateways->for($channel);
 

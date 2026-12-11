@@ -1702,3 +1702,15 @@ Migration `2026_12_10_008600_create_message_templates.php` (staff-console-map.md
 - `ManageMessageTemplates` takes the English in force from the same source.
 
 `tests/Database/TemplatesInForceTest.php` covers it.
+
+## Channel settings (issue #268)
+Migration `2026_12_10_008700_create_channel_settings.php` (staff-console-map.md D16; notifications.md §2, §7; ADR-0016; Q100).
+
+- **`config.channel_settings`:** one row for SMS and one for email, the outside channels that exist. Telegram stays off (ADR-0016) and there is no USSD, so neither has a row. Each row holds `paused`, and the SMS row holds the sender ID (3–11 letters, digits or spaces, at least one letter) and short code (3–6 digits). Staff and the worker read it; nobody writes it directly. Gateway credentials stay in the deployment's configuration.
+- **`config.set_channel_paused(channel, paused, reason, ip)`:** for an administrator in force. Pausing needs no step-up; resuming uses one for `config.channel_resume`. Repeating the current state returns false.
+- **`config.set_sms_sender(sender_id, short_code, reason, ip)`:** for an administrator in force, with a step-up for `config.channel_sms_sender`. An empty value clears one.
+- **`config.channel_setting_changes`:** each change with its reason and step-up. The CHECK `channel_setting_changes_step_up` requires a step-up on every change but a pause. Only administrators read it. The audit chain has `config.channel_paused`, `config.channel_resumed` and `config.channel_sms_sender_changed`.
+- **The senders:** `SendNotices` and `SendStaffAlerts` ask `config.channel_paused` before claiming, and throw `ChannelPaused`. `gms:notices-send` and `gms:staff-alerts-send` print a warning for that channel and go on with the others.
+- **App:** `ChannelSettings` (`list`, `pause`, `resume`, `setSmsSender`) maps refusals to `ChannelChangeRefused`, `StepUpRequired` or `InvalidArgumentException`.
+
+`tests/Database/ChannelSettingsTest.php` covers it.
