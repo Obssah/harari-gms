@@ -709,6 +709,44 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /cases/{caseId}/letters/{letterId}/pdf:
+    get:
+      operationId: downloadLetter
+      tags: [case]
+      summary: A letter of this case as a PDF (C15, E04, FM-059)
+      description: |
+        The letter's PDF, drawn on request from its content as issued
+        (ADR-0026, Q104): the paragraphs in their own languages, the date in
+        the Ethiopian calendar with the Gregorian beside it, the
+        verification code, the SHA-256 of the content and a QR code that
+        opens the public check page. No PDF is stored. A letter that is not
+        this case's, or whose content was cleared at the tombstone, is a
+        404.
+      x-status: live
+      x-action: App\Actions\Citizen\CitizenLetters::one
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - name: letterId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The PDF.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /letters/{code}:
     get:
       operationId: checkLetter

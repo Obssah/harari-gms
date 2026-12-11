@@ -1757,3 +1757,10 @@ Migration `2026_12_10_009000_create_letter_templates.php` (notifications.md §5,
 - **`GET /api/v1/letters/{code}`** (`checkLetter`; `CitizenLetters::verify` over `citizen.verify_letter`): for anyone holding the letter, the day of issue, the hash and whether it is current; never the content, the case or the person. Case and spaces in the code are ignored; an unknown code, or one over 64 characters, is a 404. Rate-limited on its own (`citizen-letter-check`, `GMS_RATE_LETTER_CHECK_PER_MINUTE`, 600 a minute by default), so a flood of checks does not hold up receipts. `no-store`.
 
 `tests/Database/LetterApiTest.php` covers it.
+
+### Letter PDFs and the check page (issue #278)
+No table or function changes; the PDF is drawn from what `citizen.case_letters` and `citizen.verify_letter` already return (ADR-0026, Q104).
+- **`GET /api/v1/cases/{case}/letters/{letter}/pdf`** (`downloadLetter`; `CitizenLetters::one`, then `LetterPdf::render`): the letter's PDF, drawn by dompdf from its issued content, with Noto Sans and Noto Sans Ethiopic embedded. It shows the paragraphs in their own languages, the date, the code, the hash and a QR code. No PDF is stored. With the case proof. A letter that is not the case's, or whose content was cleared, is a 404. Shares the `citizen-case` rate limit. `no-store`, sent as an attachment.
+- **`/letters/{code}`**, the address in the QR code (`https://{GMS_CITIZEN_HOST}/letters/{code}`), sends the reader to **`/{locale}/letters/{code}`** in their language. That page shows the day of issue in the Ethiopian calendar with the Gregorian beside it, the hash and whether the copy is the newest; never the content, the case or the person. An unknown code is a 404. It uses the check's own rate limit (`citizen-letter-check`). `noindex`, `no-store`.
+
+`tests/Database/LetterPdfTest.php` covers it.
