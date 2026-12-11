@@ -307,24 +307,29 @@ it('clears the explanation when the case is tombstoned, and keeps the code and t
         ->and(eclState("UPDATE cases.early_closures SET citizen_explanation = 'Back.', explanation_locale = 'am' WHERE case_id = ?", [$this->case]))->toBe('55000')
         ->and(eclState("UPDATE cases.early_closures SET reason_code = 'other', citizen_explanation = NULL WHERE case_id = ?", [$this->case]))->toBe('55000')
         ->and(eclState("UPDATE cases.early_closures SET referral_destination_id = NULL, closure_reason = 'not_accepted' WHERE case_id = ?", [$this->case]))->toBe('55000')
+        ->and(eclState("UPDATE cases.early_closures SET referral_destination_id = (SELECT id FROM directory.referral_destinations WHERE code = 'R-ECL2') WHERE case_id = ?", [$this->case]))->toBe('55000')
+        ->and(eclState('UPDATE cases.early_closures SET closed_by = ? WHERE case_id = ?', [$this->officer->id, $this->case]))->toBe('55000')
         ->and(eclRow($kept)['citizen_explanation'])->toBe(ECL_EXPLANATION);
 });
 
 it('shows the filer why, with the referral in their language, while the case stays closed early', function () {
     DB::insert(
         "INSERT INTO config.reference_translations (entity_table, entity_id, field, locale, text, source_text, status, translated_by, approved_by, approved_at)
-         VALUES ('directory.referral_destinations', ?, 'name', 'am', 'Synthetic placeholder: እንባ ጠባቂ', 'Synthetic ombudsman', 'approved', ?, ?, now())",
-        [$this->referral, $this->granter, $this->approver],
+         VALUES ('directory.referral_destinations', ?, 'name', 'am', 'Synthetic placeholder: እንባ ጠባቂ', 'Synthetic ombudsman', 'approved', ?, ?, now()),
+                ('directory.referral_destinations', ?, 'hours', 'am', 'Synthetic placeholder: ከሰኞ እስከ ዓርብ', 'Synthetic: weekdays', 'approved', ?, ?, now())",
+        [$this->referral, $this->granter, $this->approver, $this->referral, $this->granter, $this->approver],
     );
     expect(eclShown($this->case))->toBeNull();
     eclClose(explanation: ECL_EXPLANATION);
 
     $referral = [
         'code' => 'R-ECL1', 'kind' => 'ombudsman', 'name' => 'Synthetic placeholder: እንባ ጠባቂ', 'name_lang' => 'am',
-        'contact' => 'Synthetic: call 0000', 'hours' => 'Synthetic: weekdays', 'hours_lang' => 'en',
+        'contact' => 'Synthetic: call 0000', 'hours' => 'Synthetic placeholder: ከሰኞ እስከ ዓርብ', 'hours_lang' => 'am',
     ];
     expect(eclShown($this->case))->toBe(['reason_code' => 'outside_mandate', 'explanation' => ECL_EXPLANATION, 'language' => 'am', 'referral' => $referral])
-        ->and(eclShown($this->case, 'en')['referral'])->toBe(array_merge($referral, ['name' => 'Synthetic ombudsman', 'name_lang' => 'en']))
+        ->and(eclShown($this->case, 'en')['referral'])->toBe(array_merge($referral, [
+            'name' => 'Synthetic ombudsman', 'name_lang' => 'en', 'hours' => 'Synthetic: weekdays', 'hours_lang' => 'en',
+        ]))
         ->and(eclShown($this->case, 'xx')['referral']['name'])->toBe('Synthetic ombudsman');
 
     // A deactivated referral is still the one the case was sent to.
@@ -339,6 +344,12 @@ it('shows the filer why, with the referral in their language, while the case sta
 });
 
 it('shows a case not accepted without a referral, and nothing on a case closed otherwise', function () {
+    // An earlier closure of the same case, since appealed and reopened, is not this one.
+    DB::insert(
+        "INSERT INTO cases.early_closures (case_id, closure_reason, reason_code, referral_destination_id, closed_by, closed_at)
+         VALUES (?, 'redirected', 'earlier_code', ?, ?, now() - interval '40 days')",
+        [$this->case, $this->referral, $this->triage->id],
+    );
     eclClose(closure: ClosureReason::NotAccepted, referral: null, explanation: ECL_EXPLANATION, reason: 'not_a_grievance');
     expect(eclShown($this->case))->toBe(['reason_code' => 'not_a_grievance', 'explanation' => ECL_EXPLANATION, 'language' => 'am', 'referral' => null]);
 
