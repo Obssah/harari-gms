@@ -1780,3 +1780,10 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the two columns and puts the four-argument form back, as migration `009100` left it.
 
 `tests/Database/SlaPoliciesTest.php` covers it, with the publishing tests in `SlaCalendarTest.php`.
+
+### Holiday calendar actions (issue #287)
+- **`App\Actions\Sla\HolidayCalendar`** is the D07 screen over `sla.holidays` and the existing functions `sla.enter_holiday`, `sla.confirm_holiday`, `sla.move_holiday` and `sla.remove_holiday`; it adds no migration.
+- `year` lists one Ethiopian year (2000 to 2100) by Gregorian date: each fixed holiday on its date that year, and that year's movable ones, with who entered and confirmed each and whether it can still change (`editable`: its date is today or later).
+- Refusals map to `HolidayChangeRefused` (not a content owner, or confirming one's own entry), `HolidayNotFound` (unknown, removed or not a uuid) and `InvalidArgumentException` (a past date, a duplicate, a bad key, month, day or date).
+
+`tests/Database/HolidayCalendarTest.php` covers it.
