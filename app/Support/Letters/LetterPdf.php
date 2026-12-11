@@ -80,6 +80,19 @@ final class LetterPdf
      */
     public function render(array $content, string $code, string $sha256): string
     {
+        $pdf = new Dompdf(self::options());
+        $pdf->loadHtml($this->html($content, $code, $sha256), 'UTF-8');
+        $pdf->render();
+
+        return (string) $pdf->output();
+    }
+
+    /**
+     * The renderer reads only the bundled fonts: no remote files, no PHP
+     * and no JavaScript, whatever the letter text holds.
+     */
+    public static function options(): Options
+    {
         $cache = storage_path('framework/cache/dompdf');
         File::ensureDirectoryExists($cache);
 
@@ -93,12 +106,7 @@ final class LetterPdf
         $options->setDefaultFont('Noto Sans');
         $options->setDefaultPaperSize('a4');
 
-        $pdf = new Dompdf($options);
-        $pdf->loadHtml($this->html($content, $code, $sha256), 'UTF-8');
-        $pdf->addInfo('Title', self::string($content, 'reference'));
-        $pdf->render();
-
-        return (string) $pdf->output();
+        return $options;
     }
 
     /** A QR code as an SVG data URI (no GD needed). */

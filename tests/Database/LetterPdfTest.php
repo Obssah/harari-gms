@@ -70,8 +70,18 @@ it('gives the filer the letter as a PDF with the fonts embedded, kept by no cach
         ->and($pdf)->toContain('+NotoSansEthiopic-Regular')
         ->and($pdf)->toContain('+NotoSans-Regular')
         ->and($pdf)->not->toContain('DejaVu')
-        ->and($pdf)->toContain('/Title (')
+        ->and($pdf)->toContain('/Title ('."\xFE\xFF".mb_convert_encoding(json_decode($letter->content, true)['reference'], 'UTF-16BE', 'UTF-8').')')
         ->and($pdf)->not->toContain('JavaScript');
+});
+
+it('renders with only the bundled fonts: no remote files, no PHP and no JavaScript', function () {
+    $options = LetterPdf::options();
+
+    expect($options->getIsRemoteEnabled())->toBeFalse()
+        ->and($options->getIsPhpEnabled())->toBeFalse()
+        ->and($options->getIsJavascriptEnabled())->toBeFalse()
+        ->and($options->getChroot())->toBe([resource_path('fonts')])
+        ->and($options->getDefaultPaperSize())->toBe('a4');
 });
 
 it('prints every paragraph as issued, the code, the hash, the dates and the QR code to the check page', function () {
