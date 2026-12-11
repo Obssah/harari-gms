@@ -23,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  * Approvals waiting (issue #182) are the Approvals tab's: a resolution
  * proposal with no decision, and an interim reply on a running resolution
  * clock with no extension yet, for supervisors and office heads, never
- * their own.
+ * their own. A pending unseal request is one too, for each supervisor or
+ * DPO who could still decide it (issue #210; Q73).
  */
 final class ListStaffNotices
 {

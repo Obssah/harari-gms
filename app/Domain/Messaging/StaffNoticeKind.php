@@ -22,6 +22,6 @@ enum StaffNoticeKind: string
     /** The review date of an open hold on a case I hold, or that I placed, has come (SLA §1.2). */
     case HoldReviewDue = 'hold_review_due';
 
-    /** A resolution proposal or an interim reply by someone else waits for my approval (the Approvals tab; issue #182). */
+    /** A resolution proposal or an interim reply by someone else waits for my approval (the Approvals tab; issue #182), or an unseal request waits for my decision as supervisor or DPO (issue #210). */
     case ApprovalWaiting = 'approval_waiting';
 }

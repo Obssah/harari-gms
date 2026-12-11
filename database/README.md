@@ -1372,3 +1372,17 @@ Migration `2026_12_10_005900_create_staff_system_alerts.php` adds `messaging.sta
 - **Later:** the SMS gateway failover, and unseal requests waiting (a case item).
 
 `tests/Database/StaffSystemAlertsTest.php` covers it.
+
+## Unseal requests waiting in the staff notification centre (issue #210)
+Migration `2026_12_10_006000_list_unseal_requests_waiting.php` adds pending unseal requests to `messaging.staff_notice_items` (notifications.md §6; Q73). Its `down()` puts back the earlier function, byte for byte.
+
+- **The item:** `approval_waiting`, with the case, its reference and the time of the request. It holds no reason, legal basis or name.
+- **Who sees it:** each person who could decide the request now. All of these must hold:
+  - They can see the case and are not excluded from it.
+  - They hold, in force and with an active account, the supervisor or DPO role whose decision is still missing.
+  - They did not make the request.
+  - They have not decided it in either role.
+- **How long:** as long as the request is pending, as for other approvals waiting.
+- **Staff alerts:** the queue counts it with the other approvals waiting, and leaves out a case the person is excluded from or cannot see.
+
+`tests/Database/StaffNoticeUnsealTest.php` covers it.
