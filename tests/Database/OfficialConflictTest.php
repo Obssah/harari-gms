@@ -387,3 +387,13 @@ it('tells whether the signed-in scope covers an official\'s office', function ()
         ->and($covers($this->supervisor, $this->elsewhereOfficial))->toBeTrue()
         ->and($covers(StaffUser::query()->findOrFail($this->staff('No Scope Ocd')), $this->clerkOfficial))->toBeFalse();
 });
+
+it('never shows a regional supervisor the declarations on a case hidden from them', function () {
+    $onCase = app(DeclareConflict::class)->handle($this->clerk, $this->case, 'The complainant is my cousin.');
+    $about = ocdDeclare($this->declarer);
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $this->supervisor->id]);
+
+    expect(ocdSees($this->supervisor, $this->case))->toBeFalse()
+        ->and(array_column(ocdList($this->supervisor), 'id'))->toBe([$about])
+        ->and(array_column(ocdList($this->officeSupervisor), 'id'))->toBe([$about, $onCase]);
+});
