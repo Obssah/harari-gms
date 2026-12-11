@@ -169,7 +169,7 @@ it('refuses a flag change by anyone but an administrator in force, or without wh
 
 it('turns an AI capability on for one language after a step-up, and off for all at once without one', function () {
     $outcome = fswAs($this->admin, SetCapabilitySwitch::STEP_UP_ACTION, function () {
-        $on = app(SetCapabilitySwitch::class)->handle($this->admin, 'duplicate', 'am', true, FSW_REASON);
+        $on = app(SetCapabilitySwitch::class)->handle($this->admin, 'duplicate', 'am', true, '  '.FSW_REASON.'  ');
         DB::select('SELECT access.record_step_up(?, NULL)', [SetCapabilitySwitch::STEP_UP_ACTION]);
         $second = app(SetCapabilitySwitch::class)->handle($this->admin, 'duplicate', 'om', true, FSW_REASON);
         $again = app(SetCapabilitySwitch::class)->handle($this->admin, 'duplicate', 'om', true, FSW_REASON);
@@ -307,6 +307,7 @@ it('refuses a change row without a step-up to turn something on, or a reason', f
         }
     };
     $a = $this->admin->id;
+    $grant = (string) DB::scalar("INSERT INTO access.step_up_grants (staff_user_id, action, granted_at, expires_at) VALUES (?, 'ai.capability_enable', now(), now() + interval '5 minutes') RETURNING id", [$a]);
     $flag = 'INSERT INTO config.feature_flag_changes (key, enabled, reason, changed_by, changed_at) VALUES (?, ?, ?, ?, now())';
     $switch = 'INSERT INTO ai.capability_switch_changes (capability, locale, enabled, reason, changed_by, changed_at) VALUES (?, ?, ?, ?, ?, now())';
 
@@ -315,6 +316,10 @@ it('refuses a change row without a step-up to turn something on, or a reason', f
         ->and($insert($flag, ['locale.so', false, 'Too short', $a]))->toBe('23514')
         ->and($insert($switch, ['spam', null, false, FSW_REASON, $a]))->toBe('')
         ->and($insert($switch, ['spam', 'am', true, FSW_REASON, $a]))->toBe('23514')
+        ->and($insert('INSERT INTO ai.capability_switch_changes (capability, locale, enabled, reason, changed_by, changed_at, step_up_id) VALUES (?, ?, true, ?, ?, now(), ?)',
+            ['spam', 'am', FSW_REASON, $a, $grant]))->toBe('')
+        ->and($insert('INSERT INTO ai.capability_switch_changes (capability, locale, enabled, reason, changed_by, changed_at, step_up_id) VALUES (?, NULL, true, ?, ?, now(), ?)',
+            ['spam', FSW_REASON, $a, $grant]))->toBe('23514')
         ->and($insert($switch, ['summary', 'am', false, FSW_REASON, $a]))->toBe('23514')
         ->and($insert($switch, ['spam', 'so', false, FSW_REASON, $a]))->toBe('23514')
         ->and(fn () => DB::transaction(fn () => DB::update("UPDATE config.feature_flags SET changed_by = ? WHERE key = 'locale.so'", [$a])))->toThrow(QueryException::class, 'feature_flags_change_named')
