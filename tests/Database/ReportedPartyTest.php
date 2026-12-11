@@ -228,6 +228,32 @@ it('follows the directory when an official moves, a post changes line manager, o
     expect(rptExcluded())->toBe(['Acting Manager Rpt:line_manager', 'Clerk Rpt:reported_official', 'Manager Rpt:line_manager']);
 });
 
+it('keeps each case to its own parties when another case is refreshed', function () {
+    $other = $this->case('HR-2026-RPT05', $this->office);
+    rptAdd($this->triage, $this->clerkOfficial);
+    rptAdd($this->triage, $this->headOfficial, case: $other);
+
+    expect(rptExcluded())->toBe(['Clerk Rpt:reported_official', 'Manager Rpt:line_manager'])
+        ->and(rptExcluded($other))->toBe(['Head Rpt:reported_official']);
+
+    // A directory change refreshes both; each keeps only its own.
+    DB::update('UPDATE directory.officials SET position_id = position_id WHERE id = ?', [$this->clerk2Official]);
+    rptAdd($this->triage, null, $this->otherOffice);
+    expect(rptExcluded())->toBe(['Clerk Rpt:reported_official', 'Manager Rpt:line_manager'])
+        ->and(rptExcluded($other))->toBe(['Head Rpt:reported_official'])
+        ->and(rptSees($this->manager, $other))->toBeTrue();
+});
+
+it('drops a line-manager exclusion of a person who stays excluded as a named official', function () {
+    rptAdd($this->triage, $this->managerOfficial);
+    $clerkParty = rptAdd($this->triage, $this->clerkOfficial);
+    expect(rptExcluded())->toBe(['Clerk Rpt:reported_official', 'Head Rpt:line_manager', 'Manager Rpt:line_manager', 'Manager Rpt:reported_official']);
+
+    rptStepUp($this->supervisor);
+    rptRemove($this->supervisor, $clerkParty);
+    expect(rptExcluded())->toBe(['Head Rpt:line_manager', 'Manager Rpt:reported_official']);
+});
+
 it('leaves declaration and manual exclusions alone, and other cases too', function () {
     $other = $this->case('HR-2026-RPT02', $this->office);
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'declaration'), (?, ?, 'manual'), (?, ?, 'manual')",
