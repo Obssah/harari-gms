@@ -1819,3 +1819,18 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - `DirectoryTable::changes` now passes whole numbers (a position's rank) as they are.
 
 `tests/Database/OrgDirectoryTest.php` covers it.
+
+### Changing retention periods (issue #295)
+- **`config.change_retention_period(class, keep_for, reason, source_ip)`** (migration `2026_12_10_009300`; Q108):
+  - Only the DPO in force may call it, with a reason of 10 to 2000 characters and a fresh step-up `retention.policy_change`, spent by the call. The period must be 1 to 30 years.
+  - The audit event `retention.policy_changed` carries the old period, the new period, the period in force, when the change takes full effect, and the reason.
+- **`config.retention_policies`** keeps the last change: `previous_keep_for` (the period in force just before), `changed_at`, `changed_by`, `change_reason` and `step_up_id`, all set or none.
+- **`config.effective_keep_for(policy)`** gives the period in force:
+  - for 30 days after a change, the longer of the new period and `previous_keep_for`;
+  - after that, the new period.
+
+  So a shorter period purges nothing for 30 days, and changing it back within that time loses nothing. `audit.retention_due_check`, and through it the retention job and `audit.purge_case`, uses it.
+- **`App\Actions\Audit\RetentionPolicies`**: `list` (each class, with the period in force and when a shorter one takes full effect) and `change` (years and months), with refusals mapped to `RetentionChangeRefused`, `RetentionClassNotFound`, `StepUpRequired` and `InvalidArgumentException`.
+- Rolling back drops the function and the columns and restores the check as migration `001900` left it.
+
+`tests/Database/RetentionPoliciesTest.php` covers it. ⚠ The periods themselves need legal confirmation (Q11, LQ-16).
