@@ -92,7 +92,7 @@ beforeEach(function () {
 
 it('grants a role only after a second administrator approves it, and gives its case scope', function () {
     [$pending, $before, $made, $assignment, $request, $events, $scopes] = rlgRun(function () {
-        $id = rlgRequest($this->adminA, $this->joiner->id);
+        $id = rlgRequest($this->adminA, $this->joiner->id, reason: '  '.RLG_REASON.'  ');
         $pending = DB::selectOne('SELECT role, scope_kind, scope_id, reason, requested_by, decision, request_step_up_id IS NOT NULL AS stepped FROM access.role_requests WHERE id = ?', [$id]);
         $before = rlgScopes($this->joiner->id);
         $made = rlgApprove($this->adminB, $id);
@@ -148,6 +148,19 @@ it('derives the case scopes from every role in force', function () {
         ->and($scopes[3])->toBe([null, ...$both]);
 });
 
+it('lists every role with the scopes it takes and whether it gives a case scope', function () {
+    $catalogue = collect(DB::select('SELECT role, scope_kinds, gives_case_scope FROM access.role_catalogue ORDER BY role'))
+        ->mapWithKeys(fn (object $row) => [$row->role => [$row->scope_kinds, $row->gives_case_scope]])->all();
+
+    expect(array_keys(array_filter($catalogue, fn (array $row) => $row[1])))->toBe(['appellate_officer', 'auditor', 'case_officer', 'dpo',
+        'grievance_office_head', 'intake_clerk', 'office_head', 'president_office_viewer', 'supervisor', 'triage_officer'])
+        ->and(array_keys(array_filter($catalogue, fn (array $row) => ! $row[1])))->toBe(['administrator', 'content_owner', 'independent_queue_handler',
+            'language_reviewer', 'shutdown_deputy', 'translator'])
+        ->and($catalogue['case_officer'][0])->toBe('{office,unit}')
+        ->and($catalogue['intake_clerk'][0])->toBe('{office}')
+        ->and($catalogue['translator'][0])->toBe('{locale}');
+});
+
 it('gives no case scope to a role without one', function () {
     $scopes = rlgRun(function () {
         foreach ([['administrator', 'region', null, null], ['content_owner', 'region', null, null], ['shutdown_deputy', 'region', null, null],
@@ -181,8 +194,10 @@ it('lets neither the requester nor the person decide', function () {
         $forAdmin = rlgRequest($this->adminA, $this->adminB->id, 'auditor', 'region', null);
         $forJoiner = rlgRequest($this->adminA, $this->joiner->id);
         $adminC = rlgStaffInTx('Admin C Rlg');
+        $officer = rlgStaffInTx('Officer Decides Rlg', 'case_officer');
 
         return [
+            rlgThrown(fn () => rlgApprove($officer, $forJoiner)),
             rlgThrown(fn () => rlgApprove($this->adminA, $forJoiner)),
             rlgThrown(fn () => rlgApprove($this->adminB, $forAdmin)),
             rlgApprove($adminC, $forAdmin),
@@ -191,7 +206,8 @@ it('lets neither the requester nor the person decide', function () {
 
     expect($thrown[0])->toBeInstanceOf(RoleChangeRefused::class)
         ->and($thrown[1])->toBeInstanceOf(RoleChangeRefused::class)
-        ->and($thrown[2])->toBeString();
+        ->and($thrown[2])->toBeInstanceOf(RoleChangeRefused::class)
+        ->and($thrown[3])->toBeString();
 });
 
 /** A staff member made inside the current transaction (as the superuser would have), an administrator unless $role says otherwise. */
@@ -273,13 +289,22 @@ it('refuses a role the person holds or is waiting for there, and lets it elsewhe
         $elsewhere = rlgThrown(fn () => rlgRequest($this->adminB, $this->joiner->id, 'case_officer', 'office', $this->otherOffice));
         rlgApprove($this->adminB, $first);
         $held = rlgThrown(fn () => rlgRequest($this->adminB, $this->joiner->id));
+        $secondOffice = rlgApprove($this->adminA, (string) DB::scalar("SELECT id FROM access.role_requests WHERE decision IS NULL AND scope_id = ?", [$this->otherOffice]));
+        $third = rlgAsOwner(fn () => (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-RLG-D', 'Synthetic office D') RETURNING id"));
+        $thirdOffice = rlgThrown(fn () => rlgRequest($this->adminB, $this->joiner->id, 'case_officer', 'office', $third));
+        rlgAsOwner(fn () => DB::insert("INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by, valid_from, valid_to) VALUES (?, 'supervisor', 'unit', ?, ?, ?, '2020-01-01', '2021-01-01')",
+            [$this->joiner->id, $this->unit, $this->granter, $this->approver]));
+        $endedBefore = rlgThrown(fn () => rlgRequest($this->adminB, $this->joiner->id, 'supervisor', 'unit', $this->unit));
 
-        return [$waiting, $elsewhere, $held];
+        return [$waiting, $elsewhere, $held, $secondOffice, $thirdOffice, $endedBefore];
     });
 
     expect($outcome[0])->toBeInstanceOf(RoleChangeNotAllowed::class)
         ->and($outcome[1])->toBeNull()
-        ->and($outcome[2])->toBeInstanceOf(RoleChangeNotAllowed::class);
+        ->and($outcome[2])->toBeInstanceOf(RoleChangeNotAllowed::class)
+        ->and($outcome[3])->toBeString()
+        ->and($outcome[4])->toBeNull()
+        ->and($outcome[5])->toBeNull();
 });
 
 it('does not approve for someone who left or already got the role', function () {
@@ -308,26 +333,32 @@ it('rejects a request with a reason, and decides each request once', function ()
         $id = rlgRequest($this->adminA, $this->joiner->id);
         rlgActAs($this->adminB, DecideRoleRequest::STEP_UP_ACTION);
         $noReason = rlgThrown(fn () => app(DecideRoleRequest::class)->handle($this->adminB, $id, false, '  '));
+        $blankCode = rlgThrown(fn () => DB::transaction(fn () => DB::select('SELECT access.decide_role_request(?, false, ?, NULL)', [$id, '  '])));
         $made = app(DecideRoleRequest::class)->handle($this->adminB, $id, false, '  Synthetic: wrong office for this person.  ');
 
         return [
             $noReason,
             $made,
             DB::selectOne('SELECT decision, decided_by, decision_reason, assignment_id FROM access.role_requests WHERE id = ?', [$id]),
-            DB::scalar("SELECT data->>'assignment_id' FROM audit.events WHERE action = 'access.role_request_rejected'"),
+            rlgAsOwner(fn () => DB::select("SELECT action, data->>'assignment_id' AS assignment FROM audit.events WHERE action LIKE 'access.role_%' AND action <> 'access.role_requested'")),
             rlgThrown(fn () => rlgApprove($this->adminB, $id)),
             rlgThrown(fn () => rlgApprove($this->adminB, (string) DB::scalar('SELECT gen_random_uuid()'))),
             DB::scalar('SELECT count(*) FROM access.role_assignments WHERE staff_user_id = ?', [$this->joiner->id]),
+            $blankCode,
+            rlgThrown(fn () => rlgRequest($this->adminA, $this->joiner->id)),
         ];
     });
 
     expect($outcome[0])->toBeInstanceOf(InvalidArgumentException::class)
         ->and($outcome[1])->toBeNull()
         ->and($outcome[2])->toEqual((object) ['decision' => 'rejected', 'decided_by' => $this->adminB->id, 'decision_reason' => 'Synthetic: wrong office for this person.', 'assignment_id' => null])
-        ->and($outcome[3])->toBeNull()
+        ->and($outcome[3])->toEqual([(object) ['action' => 'access.role_request_rejected', 'assignment' => null]])
         ->and($outcome[4])->toBeInstanceOf(RoleChangeNotFound::class)
         ->and($outcome[5])->toBeInstanceOf(RoleChangeNotFound::class)
-        ->and($outcome[6])->toBe(0);
+        ->and($outcome[6])->toBe(0)
+        ->and($outcome[7])->toBeInstanceOf(QueryException::class)
+        ->and($outcome[7]->getCode())->toBe('22023')
+        ->and($outcome[8])->toBeNull();
 });
 
 it('ends a role now, with its scope and the person\'s sessions', function () {
@@ -378,12 +409,14 @@ it('ends a role only for an administrator, and only one in force', function () {
         rlgThrown(fn () => rlgEnd($this->adminA, $assignment, 'Too short')),
         rlgThrown(fn () => rlgEnd($this->adminA, $future)),
         rlgThrown(fn () => rlgEnd($this->adminA, $assignment)),
+        rlgScopes($officer->id),
     ]);
 
     expect($outcome[0])->toBeInstanceOf(RoleChangeRefused::class)
         ->and($outcome[1])->toBeInstanceOf(InvalidArgumentException::class)
         ->and($outcome[2])->toBeInstanceOf(RoleChangeNotFound::class)
-        ->and($outcome[3])->toBeNull();
+        ->and($outcome[3])->toBeNull()
+        ->and($outcome[4])->toBe([]);
 });
 
 it('lists the pending requests first, oldest first, to administrators only', function () {
@@ -397,6 +430,8 @@ it('lists the pending requests first, oldest first, to administrators only', fun
         DB::statement('SET LOCAL ROLE gms_staff');
         $newer = rlgRequest($this->adminB, $second->id);
         $officer = rlgStaffInTx('Officer Three Rlg', 'case_officer');
+        rlgEnd($this->adminA, (string) DB::scalar('SELECT assignment_id FROM access.role_requests WHERE id = ?', [$decided]));
+        $endsSeen = (int) DB::scalar('SELECT count(*) FROM access.role_ends');
         rlgActAs($officer, null);
 
         return [
@@ -407,6 +442,7 @@ it('lists the pending requests first, oldest first, to administrators only', fun
             DB::scalar('SELECT count(*) FROM access.role_requests'),
             DB::scalar('SELECT count(*) FROM access.role_ends'),
             DB::scalar('SELECT count(*) FROM access.role_catalogue'),
+            $endsSeen,
         ];
     });
 
@@ -421,6 +457,7 @@ it('lists the pending requests first, oldest first, to administrators only', fun
         ->and($outcome[4])->toBe(0)
         ->and($outcome[5])->toBe(0)
         ->and($outcome[6])->toBe(16)
+        ->and($outcome[7])->toBe(1)
         ->and(fn () => app(ListRoleRequests::class)->handle($this->adminA, 0))->toThrow(InvalidArgumentException::class)
         ->and(fn () => app(ListRoleRequests::class)->handle($this->adminA, ListRoleRequests::MAX_ROWS + 1))->toThrow(InvalidArgumentException::class);
 });
@@ -464,6 +501,8 @@ it('refuses a request row that breaks the four-eyes rules', function () {
         ->and($insert($base.', decision, decided_by, decided_at, decide_step_up_id, decision_reason', [$j, 'dpo', 'region', RLG_REASON, $a, $grant($a), 'rejected', $b, now(), $grant($b), RLG_REASON]))->toBe('')
         ->and($insert($base.', decision, decided_by, decided_at, decide_step_up_id', [$j, 'content_owner', 'region', RLG_REASON, $a, $grant($a), 'approved', $b, now(), $grant($b)]))->toBe('23514')
         ->and($insert($base.', decision, decided_by, decide_step_up_id, decision_reason', [$j, 'content_owner', 'region', RLG_REASON, $a, $grant($a), 'rejected', $b, $grant($b), RLG_REASON]))->toBe('23514')
+        ->and($insert($base.', decision, decided_by, decided_at, decision_reason', [$j, 'content_owner', 'region', RLG_REASON, $a, $grant($a), 'rejected', $b, now(), RLG_REASON]))->toBe('23514')
+        ->and($insert($base.', decision, decided_by, decision_reason', [$j, 'content_owner', 'region', RLG_REASON, $a, $grant($a), 'rejected', $b, RLG_REASON]))->toBe('23514')
         ->and($insert($base.', scope_id', [$j, 'case_officer', 'region', RLG_REASON, $a, $grant($a), $this->office]))->toBe('23514')
         ->and($insert($base.', scope_locale', [$j, 'case_officer', 'region', RLG_REASON, $a, $grant($a), 'am']))->toBe('23514')
         ->and($insert($base, [$j, 'case_officer', 'office', RLG_REASON, $a, $grant($a)]))->toBe('23514')
