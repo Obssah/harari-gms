@@ -5,7 +5,7 @@ namespace App\Domain\Messaging;
 /**
  * The kinds of item in the staff notification centre (notifications.md
  * §6; Q58). Each comes from a case record; nothing is stored per notice.
- * Approvals waiting, translator queue items and system alerts come later.
+ * Translator queue items and system alerts come later.
  */
 enum StaffNoticeKind: string
 {
@@ -20,4 +20,7 @@ enum StaffNoticeKind: string
 
     /** The review date of an open hold on a case I hold, or that I placed, has come (SLA §1.2). */
     case HoldReviewDue = 'hold_review_due';
+
+    /** A resolution proposal or an interim reply by someone else waits for my approval (the Approvals tab; issue #182). */
+    case ApprovalWaiting = 'approval_waiting';
 }

@@ -96,6 +96,28 @@ function snHold(string $caseId, StaffUser $by, string $reviewOn): void
     );
 }
 
+/** A resolution proposal by $by, $hoursAgo hours ago, waiting or decided. */
+function snProposal(string $caseId, StaffUser $by, int $hoursAgo, ?StaffUser $decidedBy = null): void
+{
+    DB::insert(
+        "INSERT INTO cases.resolution_proposals (case_id, outcome_code, proposed_by, proposed_at, decision, decided_by, decided_at)
+         VALUES (?, 'remedied', ?, now() - make_interval(hours => ?), CASE WHEN ?::uuid IS NOT NULL THEN 'returned' END, ?::uuid,
+                 CASE WHEN ?::uuid IS NOT NULL THEN now() END)",
+        [$caseId, $by->id, $hoursAgo, $decidedBy?->id, $decidedBy?->id, $decidedBy?->id],
+    );
+}
+
+/** An interim reply by $by on the running resolution clock, $hoursAgo hours ago. */
+function snInterimReply(string $caseId, StaffUser $by, int $hoursAgo): string
+{
+    return (string) DB::scalar(
+        "INSERT INTO sla.interim_replies (case_id, clock_id, reason_code, explanation, explanation_language, new_due_date, sent_by, sent_at)
+         SELECT ?, k.id, 'complex_matter', 'Synthetic: the matter needs a field visit.', 'en', sla.local_day(k.due_at) + 5, ?, now() - make_interval(hours => ?)
+         FROM sla.case_clocks k WHERE k.case_id = ? AND k.kind = 'resolution' AND k.stopped_at IS NULL RETURNING id",
+        [$caseId, $by->id, $hoursAgo, $caseId],
+    );
+}
+
 /** @return array{seen_until: ?string, unread: int, items: list<array{kind: StaffNoticeKind, case_id: string, reference: string, at: string, level: ?int, unread: bool}>} */
 function snNotices(StaffUser $user, ?string $today = null): array
 {
@@ -277,4 +299,48 @@ it('lets staff change their mark only through the function, for themselves', fun
         ->toThrow(QueryException::class, 'permission denied')
         ->and(fn () => $this->asRole('gms_worker', $this->officerA->id, fn () => DB::select('SELECT access.mark_notices_seen()')))
         ->toThrow(QueryException::class, 'permission denied');
+});
+
+it('lists approvals waiting for supervisors and office heads, never their own (issue #182)', function () {
+    $head = snStaff('Head A Sn', 'office_head', SN_OFFICE_A);
+    $supervisorB = snStaff('Supervisor B Sn', 'supervisor', SN_OFFICE_B);
+    snProposal(snCase('GMS-2019-000951', 'pending_approval'), $this->officerA, 5);
+    snProposal(snCase('GMS-2019-000952', 'pending_approval'), $this->supervisorA, 4);
+    snInterimReply(snCase('GMS-2019-000953', 'investigation'), $this->officerA, 3);
+    snInterimReply(snCase('GMS-2019-000954', 'investigation'), $this->supervisorA, 2);
+    $extended = snCase('GMS-2019-000955', 'investigation');
+    $reply = snInterimReply($extended, $this->officerA, 1);
+    DB::insert(
+        "INSERT INTO sla.extensions (clock_id, interim_reply_id, seq, days, approved_by, approver_level) SELECT clock_id, id, 1, 5, ?, 'supervisor' FROM sla.interim_replies WHERE id = ?",
+        [$this->supervisorA->id, $reply],
+    );
+    $stopped = snCase('GMS-2019-000956', 'investigation');
+    snInterimReply($stopped, $this->officerA, 1);
+    DB::update("UPDATE sla.case_clocks SET stopped_at = clock_timestamp(), met_original = true WHERE case_id = ? AND kind = 'resolution'", [$stopped]);
+    snProposal(snCase('GMS-2019-000957', 'pending_approval'), $this->officerA, 1, decidedBy: $head);
+    snProposal(snCase('GMS-2019-000958', 'pending_approval', SN_OFFICE_B), $this->officerB, 1);
+
+    $approvals = fn (StaffUser $user): array => array_values(array_filter(snFeed($user), fn (string $item): bool => str_starts_with($item, 'approval_waiting ')));
+
+    expect($approvals($this->supervisorA))->toBe(['approval_waiting GMS-2019-000953', 'approval_waiting GMS-2019-000951'])
+        ->and($approvals($head))->toBe([
+            'approval_waiting GMS-2019-000954', 'approval_waiting GMS-2019-000953',
+            'approval_waiting GMS-2019-000952', 'approval_waiting GMS-2019-000951',
+        ])
+        ->and($approvals($this->officerA))->toBe([])
+        ->and($approvals($this->officerA2))->toBe([])
+        ->and($approvals($supervisorB))->toBe(['approval_waiting GMS-2019-000958']);
+
+    $item = snNotices($this->supervisorA)['items'][0];
+    expect($item['kind'])->toBe(StaffNoticeKind::ApprovalWaiting)
+        ->and($item['level'])->toBeNull()
+        ->and($item['unread'])->toBeTrue();
+});
+
+it('keeps an approval for as long as it waits', function () {
+    snProposal(snCase('GMS-2019-000961', 'pending_approval'), $this->officerA, 24 * 40);
+    snInterimReply(snCase('GMS-2019-000962', 'investigation'), $this->officerA, 24 * 45);
+    snProposal(snCase('GMS-2019-000963', 'pending_approval'), $this->officerA, 24 * 50, decidedBy: $this->supervisorA);
+
+    expect(snFeed($this->supervisorA))->toBe(['approval_waiting GMS-2019-000961', 'approval_waiting GMS-2019-000962']);
 });

@@ -16,7 +16,13 @@ use Illuminate\Support\Facades\DB;
  * see, or is excluded from, never appears.
  *
  * "A case I hold" is one whose open assignment I accepted (#164). Items
- * are kept for NOTICE_DAYS, except a hold review that is still due.
+ * are kept for NOTICE_DAYS, except a hold review that is still due and an
+ * approval still waiting.
+ *
+ * Approvals waiting (issue #182) are the Approvals tab's: a resolution
+ * proposal with no decision, and an interim reply on a running resolution
+ * clock with no extension yet, for supervisors and office heads, never
+ * their own.
  */
 final class ListStaffNotices
 {
@@ -26,6 +32,8 @@ final class ListStaffNotices
 
     private const HELD = 'EXISTS (SELECT 1 FROM cases.assignments a
         WHERE a.case_id = c.id AND a.ended_at IS NULL AND a.officer_id = access.current_staff_id())';
+
+    private const APPROVER = "sla.staff_acts_as(ARRAY['supervisor', 'office_head']) IS NOT NULL";
 
     /**
      * @param  DateTimeInterface|null  $today  the local date for hold reviews; today in Addis Ababa by default
@@ -69,12 +77,25 @@ final class ListStaffNotices
                    FROM cases.holds h
                    JOIN cases.cases c ON c.id = h.case_id
                    WHERE h.ended_at IS NULL AND h.review_on <= ?::date
-                     AND (h.placed_by = access.current_staff_id() OR ".self::HELD.')
+                     AND (h.placed_by = access.current_staff_id() OR ".self::HELD.")
+                   UNION ALL
+                   SELECT 'approval_waiting', c.id, c.reference, p.proposed_at, NULL
+                   FROM cases.resolution_proposals p
+                   JOIN cases.cases c ON c.id = p.case_id
+                   WHERE p.decision IS NULL AND p.proposed_by <> access.current_staff_id() AND ".self::APPROVER."
+                   UNION ALL
+                   SELECT 'approval_waiting', c.id, c.reference, r.sent_at, NULL
+                   FROM sla.interim_replies r
+                   JOIN sla.case_clocks k ON k.id = r.clock_id
+                   JOIN cases.cases c ON c.id = r.case_id
+                   WHERE k.stopped_at IS NULL AND r.sent_by <> access.current_staff_id()
+                     AND NOT EXISTS (SELECT 1 FROM sla.extensions x WHERE x.interim_reply_id = r.id)
+                     AND ".self::APPROVER.'
                  ) n
-                 WHERE n.kind = ? OR n.at >= now() - make_interval(days => ?)
+                 WHERE n.kind IN (?, ?) OR n.at >= now() - make_interval(days => ?)
                  ORDER BY n.at DESC, n.kind, n.case_id
                  LIMIT ?',
-                [$day, StaffNoticeKind::HoldReviewDue->value, self::NOTICE_DAYS, self::MAX_ITEMS],
+                [$day, StaffNoticeKind::HoldReviewDue->value, StaffNoticeKind::ApprovalWaiting->value, self::NOTICE_DAYS, self::MAX_ITEMS],
             );
 
             $items = array_map(fn (object $row): array => [

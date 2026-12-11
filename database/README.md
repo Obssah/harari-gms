@@ -1101,3 +1101,13 @@ A hold's review date is at most 30 days ahead, but a court case or a statutory p
 | `InvalidArgumentException` | No note, a note's unknown language, or a review date outside the rules |
 
 `tests/Database/HoldRenewalsTest.php` covers it.
+
+## Approvals waiting in the staff notification centre (issue #182)
+The notification centre (#172) also lists **approvals waiting** (`StaffNoticeKind::ApprovalWaiting`, kind `approval_waiting`). These are the same items as the Approvals tab:
+
+- **A resolution proposal with no decision** (T12/T13), dated when it was proposed.
+- **An interim reply waiting for its extension:** a reply on a running resolution clock with no extension yet, dated when it was sent.
+- **Who sees them:** supervisors and office heads, on cases they can see, never for their own proposal or reply.
+- **How long they stay:** like a due hold review, for as long as they wait, past the 30-day window. They are counted as unread until the person's mark passes them.
+
+There is no database change: `App\Actions\Messaging\ListStaffNotices` reads them from the case records. `tests/Database/StaffNoticesTest.php` covers it.
