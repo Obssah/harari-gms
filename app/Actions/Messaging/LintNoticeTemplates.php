@@ -39,12 +39,7 @@ final class LintNoticeTemplates
      */
     public function handle(?string $langPath = null, ?string $citizenHost = null): array
     {
-        $host = $citizenHost ?? (string) config('gms.citizen_host');
-        $linter = new TemplateLinter($this->deniedWords(), [
-            'tag' => self::LONGEST_TAG,
-            'site' => $host !== '' ? $host : str_repeat('w', self::ASSUMED_HOST_LENGTH),
-            'count' => self::LONGEST_COUNT,
-        ]);
+        $linter = $this->linter($citizenHost);
 
         $texts = [];
         foreach (Locales::all() as $locale) {
@@ -62,6 +57,21 @@ final class LintNoticeTemplates
         }
 
         return $problems;
+    }
+
+    /**
+     * The linter with today's deny-list and the longest variable values,
+     * also used when a template is saved or approved (D08; issue #264).
+     */
+    public function linter(?string $citizenHost = null): TemplateLinter
+    {
+        $host = $citizenHost ?? (string) config('gms.citizen_host');
+
+        return new TemplateLinter($this->deniedWords(), [
+            'tag' => self::LONGEST_TAG,
+            'site' => $host !== '' ? $host : str_repeat('w', self::ASSUMED_HOST_LENGTH),
+            'count' => self::LONGEST_COUNT,
+        ]);
     }
 
     /** @return list<string> */

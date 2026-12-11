@@ -1684,3 +1684,14 @@ Migration `2026_12_10_008500_link_case_categories.php` (staff-console-map.md D03
 - **Errors:** an unknown category is 23503 from the foreign key; the others 23514 with a reason starting `category:`. `FilingErrors::category` reads it (and `FilingErrors::answers` replaces `AnswerErrors::reason` from issue #260). `FileCaseController` answers 422 on `category_id` with `api.filing.place`; `RegisterAssistedCase` throws `InvalidArgumentException` with the reason.
 
 `tests/Database/CategoryLinksTest.php` covers it.
+
+## Message templates (issue #264)
+Migration `2026_12_10_008600_create_message_templates.php` (staff-console-map.md D08; notifications.md §5.1, §5.2; Q99).
+
+- **`config.message_templates`:** one text per template (`citizen.notice.generic`, `citizen.notice.discreet`, `staff.alert`), locale (`en`, `am`, `om`, `har`) and version, `draft`, `approved` or `retired`. At most one draft and one approved version per template and locale (`message_templates_one_draft`, `message_templates_one_approved`); a second person approves (`message_templates_second_person`). Trigger `keep_message_template` keeps an approved or retired text as it is; an approved one only turns retired. Staff and the worker read it; nobody writes it directly.
+- **Variables:** `config.message_template_variables(template)` lists a template's variables (in step with `TemplateLinter::VARIABLES`); `config.message_template_text_fits` keeps every `:name` in a text to them (`message_templates_variables`).
+- **Writes:** `config.save_message_template(template, locale, text, ip)` for a translator or language reviewer for the locale, or a content owner for English; `config.approve_message_template(template, locale, ip)` for a language reviewer for the locale who did not save the draft, retiring the approved version before it. On the audit chain as `config.message_template_saved` and `config.message_template_approved`.
+- **Reading:** `config.approved_message_template(template, locale)` for staff and the worker.
+- **App:** `ManageMessageTemplates` (`save`, `approve`, `versions`) runs the linter of §5.2 (`LintNoticeTemplates::linter`) before saving and approving, and throws `TemplateRefused` with the problems.
+
+`tests/Database/MessageTemplatesTest.php` covers it.
