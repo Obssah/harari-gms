@@ -45,5 +45,6 @@
     "common.month.gc.8": "Aug",
     "common.month.gc.9": "Sep",
     "notice.discreet": "Harari Service: you have a new message. Code :tag.",
-    "notice.generic": "Harari GMS: your case :tag has an update. Open the app or :site to see it."
+    "notice.generic": "Harari GMS: your case :tag has an update. Open the app or :site to see it.",
+    "staff.alert": "Harari GMS: you have :count cases that need attention."
 }

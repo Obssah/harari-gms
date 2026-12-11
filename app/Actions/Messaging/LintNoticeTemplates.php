@@ -5,6 +5,7 @@ namespace App\Actions\Messaging;
 use App\Domain\Messaging\TemplateProblem;
 use App\Support\Locale\Locales;
 use App\Support\Messaging\NoticeRenderer;
+use App\Support\Messaging\StaffAlertRenderer;
 use App\Support\Messaging\TemplateLinter;
 use Illuminate\Support\Facades\DB;
 use JsonException;
@@ -28,6 +29,9 @@ final class LintNoticeTemplates
     /** The longest notice tag (cases.new_notice_tag: 4 characters). */
     public const LONGEST_TAG = 'WWWW';
 
+    /** The longest count in a staff alert (Q70). */
+    public const LONGEST_COUNT = '99999';
+
     /**
      * @return list<array{template: string, locale: string, problem: TemplateProblem, detail: string}>
      *
@@ -39,6 +43,7 @@ final class LintNoticeTemplates
         $linter = new TemplateLinter($this->deniedWords(), [
             'tag' => self::LONGEST_TAG,
             'site' => $host !== '' ? $host : str_repeat('w', self::ASSUMED_HOST_LENGTH),
+            'count' => self::LONGEST_COUNT,
         ]);
 
         $texts = [];
@@ -47,7 +52,7 @@ final class LintNoticeTemplates
         }
 
         $problems = [];
-        foreach (NoticeRenderer::KEYS as $template => $key) {
+        foreach (NoticeRenderer::KEYS + StaffAlertRenderer::KEYS as $template => $key) {
             $english = $texts['en'][$key] ?? '';
             foreach ($texts as $locale => $strings) {
                 foreach ($linter->lint($template, $locale, $strings[$key] ?? '', $english) as $found) {

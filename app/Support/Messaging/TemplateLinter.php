@@ -30,6 +30,7 @@ final class TemplateLinter
     public const VARIABLES = [
         'citizen.notice.generic' => ['tag', 'site'],
         'citizen.notice.discreet' => ['tag'],
+        'staff.alert' => ['count'],
     ];
 
     /** The GSM 03.38 basic character set, one septet each. */

@@ -1324,3 +1324,24 @@ Migration `2026_12_10_005600_create_staff_alert_queue.php` is the second of thre
   - Runs are serialized by a transaction advisory lock.
 
 `tests/Database/StaffAlertQueueTest.php` covers it.
+
+## The staff alert sender (issue #204)
+Migration `2026_12_10_005700_create_staff_alert_sender.php` is the last of three slices of the external staff alerts (`staff.alert`, notifications.md §5.3, §6; Q68-Q70).
+
+- **New columns on `messaging.staff_alerts`:** `claimed_at`, `attempts` (at most 3), `retry_at`, `provider`, `provider_message_id`, `error_code`, `ended_at` and `cancel_reason`. Still no contact and no text.
+  - The status may now be `queued`, `empty`, `sending`, `sent`, `failed` or `cancelled`. Constraints keep `ended_at` set exactly on the three end states, a reason on each cancelled alert, a claim time while sending, and a provider on each sent alert.
+  - The guard lets an alert move only from queued to sending or cancelled, and from sending to sending (a new claim), sent, queued (a retry), failed or cancelled. What was queued (person, cadence, channel, language, count, newest item, queue time) never changes, tries only grow, and alerts are never deleted (55000).
+- **Claiming:** `messaging.claim_staff_alerts(limit, channel)`, for `gms_worker` only, runs `messaging.claim_staff_alerts_at(limit, channel, now())`. The `_at` form is for the owner only, so tests can choose the time. On that channel it:
+  1. Cancels the due alerts that may no longer go:
+     - `account_disabled`: the account is disabled.
+     - `opted_out`: the person no longer has a choice.
+     - `choice_changed`: their channel or cadence changed.
+     - `stale`: the alert was queued more than 6 hours ago.
+  2. Claims the due alerts, oldest first, skipping rows another worker holds. A due alert is queued with no retry time, or a retry time that has passed; a claim older than 15 minutes is taken again. No SMS is claimed from 21:00 to 07:00 local.
+  3. Returns each claimed alert with the person's current language and contact: the number they chose for SMS, or their account address for email.
+- **Recording a try:** `messaging.record_staff_alert_attempt(alert, provider, accepted, provider_message_id, error_code)`, for `gms_worker` only, on an alert being sent.
+  - Accepted: `sent`.
+  - Failed: back to `queued` after 10, then 20 minutes; `failed` after the third try.
+- **The process:** `SendStaffAlerts` (every minute: `gms:staff-alerts-send`, on the channels in `GMS_NOTICE_CHANNELS`) uses the citizen notices' gateways. `StaffAlertRenderer` renders `staff.alert` with the count only, in the person's language with the usual fallback. `gms:notices-lint` checks `staff.alert` too.
+
+`tests/Database/StaffAlertSenderTest.php` covers it.
