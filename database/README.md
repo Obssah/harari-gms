@@ -767,3 +767,31 @@ Migration `2026_12_10_003200_create_information_requests.php` adds `messaging.in
 - **Later slices:** reminders on day 5 and day 10 and the T20 no-reply checks come with the outbox, and the `/api/v1` endpoints come separately.
 
 `tests/Database/InformationRequestsTest.php` covers these rules, and the walk in `CaseStateMachineTest.php` now asks its question through `messaging.request_information`. Of 34 mutations of the migration, 30 are caught. The 4 that survive are equivalent, because the state machine refuses the same requests on its own: the two role checks, the state check on an answer, and the end trigger's `OLD.state` condition.
+
+## The notification outbox (issue #141)
+Migration `2026_12_10_003300_create_notification_outbox.php` adds `messaging.notice_preferences` and `messaging.notification_outbox` (notifications.md §1, §3, §4, §7; data-model.md §3.4; screen A26).
+
+- **The citizen's choices**, one row per case. No row means no external notice: every channel is off until chosen.
+  - `citizen.set_notice_preferences(case, proof, channels, discreet)` takes `sms`, `email` and `push`.
+  - SMS and email need a sealed contact for that channel (`identity.vault_contacts`).
+  - Discreet mode starts on for `sensitive` and `sea_sh` cases. A NULL `discreet` keeps the last choice.
+  - Each change writes `notice.preferences_changed` with the channels and the mode, never a contact.
+  - `citizen.notice_preferences(case, proof)` returns the choices and the channels the case can use.
+- **The outbox:** one row per notice and channel, written in the same transaction as its cause. A rolled-back change sends nothing.
+  - Each row holds the template (`citizen.notice.generic`, or `citizen.notice.discreet` in discreet mode), the case locale (Amharic without one), the events it covers and `available_at`.
+  - It holds no text and no contact: the sender renders the notice and resolves the contact when it sends.
+- **Which events:**
+  - T3, T4, T6 (a transfer), T7, T9, T10, T12, T14, T16, T17, T18, T20, T21, T22, and a staff message.
+  - T8 only when the officer cancels; the citizen's own answer sends nothing.
+  - Nothing for T2, T5 (no stage change), T11, T13, T15 or T19.
+  - Nothing for a tombstoned case.
+- **Coalescing:**
+  - One notice per case and channel within 15 minutes; later events join it, as they join a notice still waiting to go.
+  - At most 3 a local day (cancelled ones aside); the next waits for 07:00 the next day.
+  - No SMS between 21:00 and 07:00 local (`messaging.notice_time`); it waits for 07:00.
+- **Cancelling:** turning a channel off cancels its queued notices. Switching discreet mode on cancels the queued generic ones; later notices are discreet.
+- **Never deleted:** a notice only gains events, and its status moves `queued` → `sending` → `sent` or `failed`, `sending` → `queued` for a retry, or `queued` → `cancelled`.
+- No runtime role reads or writes the tables, or calls `messaging.queue_notice`.
+- **Later slices:** the sender and delivery attempts, templates and the linter, devices, the reminders on day 5 and day 10 of an information request, interim-reply and extension notices, and the API for A26.
+
+`tests/Database/NotificationOutboxTest.php` covers these rules. Of 61 mutations of the migration, 60 are caught. The survivor is equivalent: every real move into `assigned` other than T3 is a transfer or T17.

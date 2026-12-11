@@ -174,6 +174,11 @@ Columns are listed where they carry a rule. `id`, `created_at` and `updated_at` 
 - **Result (2026-12-10, #127): the escalation ladder.** Built in Phase 1B: `database/README.md`, "The escalation ladder". Differences from §3.3: `sla.escalation_events` records `from_level`, `reason` and `clock_id`; the alerted people are in `sla.escalation_alerts` (one step can alert several) and the skipped ones in `sla.escalation_skips`, readable only under `app.purpose = 'audit_review'`, instead of `alerted_staff_id` and `skipped_staff_id`. The ladder is fixed as in SLA design §5.1; `sla.escalation_ladders`, the `no_action` and `manual` triggers come later. Recipients: Q50.
 - **Result (2026-12-10, #133): case threads and public messages.** Built in Phase 1B: `database/README.md`, "Case threads and messages". Differences from §3.4: a thread is one per case, without `filer_ref` (each case has one filer; a merged case keeps its own thread). `messaging.messages` adds `case_id` (for RLS and the tombstone) and `author_role` (staff are shown by role), and its body is cleared at the tombstone instead of deleted by the retention job. The outbox, information requests, templates, preferences and devices follow.
 - **Result (2026-12-10, #137): information requests.** Built in Phase 1B: `database/README.md`, "Information requests". Differences from §3.4: `messaging.information_requests` adds `requested_by`, `opened_at`, `last_reminder_at`, `outcome` (`answered`, `cancelled`, `case_closed`) and `answer_message_id`, and has one `ended_at` in place of `answered_at` and `cancelled_at`. T7 goes only through `messaging.request_information`, which posts the question; only an explicit answer ends the request (Q52).
+- **Result (2026-12-11, #141): the notification outbox.** Built in Phase 1B: `database/README.md`, "The notification outbox". Differences from §3.4:
+  - `messaging.notice_preferences` is one row per case (its channels and discreet mode) until citizen accounts exist.
+  - The outbox row has no `recipient_ref`: the sender resolves the case's contact when it sends.
+  - It has `template_key` in place of `template_version_id` until templates are built, and `events` in place of `payload` and `coalesce_key`.
+  - `merged` is not a status: a later event joins the notice instead.
 
 ### 3.7 `access` (M10)
 
