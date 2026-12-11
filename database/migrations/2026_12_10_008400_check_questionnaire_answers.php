@@ -71,7 +71,7 @@ return new class extends OwnerMigration
                   END IF;
                   BEGIN
                     d := v::date;
-                  EXCEPTION WHEN datetime_field_overflow OR invalid_datetime_format THEN
+                  EXCEPTION WHEN datetime_field_overflow THEN
                     RETURN format('%s needs a date that is not in the future', p_key);
                   END;
                   IF d > (now() AT TIME ZONE 'Africa/Addis_Ababa')::date THEN
