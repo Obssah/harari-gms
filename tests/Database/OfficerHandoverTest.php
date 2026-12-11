@@ -188,7 +188,8 @@ it('lets only a supervisor who sees the case hand it over, or the independent qu
         ->and(fn () => hovHand($queue2, $this->colleague, case: $senior))->toThrow(InvalidArgumentException::class);
     hovHand($queue2, $queue2, case: $senior);
     expect(hovOfficer($senior))->toBe($queue2->id)
-        ->and(DB::scalar('SELECT handed_role FROM cases.officer_handovers WHERE case_id = ?', [$senior]))->toBe('independent_queue_handler');
+        ->and(DB::scalar('SELECT handed_role FROM cases.officer_handovers WHERE case_id = ?', [$senior]))->toBe('independent_queue_handler')
+        ->and(DB::scalar("SELECT actor_role FROM audit.events WHERE action = 'case.officer_handed_over' AND case_id = ?", [$senior]))->toBe('independent_queue_handler');
 });
 
 it('hands a case only to active staff who may accept cases and see it', function () {
