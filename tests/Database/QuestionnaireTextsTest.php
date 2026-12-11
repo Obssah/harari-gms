@@ -260,3 +260,38 @@ it('lets staff and the worker read the texts, the citizen site only its own, and
     expect(test()->asRole('gms_worker', null, fn () => DB::scalar('SELECT text FROM config.questionnaire_texts')))->toBe('ቢሮ')
         ->and(test()->asRole('gms_staff', $this->officer->id, fn () => DB::scalar('SELECT count(*) FROM config.questionnaire_texts')))->toBe(1);
 });
+
+it('keeps each language, text and translator apart', function () {
+    $version = qtxVersion('draft');
+    $texts = app(ManageQuestionnaireTexts::class);
+
+    $outcome = test()->asRole('gms_staff', $this->translator->id, function () use ($texts, $version) {
+        $otherLanguage = qtxCode(fn () => $texts->edit($this->translator, $version, 'office.label', 'om', 'Waajjira'));
+        $texts->edit($this->translator, $version, 'office.label', 'am', 'የትኛው ቢሮ?');
+        $texts->edit($this->translator, $version, 'delay.label', 'am', 'ምን ያህል?');
+        $texts->approve($this->reviewer, $version, 'office.label', 'am');
+        $states = array_column($texts->states($this->reviewer, $version, 'am'), 'state', 'key');
+        $omStates = array_column($texts->states($this->reviewer, $version, 'om'), 'state', 'key');
+
+        // a reviewer who changes the text becomes its translator, and cannot approve it
+        $texts->edit($this->reviewer, $version, 'delay.label', 'am', 'ስንት ጊዜ?');
+        $ownText = qtxCode(fn () => $texts->approve($this->reviewer, $version, 'delay.label', 'am'));
+
+        // the same text again, once the English changed, is checked against the new English
+        DB::statement('RESET ROLE');
+        DB::update("UPDATE config.questionnaire_versions SET schema = jsonb_set(schema, '{fields,0,label}', '\"Which office was it?\"') WHERE id = ?", [$version]);
+        DB::statement('SET LOCAL ROLE gms_staff');
+        $before = $texts->states($this->reviewer, $version, 'am')[0]['state'];
+        $texts->edit($this->translator, $version, 'office.label', 'am', 'የትኛው ቢሮ?');
+        $after = $texts->states($this->reviewer, $version, 'am')[0]['state'];
+
+        return [$otherLanguage, $states, $omStates, $ownText, $before, $after];
+    });
+
+    expect($outcome[0])->toBe('42501')
+        ->and($outcome[1])->toMatchArray(['office.label' => 'approved', 'delay.label' => 'draft'])
+        ->and(array_unique(array_values($outcome[2])))->toBe(['missing'])
+        ->and($outcome[3])->toBe('42501')
+        ->and($outcome[4])->toBe('stale')
+        ->and($outcome[5])->toBe('draft');
+});
