@@ -211,7 +211,7 @@ it('lists a case whose officer lost the role or moved, and says why', function (
     DB::update("UPDATE access.role_assignments SET valid_to = now() - interval '1 hour' WHERE id = ?", [$role]);
     lvrGrant($moved->id, 'case_officer', 'other');
 
-    $roleless = lvrStaff('Roleless Lvr');
+    $roleless = lvrStaff('Roleless Lvr', 'translator', 'region');
     $gone = lvrGrant($roleless->id, 'case_officer', 'office', '-2 days');
     $rolelessCase = lvrCase('HR-2026-LVR05', $roleless);
     DB::update("UPDATE access.role_assignments SET valid_to = now() - interval '1 hour' WHERE id = ?", [$gone]);
@@ -256,6 +256,7 @@ it('shows a senior-official case only to the independent queue', function () {
     $handler = lvrStaff('Handler Lvr', 'independent_queue_handler', 'independent_queue');
     $queue = lvrStaff('Queue Lead Lvr', 'independent_queue_handler', 'independent_queue');
     lvrCase('HR-2026-LVR11', $handler, null, 'senior_official');
+    lvrCase('HR-2026-LVR12', $queue, null, 'senior_official');
 
     lvrDisable($this->admin, $handler->id);
 
