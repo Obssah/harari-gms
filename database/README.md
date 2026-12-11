@@ -1569,3 +1569,14 @@ Migration `2026_12_10_007600_create_case_search.php` adds the staff case search 
 - **The action:** `App\Actions\Cases\SearchCases` returns the id, reference, state, lead office, filing time, what matched (`reference` or `description`) and the rank, and turns 22023 into `InvalidArgumentException`.
 
 `tests/Database/CaseSearchTest.php` covers it.
+
+## The audit integrity page (issue #244)
+Migration `2026_12_10_007700_create_chain_checks.php` keeps every check of the audit chain for D17 (staff-console-map.md D17; data-model.md §8; Q90).
+
+- **`audit.chain_checks`:** when, who (`checked_by`; NULL for the nightly job), the chain's last event, the events checked, the first bad event and its problem, the anchors and the anchors that fail, and `sound`, generated from those. Append-only: updates, deletes and truncation are refused (42501), the owner's too. Auditors and the DPO in force read it; nobody inserts but the functions below.
+- **`audit.record_chain_check(statement problems)`:** for `gms_worker`, the nightly job. **`audit.check_chain_now(statement problems)`:** for `gms_staff`, refused (42501) unless the person is an auditor or the DPO in force. Both run `audit.verify()` and `audit.verify_anchors()` themselves and store the result with the caller's own list of anchors whose signed statement fails (22023 if it is not a list of texts), then write `audit.chain_checked` with the check, the last event and `sound`.
+- **`audit.integrity_status()`:** for an auditor or the DPO in force (42501 otherwise): the chain's last event, the last check, the last anchor, the events since it, and `audit.partitioned_through()`.
+- **The worker reads the anchors:** `worker_read` on `audit.chain_anchors` lets `gms_worker` read them, so the nightly signature check sees them; before, only reviewers had a policy, so as `gms_worker` it saw none.
+- **The actions:** `VerifyAuditChain` (the `gms:audit-verify` command) now stores its check and returns it with `checkId`. `CheckAuditChainNow` runs it for a reviewer, and `ShowAuditIntegrity` returns the status. Refusals become `AuditLogRefused`.
+
+`tests/Database/AuditIntegrityTest.php` covers it, with `tests/Database/AuditAnchorTest.php`.

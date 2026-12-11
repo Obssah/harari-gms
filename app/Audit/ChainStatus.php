@@ -3,7 +3,8 @@
 namespace App\Audit;
 
 /**
- * The result of the nightly check (data-model.md §8, D17).
+ * The result of a check of the chain (data-model.md §8, D17): the nightly
+ * job or a check on demand. $checkId is its row in audit.chain_checks.
  */
 final readonly class ChainStatus
 {
@@ -16,6 +17,7 @@ final readonly class ChainStatus
         public ?string $problem,
         public int $anchors,
         public array $anchorProblems,
+        public ?int $checkId = null,
     ) {}
 
     public function isSound(): bool
