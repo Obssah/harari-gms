@@ -13,12 +13,13 @@ use InvalidArgumentException;
 /**
  * A content owner changes a category (D03; issue #254; Q94): its name,
  * place in the tree, default routing office, default sensitivity, order or
- * whether it is active. The key never changes. A renamed category's
+ * whether it is active, and the questionnaire it asks (D04; issue #256). The
+ * key never changes. A renamed category's
  * translations are shown again only once checked against the new English.
  */
 final class UpdateCategory
 {
-    public const FIELDS = ['parent_id', 'name', 'routing_office_id', 'default_sensitivity', 'sort_order', 'active'];
+    public const FIELDS = ['parent_id', 'name', 'routing_office_id', 'default_sensitivity', 'sort_order', 'active', 'questionnaire_id'];
 
     /**
      * @param  array<string, string|int|bool|null>  $changes  some of FIELDS
@@ -39,7 +40,7 @@ final class UpdateCategory
         $values = [];
         foreach ($changes as $field => $value) {
             $sets[] = match ($field) {
-                'parent_id', 'routing_office_id' => "{$field} = ?::uuid",
+                'parent_id', 'routing_office_id', 'questionnaire_id' => "{$field} = ?::uuid",
                 'active' => "{$field} = ?::boolean",
                 default => "{$field} = ?",
             };

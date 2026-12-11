@@ -17,12 +17,12 @@ final class ListCategories
     public const LOCALES = ['har', 'om', 'am'];
 
     /**
-     * @return list<array{id: string, key: string, parent_id: ?string, depth: int, name: string, routing_office_id: ?string, routing_office_name: ?string, default_sensitivity: string, sort_order: int, active: bool, translations: array<string, string>}>
+     * @return list<array{id: string, key: string, parent_id: ?string, depth: int, name: string, routing_office_id: ?string, routing_office_name: ?string, default_sensitivity: string, sort_order: int, active: bool, questionnaire_id: ?string, translations: array<string, string>}>
      */
     public function handle(StaffUser $user): array
     {
         return StaffContext::run($user->id, function (): array {
-            /** @var list<object{id: string, key: string, parent_id: ?string, depth: int, name: string, routing_office_id: ?string, routing_office_name: ?string, default_sensitivity: string, sort_order: int, active: bool, har: string, om: string, am: string}> $rows */
+            /** @var list<object{id: string, key: string, parent_id: ?string, depth: int, name: string, routing_office_id: ?string, routing_office_name: ?string, default_sensitivity: string, sort_order: int, active: bool, questionnaire_id: ?string, har: string, om: string, am: string}> $rows */
             $rows = DB::select(
                 "WITH RECURSIVE tree(id, depth, path) AS (
                    SELECT c.id, 1, ARRAY[lpad(c.sort_order::text, 4, '0') || c.key]
@@ -33,7 +33,7 @@ final class ListCategories
                    WHERE tree.depth < 3
                  )
                  SELECT c.id, c.key, c.parent_id, t.depth, c.name, c.routing_office_id, o.name AS routing_office_name,
-                        c.default_sensitivity, c.sort_order, c.active,
+                        c.default_sensitivity, c.sort_order, c.active, c.questionnaire_id,
                         config.category_translation_state(c.id, c.name, 'har') AS har,
                         config.category_translation_state(c.id, c.name, 'om') AS om,
                         config.category_translation_state(c.id, c.name, 'am') AS am
@@ -56,6 +56,7 @@ final class ListCategories
                     'default_sensitivity' => $row->default_sensitivity,
                     'sort_order' => $row->sort_order,
                     'active' => $row->active,
+                    'questionnaire_id' => $row->questionnaire_id,
                     'translations' => ['har' => $row->har, 'om' => $row->om, 'am' => $row->am],
                 ];
             }

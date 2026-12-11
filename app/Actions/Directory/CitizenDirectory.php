@@ -51,6 +51,26 @@ final class CitizenDirectory
         return $rows;
     }
 
+    /**
+     * The published questionnaire version an active category asks (A08;
+     * issue #256), or null when it asks none. Its labels are English until
+     * translated labels come (Q95).
+     *
+     * @return array{version_id: string, schema: array<string, mixed>}|null
+     */
+    public function categoryQuestionnaire(string $categoryId): ?array
+    {
+        /** @var object{version_id: string, schema: string}|null $row */
+        $row = DB::selectOne('SELECT version_id, schema FROM citizen.category_questionnaire(?::uuid)', [$categoryId]);
+        if ($row === null) {
+            return null;
+        }
+        /** @var array<string, mixed> $schema */
+        $schema = json_decode($row->schema, true, 32, JSON_THROW_ON_ERROR);
+
+        return ['version_id' => $row->version_id, 'schema' => $schema];
+    }
+
     /** The translated locales to try, as a PostgreSQL array literal: English is the row itself. */
     private function chain(string $locale): string
     {

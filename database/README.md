@@ -1640,3 +1640,16 @@ Migration `2026_12_10_008100_create_categories.php` (staff-console-map.md D03; s
 - **Later:** foreign keys from `cases.category_id` and `sla.sla_policies.category_id`, filing only under an active leaf, and the questionnaire link (D04).
 
 `tests/Database/CategoriesTest.php` covers it.
+
+## Questionnaires (issue #256)
+Migration `2026_12_10_008200_create_questionnaires.php` (staff-console-map.md D04; screen-index.md A08; Q95).
+
+- **`config.questionnaires`:** a stable `key` and an English `name`. **`config.questionnaire_versions`:** a numbered `schema`, with `status` `draft`, `published` or `retired`. At most one draft and one published version per questionnaire (partial unique indexes).
+- **The schema:** `{"fields": [...]}`, 1 to 50 fields. Each field has a `key`, a `type` (`text`, `choice`, `date`, `yes_no`, `office`), a trimmed `label` of 1 to 200 characters, optional `help` (1 to 500) and `required`, 2 to 30 `options` (`key`, `label`) for a choice only, and an optional `show_if` (`field`, `equals`) on an earlier choice (one of its options) or yes/no field (true or false). `config.questionnaire_schema_problem(schema)` names the first problem; the `questionnaire_versions_schema_sound` check uses it.
+- **Never changed:** the trigger `config.keep_published_questionnaire` refuses any change to a published version except retiring it, any change to a retired one, a draft retired without being published, a version moved to another questionnaire or renumbered, and deleting anything but a draft.
+- **Writes:** `config.create_questionnaire(key, name, schema, ip)`, `config.save_questionnaire_draft(questionnaire, schema, ip)` (changes the draft, or starts the next version) and `config.publish_questionnaire(questionnaire, ip)` (retires the published version). SECURITY DEFINER, for `gms_staff`, for an active content owner in force; each is on the audit chain as `config.questionnaire_created`, `config.questionnaire_draft_saved` or `config.questionnaire_published`. Staff and the worker read both tables and write neither.
+- **Categories:** `config.categories.questionnaire_id`; `UpdateCategory` sets it. `citizen.category_questionnaire(category)` gives the citizen site the published version (id and schema) for a category active along its whole chain.
+- **App:** `CreateQuestionnaire`, `SaveQuestionnaireDraft`, `PublishQuestionnaire`, `ListQuestionnaires` and `CitizenDirectory::categoryQuestionnaire`. Errors: `QuestionnaireChangeRefused`, `QuestionnaireNotFound`, `QuestionnaireKeyTaken`, `NoQuestionnaireDraft` and `InvalidArgumentException` (with the schema problem in the database's words).
+- **Later:** translated labels (part b), and checking a case's answers against its version at filing (part c).
+
+`tests/Database/QuestionnairesTest.php` covers it.
