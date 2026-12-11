@@ -1675,3 +1675,12 @@ Migration `2026_12_10_008400_check_questionnaire_answers.php` (screen-index.md A
 - Filings without a version are not checked (Q97).
 
 `tests/Database/QuestionnaireAnswersTest.php` covers it.
+
+## Category links (issue #262)
+Migration `2026_12_10_008500_link_case_categories.php` (staff-console-map.md D03; screen-index.md A07; Q98).
+
+- **Foreign keys:** `cases.cases.category_id` (indexed) and `sla.sla_policies.category_id` reference `config.categories`. Categories are never deleted.
+- **Filing on a category:** trigger `check_case_category` on `cases.cases` (insert, or a change of `category_id`) calls `config.category_filing_problem(category)`: the category and every one above it are active, and it has no active child. A case keeps its category when the category closes later.
+- **Errors:** an unknown category is 23503 from the foreign key; the others 23514 with a reason starting `category:`. `FilingErrors::category` reads it (and `FilingErrors::answers` replaces `AnswerErrors::reason` from issue #260). `FileCaseController` answers 422 on `category_id` with `api.filing.place`; `RegisterAssistedCase` throws `InvalidArgumentException` with the reason.
+
+`tests/Database/CategoryLinksTest.php` covers it.

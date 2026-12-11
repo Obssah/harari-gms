@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Actions\Intake\AnswerErrors;
+use App\Actions\Intake\FilingErrors;
 use App\Actions\Intake\RegisterCase;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ReceiptPin;
@@ -80,8 +80,13 @@ final class FileCaseController
             $case = $register->handle($submission, $input['pin'], $confidential);
         } catch (QueryException $e) {
             // Answers that do not fit the questionnaire version (Q97).
-            if (AnswerErrors::reason($e) !== null) {
+            if (FilingErrors::answers($e) !== null) {
                 throw ValidationException::withMessages(['answers' => [__('api.filing.answers')]]);
+            }
+
+            // A category the citizen site does not offer (Q98).
+            if (FilingErrors::category($e) !== null) {
+                throw ValidationException::withMessages(['category_id' => [__('api.filing.place')]]);
             }
 
             // An unknown woreda, kebele or category, or a kebele outside its woreda.

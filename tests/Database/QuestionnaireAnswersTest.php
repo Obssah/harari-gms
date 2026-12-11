@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Intake\AnswerErrors;
+use App\Actions\Intake\FilingErrors;
 use App\Actions\Intake\RegisterAssistedCase;
 use App\Domain\Intake\Submission;
 use App\Models\StaffUser;
@@ -107,7 +107,7 @@ function qanFile(array $payload, ?Closure $then = null): array
         DB::statement('RESET ROLE');
         $result = ['code' => '', 'message' => '', 'then' => $then === null ? null : $then((string) $row->case_id)];
     } catch (QueryException $e) {
-        $result = ['code' => (string) $e->getCode(), 'message' => (string) AnswerErrors::reason($e), 'then' => null];
+        $result = ['code' => (string) $e->getCode(), 'message' => (string) FilingErrors::answers($e), 'then' => null];
     }
     DB::rollBack();
 
@@ -123,7 +123,7 @@ function qanState(string $sql, array $bindings = []): string
         DB::statement($sql, $bindings);
         $state = '';
     } catch (QueryException $e) {
-        $state = $e->getCode().' '.AnswerErrors::reason($e);
+        $state = $e->getCode().' '.FilingErrors::answers($e);
     }
     DB::rollBack();
 
@@ -246,7 +246,6 @@ it('files with the published version of the category\'s questionnaire only', fun
 })->with([
     'no category' => [fn () => ['category_id' => null], 'a case with a questionnaire needs a known category'],
     'an unknown category' => [fn () => ['category_id' => '00000000-0000-7000-8000-0000000260c9'], 'a case with a questionnaire needs a known category'],
-    'a closed category' => [fn () => ['category_id' => qanCategory('qan_closed', test()->questionnaire, false)], 'this category is no longer offered'],
     'a category without questions' => [fn () => ['category_id' => qanCategory('qan_none', null)], 'this is not the questionnaire of the category'],
     'another questionnaire' => [fn () => ['questionnaire_version_id' => test()->otherVersion], 'this is not the questionnaire of the category'],
     'an unknown version' => [fn () => ['questionnaire_version_id' => '00000000-0000-7000-8000-0000000260d9'], 'this is not the questionnaire of the category'],
@@ -263,10 +262,8 @@ it('files without a version where the category asks no published questions, unch
     expect($filed['code'])->toBe('')->and($filed['then'])->toBe(2);
 })->with([
     'no category' => [fn () => null],
-    'a category not yet in the list' => [fn () => '00000000-0000-7000-8000-0000000260c8'],
     'a category without questions' => [fn () => qanCategory('qan_plain', null)],
     'a questionnaire only in draft' => [fn () => qanCategory('qan_draft', test()->unpublished)],
-    'a closed category without questions' => [fn () => qanCategory('qan_old', null, false)],
 ]);
 
 it('keeps the version a case was filed with, and its answers as filed', function () {
@@ -344,7 +341,8 @@ it('answers a citizen whose answers do not fit with an error on answers, in thei
     $good = $post('en', $body(qanAnswers()));
 
     $bad->assertStatus(422)->assertJsonPath('errors.answers.0', json_decode((string) file_get_contents(lang_path('am.json')), true)['api.filing.answers']);
-    $closed->assertStatus(422)->assertJsonPath('errors.answers.0', 'Some answers do not fit the questions. Load the questions again and check your answers.');
+    // A closed category is refused before its questions (Q98).
+    $closed->assertStatus(422)->assertJsonPath('errors.category_id.0', 'This woreda, kebele or category is not known. Choose it again from the list.');
     $good->assertStatus(201);
 });
 
@@ -361,9 +359,9 @@ it('reads only the questionnaire refusals out of a database error', function () 
         },
     );
 
-    expect(AnswerErrors::reason($error('23514', "ERROR:  answers: kind needs an answer\nCONTEXT:  PL/pgSQL function")))->toBe('answers: kind needs an answer')
-        ->and(AnswerErrors::reason($error('23514', 'ERROR:  questionnaire: this category is no longer offered')))->toBe('questionnaire: this category is no longer offered')
-        ->and(AnswerErrors::reason($error('23514', 'ERROR:  new row violates check constraint "case_answers_question_key_check"')))->toBeNull()
-        ->and(AnswerErrors::reason($error('22023', 'ERROR:  answers must be a list')))->toBeNull()
-        ->and(AnswerErrors::reason($error('22023', 'ERROR:  answers: kind needs an answer')))->toBeNull();
+    expect(FilingErrors::answers($error('23514', "ERROR:  answers: kind needs an answer\nCONTEXT:  PL/pgSQL function")))->toBe('answers: kind needs an answer')
+        ->and(FilingErrors::answers($error('23514', 'ERROR:  questionnaire: this category is no longer offered')))->toBe('questionnaire: this category is no longer offered')
+        ->and(FilingErrors::answers($error('23514', 'ERROR:  new row violates check constraint "case_answers_question_key_check"')))->toBeNull()
+        ->and(FilingErrors::answers($error('22023', 'ERROR:  answers must be a list')))->toBeNull()
+        ->and(FilingErrors::answers($error('22023', 'ERROR:  answers: kind needs an answer')))->toBeNull();
 });

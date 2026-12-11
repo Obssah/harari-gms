@@ -131,6 +131,10 @@ beforeEach(function () {
     foreach ([CCC_OFFICE_A => 'OFF-CCC-A', CCC_OFFICE_B => 'OFF-CCC-B'] as $id => $code) {
         DB::insert("INSERT INTO directory.offices (id, code, name) VALUES (?, ?, 'Synthetic office')", [$id, $code]);
     }
+    // Cases and policies point at real categories (Q98).
+    foreach ([CCC_CATEGORY => 'ccc_water', CCC_LATE_CATEGORY => 'ccc_roads'] as $id => $key) {
+        DB::insert("INSERT INTO config.categories (id, key, name) VALUES (?, ?, 'Synthetic category')", [$id, $key]);
+    }
     $this->case = $this->case('GMS-2019-001901', CCC_OFFICE_A);
     cccMove($this->case, 'investigation');
     $this->officer = cccStaff('Officer Ccc', 'case_officer', CCC_OFFICE_A);

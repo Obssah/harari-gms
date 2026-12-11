@@ -113,7 +113,7 @@ describe('policies', function () {
 
     it('are published as new versions by an administrator, copying the numbers not given', function () {
         $admin = slcStaff('Admin Slc', 'administrator');
-        $category = (string) DB::scalar('SELECT gen_random_uuid()');
+        $category = (string) DB::scalar("INSERT INTO config.categories (key, name) VALUES ('slc_water', 'Synthetic category') RETURNING id");
         $default = DB::scalar('SELECT sla.policy_version_for(NULL, false)');
 
         $first = slcKeep($admin, fn () => DB::scalar("SELECT sla.publish_policy_version(?::uuid, 'standard', '{\"resolution_days\": 14}', NULL)", [$category]));

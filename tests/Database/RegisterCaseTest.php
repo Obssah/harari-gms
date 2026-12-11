@@ -71,6 +71,8 @@ function regRaw(array $payload): string
 beforeEach(function () {
     // Cases point at real woredas (issue #86).
     DB::insert("INSERT INTO directory.woredas (id, code, name, kind) VALUES (?, 'W-REG-TEST', 'Synthetic woreda', 'urban')", [REG_WOREDA]);
+    // And at real categories (Q98).
+    DB::insert("INSERT INTO config.categories (id, key, name) VALUES (?, 'reg_water', 'Synthetic category')", [REG_CATEGORY]);
 });
 
 function regValid(array $overrides = []): array

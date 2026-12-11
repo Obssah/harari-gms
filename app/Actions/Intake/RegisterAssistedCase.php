@@ -80,11 +80,14 @@ final class RegisterAssistedCase
                 ],
             ));
         } catch (QueryException $e) {
-            $reason = AnswerErrors::reason($e);
+            $answers = FilingErrors::answers($e);
+            $category = FilingErrors::category($e);
 
-            throw $reason !== null
-                ? new InvalidArgumentException("The answers do not fit the questionnaire ({$reason}).", previous: $e)
-                : TransitionErrors::map($e, 'register_assisted_case');
+            throw match (true) {
+                $answers !== null => new InvalidArgumentException("The answers do not fit the questionnaire ({$answers}).", previous: $e),
+                $category !== null => new InvalidArgumentException("The case cannot be filed on this category ({$category}).", previous: $e),
+                default => TransitionErrors::map($e, 'register_assisted_case'),
+            };
         }
 
         return new AssistedRegistration(
