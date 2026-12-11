@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Domain\Messaging;
+
+/**
+ * The kinds of item in the staff notification centre (notifications.md
+ * §6; Q58). Each comes from a case record; nothing is stored per notice.
+ * Approvals waiting, translator queue items and system alerts come later.
+ */
+enum StaffNoticeKind: string
+{
+    /** The escalation ladder alerted me (sla-escalation.md §5), L0 reminders included. */
+    case Escalation = 'escalation';
+
+    /** A case was assigned to an office where I am a case officer, and nobody has accepted it. */
+    case Assignment = 'assignment';
+
+    /** The citizen answered an information request I made, or one on a case I hold. */
+    case InformationAnswered = 'information_answered';
+
+    /** The review date of an open hold on a case I hold, or that I placed, has come (SLA §1.2). */
+    case HoldReviewDue = 'hold_review_due';
+}

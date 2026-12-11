@@ -974,3 +974,29 @@ Two more tabs of `ListQueue` (staff-console-map.md §4).
   Once escalated to me, the case stays in my tab when it climbs higher, until it is reset. An excluded person is never alerted and never sees the case.
 
 `tests/Database/StaffQueuesTest.php` covers it.
+
+## The staff notification centre (issue #172)
+The staff site's notification centre (notifications.md §6). Its items come from the case records, so nothing is stored per notice (Q58).
+
+`App\Actions\Messaging\ListStaffNotices` lists the signed-in person's items, newest first. Each item has `kind` (`StaffNoticeKind`), `case_id`, `reference`, `at`, `level` (escalations only) and `unread`.
+
+| Kind | Who gets it | `at` |
+|---|---|---|
+| `escalation` | Everyone the escalation ladder alerted, L0 reminders included | When the step happened |
+| `assignment` | Case officers of the office, while the case's open assignment there has no officer | When it was assigned |
+| `information_answered` | The person who asked, and the officer who holds the case | When the citizen answered |
+| `hold_review_due` | The officer who holds the case, and the person who placed the hold, from the review date while the hold is open | The start of the review day in Addis Ababa |
+
+- "The officer who holds the case" is the person who accepted its open assignment (#164).
+- It runs in the staff RLS context, so a case outside the person's scope, or one they are excluded from, never appears.
+- Items show for 30 days, at most 100. A hold review shows for as long as it is due.
+- **Unread:** `access.staff_notice_reads` holds one "seen until" mark per person. An item after the mark is unread.
+  - Staff read only their own mark.
+  - Staff change it only through `access.mark_notices_seen()` (`MarkStaffNoticesSeen`). It sets the mark to now for the signed-in person and never moves it back.
+- **Later:**
+  - approvals waiting (the Approvals queue lists them, #166)
+  - translator queue items
+  - system alerts
+  - external staff digests (`staff.alert`)
+
+`tests/Database/StaffNoticesTest.php` covers it.

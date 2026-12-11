@@ -33,6 +33,8 @@
 | **On-hold review** (T9, T10) | A review date ≤ **30** calendar days ahead (domain model S6) | The officer is reminded on the review date. If no action is taken within 3 working days, the case escalates to the supervisor (§5) | Domain model |
 | **Retaliation check-ins** (v1.1) | 30, 90 and 180 days after closure | Scheduled tasks; not a clock | Domain model §1.2 |
 
+- **Result (2026-12-11, #172): the on-hold review reminder.** On the review date, the hold shows in the staff notification centre of the officer who holds the case and of the person who placed the hold. It stays there while the hold is open (`database/README.md`, "The staff notification centre").
+
 ### 1.3 Thresholds
 
 | Threshold | Default |
