@@ -154,6 +154,9 @@ it('names the first problem with a schema', function () {
         [$fields($text(['help' => ''])), 'field 1 has help'],
         [$fields($text(['help' => str_repeat('h', 501)])), 'field 1 has help'],
         [$fields($text(['help' => str_repeat('h', 500)])), null],
+        [$fields($text(['help' => ' Help'])), 'field 1 has help'],
+        [$fields($choice(['options' => [['key' => 'true', 'label' => 'Yes'], ['key' => 'b', 'label' => 'B']]]), $text(['show_if' => ['field' => 'pick', 'equals' => true]])), 'field 2 depends on an option the earlier field does not have'],
+        [$fields($choice(['options' => [['key' => 'true', 'label' => 'Yes'], ['key' => 'b', 'label' => 'B']]]), $text(['show_if' => ['field' => 'pick', 'equals' => 'true']])), null],
         [$fields($text(['required' => 'yes'])), 'field 1 has required'],
         [$fields($text(['options' => []])), 'field 1 has options but is not a choice'],
         [$fields($choice(['options' => [['key' => 'a', 'label' => 'A']]])), 'field 1, a choice, needs 2 to 30 options'],
@@ -272,6 +275,11 @@ it('never changes a published or retired version, and keeps one draft and one pu
         ->and($code('UPDATE config.questionnaire_versions SET version = 9 WHERE id = ?', [$draft]))->toBe('55000')
         ->and($code('UPDATE config.questionnaire_versions SET questionnaire_id = ? WHERE id = ?', [$other, $draft]))->toBe('55000')
         ->and($code('UPDATE config.questionnaire_versions SET id = gen_random_uuid() WHERE id = ?', [$draft]))->toBe('55000')
+        ->and($code("UPDATE config.questionnaire_versions SET status = 'retired', retired_at = now(), schema = {$changed} WHERE id = ?", [$published]))->toBe('55000')
+        ->and($code("UPDATE config.questionnaire_versions SET status = 'retired', retired_at = now(), saved_at = now() - interval '1 day' WHERE id = ?", [$published]))->toBe('55000')
+        ->and($code("UPDATE config.questionnaire_versions SET status = 'retired', retired_at = now(), saved_by = ? WHERE id = ?", [$this->approver, $published]))->toBe('55000')
+        ->and($code("UPDATE config.questionnaire_versions SET status = 'retired', retired_at = now(), published_at = now() WHERE id = ?", [$published]))->toBe('55000')
+        ->and($code("UPDATE config.questionnaire_versions SET status = 'retired', retired_at = now(), published_by = ? WHERE id = ?", [$this->approver, $published]))->toBe('55000')
         ->and($code("UPDATE config.questionnaire_versions SET status = 'published', retired_at = NULL WHERE id = ?", [$retired]))->toBe('55000')
         ->and($code("UPDATE config.questionnaire_versions SET schema = {$changed} WHERE id = ?", [$retired]))->toBe('55000')
         ->and($code("UPDATE config.questionnaire_versions SET status = 'retired', retired_at = now() WHERE id = ?", [$draft]))->toBe('55000')
