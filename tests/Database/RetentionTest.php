@@ -138,7 +138,7 @@ it('reduces a case to a tombstone and shreds what it held', function () {
     $rehash = (string) DB::scalar("SELECT encode(sha256(convert_to(jsonb_build_object('id', id, 'case_reference', case_reference, 'retention_class', retention_class, 'closed_month', closed_month, 'items', items)::text, 'UTF8')), 'hex') FROM audit.deletion_certificates");
 
     // The contact went first, by the 90-day rule; the certificate counts the rest.
-    expect($result)->toBe(['contacts' => 1, 'cases' => 1, 'objects' => 3, 'object_failures' => 0])
+    expect($result)->toBe(['contacts' => 1, 'cases' => 1, 'objects' => 3, 'object_failures' => 0, 'sender_notices' => 0, 'sender_attempts' => 0, 'sender_reads' => 0])
         ->and($row)->reference->toBe($reference)->state->toBe('closed')->closure_reason->toBe('resolved')
         ->description->toBeNull()->filer_ref->toBeNull()->notice_tag->toBeNull()->retention_class->toBe('standard')
         ->and($row->tombstoned_at)->not->toBeNull()

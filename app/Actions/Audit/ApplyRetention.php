@@ -17,6 +17,8 @@ use Throwable;
  *    are destroyed there, which already makes the evidence unreadable.
  * 3. Then the objects are deleted from storage. One that cannot be
  *    deleted is reported and left: without its key it is noise.
+ * 4. The notice sender's delivery attempts, contact reads and ended
+ *    notices go after 90 days (issue #188; notifications.md §7.5).
  */
 final class ApplyRetention
 {
@@ -25,7 +27,7 @@ final class ApplyRetention
     public function __construct(private readonly EvidenceStore $store) {}
 
     /**
-     * @return array{contacts: int, cases: int, objects: int, object_failures: int}
+     * @return array{contacts: int, cases: int, objects: int, object_failures: int, sender_notices: int, sender_attempts: int, sender_reads: int}
      */
     public function handle(int $batch = self::BATCH): array
     {
@@ -54,6 +56,12 @@ final class ApplyRetention
             }
         }
 
-        return ['contacts' => $contacts, 'cases' => count($due), 'objects' => $objects, 'object_failures' => $failures];
+        /** @var object{notices: int, attempts: int, reads: int} $log */
+        $log = DB::transaction(fn (): object => DB::selectOne('SELECT notices, attempts, reads FROM messaging.purge_sender_log()'));
+
+        return [
+            'contacts' => $contacts, 'cases' => count($due), 'objects' => $objects, 'object_failures' => $failures,
+            'sender_notices' => (int) $log->notices, 'sender_attempts' => (int) $log->attempts, 'sender_reads' => (int) $log->reads,
+        ];
     }
 }

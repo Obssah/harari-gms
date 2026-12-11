@@ -1144,3 +1144,18 @@ The outside notice texts (SMS and email) must pass the template linter of notifi
 - **Matching:** a word counts anywhere in Ethiopic script, where words take prefixes and suffixes, and as a whole word in Latin script (Q62).
 
 `tests/Unit/TemplateLinterTest.php` and `tests/Database/NoticeLintTest.php` cover it. The second also lints the real language files in all four locales (§10 rule 1).
+
+## Deleting the sender's records after 90 days (issue #188)
+The notice sender keeps three kinds of record, none with a text or a contact: the notices (`messaging.notification_outbox`), each try to send one (`messaging.delivery_attempts`), and each read of a sealed contact for the hourly cap (`messaging.contact_reads`). All three are kept **90 days** (notifications.md §7.5; DPIA §5).
+
+- **`messaging.purge_sender_log()`**, for `gms_worker`, deletes:
+  1. the attempts and reads older than 90 days
+  2. then the notices made more than 90 days ago that have ended (`sent`, `failed` or `cancelled`) and that no attempt or read still points to
+
+  It returns how many of each went.
+- **Kept:** a notice still `queued` or `sending` stays, and so does every record of a case on a legal hold until the hold is released.
+- **When anything went**, one audit event, `retention.sender_log_deleted`, records the three counts.
+- **The daily retention run** (`gms:retention`, `App\Actions\Audit\ApplyRetention`) calls it last and reports the counts.
+- **Nothing else deletes them.** The guards still refuse any delete of a younger attempt or read, and of a notice that has not ended or is younger than 90 days.
+
+`tests/Database/SenderLogRetentionTest.php` covers it.

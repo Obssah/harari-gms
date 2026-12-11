@@ -130,6 +130,7 @@
   - The generic text takes the citizen site's host name as `:site`, from configuration (`GMS_CITIZEN_HOST`), not from the case. The linter must allow it.
   - Email goes through the mailer, from "Harari GMS", or "Harari Service" in discreet mode (Q37). SMS has no gateway until the aggregator is chosen (Q13). A channel without a gateway claims nothing and reads no contact; its notices wait.
   - Push waits for devices. Delivery reports and the fallback aggregator after 3 failures come with the aggregator.
+- **Result (2026-12-11, #188): the sender's records go after 90 days (point 5).** Built in Phase 1B: `database/README.md`, "Deleting the sender's records after 90 days". The daily retention run deletes delivery attempts and contact reads older than 90 days, then the ended notices made more than 90 days ago (DPIA §5), except for a case on a legal hold.
 
 ## 8. Letters (E04, C15)
 - **Made for:** T4 (`redirected`, `not_accepted`), T12 (decision), T17 and T18 (appeal outcome), and T20 (no response). Each letter is a PDF in the **case locale**, with English on request, and the Ethiopian date with the Gregorian date beside it (i18n §6.1).
