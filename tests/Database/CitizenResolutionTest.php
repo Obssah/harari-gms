@@ -119,6 +119,8 @@ it('shows nothing while the resolution is only proposed', function () {
 
 it('shows the outcome, the explanation in the case language, the corrective action and the day, once approved', function () {
     crsPropose($this->case);
+    // Proposed days before the supervisor approved it: the day shown is the approval's.
+    DB::update("UPDATE cases.resolution_proposals SET proposed_at = now() - interval '3 days' WHERE case_id = ?", [$this->case]);
     crsDecide($this->case);
 
     expect(crsShown())->toBe([
