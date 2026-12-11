@@ -43,5 +43,7 @@
     "common.month.gc.6": "ጁን",
     "common.month.gc.7": "ጁላይ",
     "common.month.gc.8": "ኦገስ",
-    "common.month.gc.9": "ሴፕቴ"
+    "common.month.gc.9": "ሴፕቴ",
+    "notice.discreet": "የሐረሪ አገልግሎት፦ አዲስ መልእክት አለዎት። ኮድ :tag።",
+    "notice.generic": "ሐረሪ GMS፦ ጉዳይዎ :tag አዲስ መረጃ አለው። :site ይክፈቱ።"
 }

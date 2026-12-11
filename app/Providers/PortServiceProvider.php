@@ -13,6 +13,10 @@ use App\Ports\FaydaClient;
 use App\Ports\KeyManager;
 use App\Ports\MalwareScanner;
 use App\Ports\MetadataStripper;
+use App\Support\Messaging\NoticeGateways;
+use App\Support\Messaging\NoticeRenderer;
+use Illuminate\Contracts\Mail\Mailer;
+use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -67,6 +71,19 @@ final class PortServiceProvider extends ServiceProvider
 
             return new EsignetClient($config);
         });
+
+        // Notice gateways (issue #148): none unless configured per channel.
+        $this->app->singleton(NoticeGateways::class, function (): NoticeGateways {
+            /** @var array<string, ?string> $config */
+            $config = (array) config('gms.notice_gateways');
+
+            return new NoticeGateways($config, $this->app->isProduction(), $this->app->make(Mailer::class), (string) config('mail.from.address'));
+        });
+
+        $this->app->singleton(NoticeRenderer::class, fn (): NoticeRenderer => new NoticeRenderer(
+            $this->app->make(Translator::class),
+            (string) config('gms.citizen_host'),
+        ));
     }
 
     private function localKeyManager(): LocalKeyManager

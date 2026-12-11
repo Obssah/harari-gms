@@ -30,3 +30,7 @@ Schedule::command('health:queue-check-heartbeat')->everyMinute()->onOneServer();
 
 // The escalation ladder (issue #127; sla-escalation.md §5).
 Schedule::command('gms:sla-escalate')->everyFifteenMinutes()->onOneServer();
+
+// Citizen notices (issue #148; notifications.md §7): every minute, on the
+// sender, for the channels it enables.
+Schedule::command('gms:notices-send')->everyMinute()->withoutOverlapping()->onOneServer();

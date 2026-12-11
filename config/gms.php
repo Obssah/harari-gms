@@ -131,4 +131,26 @@ return [
         'case_per_minute' => (int) env('GMS_RATE_CASE_PER_MINUTE', 1200),
     ],
 
+    /*
+    | The notice sender (issue #148; notifications.md §7). The channels this
+    | deployment sends, as a comma-separated list (sms, email; none by
+    | default), and the gateway for each: "mail" for email through the
+    | mailer, "fake" for tests and staging only. SMS has no real gateway
+    | until the aggregator is chosen (Q13). A channel without a gateway
+    | fails closed: nothing is claimed and no contact is read. The citizen
+    | site's host name goes into the generic notice text.
+    */
+
+    'notice_channels' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('GMS_NOTICE_CHANNELS', '')),
+    ))),
+
+    'notice_gateways' => [
+        'sms' => env('GMS_SMS_GATEWAY'),
+        'email' => env('GMS_EMAIL_GATEWAY'),
+    ],
+
+    'citizen_host' => (string) env('GMS_CITIZEN_HOST', ''),
+
 ];

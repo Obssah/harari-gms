@@ -121,6 +121,12 @@
 5. **Logs and storage** never hold a full phone number or email address. Logs show the last 2 digits at most. Message bodies are not logged. Delivery attempts are kept for **90 days**, then deleted (retention to be confirmed in the DPIA, #14).
 6. **Idempotency:** each notice has an id, sent to the aggregator as the client reference, so a retry never sends twice.
 
+- **Result (2026-12-11, #141, #146, #148): built in Phase 1B.** The outbox and the citizen's choices are in `database/README.md`, "The notification outbox"; claiming, the contact path and tries are in "The notice sender". The sender process is `App\Actions\Messaging\SendNotices`, run every minute by `gms:notices-send` for the channels a deployment enables (`GMS_NOTICE_CHANNELS`). Differences from this design so far:
+  - The texts are the fixed ones in §5.3, as language-file keys `notice.generic` and `notice.discreet`, until templates and their linter are built (§5.1, §5.2). The Amharic texts are drafts for the language reviewer; Afaan Oromoo and Harari fall back until translated.
+  - The generic text takes the citizen site's host name as `:site`, from configuration (`GMS_CITIZEN_HOST`), not from the case. The linter must allow it.
+  - Email goes through the mailer, from "Harari GMS", or "Harari Service" in discreet mode (Q37). SMS has no gateway until the aggregator is chosen (Q13). A channel without a gateway claims nothing and reads no contact; its notices wait.
+  - Push waits for devices. Delivery reports and the fallback aggregator after 3 failures come with the aggregator.
+
 ## 8. Letters (E04, C15)
 - **Made for:** T4 (`redirected`, `not_accepted`), T12 (decision), T17 and T18 (appeal outcome), and T20 (no response). Each letter is a PDF in the **case locale**, with English on request, and the Ethiopian date with the Gregorian date beside it (i18n §6.1).
 - **It is content, so it stays inside:** the letter is downloaded from the citizen site or app after receipt + PIN or sign-in. It is **never attached to email or sent by SMS**. The notice says only that there is an update.
