@@ -58,11 +58,11 @@ final class DirectoryTable
 
     /**
      * The SET list and values for an update of some of $fields; text is
-     * trimmed, `active` is a boolean.
+     * trimmed, a number kept as it is, `active` is a boolean.
      *
      * @param  list<string>  $fields
-     * @param  array<string, string|bool|null>  $changes
-     * @return array{0: string, 1: list<string|null>}
+     * @param  array<string, string|int|bool|null>  $changes
+     * @return array{0: string, 1: list<string|int|null>}
      *
      * @throws InvalidArgumentException|DirectoryEntryNotFound
      */
@@ -88,6 +88,12 @@ final class DirectoryTable
             }
             if (is_bool($value)) {
                 throw new InvalidArgumentException("The {$field} is text.");
+            }
+            if (is_int($value)) {
+                $sets[] = "{$field} = ?";
+                $values[] = $value;
+
+                continue;
             }
             $sets[] = "{$field} = ?";
             $values[] = $value === null ? null : trim($value);

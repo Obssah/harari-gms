@@ -1809,3 +1809,13 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
   `ReferralDestinations` (#289) now uses it.
 
 `tests/Database/GeographyTest.php` covers it.
+
+### Organisation directory actions (issue #293)
+- **`App\Actions\Directory\OrgDirectory`** is screen D01 over `directory.offices`, `units`, `positions` and `officials` (issue #86). It adds no migration.
+- `tree` returns the whole directory, each level active first. Names and titles carry the translation flags of `DirectoryTable`. Each official shows the staff account linked to it.
+- A content owner adds and changes the entries. Codes never change; a unit stays in its office and a position in its unit. The cycle trigger refuses a line-manager loop.
+- `linkOfficial` calls `directory.link_official`: an administrator only, and never on their own account. One staff account is linked to at most one official.
+- Existing statement triggers (`officials_refresh_exclusions`, `positions_refresh_exclusions`, issue #226) recompute the reported-official and line-manager exclusions of open cases after every move, link or line-manager change.
+- `DirectoryTable::changes` now passes whole numbers (a position's rank) as they are.
+
+`tests/Database/OrgDirectoryTest.php` covers it.
