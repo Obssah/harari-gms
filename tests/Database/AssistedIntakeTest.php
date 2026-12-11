@@ -257,3 +257,25 @@ it('lets only staff file at a desk or read the desk records, and nobody call the
         ->and([...$table('INSERT'), ...$table('UPDATE'), ...$table('DELETE')])->toBe([])
         ->and(DB::scalar("SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid = 'intake.assisted_intakes'::regclass"))->toBeTrue();
 });
+
+it('still lets the citizen site file on each of its channels and on no desk channel', function (string $channel, string $expected) {
+    $state = function () use ($channel): string {
+        try {
+            DB::transaction(function () use ($channel): void {
+                DB::statement('SET LOCAL ROLE gms_citizen');
+                DB::select('SELECT * FROM citizen.register_case(?::jsonb, ?, ?)', [
+                    json_encode(asiPayload(['channel' => $channel])), 'local:v1:'.bin2hex(random_bytes(32)),
+                    '$argon2id$v=19$m=1024,t=1,p=1$c29tZXNhbHQ$aGFzaA',
+                ]);
+            });
+
+            return '';
+        } catch (QueryException $e) {
+            return (string) $e->getCode();
+        }
+    };
+
+    expect($state())->toBe($expected);
+})->with([
+    ['web', ''], ['app', ''], ['sms', ''], ['telegram', ''], ['assisted', '22023'], ['paper', '22023'],
+]);
