@@ -1417,3 +1417,17 @@ Migration `2026_12_10_006300_limit_evidence_opening.php` narrows `evidence.recor
 - **The actions:** `OpenEvidence` turns the refusal into `EvidenceAccessRefused`. `App\Actions\Evidence\ListCaseEvidence` lists the Evidence tab to everyone who can see the case, in upload order: kind, type, size, hash, scan status, safe copy, shredded, and who added it. It reads through the staff row security and never returns the file name or a storage key.
 
 `tests/Database/CaseEvidenceTabTest.php` covers it.
+
+## Conflict-of-interest declarations (issue #218)
+Migration `2026_12_10_006400_create_conflict_declarations.php` adds `cases.conflict_declarations` and two functions for `gms_staff` (domain-model.md §5 rule 5; staff-console-map.md C11; Q77).
+
+- **`cases.declare_conflict(case, reason, ip)`:** anyone who can see the case declares, with a reason of 1 to 1000 characters. The declaration and a `case_exclusions` row (source `declaration`) are written together, so the case is hidden from the declarer at once. One open declaration per person and case.
+- **`cases.clear_conflict(declaration, reason, ip)`:** a supervisor in force who can see the case, with a reason and a step-up for `conflict.clear` on the case. It removes only that `declaration` exclusion row. The declarer cannot clear their own: they no longer see the case, and the table refuses it.
+- **The table:** never deleted, and cleared once; nothing else changes.
+- **Reading:** through RLS, a person reads their own declarations, and a supervisor reads the declarations on the cases they can see.
+- **Audit:** `conflict.declared` and `conflict.cleared` on the case, without the reasons.
+- **The actions:** `App\Actions\Cases\DeclareConflict`, `ClearConflict` and `ListConflictDeclarations`.
+- **Rollback:** `down()` also removes the `declaration` exclusion rows, which only this migration's functions write.
+- **Later:** declarations about an official (with a case's reported parties), and telling supervisors of a new declaration.
+
+`tests/Database/ConflictDeclarationTest.php` covers it.
