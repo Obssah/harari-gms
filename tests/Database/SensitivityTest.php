@@ -187,6 +187,23 @@ it('lowers a case, or moves it sideways, only with a supervisor or above', funct
     'sea_sh to senior_official' => ['sea_sh', 'senior_official'],
 ]);
 
+it('records the most specific role of a person who holds two', function () {
+    $both = snsStaff('Triage And Officer Sns', 'triage_officer');
+    $senior = snsStaff('Supervisor And Head Sns', 'office_head');
+    foreach ([[$both, 'case_officer'], [$senior, 'supervisor']] as [$person, $role]) {
+        DB::insert(
+            "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by) VALUES (?, ?, 'region', NULL, ?, ?)",
+            [$person->id, $role, test()->granter, test()->approver],
+        );
+    }
+    $role = fn (string $change): string => (string) DB::scalar('SELECT changed_role FROM cases.sensitivity_changes WHERE id = ?', [$change]);
+
+    expect($role(snsSet($both, 'sensitive')))->toBe('triage_officer');
+    snsStepUp($senior);
+    expect($role(snsSet($senior, 'normal')))->toBe('supervisor')
+        ->and($role(snsSet($senior, 'sea_sh')))->toBe('supervisor');
+});
+
 it('spends only a step-up for this case and action', function () {
     snsSeed('sensitive');
     $other = $this->case('GMS-2019-001702', SNS_OFFICE_A);
