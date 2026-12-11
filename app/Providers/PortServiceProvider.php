@@ -15,8 +15,8 @@ use App\Ports\MalwareScanner;
 use App\Ports\MetadataStripper;
 use App\Support\Messaging\NoticeGateways;
 use App\Support\Messaging\NoticeRenderer;
+use App\Support\Messaging\TemplateTexts;
 use Illuminate\Contracts\Mail\Mailer;
-use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -81,7 +81,7 @@ final class PortServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(NoticeRenderer::class, fn (): NoticeRenderer => new NoticeRenderer(
-            $this->app->make(Translator::class),
+            $this->app->make(TemplateTexts::class),
             (string) config('gms.citizen_host'),
         ));
     }

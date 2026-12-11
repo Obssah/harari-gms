@@ -5,9 +5,8 @@ namespace App\Actions\Messaging;
 use App\Domain\Messaging\TemplateRefused;
 use App\Models\StaffUser;
 use App\Support\Database\StaffContext;
-use App\Support\Messaging\NoticeRenderer;
-use App\Support\Messaging\StaffAlertRenderer;
 use App\Support\Messaging\TemplateLinter;
+use App\Support\Messaging\TemplateTexts;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -22,7 +21,7 @@ use InvalidArgumentException;
  */
 final class ManageMessageTemplates
 {
-    public function __construct(private readonly LintNoticeTemplates $lint) {}
+    public function __construct(private readonly LintNoticeTemplates $lint, private readonly TemplateTexts $texts) {}
 
     /**
      * @return string the draft's id
@@ -93,15 +92,9 @@ final class ManageMessageTemplates
         }
     }
 
-    /** The English in force: the approved English template, else the language file. */
+    /** The English in force: the approved English template, else the language file (issue #266). */
     private function english(string $template): string
     {
-        $approved = DB::scalar('SELECT config.approved_message_template(?, ?)', [$template, 'en']);
-        if (is_string($approved)) {
-            return $approved;
-        }
-        $key = (NoticeRenderer::KEYS + StaffAlertRenderer::KEYS)[$template] ?? '';
-
-        return (string) __($key, [], 'en');
+        return array_key_exists($template, TemplateTexts::KEYS) ? $this->texts->text($template, 'en') : '';
     }
 }

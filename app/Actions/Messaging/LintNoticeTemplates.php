@@ -7,12 +7,15 @@ use App\Support\Locale\Locales;
 use App\Support\Messaging\NoticeRenderer;
 use App\Support\Messaging\StaffAlertRenderer;
 use App\Support\Messaging\TemplateLinter;
+use App\Support\Messaging\TemplateTexts;
 use Illuminate\Support\Facades\DB;
 use JsonException;
 
 /**
  * Lints the outside notice texts of the language files in every locale
- * (issue #186; notifications.md §5.2, §10 rule 1). The deny-list is the
+ * (issue #186; notifications.md §5.2, §10 rule 1), then every approved
+ * template (D08; issue #266) against the English in force, so a name added
+ * to the deny-list later shows on a text already approved. The deny-list is the
  * reference data that exists now: the names of woredas, kebeles, offices,
  * units, referral destinations and categories (issue #254), with their
  * approved translations, and the fixed words of §5.2 with their approved
@@ -33,7 +36,8 @@ final class LintNoticeTemplates
     public const LONGEST_COUNT = '99999';
 
     /**
-     * @return list<array{template: string, locale: string, problem: TemplateProblem, detail: string}>
+     * @return list<array{template: string, locale: string, source: string, problem: TemplateProblem, detail: string}>
+     *                                                                                                                 source: "lang" for the language file, "v<n>" for an approved template
      *
      * @throws JsonException when a language file is not JSON
      */
@@ -51,8 +55,24 @@ final class LintNoticeTemplates
             $english = $texts['en'][$key] ?? '';
             foreach ($texts as $locale => $strings) {
                 foreach ($linter->lint($template, $locale, $strings[$key] ?? '', $english) as $found) {
-                    $problems[] = ['template' => $template, 'locale' => $locale] + $found;
+                    $problems[] = ['template' => $template, 'locale' => $locale, 'source' => 'lang'] + $found;
                 }
+            }
+        }
+
+        /** @var list<object{template: string, locale: string, version: int, text: string}> $approved */
+        $approved = DB::select("SELECT template, locale, version, text FROM config.message_templates WHERE status = 'approved' ORDER BY template, locale");
+        $english = [];
+        foreach ($approved as $row) {
+            if ($row->locale === 'en') {
+                $english[$row->template] = $row->text;
+            }
+        }
+        foreach ($approved as $row) {
+            $key = TemplateTexts::KEYS[$row->template] ?? '';
+            $source = $english[$row->template] ?? $texts['en'][$key] ?? '';
+            foreach ($linter->lint($row->template, $row->locale, $row->text, $row->locale === 'en' ? $row->text : $source) as $found) {
+                $problems[] = ['template' => $row->template, 'locale' => $row->locale, 'source' => 'v'.$row->version] + $found;
             }
         }
 

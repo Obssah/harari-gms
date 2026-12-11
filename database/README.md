@@ -1695,3 +1695,10 @@ Migration `2026_12_10_008600_create_message_templates.php` (staff-console-map.md
 - **App:** `ManageMessageTemplates` (`save`, `approve`, `versions`) runs the linter of §5.2 (`LintNoticeTemplates::linter`) before saving and approving, and throws `TemplateRefused` with the problems.
 
 `tests/Database/MessageTemplatesTest.php` covers it.
+
+### Templates in force (issue #266)
+- `App\Support\Messaging\TemplateTexts` gives the text in force for a template and locale. Down the fallback chain (har → am → en; om → en), a locale's approved template is used, else its language file text. A draft or retired version is never used. `NoticeRenderer` and `StaffAlertRenderer` put the values in; the worker reads the approved rows under `everyone_reads`.
+- `gms:notices-lint` lints the language files, then every approved template against the English in force, with the deny-list as it is that day. A problem in an approved template is reported with its version, such as `[am v3]`.
+- `ManageMessageTemplates` takes the English in force from the same source.
+
+`tests/Database/TemplatesInForceTest.php` covers it.

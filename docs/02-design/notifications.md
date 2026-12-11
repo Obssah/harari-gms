@@ -93,6 +93,7 @@
 4. **The same placeholders in every locale** as the English source (i18n §3.3).
 
 - **Result (2026-12-11, #186): the linter for the fixed texts.** Built in Phase 1B: `database/README.md`, "Linting the outside notice texts". `gms:notices-lint` checks the language files' `notice.generic` and `notice.discreet` in every locale against rules 1–4. The host name length and the Ethiopic word match follow Q62. The deny-list holds the reference names that exist now and the approved glossary terms for the fixed words; category names and state labels join it when they exist. Linting on save comes with D08.
+- **Result (2026-12-11, #264, #266): templates in the database, linted on save.** Built in Phase 1B: `database/README.md`, "Message templates". A template is saved and approved per locale and version (Q99). The linter runs on save and again on approval, and `gms:notices-lint` also lints every approved template with today's deny-list, so a name added later shows on a text already approved. The senders use the approved template, else the language file, down the fallback chain; one text serves every channel for now.
 
 ### 5.3 Fixed external texts (working English; translated per §5.1)
 

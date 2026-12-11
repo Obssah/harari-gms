@@ -8,8 +8,8 @@ use JsonException;
 
 /**
  * In CI and at each release (issue #186): lints the outside notice texts
- * of the language files in every locale (notifications.md §5.2). A problem
- * exits non-zero.
+ * of the language files in every locale and the approved templates (issue
+ * #266; notifications.md §5.2). A problem exits non-zero.
  */
 final class NoticesLint extends Command
 {
@@ -28,13 +28,14 @@ final class NoticesLint extends Command
         }
 
         foreach ($problems as $p) {
-            $this->error("{$p['template']} [{$p['locale']}]: {$p['problem']->value} {$p['detail']}");
+            $where = $p['source'] === 'lang' ? $p['locale'] : "{$p['locale']} {$p['source']}";
+            $this->error("{$p['template']} [{$where}]: {$p['problem']->value} {$p['detail']}");
         }
         if ($problems !== []) {
             return self::FAILURE;
         }
 
-        $this->info('The outside notice texts pass the linter in every locale.');
+        $this->info('The outside notice texts and approved templates pass the linter in every locale.');
 
         return self::SUCCESS;
     }
