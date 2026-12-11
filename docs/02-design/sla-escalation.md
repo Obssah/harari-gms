@@ -35,6 +35,7 @@
 
 - **Result (2026-12-11, #172): the on-hold review reminder.** On the review date, the hold shows in the staff notification centre of the officer who holds the case and of the person who placed the hold. It stays there while the hold is open (`database/README.md`, "The staff notification centre").
 - **Result (2026-12-11, #180): a hold is renewed.** On the review date, a supervisor or the queue handler can give the hold a later review date (at most 30 days ahead) with a public note to the citizen, instead of resuming the case (Q61). The reminder, the review-due queue and the L1 escalation follow the new date (`database/README.md`, "Renewing a hold's review date").
+- **Result (2026-12-11, #184): the reopen period is enforced.** Built in Phase 1B: `database/README.md`, "The reopen period". T22 is refused once the case has been closed longer than the `reopen_days` of the policy version it was registered with (90 days by default), and the step-up grant is not spent.
 
 ### 1.3 Thresholds
 

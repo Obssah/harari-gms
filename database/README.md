@@ -1111,3 +1111,14 @@ The notification centre (#172) also lists **approvals waiting** (`StaffNoticeKin
 - **How long they stay:** like a due hold review, for as long as they wait, past the 30-day window. They are counted as unread until the person's mark passes them.
 
 There is no database change: `App\Actions\Messaging\ListStaffNotices` reads them from the case records. `tests/Database/StaffNoticesTest.php` covers it.
+
+## The reopen period (issue #184)
+A supervisor or the queue handler can reopen a closed case (T22) only **within the reopen period** (SLA design §1; A28). `cases.staff_transition` checks it before the transition, so `App\Actions\Cases\TransitionCase` needs no change.
+
+- **The period** comes from **`cases.reopen_window(case)`**: the `reopen_days` of the policy version the case was registered with, or 90 days for a case with no policy version. A later policy version does not change the period of a case registered before it.
+- **It counts from `closed_at`**, in calendar days, to the moment of the request.
+- **After the period**, T22 is refused with `TransitionNotAllowed` (SQLSTATE 55000). The case stays `closed`, nothing is audited, and the step-up grant is not spent.
+- **A case the person cannot see** is reported as not found (`CaseNotFound`) before the period is checked.
+- **The citizen's messages** already stop at the same period after closure (#133).
+
+`tests/Database/ReopenPeriodTest.php` covers it.
