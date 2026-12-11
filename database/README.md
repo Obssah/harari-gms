@@ -1408,3 +1408,12 @@ Migration `2026_12_10_006200_create_staff_evidence_upload.php` adds `evidence.st
 - **Later:** the Evidence tab list, and narrowing `OpenEvidence` to the assigned officer and supervisors.
 
 `tests/Database/StaffEvidenceUploadTest.php` covers it.
+
+## Who opens evidence (issue #216)
+Migration `2026_12_10_006300_limit_evidence_opening.php` narrows `evidence.record_access` (staff-console-map.md §3.2; ADR-0011; Q76). Its `down()` puts back the earlier function, byte for byte.
+
+- **Who opens a file:** the officer whose assignment on the case is open and whose account is active, a supervisor in force, or the appellate officer who holds the case's appeal while that role is in force.
+- **Everyone else** who can see the case is refused (42501) before any custody event, audit event or step-up grant is spent. Anyone who cannot see the case is still told there is no such evidence.
+- **The actions:** `OpenEvidence` turns the refusal into `EvidenceAccessRefused`. `App\Actions\Evidence\ListCaseEvidence` lists the Evidence tab to everyone who can see the case, in upload order: kind, type, size, hash, scan status, safe copy, shredded, and who added it. It reads through the staff row security and never returns the file name or a storage key.
+
+`tests/Database/CaseEvidenceTabTest.php` covers it.

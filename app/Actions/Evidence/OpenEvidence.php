@@ -4,6 +4,7 @@ namespace App\Actions\Evidence;
 
 use App\Actions\Citizen\AddEvidence;
 use App\Domain\Evidence\EvidenceAccess;
+use App\Domain\Evidence\EvidenceAccessRefused;
 use App\Domain\Evidence\EvidenceNotFound;
 use App\Domain\Evidence\EvidenceNotReady;
 use App\Domain\Evidence\EvidenceTampered;
@@ -20,7 +21,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A member of staff views or downloads a clean item on a case they can
- * see (C08 evidence tab, data-model.md §3.5). A view opens the safe copy
+ * see (C08 evidence tab, data-model.md §3.5): the assigned officer, a
+ * supervisor, or the appellate officer who holds the case's appeal (Q76). A view opens the safe copy
  * (an image without metadata); a download opens the original and needs a
  * step-up grant (ADR-0011). evidence.record_access checks visibility and
  * scan status, spends the grant, and writes the custody and audit events;
@@ -37,7 +39,7 @@ final class OpenEvidence
     ) {}
 
     /**
-     * @throws EvidenceNotFound|EvidenceNotReady|EvidenceTampered|StepUpRequired
+     * @throws EvidenceNotFound|EvidenceAccessRefused|EvidenceNotReady|EvidenceTampered|StepUpRequired
      */
     public function handle(StaffUser $user, string $evidenceId, EvidenceAccess $access, ?string $reason = null, ?string $sourceIp = null): OpenedEvidence
     {
@@ -57,6 +59,7 @@ final class OpenEvidence
                     ? 'This item has no safe copy to view; download the original.'
                     : 'This item has not passed the scan.', previous: $e),
                 $e->getCode() === '42501' && str_contains($message, 'step-up required') => new StepUpRequired(EvidenceAccess::STEP_UP_ACTION, null),
+                $e->getCode() === '42501' => new EvidenceAccessRefused('Only the assigned officer, a supervisor or the appellate officer opens evidence.', previous: $e),
                 default => $e,
             };
         }

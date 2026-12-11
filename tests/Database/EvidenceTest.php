@@ -127,6 +127,11 @@ beforeEach(function () {
     $this->granter = $this->staff('Granter Ev');
     $this->approver = $this->staff('Approver Ev');
     $this->officer = evStaff('Officer Ev');
+    // Only the assigned officer or a supervisor opens evidence (Q76).
+    DB::insert(
+        'INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at) VALUES (?, ?, ?, clock_timestamp())',
+        [$this->case, '00000000-0000-7000-8000-000000000ee1', $this->officer->id],
+    );
 });
 
 afterEach(function () {
