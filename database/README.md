@@ -1159,3 +1159,22 @@ The notice sender keeps three kinds of record, none with a text or a contact: th
 - **Nothing else deletes them.** The guards still refuse any delete of a younger attempt or read, and of a notice that has not ended or is younger than 90 days.
 
 `tests/Database/SenderLogRetentionTest.php` covers it.
+
+## Internal notes (issue #190)
+**`cases.internal_notes`** holds the staff-only notes on a case (domain-model.md §3.1; the C05 Notes tab). The citizen never sees them: no citizen function reads the table, and only `gms_staff` has a grant on it.
+
+- **Writing:** `cases.add_internal_note` (`App\Actions\Cases\AddInternalNote`).
+  - **Who:** a person who can see the case and holds a case-handling role (Q63): case officer, supervisor, office head, triage officer, queue handler, appellate officer or Grievance Office head.
+  - **What:** a body of 1–4000 characters, trimmed, with its language (`har`, `om`, `am`, `en` or `und`).
+  - **Audit:** `note.added`, with no text. As a staff event on the case, it counts as action for the L1 to L2 escalation (#156).
+- **Reading:** through RLS, on the cases the person can see (`App\Actions\Cases\ListInternalNotes`), oldest first, with the author's name and role.
+- **Never changed:** a note is never edited or deleted, even by its author. A correction is a new note.
+- **At the tombstone,** the body and its language are cleared; the author and time stay.
+
+| Error | When |
+|---|---|
+| `CaseNotFound` | The person cannot see the case, or it is tombstoned |
+| `TransitionRefused` | The person holds no case-handling role |
+| `InvalidArgumentException` | An empty or too long note, or an unknown language |
+
+`tests/Database/InternalNotesTest.php` covers it.
