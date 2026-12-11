@@ -89,10 +89,11 @@ it('shows the public stage of the case, never cached', function () {
         ->assertJsonPath('public_note', null)
         ->assertJsonPath('closure_reason', null);
 
-    expect(array_keys($response->json()))->toBe(['reference', 'public_stage', 'public_note', 'closure_reason', 'stage_since', 'expected_by', 'interim_reply'])
+    expect(array_keys($response->json()))->toBe(['reference', 'public_stage', 'public_note', 'closure_reason', 'stage_since', 'expected_by', 'interim_reply', 'appeal_decision'])
         ->and($response->json('stage_since'))->toMatch('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/')
         ->and($response->json('expected_by'))->toBe(caseApiDueDate())
         ->and($response->json('interim_reply'))->toBeNull()
+        ->and($response->json('appeal_decision'))->toBeNull()
         ->and($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($response->headers->getCookies())->toBe([]);
 });

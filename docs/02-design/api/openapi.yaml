@@ -1026,6 +1026,31 @@ components:
                 new_date:
                   type: string
                   format: date
+        appeal_decision:
+          description: |
+            The decision on the filer's appeal, once recorded (domain-model.md
+            T17, T18; issue #178): upheld or dismissed, the appellate
+            officer's written reasons and their language, and the local date
+            (Africa/Addis_Ababa, Gregorian) of the decision. Reasons are
+            always given for a dismissal and may be null for an upheld
+            appeal. Null while no appeal has been decided. Never names the
+            appellate officer.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [decision, reasons, language, decided_on]
+              properties:
+                decision:
+                  type: string
+                  enum: [upheld, dismissed]
+                reasons:
+                  type: [string, 'null']
+                language:
+                  type: [string, 'null']
+                  enum: [har, om, am, en, null]
+                decided_on:
+                  type: string
+                  format: date
 
     Message:
       type: object

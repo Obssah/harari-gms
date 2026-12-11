@@ -1060,3 +1060,17 @@ The appellate officer who claimed an appeal (#174) decides it with **`cases.deci
 Showing the reasons to the citizen (the decision letter, notifications.md §8, and the case page) is a later slice.
 
 `tests/Database/AppealDecisionsTest.php` covers it.
+
+## The appeal decision on the citizen's case page (issue #178)
+Once the appellate officer records the decision (#176), `citizen.case_view` returns it on the filer's own case. `ViewCase` and `GET /api/v1/cases/{caseId}` return it as `appeal_decision`:
+
+- **`decision`:** `upheld` or `dismissed`.
+- **`reasons` and `language`:** the written reasons and their language. They are always given for a dismissal, and may be null for an upheld appeal. Once the tombstone clears the reasons, both are null and the decision stays.
+- **`decided_on`:** the local date (Africa/Addis_Ababa, Gregorian) of the decision. The client shows it in the citizen's calendar.
+- **Null** while no appeal has been decided, including while the appeal is under review.
+- **Never shown:** the appellate officer.
+- **Merged cases:** a merged case shows the filer's own appeal, not the primary case's. A case merged after its upheld appeal still shows that decision.
+
+The decision letter (PDF, notifications.md §8) is a later slice.
+
+`tests/Database/CitizenAppealDecisionTest.php` covers it, with the key list in `tests/Database/CaseApiTest.php`.
