@@ -687,7 +687,7 @@ function escAccept(string $caseId, string $officeId, string $staffId): void
 }
 
 it('reminds only the officer who accepted the case at L0, and every officer of the office before that', function () {
-    $other = escStaff('A2 Officer Esc', 'case_officer', 'office', $this->office);
+    $other = escStaff('A Second Officer Esc', 'case_officer', 'office', $this->office);
     $accepted = escCase($this->office);
     escAccept($accepted, $this->office, $other);
     $open = escCase($this->office); // nobody has accepted it
@@ -695,8 +695,8 @@ it('reminds only the officer who accepted the case at L0, and every officer of t
     escAt($accepted, '2026-09-23 10:00');
     escAt($open, '2026-09-23 10:00');
 
-    expect([escEvents($accepted)[0]->alerted, escEvents($accepted)[0]->at_level])->toBe(['A2 Officer Esc', 0])
-        ->and(escEvents($open)[0]->alerted)->toBe('A Officer Esc,A2 Officer Esc');
+    expect([escEvents($accepted)[0]->alerted, escEvents($accepted)[0]->at_level])->toBe(['A Second Officer Esc', 0])
+        ->and(escEvents($open)[0]->alerted)->toBe('A Officer Esc,A Second Officer Esc');
 });
 
 it('alerts the ladder above L0 as before when the case was accepted', function () {
@@ -708,7 +708,7 @@ it('alerts the ladder above L0 as before when the case was accepted', function (
 });
 
 it('climbs to L1 when the officer who accepted is excluded or no longer active (rule 8)', function () {
-    escStaff('A2 Officer Esc', 'case_officer', 'office', $this->office);
+    escStaff('A Second Officer Esc', 'case_officer', 'office', $this->office);
     $excluded = escCase($this->office);
     escAccept($excluded, $this->office, $this->officer);
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$excluded, $this->officer]);
@@ -736,7 +736,7 @@ it('reminds only the queue handler who accepted a senior-official case', functio
 });
 
 it('looks only at the open assignment: an earlier officer is not reminded, and an unaccepted one reminds the office', function () {
-    $other = escStaff('A2 Officer Esc', 'case_officer', 'office', $this->office);
+    $other = escStaff('A Second Officer Esc', 'case_officer', 'office', $this->office);
     $moved = escCase($this->office);
     escAccept($moved, $this->office, $this->officer);
     escAccept($moved, $this->office, $other);
@@ -748,6 +748,6 @@ it('looks only at the open assignment: an earlier officer is not reminded, and a
     escAt($moved, '2026-09-23 10:00');
     escAt($returned, '2026-09-23 10:00');
 
-    expect(escEvents($moved)[0]->alerted)->toBe('A2 Officer Esc')
-        ->and([escEvents($returned)[0]->alerted, escEvents($returned)[0]->at_level])->toBe(['A Officer Esc,A2 Officer Esc', 0]);
+    expect(escEvents($moved)[0]->alerted)->toBe('A Second Officer Esc')
+        ->and([escEvents($returned)[0]->alerted, escEvents($returned)[0]->at_level])->toBe(['A Officer Esc,A Second Officer Esc', 0]);
 });
