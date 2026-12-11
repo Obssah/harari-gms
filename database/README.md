@@ -903,3 +903,15 @@ The citizen now hears of an interim reply (sla-escalation.md §3.3; Q56).
 - `App\Actions\Citizen\ViewCase` and `GET /api/v1/cases/{case}` return the reply as one `interim_reply` object, or null (`CaseView` in `openapi.yaml`).
 
 `tests/Database/InterimReplyNoticeTest.php` covers it.
+
+## Case assignments (issue #164)
+`cases.assignments` records which office a case was given to and which officer accepted it (data-model.md §3.1). There is one open assignment per case. The staff queues "My cases" and "My unit, not accepted" read it (staff-console-map.md §4).
+
+- **Kept by triggers on `cases.cases`, so no transition skips it:**
+  - `cases.reassign`: entering `assigned` (T3, T17), or a new lead office while assigned (T6), ends the open assignment and opens one for the lead office. The new one starts when the old one ends. A case forced into `assigned` with no lead office gets none; no transition does that.
+  - `cases.accept_assignment`: T5 (`assigned` → `investigation`) records the signed-in staff member (`app.staff_id`) as the officer, and when. With no one signed in, it records nothing.
+- **Closing a case leaves its last assignment open**, so a case reopened by T22 goes back to the same officer (Q57). An assignment nobody accepted stays unaccepted.
+- **Never deleted; accepted once and ended once** (`cases.guard_assignment`). `officer_id` and `accepted_at` are set together. No role may insert, update or delete. Row-level security is on and forced: staff read the assignments of the cases they see.
+- `office_id` has no foreign key, like `cases.lead_office_id`. There is no `unit_id` yet; unit routing comes with the staff console.
+
+`tests/Database/CaseAssignmentsTest.php` covers it.
