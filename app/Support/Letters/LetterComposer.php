@@ -74,8 +74,9 @@ final class LetterComposer
 
         switch ($kind) {
             case 't4':
+                // Only a redirection has a referral (CHECK early_closures_referral).
                 $referral = $facts['referral'] ?? null;
-                if (($facts['closure_reason'] ?? null) === 'redirected' && is_array($referral)) {
+                if (is_array($referral)) {
                     $paragraphs[] = $this->fixed('letter.t4.redirected', $locale, [
                         'referral' => self::string($referral, 'name'),
                         'contact' => self::string($referral, 'contact'),

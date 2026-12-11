@@ -143,8 +143,9 @@ it('writes a Harari letter in the Harari texts that are approved, and says which
     DB::insert(
         "INSERT INTO config.message_templates (template, locale, version, text, status, saved_by, approved_by, approved_at)
          VALUES ('letter.t20', 'har', 1, 'Synthetic placeholder: Harari closing text.', 'approved', ?, ?, now()),
-                ('letter.closing', 'har', 1, 'Synthetic placeholder: a Harari draft.', 'draft', ?, NULL, NULL)",
-        [$this->granter, $this->approver, $this->granter],
+                ('letter.closing', 'har', 1, 'Synthetic placeholder: a Harari draft.', 'draft', ?, NULL, NULL),
+                ('letter.closing', 'am', 1, 'Synthetic placeholder: an approved Amharic closing.', 'approved', ?, ?, now())",
+        [$this->granter, $this->approver, $this->granter, $this->granter, $this->approver],
     );
 
     [, $letters] = ltiRun($case);
@@ -154,7 +155,7 @@ it('writes a Harari letter in the Harari texts that are approved, and says which
         ->and(ltiContent($letters[0])['paragraphs'])->toBe([
             ['lang' => 'am', 'text' => ltiText('letter.opening', 'am', ['reference' => 'HR-2026-LTI02', 'date' => ltiDay($day, 'har')])],
             ['lang' => 'har', 'text' => 'Synthetic placeholder: Harari closing text.'],
-            ['lang' => 'am', 'text' => ltiText('letter.closing', 'am')],
+            ['lang' => 'am', 'text' => 'Synthetic placeholder: an approved Amharic closing.'],
         ]);
 });
 
@@ -170,8 +171,10 @@ it('writes a T4 letter: the referral in the letter language, what the office wro
     app(CloseEarly::class)->handle($this->triage, $redirected, 'triage_officer', ClosureReason::Redirected, 'outside_mandate', 'R-LTI1', LTI_EXPLANATION);
     $refused = ltiCase('HR-2026-LTI04', 'am');
     app(CloseEarly::class)->handle($this->triage, $refused, 'triage_officer', ClosureReason::NotAccepted, 'not_a_grievance', null, LTI_EXPLANATION);
+    // A referral with no opening hours, and no explanation.
+    DB::insert("INSERT INTO directory.referral_destinations (code, kind, name, contact) VALUES ('R-LTI2', 'court', 'Synthetic court', 'Synthetic: write to the registry')");
     $quiet = ltiCase('HR-2026-LTI05', 'am');
-    app(CloseEarly::class)->handle($this->triage, $quiet, 'triage_officer', ClosureReason::Redirected, 'outside_mandate', 'R-LTI1', null);
+    app(CloseEarly::class)->handle($this->triage, $quiet, 'triage_officer', ClosureReason::Redirected, 'outside_mandate', 'R-LTI2', null);
 
     [$result] = ltiRun($redirected);
     expect($result)->toBe(['claimed' => 3, 'issued' => 3, 'failed' => 0]);
@@ -198,8 +201,12 @@ it('writes a T4 letter: the referral in the letter language, what the office wro
             ltiText('letter.appeal_by', 'am', ['date' => $appealBy($refused)]),
             ltiText('letter.closing', 'am'),
         ])
-        ->and(array_column($paragraphs($quiet), 'text'))->not->toContain(ltiText('letter.reasons', 'am'))
-        ->and(count($paragraphs($quiet)))->toBe(5);
+        ->and(array_column($paragraphs($quiet), 'text'))->toBe([
+            ltiText('letter.opening', 'am', ['reference' => 'HR-2026-LTI05', 'date' => $day($quiet)]),
+            ltiText('letter.t4.redirected', 'am', ['referral' => 'Synthetic court', 'contact' => 'Synthetic: write to the registry']),
+            ltiText('letter.appeal_by', 'am', ['date' => $appealBy($quiet)]),
+            ltiText('letter.closing', 'am'),
+        ]);
 });
 
 it('writes a T12 letter with what the office found, what will be done and the last day to rate', function () {
@@ -251,6 +258,23 @@ it('writes the appeal outcome with its reasons in the language they were written
     'T18 dismissed' => ['dismissed', 'closed', 'appeal_dismissed', 't18'],
 ]);
 
+it('leaves out reasons that are only spaces', function () {
+    $case = ltiCase('HR-2026-LTI11', 'en', 'appeal');
+    DB::insert(
+        "INSERT INTO cases.appeals (case_id, grounds_code, appellate_officer_id, decision, decision_reasons, decision_language, decided_at) VALUES (?, 'unfair', ?, 'dismissed', '   ', 'en', now())",
+        [$case, $this->supervisor->id],
+    );
+    ltiForce($case, 'closed', 'appeal_dismissed');
+
+    [, $letters] = ltiRun($case);
+
+    expect(array_column(ltiContent($letters[0])['paragraphs'], 'text'))->toBe([
+        ltiText('letter.opening', 'en', ['reference' => 'HR-2026-LTI11', 'date' => ltiDay(ltiDayOf($case), 'en')]),
+        'Your appeal was not upheld. The earlier decision stands.',
+        ltiText('letter.closing', 'en'),
+    ]);
+});
+
 it('leaves a letter that cannot be composed claimed, to be tried again, and the command says so', function () {
     $case = ltiCase('HR-2026-LTI08', 'en', 'awaiting_citizen');
     ltiForce($case, 'closed', 'no_response');
@@ -293,6 +317,21 @@ it('lints a letter text for its variables only, since a letter is content and ne
         ->and(TemplateLinter::isLetter('letter.closing'))->toBeTrue()
         ->and(TemplateLinter::isLetter('citizen.notice.generic'))->toBeFalse()
         ->and(array_filter(app(LintNoticeTemplates::class)->handle(), fn (array $p): bool => str_starts_with($p['template'], 'letter.')))->toBe([]);
+
+    // gms:notices-lint reads the letter texts of the language files too.
+    $dir = sys_get_temp_dir().'/gms-lti-lang-'.bin2hex(random_bytes(4));
+    mkdir($dir);
+    foreach (['en', 'am', 'har', 'om'] as $locale) {
+        $strings = json_decode((string) file_get_contents(lang_path("{$locale}.json")), true);
+        if ($locale === 'am') {
+            $strings['letter.opening'] = 'Synthetic placeholder: ስለ ቅሬታዎ።';
+        }
+        file_put_contents("{$dir}/{$locale}.json", json_encode($strings));
+    }
+    $found = array_values(array_filter(app(LintNoticeTemplates::class)->handle($dir), fn (array $p): bool => str_starts_with($p['template'], 'letter.')));
+    array_map('unlink', glob("{$dir}/*.json") ?: []);
+    rmdir($dir);
+    expect($found)->toBe([['template' => 'letter.opening', 'locale' => 'am', 'source' => 'lang', 'problem' => TemplateProblem::PlaceholdersDiffer, 'detail' => '']]);
 });
 
 it('composes no letter of an unknown kind, or from facts without their reference', function () {
