@@ -1714,3 +1714,14 @@ Migration `2026_12_10_008700_create_channel_settings.php` (staff-console-map.md 
 - **App:** `ChannelSettings` (`list`, `pause`, `resume`, `setSmsSender`) maps refusals to `ChannelChangeRefused`, `StepUpRequired` or `InvalidArgumentException`.
 
 `tests/Database/ChannelSettingsTest.php` covers it.
+
+## Early closures (issue #270)
+Migration `2026_12_10_008800_create_early_closures.php` (domain-model.md T4; staff-console-map.md C06; Q101).
+
+- **`cases.early_closures`:** one row per T4, written only by `cases.close_early`. It holds the closure reason (`redirected` or `not_accepted`), the reason code, the referral (`directory.referral_destinations`; required exactly for `redirected`, CHECK `early_closures_referral`), the explanation to the citizen and its language (the case's; together, CHECK `early_closures_explanation_together`), who closed the case and the case's `closed_at`. It is unique on `(case_id, closed_at)`. Staff read the rows of cases they can see. No row is ever changed (trigger `guard_early_closures`, 55000), except that the explanation is cleared when the case is tombstoned; the code and referral stay.
+- **`cases.close_early(case, role, closure reason, reason code, referral code, explanation, source ip)`:** for `gms_staff`. It runs T4 through `cases.staff_transition`, which checks visibility, role, state, reason code and closure reason. Then it checks the referral (an active directory code for `redirected`, none for `not_accepted`; 22023) and the explanation (required for `not_accepted`, at most 4000 characters, 22023; a case with no language cannot be explained, 55000). Finally it writes the row and a `case.closed_early` audit event with the closure reason, the reason code, the referral code and whether an explanation was given, never the text.
+- **At commit:** the deferred constraint trigger `cases_closed_early_say_why` refuses (23514) a case closed as `redirected` or `not_accepted` with no row for that closure. So T4 through `cases.staff_transition` alone no longer commits, as with T11 (#236).
+- **`citizen.case_view(case, proof, locales)`:** gains the answer's locales (default none: English) and, while the case stays closed early, the reason code, the explanation and its language, and the referral's code, kind, contact, and its name and opening hours, translated as in `citizen.referral_destinations`. A referral deactivated since is still shown. `down()` restores the function of `2026_12_10_007400` byte for byte.
+- **App:** `CloseEarly` maps refusals as `TransitionErrors` does. `ViewCase` and `GET /api/v1/cases/{case}` return `early_closure` (openapi.yaml `CaseView`).
+
+`tests/Database/EarlyClosureTest.php` covers it.

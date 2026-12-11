@@ -96,6 +96,16 @@ it('opens the case with the right receipt and PIN, and shows only the public sta
         'resolution_language' => null,
         'resolution_corrective_action' => null,
         'resolved_on' => null,
+        'early_reason_code' => null,
+        'early_explanation' => null,
+        'early_language' => null,
+        'referral_code' => null,
+        'referral_kind' => null,
+        'referral_name' => null,
+        'referral_name_lang' => null,
+        'referral_contact' => null,
+        'referral_hours' => null,
+        'referral_hours_lang' => null,
     ]);
 });
 

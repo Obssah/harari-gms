@@ -39,7 +39,7 @@ final class CaseController
     public function view(Request $request, string $caseId, ViewCase $view): SymfonyResponse
     {
         return self::guard(function () use ($request, $caseId, $view): SymfonyResponse {
-            $case = $view->handle($caseId, self::proof($request));
+            $case = $view->handle($caseId, self::proof($request), app()->getLocale());
             $case['stage_since'] = CarbonImmutable::parse($case['stage_since'])->toIso8601String();
 
             return NoStore::json($case);

@@ -29,6 +29,10 @@ use InvalidArgumentException;
  * T18 (dismiss_appeal) are refused here with InvalidArgumentException:
  * they need their details, through RequestInformation (#137), PutOnHold
  * (#154) and DecideAppeal (#176).
+ *
+ * T4 (close_early) and T11 (propose_resolution) run here but do not
+ * commit without their details: use CloseEarly (#270) and
+ * ProposeResolution (#236).
  */
 final class TransitionCase
 {

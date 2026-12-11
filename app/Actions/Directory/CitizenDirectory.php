@@ -94,7 +94,7 @@ final class CitizenDirectory
     }
 
     /** The translated locales to try, as a PostgreSQL array literal: English is the row itself. */
-    private function chain(string $locale): string
+    public static function chain(string $locale): string
     {
         $chain = Locales::isSupported($locale) ? Locales::fallbackChain($locale) : [];
 

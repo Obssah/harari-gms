@@ -115,5 +115,7 @@ it('never shows the citizen SLA health, escalation or deadlines as times', funct
             'interim_reason', 'interim_explanation', 'interim_language', 'interim_new_date',
             'appeal_decision', 'appeal_reasons', 'appeal_reasons_language', 'appeal_decided_on',
             'resolution_outcome', 'resolution_explanation', 'resolution_language', 'resolution_corrective_action', 'resolved_on',
+            'early_reason_code', 'early_explanation', 'early_language', 'referral_code', 'referral_kind',
+            'referral_name', 'referral_name_lang', 'referral_contact', 'referral_hours', 'referral_hours_lang',
         ]);
 });

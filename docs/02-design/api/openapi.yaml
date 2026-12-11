@@ -1078,6 +1078,50 @@ components:
                 resolved_on:
                   type: string
                   format: date
+        early_closure:
+          description: |
+            Why the case was closed early, while it stays so closed
+            (domain-model.md T4; issue #270; Q101): the reason code, the
+            explanation written for the filer and its language (the case
+            language; always given when the case was not accepted, optional
+            when it was redirected), and, for a redirected case, the
+            referral from the directory. The referral's name and opening
+            hours are in the answer's language where an approved translation
+            exists, else English, each with its own language. Null otherwise,
+            also once the case is appealed. Never names staff.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [reason_code, explanation, language, referral]
+              properties:
+                reason_code:
+                  type: string
+                explanation:
+                  type: [string, 'null']
+                language:
+                  type: [string, 'null']
+                  enum: [har, om, am, en, null]
+                referral:
+                  oneOf:
+                    - type: 'null'
+                    - type: object
+                      required: [code, kind, name, name_lang, contact, hours, hours_lang]
+                      properties:
+                        code:
+                          type: string
+                        kind:
+                          type: string
+                          enum: [anti_corruption, ombudsman, human_rights, police, court, other]
+                        name:
+                          type: string
+                        name_lang:
+                          type: [string, 'null']
+                        contact:
+                          type: string
+                        hours:
+                          type: [string, 'null']
+                        hours_lang:
+                          type: [string, 'null']
 
     Message:
       type: object
