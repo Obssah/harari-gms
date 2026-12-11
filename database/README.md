@@ -1602,3 +1602,16 @@ No migration: the staff site's actions for D05 over the functions of "SLA polici
 - **`ListShutdowns`:** for any staff member (the declarations hold no case data): the open one first, then by start, newest first, 1 to 200, with who declared and ended each.
 
 `tests/Database/ShutdownActionsTest.php` covers the actions; `tests/Database/SlaCalendarTest.php` covers the rules.
+
+## Granting and ending staff roles (issue #250)
+Migration `2026_12_10_007900_create_role_requests.php` (staff-console-map.md D11; data-model.md §3.7, §5.2; Q92).
+
+- **`access.role_catalogue`:** every role of domain-model.md §7, the scope kinds it takes and whether it gives a case scope. Staff read it.
+- **`access.role_requests`:** a grant asked for by one administrator and approved or rejected by another, never the person it is for (`role_requests_not_for_self`, `role_requests_four_eyes`). One pending request per person, role and scope. A rejection has a reason; an approval has its assignment.
+- **`access.role_ends`:** who ended an assignment, when and why.
+- **`access.request_role`, `access.decide_role_request`, `access.end_role`:** SECURITY DEFINER, for `gms_staff`, for an active administrator in force (`access.staff_administers()`). Each needs a fresh step-up (`access.role_request`, `access.role_approve`, `access.role_end`) and appends `access.role_requested`, `access.role_granted` or `access.role_request_rejected`, or `access.role_ended` to the audit chain. An approval makes the assignment in force from then, with `granted_by` the requester and `approved_by` the approver; ending sets `valid_to` to now.
+- **`access.refresh_staff_scopes`:** not granted; rebuilds the person's `access.staff_scopes` from their assignments in force in the same transaction: a region role that gives a case scope gives a regional scope (NULL office), an office role its office, a unit role its unit's office. The role-change trigger of issue #47 ends the person's sessions.
+- **Reads:** requests and ends are read by administrators only, through RLS.
+- **App:** `RequestRole`, `DecideRoleRequest`, `EndRole` and `ListRoleRequests` (pending first, oldest first; then decided, newest first). Errors: `RoleChangeRefused` (not an administrator, or the requester or the person deciding), `StepUpRequired`, `RoleChangeNotFound` (no such pending request, role in force or active person), `RoleChangeNotAllowed` (already held or waiting, or the person left) and `InvalidArgumentException` (a role, scope or reason it cannot take).
+
+`tests/Database/RoleGrantsTest.php` covers it.
