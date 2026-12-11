@@ -8,7 +8,6 @@ use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\RegisteredCase;
 use App\Domain\Intake\Submission;
 use App\Ports\KeyManager;
-use App\Support\Crypto\VaultCipher;
 use DateTimeImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +31,7 @@ final class RegisterCase
 {
     public function __construct(
         private readonly KeyManager $keys,
-        private readonly VaultCipher $vault,
+        private readonly SealIdentity $seal,
     ) {}
 
     /**
@@ -53,7 +52,7 @@ final class RegisterCase
         if ($confidential !== null) {
             $payload['identity_mode'] = 'confidential';
             $payload['filed_by'] = $confidential->representedPerson !== null ? 'representative' : 'self';
-            $vault = $this->seal($confidential);
+            $vault = $this->seal->handle($confidential);
         }
 
         $row = DB::selectOne(
@@ -74,30 +73,5 @@ final class RegisterCase
             proof: (string) $row->proof,
             proofExpiresAt: new DateTimeImmutable((string) $row->expires_at),
         );
-    }
-
-    /**
-     * @return array<string, mixed> the p_vault argument of citizen.register_case
-     */
-    private function seal(ConfidentialIdentity $identity): array
-    {
-        $entry = $this->vault->seal(
-            ['name_enc' => $identity->name, 'represented_person_enc' => $identity->representedPerson],
-            VaultCipher::VAULT_KEK,
-            'identity.vault_entries',
-        );
-
-        $vault = array_filter($entry['fields'], fn (?string $v): bool => $v !== null) + ['wrapped_dek' => $entry['wrapped_dek']];
-
-        if ($identity->contactChannel !== null && $identity->contact !== null) {
-            $contact = $this->vault->seal(['contact_enc' => $identity->contact], VaultCipher::CONTACT_KEK, 'identity.vault_contacts');
-            $vault['contact'] = [
-                'channel' => $identity->contactChannel,
-                'contact_enc' => $contact['fields']['contact_enc'],
-                'wrapped_dek' => $contact['wrapped_dek'],
-            ];
-        }
-
-        return $vault;
     }
 }

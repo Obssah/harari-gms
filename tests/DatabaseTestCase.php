@@ -28,6 +28,7 @@ abstract class DatabaseTestCase extends TestCase
     public const GMS_SCHEMAS = [
         'cases', 'identity', 'sla', 'messaging', 'evidence', 'directory',
         'config', 'access', 'ai', 'analytics', 'audit', 'citizen',
+        'intake',
     ];
 
     /** @var list<string> */

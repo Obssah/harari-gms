@@ -1494,3 +1494,15 @@ Migration `2026_12_10_006900_create_official_conflict_declarations.php` lets a d
 - **The actions:** `App\Actions\Cases\DeclareConflictAboutOfficial`; `ClearConflict`, and `ListConflictDeclarations`, which adds `official_id` and `official_name` and can filter by official.
 
 `tests/Database/OfficialConflictTest.php` covers it.
+
+## Filing at a desk (issue #230)
+Migration `2026_12_10_007000_create_assisted_intakes.php` adds the `intake` schema, for `gms_staff`, and assisted and paper filing (staff-console-map.md C14; domain-model.md §6 M1; FM-003; threat-model.md TM-5.7; Q83).
+
+- **`intake.create_case(...)`:** the body of T1, moved out of `citizen.register_case` unchanged, with the channels allowed and the actor of the audit event as arguments. For the owner's functions only.
+- **`citizen.register_case(...)`:** calls it with the citizen channels and a citizen actor, so the citizen site files exactly as before, and still never on `assisted` or `paper`.
+- **`intake.register_assisted_case(submission, lookup, pin, vault, office, free notice, ip)`:** an intake clerk in force (`intake_clerk`) whose scope covers the office, after confirming the free-of-charge notice, on the `assisted` or `paper` channel. Anonymous or confidential, as on the citizen site. The T1 audit event names the clerk and their role. It returns the case, reference and notice tag, and no proof.
+- **`intake.assisted_intakes`:** the clerk, their role, the office and the notice (CHECK true); one per case; never changed or deleted. Staff read it, through RLS, when they see the case. A new case has no lead office, so an office-scoped clerk no longer sees the case they filed.
+- **The receipt:** `App\Actions\Intake\RegisterAssistedCase` makes it, as `RegisterCase` does, and returns it in `AssistedRegistration` for the citizen alone (handset or slip printed face down). The database keeps only its HMAC. `SealIdentity` seals a confidential filer for both actions.
+- **The form:** `Submission` takes `atDesk: true` for the desk channels; without it, only the citizen channels.
+
+`tests/Database/AssistedIntakeTest.php` covers it.

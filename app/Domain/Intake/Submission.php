@@ -10,11 +10,14 @@ use InvalidArgumentException;
  * only in memory and on the way to citizen.register_case (data-model.md §2:
  * the Submission is never stored as such).
  *
- * Anonymous filing only, for now (#66).
+ * Anonymous filing only, for now (#66). A clerk at a desk (C14; #230) files
+ * the same form with $atDesk, on the assisted or paper channel only.
  */
 final readonly class Submission
 {
     public const CHANNELS = ['web', 'app', 'sms', 'telegram'];
+
+    public const DESK_CHANNELS = ['assisted', 'paper'];
 
     public const LOCALES = ['har', 'om', 'am', 'en'];
 
@@ -37,9 +40,10 @@ final readonly class Submission
         public ?string $kebeleId = null,
         public bool $isUrgent = false,
         public array $answers = [],
+        public bool $atDesk = false,
     ) {
-        if (! in_array($channel, self::CHANNELS, true)) {
-            throw new InvalidArgumentException("Unknown citizen channel {$channel}.");
+        if (! in_array($channel, $atDesk ? self::DESK_CHANNELS : self::CHANNELS, true)) {
+            throw new InvalidArgumentException($atDesk ? "Unknown desk channel {$channel}." : "Unknown citizen channel {$channel}.");
         }
         if (! in_array($locale, self::LOCALES, true)) {
             throw new InvalidArgumentException("Unknown locale {$locale}.");
@@ -59,7 +63,7 @@ final readonly class Submission
     }
 
     /**
-     * The JSON object citizen.register_case reads.
+     * The JSON object citizen.register_case and intake.register_assisted_case read.
      *
      * @return array<string, mixed>
      */
