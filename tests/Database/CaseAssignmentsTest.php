@@ -113,6 +113,7 @@ it('opens a new assignment when an upheld appeal sends the case back (T17), even
     casAct($this->triage, CaseAction::RouteCase, 'triage_officer', CAS_OFFICE_A);
     casAct($this->officer, CaseAction::AcceptCase, 'case_officer');
     casForce(['state' => 'appeal']);
+    DB::insert("INSERT INTO cases.appeals (case_id, grounds_code, appellate_officer_id) VALUES (?, 'unfair', ?)", [$this->case, $appellate->id]);
     expect(casRows())->toEqual([casRow(CAS_OFFICE_A, $this->officer->id)]);
 
     casAct($appellate, CaseAction::UpholdAppeal, 'appellate_officer', CAS_OFFICE_A, 'new_facts');

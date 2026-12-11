@@ -166,6 +166,16 @@ function smForce(string $caseId, array $columns): void
     DB::select("SELECT set_config('app.in_transition', 'off', true)");
 }
 
+/** $staffId has claimed the case's appeal (issue #174); set directly, so apply_transition's own rules are what is tested. */
+function smClaim(string $caseId, string $staffId): void
+{
+    DB::insert(
+        "INSERT INTO cases.appeals (case_id, grounds_code, appellate_officer_id) VALUES (?, 'unfair', ?)
+         ON CONFLICT (case_id) DO UPDATE SET appellate_officer_id = EXCLUDED.appellate_officer_id",
+        [$caseId, $staffId],
+    );
+}
+
 function smCase(string $caseId): object
 {
     return DB::selectOne('SELECT * FROM cases.cases WHERE id = ?', [$caseId]);
@@ -366,8 +376,9 @@ it('returns a proposal for more work, and takes a new one after', function () {
 
 it('allows one appeal per case', function () {
     smForce($this->case, ['state' => 'resolved', 'lead_office_id' => SM_OFFICE_A]);
-    expect(smCitizen($this->case, 'lodge_appeal'))->toBe('T14')
-        ->and(smAct($this->appellate, $this->case, 'dismiss_appeal', 'appellate_officer', ['reason' => 'decision_stands']))->toBe('T18')
+    expect(smCitizen($this->case, 'lodge_appeal'))->toBe('T14');
+    smClaim($this->case, $this->appellate);
+    expect(smAct($this->appellate, $this->case, 'dismiss_appeal', 'appellate_officer', ['reason' => 'decision_stands']))->toBe('T18')
         ->and(smCitizen($this->case, 'lodge_appeal'))->toBe('error:55000');
 
     $other = $this->case('GMS-2019-000502', SM_OFFICE_A);
@@ -394,10 +405,13 @@ it('keeps the appellate officer outside the lead office, and apart from the appr
     smToInvestigation($this->case);
     smAct($this->officer, $this->case, 'propose_resolution', 'case_officer', ['reason' => 'remedied']);
     expect(smAct($approverToo, $this->case, 'approve_resolution', 'supervisor', ['step_up' => true]))->toBe('T12')
-        ->and(smCitizen($this->case, 'lodge_appeal'))->toBe('T14')
-        ->and(smAct($inside, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B]))->toBe('error:42501')
-        ->and(smAct($approverToo, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B]))->toBe('error:42501')
-        ->and(smAct($this->appellate, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B]))->toBe('T17');
+        ->and(smCitizen($this->case, 'lodge_appeal'))->toBe('T14');
+    smClaim($this->case, $inside);
+    expect(smAct($inside, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B]))->toBe('error:42501');
+    smClaim($this->case, $approverToo);
+    expect(smAct($approverToo, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B]))->toBe('error:42501');
+    smClaim($this->case, $this->appellate);
+    expect(smAct($this->appellate, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B]))->toBe('T17');
 
     expect(smCase($this->case))
         ->state->toBe('assigned')

@@ -88,8 +88,11 @@ final class ListQueue
                 OR EXISTS (SELECT 1 FROM sla.interim_replies r JOIN sla.case_clocks k ON k.id = r.clock_id
                     WHERE r.case_id = c.id AND k.stopped_at IS NULL AND r.sent_by <> access.current_staff_id()
                       AND NOT EXISTS (SELECT 1 FROM sla.extensions x WHERE x.interim_reply_id = r.id))',
-            CaseQueue::Appeals => "c.state = 'appeal' AND NOT EXISTS (SELECT 1 FROM access.staff_scopes s
-                WHERE s.staff_user_id = access.current_staff_id() AND s.office_id = c.lead_office_id)",
+            // Appeals I claimed, and unclaimed ones outside my offices (#174).
+            CaseQueue::Appeals => "c.state = 'appeal' AND EXISTS (SELECT 1 FROM cases.appeals ap WHERE ap.case_id = c.id
+                AND (ap.appellate_officer_id = access.current_staff_id()
+                  OR (ap.appellate_officer_id IS NULL AND NOT EXISTS (SELECT 1 FROM access.staff_scopes s
+                    WHERE s.staff_user_id = access.current_staff_id() AND s.office_id = c.lead_office_id))))",
             CaseQueue::IndependentQueue => "c.state <> 'closed' AND c.sensitivity = 'senior_official'",
         };
     }

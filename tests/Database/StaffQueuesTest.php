@@ -195,13 +195,27 @@ it('lists proposals and interim replies waiting for my decision, never my own', 
 });
 
 it('lists appeals for appellate officers outside the lead office', function () {
-    sqCase('GMS-2019-000761', 'appeal');
-    sqCase('GMS-2019-000762', 'appeal', SQ_OFFICE_B);
-    sqCase('GMS-2019-000763', 'resolved');
     $regional = sqStaff('Appellate Sq', 'appellate_officer');
+    $other = sqStaff('Appellate Other Sq', 'appellate_officer');
     DB::insert('INSERT INTO access.staff_scopes (staff_user_id, office_id) VALUES (?, ?)', [$regional->id, SQ_OFFICE_B]);
+    foreach ([
+        ['GMS-2019-000761', SQ_OFFICE_A, null, null],
+        ['GMS-2019-000762', SQ_OFFICE_B, null, null],
+        // claimed: only the officer who claimed it sees it (#174)
+        ['GMS-2019-000764', SQ_OFFICE_A, $other, null],
+        ['GMS-2019-000765', SQ_OFFICE_A, $regional, null],
+        // decided: the case left the appeal state
+        ['GMS-2019-000766', SQ_OFFICE_A, null, 'closed'],
+    ] as [$reference, $office, $claimedBy, $state]) {
+        DB::insert(
+            "INSERT INTO cases.appeals (case_id, grounds_code, appellate_officer_id) VALUES (?, 'unfair', ?)",
+            [sqCase($reference, $state ?? 'appeal', $office), $claimedBy?->id],
+        );
+    }
+    sqCase('GMS-2019-000763', 'resolved');
 
-    expect(sqQueue($regional, CaseQueue::Appeals))->toBe(['GMS-2019-000761']);
+    expect(sqQueue($regional, CaseQueue::Appeals))->toBe(['GMS-2019-000761', 'GMS-2019-000765'])
+        ->and(sqQueue($other, CaseQueue::Appeals))->toBe(['GMS-2019-000761', 'GMS-2019-000762', 'GMS-2019-000764']);
 });
 
 it('lists open senior-official cases for the independent queue only', function () {

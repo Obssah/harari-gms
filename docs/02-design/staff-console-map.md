@@ -128,6 +128,7 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
 
 - **Result (2026-12-11, #166): the queue tabs.** Built in Phase 1B: `database/README.md`, "Staff queues". `App\Actions\Cases\ListQueue` answers Triage, My cases, My unit not accepted, Awaiting citizen, On hold review due, Approvals (resolution proposals and interim replies), Appeals and Independent queue. Differences: an appeal is not yet assigned to one appellate officer, so Appeals lists every appeal outside the person's offices; "At risk / breached", "Escalated to me" and "Translation requests" come later.
 - **Result (2026-12-11, #170): At risk / breached and Escalated to me.** Built in Phase 1B: `database/README.md`, "At risk / breached and Escalated to me queues". Health comes from `sla.case_health()`: the worst of the running first-response, resolution and appeal-decision clocks (SLA §1.3). Escalated to me lists cases at L1 or above that the ladder alerted me about since the case's last reset, and the case stays there when it climbs higher. "Translation requests" comes later.
+- **Result (2026-12-11, #174): appeals are claimed.** An eligible appellate officer claims an appeal from the Appeals tab (`ClaimAppeal`), and only that officer decides T17 or T18. The Grievance Office head can hand a claimed appeal to another eligible officer (`ReassignAppeal`) (Q59). The Appeals tab now lists the appeals I claimed and the unclaimed ones outside my offices (`database/README.md`, "Claiming and reassigning appeals").
 
 ## 5. Screen map: the `admin` panel
 

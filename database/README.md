@@ -1000,3 +1000,25 @@ The staff site's notification centre (notifications.md §6). Its items come from
   - external staff digests (`staff.alert`)
 
 `tests/Database/StaffNoticesTest.php` covers it.
+
+## Claiming and reassigning appeals (issue #174)
+An appeal has one appellate officer (`cases.appeals.appellate_officer_id`, data-model.md §3.1). Q59 sets who that is.
+
+- **Eligible** (`cases.appellate_eligible`): someone who meets all of these:
+  - holds a current `appellate_officer` role and is active
+  - has no staff scope on the lead office
+  - is not the approver of the decision appealed
+  - is not excluded from the case
+- **`cases.claim_appeal`** (`App\Actions\Cases\ClaimAppeal`): the signed-in person, if eligible, claims an appeal under review that nobody has claimed. A claim is final. It is audited as `appeal.claimed`.
+- **`cases.reassign_appeal`** (`ReassignAppeal`): the Grievance Office head hands a claimed appeal under review to another eligible appellate officer. It is audited as `appeal.reassigned`, with `from` and `to`.
+- **T17 and T18** (`cases.staff_transition`) are only for the officer who claimed the appeal. A case the person cannot see is reported as not found first. The rules in `apply_transition` still apply on top.
+- **The Appeals queue** lists the appeals I claimed, and the unclaimed ones outside my offices.
+- Errors map as usual (`TransitionErrors`):
+
+| Error | When |
+|---|---|
+| `TransitionRefused` | The person is not eligible, or is not the Grievance Office head |
+| `TransitionNotAllowed` | The case is not under appeal, or the appeal is already claimed, or not yet claimed |
+| `InvalidArgumentException` | A reassignment to the same officer |
+
+`tests/Database/AppealClaimsTest.php` covers it.
