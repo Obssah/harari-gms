@@ -774,8 +774,8 @@ Migration `2026_12_10_003300_create_notification_outbox.php` adds `messaging.not
 - **The citizen's choices**, one row per case. No row means no external notice: every channel is off until chosen.
   - `citizen.set_notice_preferences(case, proof, channels, discreet)` takes `sms`, `email` and `push`.
   - SMS and email need a sealed contact for that channel (`identity.vault_contacts`).
-  - Discreet mode starts on for `sensitive` and `sea_sh` cases. A NULL `discreet` keeps the last choice.
-  - Each change writes `notice.preferences_changed` with the channels and the mode, never a contact.
+  - Until the citizen chooses, `discreet` stays NULL: discreet mode is on while the case is `sensitive` or `sea_sh`, read when each notice is queued. A NULL argument keeps the last choice.
+  - Each change writes `notice.preferences_changed` with the channels, the mode and whether it is the default, never a contact.
   - `citizen.notice_preferences(case, proof)` returns the choices and the channels the case can use.
 - **The outbox:** one row per notice and channel, written in the same transaction as its cause. A rolled-back change sends nothing.
   - Each row holds the template (`citizen.notice.generic`, or `citizen.notice.discreet` in discreet mode), the case locale (Amharic without one), the events it covers and `available_at`.
@@ -789,9 +789,11 @@ Migration `2026_12_10_003300_create_notification_outbox.php` adds `messaging.not
   - One notice per case and channel within 15 minutes; later events join it, as they join a notice still waiting to go.
   - At most 3 a local day (cancelled ones aside); the next waits for 07:00 the next day.
   - No SMS between 21:00 and 07:00 local (`messaging.notice_time`); it waits for 07:00.
-- **Cancelling:** turning a channel off cancels its queued notices. Switching discreet mode on cancels the queued generic ones; later notices are discreet.
+- **Cancelling:** turning a channel off cancels its queued notices. Switching discreet mode on, or a case becoming `sensitive` or `sea_sh` while discreet is the default, cancels the queued generic ones; later notices are discreet.
+- **Claiming:** a notice moves from `queued` to `sending` only while its channel is still chosen and its form matches discreet mode now (`messaging.notice_allowed`).
 - **Never deleted:** a notice only gains events, and its status moves `queued` → `sending` → `sent` or `failed`, `sending` → `queued` for a retry, or `queued` → `cancelled`.
 - No runtime role reads or writes the tables, or calls `messaging.queue_notice`.
+- The default that follows the case, the sensitivity cancel and the claim check came from a parallel draft of this issue (PR #142).
 - **Later slices:** the sender and delivery attempts, templates and the linter, devices, the reminders on day 5 and day 10 of an information request, interim-reply and extension notices, and the API for A26.
 
-`tests/Database/NotificationOutboxTest.php` covers these rules. Of 61 mutations of the migration, 60 are caught. The survivor is equivalent: every real move into `assigned` other than T3 is a transfer or T17.
+`tests/Database/NotificationOutboxTest.php` covers these rules. Of 72 mutations of the migration, 71 are caught. The survivor is equivalent: every real move into `assigned` other than T3 is a transfer or T17.

@@ -10,8 +10,9 @@ use App\Database\OwnerMigration;
 | - messaging.notice_preferences: one row per case, with the external
 |   channels the citizen chose (sms, email, push) and discreet mode. No row
 |   means no external notice: every channel is off until chosen. SMS and
-|   email need a sealed contact for that channel. Discreet mode starts on
-|   for sensitive and sea_sh cases.
+|   email need a sealed contact for that channel. discreet NULL means the
+|   default: on while the case is sensitive or sea_sh, read when a notice
+|   is queued.
 | - messaging.notification_outbox: one row per notice and channel, written
 |   in the same transaction as its cause. It holds the template, the case
 |   locale and the events it covers, never a text or a contact: the sender
@@ -26,8 +27,10 @@ use App\Database\OwnerMigration;
 |   local day; the next waits for 07:00 the next day. No SMS between 21:00
 |   and 07:00 local (A29): it waits for 07:00.
 | - Turning a channel off cancels its queued notices; switching discreet
-|   mode on cancels the queued generic ones (threat model §6.9). A row is
-|   cancelled, never deleted.
+|   mode on, or a case becoming sensitive while discreet is the default,
+|   cancels the queued generic ones (threat model §6.9). A row is
+|   cancelled, never deleted, and is claimed (queued to sending) only while
+|   its channel is chosen and its form matches discreet mode now.
 | - The sender (status sending, sent, failed), delivery attempts,
 |   templates, devices and reminders come in their own slices.
 */
@@ -43,11 +46,11 @@ return new class extends OwnerMigration
             CREATE TABLE messaging.notice_preferences (
                 case_id uuid PRIMARY KEY REFERENCES cases.cases (id),
                 channels text[] NOT NULL CHECK (channels <@ ARRAY['sms', 'email', 'push']::text[]),
-                discreet boolean NOT NULL,
+                discreet boolean,
                 updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
             )
             SQL,
-            "COMMENT ON TABLE messaging.notice_preferences IS 'The external channels a citizen chose for a case, and discreet mode (notifications.md §3). No row: no external notice.'",
+            "COMMENT ON TABLE messaging.notice_preferences IS 'The external channels a citizen chose for a case, and discreet mode (notifications.md §3). No row: no external notice. discreet NULL: on while the case is sensitive or sea_sh.'",
 
             <<<'SQL'
             CREATE TABLE messaging.notification_outbox (
@@ -67,6 +70,31 @@ return new class extends OwnerMigration
             'CREATE INDEX notification_outbox_case_idx ON messaging.notification_outbox (case_id, channel, created_at)',
             "CREATE INDEX notification_outbox_due_idx ON messaging.notification_outbox (available_at) WHERE status = 'queued'",
 
+            // Discreet mode now: the citizen's choice, else on for sensitive and sea_sh cases.
+            <<<'SQL'
+            CREATE FUNCTION messaging.discreet_now(p_case uuid) RETURNS boolean
+            LANGUAGE sql STABLE SECURITY DEFINER
+            SET search_path = pg_catalog, pg_temp
+            AS $$
+              SELECT coalesce(p.discreet, c.sensitivity IN ('sensitive', 'sea_sh'))
+              FROM cases.cases c LEFT JOIN messaging.notice_preferences p ON p.case_id = c.id
+              WHERE c.id = p_case
+            $$
+            SQL,
+            'REVOKE EXECUTE ON FUNCTION messaging.discreet_now(uuid) FROM PUBLIC',
+
+            // A notice may still go: its channel is chosen and its form matches discreet mode now.
+            <<<'SQL'
+            CREATE FUNCTION messaging.notice_allowed(p_case uuid, p_channel text, p_template text) RETURNS boolean
+            LANGUAGE sql STABLE SECURITY DEFINER
+            SET search_path = pg_catalog, pg_temp
+            AS $$
+              SELECT EXISTS (SELECT 1 FROM messaging.notice_preferences p WHERE p.case_id = p_case AND p_channel = ANY (p.channels))
+                 AND (p_template = 'citizen.notice.discreet') = messaging.discreet_now(p_case)
+            $$
+            SQL,
+            'REVOKE EXECUTE ON FUNCTION messaging.notice_allowed(uuid, text, text) FROM PUBLIC',
+
             // Never deleted. Events only join; the rest is fixed, but for the status.
             <<<'SQL'
             CREATE FUNCTION messaging.guard_notice() RETURNS trigger
@@ -85,6 +113,10 @@ return new class extends OwnerMigration
               IF NEW.status <> OLD.status AND NOT (OLD.status, NEW.status) IN
                    (('queued', 'sending'), ('queued', 'cancelled'), ('sending', 'sent'), ('sending', 'failed'), ('sending', 'queued')) THEN
                 RAISE EXCEPTION 'a notice goes from % to % only by the outbox rules', OLD.status, NEW.status USING ERRCODE = '55000';
+              END IF;
+              IF OLD.status = 'queued' AND NEW.status = 'sending'
+                 AND NOT messaging.notice_allowed(NEW.case_id, NEW.channel, NEW.template_key) THEN
+                RAISE EXCEPTION 'this notice is no longer allowed; cancel it' USING ERRCODE = '55000';
               END IF;
               IF OLD.status = 'cancelled' AND NEW.events <> OLD.events THEN
                 RAISE EXCEPTION 'a cancelled notice is never changed' USING ERRCODE = '55000';
@@ -156,7 +188,8 @@ return new class extends OwnerMigration
 
                 INSERT INTO messaging.notification_outbox (case_id, channel, template_key, locale, events, created_at, available_at)
                 VALUES (p_case, ch,
-                  CASE WHEN prefs.discreet THEN 'citizen.notice.discreet' ELSE 'citizen.notice.generic' END,
+                  CASE WHEN coalesce(prefs.discreet, c.sensitivity IN ('sensitive', 'sea_sh'))
+                    THEN 'citizen.notice.discreet' ELSE 'citizen.notice.generic' END,
                   coalesce(c.locale, 'am'), ARRAY[p_event], moment, at);
               END LOOP;
 
@@ -238,6 +271,28 @@ return new class extends OwnerMigration
             EXECUTE FUNCTION messaging.message_notice()
             SQL,
 
+            // A case that becomes sensitive or sea_sh goes discreet by default:
+            // its queued generic notices are cancelled.
+            <<<'SQL'
+            CREATE FUNCTION messaging.sensitivity_notice() RETURNS trigger
+            LANGUAGE plpgsql SECURITY DEFINER
+            SET search_path = pg_catalog, pg_temp
+            AS $$
+            BEGIN
+              IF messaging.discreet_now(NEW.id) THEN
+                UPDATE messaging.notification_outbox o SET status = 'cancelled'
+                WHERE o.case_id = NEW.id AND o.status = 'queued' AND o.template_key <> 'citizen.notice.discreet';
+              END IF;
+              RETURN NULL;
+            END
+            $$
+            SQL,
+            <<<'SQL'
+            CREATE TRIGGER messaging_sensitivity_notice AFTER UPDATE OF sensitivity ON cases.cases FOR EACH ROW
+            WHEN (OLD.sensitivity IS DISTINCT FROM NEW.sensitivity)
+            EXECUTE FUNCTION messaging.sensitivity_notice()
+            SQL,
+
             // The citizen's choices (screen A26), with the proof of the case.
             <<<'SQL'
             CREATE FUNCTION citizen.set_notice_preferences(p_case_id uuid, p_proof text, p_channels text[], p_discreet boolean)
@@ -250,6 +305,7 @@ return new class extends OwnerMigration
               old messaging.notice_preferences;
               chosen text[];
               discreet boolean;
+              stored boolean;
               missing text;
             BEGIN
               PERFORM citizen.require_proof(p_case_id, p_proof);
@@ -270,10 +326,12 @@ return new class extends OwnerMigration
               END IF;
 
               SELECT * INTO old FROM messaging.notice_preferences WHERE case_id = c.id;
-              discreet := coalesce(p_discreet, old.discreet, c.sensitivity IN ('sensitive', 'sea_sh'));
+              -- NULL keeps the default, which follows the case's sensitivity.
+              stored := coalesce(p_discreet, old.discreet);
+              discreet := coalesce(stored, c.sensitivity IN ('sensitive', 'sea_sh'));
 
               INSERT INTO messaging.notice_preferences (case_id, channels, discreet)
-              VALUES (c.id, chosen, discreet)
+              VALUES (c.id, chosen, stored)
               ON CONFLICT (case_id) DO UPDATE SET channels = EXCLUDED.channels, discreet = EXCLUDED.discreet, updated_at = clock_timestamp();
 
               UPDATE messaging.notification_outbox o SET status = 'cancelled'
@@ -281,7 +339,7 @@ return new class extends OwnerMigration
                 AND (NOT (o.channel = ANY (chosen)) OR (discreet AND o.template_key <> 'citizen.notice.discreet'));
 
               PERFORM audit.append('citizen', NULL, NULL, 'notice.preferences_changed', c.id, 'messaging.notice_preferences:' || c.id::text,
-                jsonb_build_object('channels', to_jsonb(chosen), 'discreet', discreet), NULL);
+                jsonb_build_object('channels', to_jsonb(chosen), 'discreet', discreet, 'discreet_by_default', stored IS NULL), NULL);
             END
             $$
             SQL,
@@ -300,7 +358,7 @@ return new class extends OwnerMigration
 
               RETURN QUERY
                 SELECT coalesce(p.channels, '{}'::text[]),
-                       coalesce(p.discreet, c.sensitivity IN ('sensitive', 'sea_sh')),
+                       messaging.discreet_now(c.id),
                        ARRAY(SELECT x FROM unnest(ARRAY['sms', 'email', 'push']::text[]) WITH ORDINALITY u (x, n)
                              WHERE x = 'push' OR EXISTS (SELECT 1 FROM identity.vault_contacts v WHERE v.case_id = c.id AND v.channel = x)
                              ORDER BY n)
@@ -326,6 +384,8 @@ return new class extends OwnerMigration
         $this->run([
             'DROP FUNCTION citizen.notice_preferences(uuid, text)',
             'DROP FUNCTION citizen.set_notice_preferences(uuid, text, text[], boolean)',
+            'DROP TRIGGER messaging_sensitivity_notice ON cases.cases',
+            'DROP FUNCTION messaging.sensitivity_notice()',
             'DROP TRIGGER messaging_message_notice ON messaging.messages',
             'DROP FUNCTION messaging.message_notice()',
             'DROP TRIGGER messaging_case_notice ON cases.cases',
@@ -334,6 +394,8 @@ return new class extends OwnerMigration
             'DROP FUNCTION messaging.notice_time(text, timestamptz)',
             'DROP TABLE messaging.notification_outbox',
             'DROP FUNCTION messaging.guard_notice()',
+            'DROP FUNCTION messaging.notice_allowed(uuid, text, text)',
+            'DROP FUNCTION messaging.discreet_now(uuid)',
             'DROP TABLE messaging.notice_preferences',
         ]);
     }

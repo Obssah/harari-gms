@@ -178,6 +178,18 @@ describe('preferences', function () {
         'sea_sh' => ['sea_sh', true],
     ]);
 
+    it('keeps the default while the citizen has not chosen, so it follows the case', function () {
+        nobSet(['push']);
+        DB::update("UPDATE cases.cases SET sensitivity = 'sea_sh' WHERE id = ?", [test()->case]);
+
+        expect(nobPrefs()->discreet)->toBeTrue()
+            ->and(DB::scalar('SELECT discreet FROM messaging.notice_preferences WHERE case_id = ?', [test()->case]))->toBeNull();
+
+        nobSet(['push']);
+        $event = DB::selectOne("SELECT data FROM audit.events WHERE case_id = ? AND action = 'notice.preferences_changed' ORDER BY id DESC LIMIT 1", [test()->case]);
+        expect(json_decode($event->data, true))->toBe(['channels' => ['push'], 'discreet' => true, 'discreet_by_default' => true]);
+    });
+
     it('refuses a wrong proof', function () {
         expect(nobSet(['push'], proof: 'not-a-proof'))->toBe('SQLSTATE P0002')
             ->and(DB::scalar('SELECT count(*) FROM messaging.notice_preferences'))->toBe(0);
@@ -191,7 +203,7 @@ describe('preferences', function () {
         expect($event->actor_kind)->toBe('citizen')
             ->and($event->actor_ref)->toBeNull()
             ->and($event->source_ip)->toBeNull()
-            ->and(json_decode($event->data, true))->toBe(['channels' => ['push', 'sms'], 'discreet' => true]);
+            ->and(json_decode($event->data, true))->toBe(['channels' => ['push', 'sms'], 'discreet' => true, 'discreet_by_default' => false]);
     });
 });
 
@@ -463,6 +475,36 @@ describe('cancelling', function () {
             ->toBe(['citizen.notice.discreet', 'citizen.notice.discreet']);
     });
 
+    it('cancels the queued generic notices when the case becomes sensitive while discreet is the default', function (string $sensitivity) {
+        nobSet(['push']);
+        nobQueue('message');
+        DB::update('UPDATE cases.cases SET sensitivity = ? WHERE id = ?', [$sensitivity, test()->case]);
+
+        expect(nobNotices()[0]->status)->toBe('cancelled');
+        nobQueue('t9');
+        expect(nobNotices()[1]->template_key)->toBe('citizen.notice.discreet');
+    })->with(['sensitive', 'sea_sh']);
+
+    it('keeps the queued discreet notices when the case becomes sensitive', function () {
+        nobSet(['push'], true);
+        nobQueue('message');
+        DB::update("UPDATE cases.cases SET sensitivity = 'sea_sh' WHERE id = ?", [test()->case]);
+
+        expect(array_map(fn (object $n): array => [$n->template_key, $n->status], nobNotices()))->toBe([['citizen.notice.discreet', 'queued']]);
+    });
+
+    it('keeps the generic notices when the citizen chose discreet mode off, or the case stays not sensitive', function (?bool $discreet, string $sensitivity) {
+        nobSet(['push'], $discreet);
+        nobQueue('message');
+        DB::update('UPDATE cases.cases SET sensitivity = ? WHERE id = ?', [$sensitivity, test()->case]);
+        nobQueue('t9');
+
+        expect(array_map(fn (object $n): array => [$n->template_key, $n->status], nobNotices()))->toBe([['citizen.notice.generic', 'queued']]);
+    })->with([
+        'chosen off, now sea_sh' => [false, 'sea_sh'],
+        'default, still normal' => [null, 'senior_official'],
+    ]);
+
     it('keeps the queued notices when nothing they need changes', function () {
         nobSet(['push']);
         nobQueue('message');
@@ -496,6 +538,30 @@ describe('the outbox rows', function () {
             ->and($update("status = 'sent'"))->toBe(1)
             ->and($update("status = 'queued'"))->toBe('SQLSTATE 55000')
             ->and($update("events = '{message,t3,t7}'"))->toBe(1);
+    });
+
+    it('are claimed only while their channel is chosen and their form matches discreet mode', function () {
+        nobSet(['push']);
+        nobQueue('message');
+        $id = nobNotices()[0]->id;
+        $claim = fn () => nobOwner(fn () => DB::update("UPDATE messaging.notification_outbox SET status = 'sending' WHERE id = ?", [$id]));
+        $prefs = fn (string $set) => nobOwner(fn () => DB::update("UPDATE messaging.notice_preferences SET {$set} WHERE case_id = ?", [test()->case]));
+
+        $prefs("channels = '{}'");
+        expect($claim())->toBe('SQLSTATE 55000');
+        $prefs("channels = '{push}', discreet = true");
+        expect($claim())->toBe('SQLSTATE 55000');
+        $prefs('discreet = false');
+        expect($claim())->toBe(1);
+    });
+
+    it('are claimed in discreet form only while discreet mode is on', function () {
+        nobSet(['push'], true);
+        nobQueue('message');
+        $id = nobNotices()[0]->id;
+        nobOwner(fn () => DB::update('UPDATE messaging.notice_preferences SET discreet = false WHERE case_id = ?', [test()->case]));
+
+        expect(nobOwner(fn () => DB::update("UPDATE messaging.notification_outbox SET status = 'sending' WHERE id = ?", [$id])))->toBe('SQLSTATE 55000');
     });
 
     it('are never available before they are made', function () {
