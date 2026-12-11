@@ -817,3 +817,21 @@ Migration `2026_12_10_003400_create_notice_sender.php` adds the database side of
 - **Later slices:** the PHP sender and its gateway ports, rendering, delivery reports, the fallback SMS aggregator after 3 failures, the 90-day deletion job and the shutdown hold.
 
 `tests/Database/NoticeSenderTest.php` covers these rules. Of 36 mutations of the migration, 35 are caught. The survivor is equivalent: for a notice that is not being sent, the outbox guard refuses the status change anyway.
+
+## Information request reminders and T20 (issue #150)
+Migration `2026_12_10_003500_create_information_reminders.php` adds the two time rules of an information request (sla-escalation.md §1, §7; domain model T20; A28).
+
+- **Reminders:** `messaging.send_information_reminders()`, for `gms_worker` only, is run every hour by `gms:information-reminders` (`App\Actions\Messaging\SendInformationReminders`).
+  - It reminds an open request on day 5 and again on day 10, never a third time, and never twice within a day.
+  - Each reminder queues a `reminder` notice in the outbox (it joins a queued one) and writes `information_request.reminded` with the reminder's number.
+  - A case with no channel gets no notice, but the reminder is still counted, so T20 does not wait for it.
+- **Closing with no response (T20):** `cases.staff_transition` now refuses `close_no_response` with 55000 until `messaging.no_reply_due` holds:
+  - the case has an open request;
+  - its no-reply period has passed: 14 days with a chosen channel, 28 without, from the case's own policy version (`no_reply_days_with_channel`, `no_reply_days_without_channel`; 14 and 28 when the case has none);
+  - and, with a channel, both reminders have gone.
+  - A case the staff member cannot see is still answered as not found (P0002), never as "not yet".
+- **Shutdowns:** `sla.shutdown_time(from, to)` is the time of declared shutdowns in a window, overlaps counted once and an open shutdown counted up to `to`. Both the reminder days and the no-reply period move on by it (§7.3).
+- Closing a case ends its open requests (#137), so a tombstoned case never has one.
+- **Later slices:** escalation of a request unanswered after the second reminder (§5.1, L1), and the reminder's own template.
+
+`tests/Database/InformationRemindersTest.php` covers these rules. Of 29 mutations of the migration, 27 are caught. The two survivors are equivalent: they drop a `REVOKE ... FROM PUBLIC` that the schema's default privileges already apply.

@@ -34,3 +34,7 @@ Schedule::command('gms:sla-escalate')->everyFifteenMinutes()->onOneServer();
 // Citizen notices (issue #148; notifications.md §7): every minute, on the
 // sender, for the channels it enables.
 Schedule::command('gms:notices-send')->everyMinute()->withoutOverlapping()->onOneServer();
+
+// Information request reminders (issue #150): day 5 and day 10, checked
+// every hour on the worker.
+Schedule::command('gms:information-reminders')->hourly()->onOneServer();
