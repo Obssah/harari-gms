@@ -1443,3 +1443,15 @@ Migration `2026_12_10_006500_create_case_links.php` adds `cases.case_links` and 
 - **The actions:** `App\Actions\Cases\LinkCases`, `UnlinkCases` and `ListLinkedCases`, which lists a case's open links, oldest first, with the other case's reference and state.
 
 `tests/Database/CaseLinkTest.php` covers it.
+
+## A case's sensitivity (issue #222)
+Migration `2026_12_10_006600_create_sensitivity_changes.php` adds `cases.sensitivity_changes` and `cases.set_sensitivity` for `gms_staff` (staff-console-map.md C06; domain-model.md §3 rule 5; Q79).
+
+- **The levels:** `normal`, then `sensitive`, then `sea_sh` and `senior_official` side by side (`cases.sensitivity_rank`, for the owner's functions only).
+- **`cases.set_sensitivity(case, sensitivity, reason, ip)`:** for a case the person can see, in any state, never tombstoned. Raising needs a triage officer, an officer or someone above them. Lowering, or moving between `sea_sh` and `senior_official`, needs a supervisor or someone above them and a step-up for `case.sensitivity_lower` on that case. The level the case already has is refused. Every change has a reason of 10 to 2000 characters.
+- **The table:** one row per change, with both levels, who, in which role and why. Never changed or deleted; the reason is cleared when the case is tombstoned.
+- **Audit:** `case.sensitivity_changed`, with the two levels and no text.
+- **The independent queue:** a `senior_official` case is seen only by independent-queue staff (`cases.staff_can_see`), so whoever raises it may lose sight of it at once, and only an independent-queue supervisor lowers it again.
+- **The actions:** `App\Actions\Cases\SetSensitivity` and `ListSensitivityChanges`, which lists a case's changes oldest first.
+
+`tests/Database/SensitivityTest.php` covers it.
