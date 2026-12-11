@@ -105,3 +105,39 @@ it('keeps the code and the hash once the case is tombstoned, and shows no conten
         ->and($after['content_sha256'])->toBe($before['content_sha256']);
     $this->getJson("/api/v1/letters/{$code}")->assertOk()->assertJsonPath('content_sha256', $before['content_sha256']);
 });
+
+it('marks the older copy no longer current once a letter is issued again, for the filer and for the check', function () {
+    $code = letterApiIssue();
+    DB::statement('RESET ROLE');
+    $supervisor = $this->staff('Supervisor LetterApi');
+    $old = (string) DB::scalar('SELECT id FROM cases.letters WHERE case_id = ?', [test()->case]);
+    DB::insert(
+        "INSERT INTO cases.letters (case_id, kind, occasion_at, reissue_of, reissue_reason, requested_by)
+         SELECT case_id, kind, occasion_at, id, 'Synthetic: the filer lost the letter.', ? FROM cases.letters WHERE id = ?",
+        [$supervisor, $old],
+    );
+    app(IssueLetters::class)->handle();
+    $newCode = (string) DB::scalar('SELECT verify_code FROM cases.letters WHERE reissue_of = ?', [$old]);
+    DB::statement('SET LOCAL ROLE gms_citizen');
+
+    $letters = letterApi()->assertOk()->json('letters');
+    expect(array_column($letters, 'verify_code'))->toBe([$code, $newCode])
+        ->and(array_column($letters, 'current'))->toBe([false, true]);
+    $this->getJson("/api/v1/letters/{$code}")->assertOk()->assertJsonPath('current', false);
+    $this->getJson("/api/v1/letters/{$newCode}")->assertOk()->assertJsonPath('current', true);
+});
+
+it('does not ask the database about a code longer than any code', function () {
+    DB::enableQueryLog();
+    $this->getJson('/api/v1/letters/'.str_repeat('A', 65))->assertNotFound()->assertJsonPath('message', __('api.letter.not_found'));
+    expect(collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_contains($sql, 'verify_letter'))->all())->toBe([]);
+    DB::disableQueryLog();
+});
+
+it('limits the public check to its own rate per minute', function () {
+    config(['gms.rate_limits.letter_check_per_minute' => 2]);
+
+    $this->getJson('/api/v1/letters/ABCDEF0123456789ABCD')->assertNotFound();
+    $this->getJson('/api/v1/letters/ABCDEF0123456789ABCD')->assertNotFound();
+    $this->getJson('/api/v1/letters/ABCDEF0123456789ABCD')->assertStatus(429)->assertJsonPath('message', __('api.error.too_many'));
+});
