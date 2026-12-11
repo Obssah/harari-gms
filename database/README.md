@@ -1794,3 +1794,18 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - `add` and `change` trim the text; the code is never changed. Refusals map to `DirectoryChangeRefused`, `DirectoryCodeTaken`, `DirectoryEntryNotFound` and `InvalidArgumentException`.
 
 `tests/Database/ReferralDestinationsTest.php` covers it.
+
+### Geography actions (issue #291)
+- **`App\Actions\Directory\Geography`** is screen D02 over `directory.woredas` and `directory.kebeles` (issue #86). There is no migration, as with D09.
+- `woredas` lists every woreda, active first, with its kebele counts. `kebeles` lists one woreda's kebeles. Both show, per locale, whether the name has an approved translation of the current English.
+- `addWoreda`, `changeWoreda` (name, kind, active), `addKebele` and `changeKebele` (name, active) work as follows:
+  - Codes never change, and a kebele stays in its woreda.
+  - A retired place is made inactive: the citizen site stops offering it, and `cases.refuse_inactive_place` keeps it off new or moved cases.
+- **`App\Actions\Directory\DirectoryTable`** holds what D01, D02 and D09 share:
+  - the content-owner check and the refusals
+  - the update of named fields, with trimmed text and a boolean `active`
+  - the per-locale translation flags
+
+  `ReferralDestinations` (#289) now uses it.
+
+`tests/Database/GeographyTest.php` covers it.
