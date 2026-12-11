@@ -915,3 +915,29 @@ The citizen now hears of an interim reply (sla-escalation.md §3.3; Q56).
 - `office_id` has no foreign key, like `cases.lead_office_id`. There is no `unit_id` yet; unit routing comes with the staff console.
 
 `tests/Database/CaseAssignmentsTest.php` covers it.
+
+## Staff queues (issue #166)
+The queue tabs of the staff console (screen C03; staff-console-map.md §4) are filters over cases, not states.
+
+- `App\Domain\Cases\CaseQueue` lists the tabs and the roles that see each. `App\Actions\Cases\ListQueue` returns one tab's cases, longest-waiting first (`state_changed_at`). Each case comes with `id`, `reference`, `state`, `lead_office_id`, `escalation_level` and `since`.
+- It runs in the staff RLS context, so a case outside the person's scope, or one they are excluded from, never appears. A tab the person holds no current role for is refused (`QueueNotAllowed`).
+- **The tabs:**
+
+| Tab | Filter |
+|---|---|
+| Triage | `registered`, `triage` |
+| My cases | my open assignment, not closed |
+| My unit, not accepted | `assigned`, open assignment with no officer |
+| Awaiting citizen | `awaiting_citizen` |
+| On hold, review due | open hold with `review_on` ≤ today (Addis Ababa) |
+| Approvals | an undecided resolution proposal, or an interim reply waiting for approval on a running clock, made by someone else |
+| Appeals | `appeal`, lead office not one of mine |
+| Independent queue | `senior_official`, not closed |
+
+- RLS already limits normal cases to the person's scope, so "my unit" needs no filter of its own.
+- **Later:**
+  - "At risk / breached" and "Escalated to me" (SLA health and ladder routing)
+  - "Translation requests"
+  - an appeal assigned to one appellate officer
+
+`tests/Database/StaffQueuesTest.php` covers it.

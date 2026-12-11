@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Actions\Cases;
+
+use App\Domain\Cases\CaseQueue;
+use App\Domain\Cases\QueueNotAllowed;
+use App\Models\StaffUser;
+use App\Support\Database\StaffContext;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * One queue tab of the staff console (screen C03; staff-console-map.md
+ * §4; issue #166). It runs in the staff RLS context, so a case the person
+ * cannot see, or is excluded from, never appears. The longest-waiting
+ * case comes first.
+ *
+ * RLS already limits normal cases to the person's scope (a regional scope,
+ * or one covering the lead office), so "my unit" needs no filter of its
+ * own. "Me" is the signed-in person of the RLS context
+ * (access.current_staff_id()).
+ */
+final class ListQueue
+{
+    private const MINE = 'EXISTS (SELECT 1 FROM cases.assignments a
+        WHERE a.case_id = c.id AND a.ended_at IS NULL AND a.officer_id = access.current_staff_id())';
+
+    /**
+     * @param  DateTimeInterface|null  $today  the local date for review dates; today in Addis Ababa by default
+     * @return list<array{id: string, reference: string, state: string, lead_office_id: ?string, escalation_level: int, since: string}>
+     *
+     * @throws QueueNotAllowed
+     */
+    public function handle(StaffUser $user, CaseQueue $queue, ?DateTimeInterface $today = null): array
+    {
+        $day = ($today ?? CarbonImmutable::now('Africa/Addis_Ababa'))->format('Y-m-d');
+
+        return StaffContext::run($user->id, function () use ($queue, $day): array {
+            if (DB::scalar('SELECT sla.staff_acts_as(?::text[])', ['{'.implode(',', $queue->roles()).'}']) === null) {
+                throw new QueueNotAllowed("The {$queue->value} queue is not for this person.");
+            }
+
+            /** @var list<object{id: string, reference: string, state: string, lead_office_id: ?string, escalation_level: int, since: string}> $rows */
+            $rows = DB::select(
+                'SELECT c.id, c.reference, c.state, c.lead_office_id, c.escalation_level, c.state_changed_at AS since
+                 FROM cases.cases c
+                 WHERE ('.self::filter($queue).')
+                 ORDER BY c.state_changed_at, c.id',
+                $queue === CaseQueue::OnHoldReviewDue ? [$day] : [],
+            );
+
+            return array_map(fn (object $row): array => [
+                'id' => $row->id,
+                'reference' => $row->reference,
+                'state' => $row->state,
+                'lead_office_id' => $row->lead_office_id,
+                'escalation_level' => $row->escalation_level,
+                'since' => $row->since,
+            ], $rows);
+        });
+    }
+
+    private static function filter(CaseQueue $queue): string
+    {
+        return match ($queue) {
+            CaseQueue::Triage => "c.state IN ('registered', 'triage')",
+            CaseQueue::MyCases => "c.state <> 'closed' AND ".self::MINE,
+            CaseQueue::NotAccepted => "c.state = 'assigned'
+                AND EXISTS (SELECT 1 FROM cases.assignments a WHERE a.case_id = c.id AND a.ended_at IS NULL AND a.officer_id IS NULL)",
+            CaseQueue::AwaitingCitizen => "c.state = 'awaiting_citizen'",
+            // A hold is open exactly while the case is on hold (#154).
+            CaseQueue::OnHoldReviewDue => 'EXISTS (SELECT 1 FROM cases.holds h
+                WHERE h.case_id = c.id AND h.ended_at IS NULL AND h.review_on <= ?::date)',
+            // Four-eyes: never a proposal or an interim reply of my own. A
+            // proposal is undecided exactly while the case is pending_approval.
+            CaseQueue::Approvals => 'EXISTS (SELECT 1 FROM cases.resolution_proposals p
+                    WHERE p.case_id = c.id AND p.decision IS NULL AND p.proposed_by <> access.current_staff_id())
+                OR EXISTS (SELECT 1 FROM sla.interim_replies r JOIN sla.case_clocks k ON k.id = r.clock_id
+                    WHERE r.case_id = c.id AND k.stopped_at IS NULL AND r.sent_by <> access.current_staff_id()
+                      AND NOT EXISTS (SELECT 1 FROM sla.extensions x WHERE x.interim_reply_id = r.id))',
+            CaseQueue::Appeals => "c.state = 'appeal' AND NOT EXISTS (SELECT 1 FROM access.staff_scopes s
+                WHERE s.staff_user_id = access.current_staff_id() AND s.office_id = c.lead_office_id)",
+            CaseQueue::IndependentQueue => "c.state <> 'closed' AND c.sensitivity = 'senior_official'",
+        };
+    }
+}
