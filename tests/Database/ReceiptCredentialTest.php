@@ -87,6 +87,10 @@ it('opens the case with the right receipt and PIN, and shows only the public sta
         'interim_explanation' => null,
         'interim_language' => null,
         'interim_new_date' => null,
+        'appeal_decision' => null,
+        'appeal_reasons' => null,
+        'appeal_reasons_language' => null,
+        'appeal_decided_on' => null,
     ]);
 });
 

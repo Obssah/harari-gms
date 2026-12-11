@@ -113,5 +113,6 @@ it('never shows the citizen SLA health, escalation or deadlines as times', funct
         ->toBe([
             'reference', 'public_stage', 'public_note', 'closure_reason', 'stage_since', 'expected_by',
             'interim_reason', 'interim_explanation', 'interim_language', 'interim_new_date',
+            'appeal_decision', 'appeal_reasons', 'appeal_reasons_language', 'appeal_decided_on',
         ]);
 });
