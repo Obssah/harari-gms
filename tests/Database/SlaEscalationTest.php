@@ -562,3 +562,112 @@ describe('an on-hold review date passed (issue #154)', function () {
             ->and(escEvents($this->case)[1]->reason)->toBe('left_breach');
     });
 });
+
+/** An escalation step written directly, as test set-up (issue #156). */
+function escStep(string $caseId, int $from, int $level, string $trigger, string $reason, string $at): void
+{
+    DB::insert(
+        'INSERT INTO sla.escalation_events (case_id, from_level, level, trigger, reason, occurred_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [$caseId, $from, $level, $trigger, $reason, $at],
+    );
+}
+
+function escSetLevel(string $caseId, int $level): void
+{
+    DB::select("SELECT set_config('app.in_transition', 'on', true)");
+    DB::update('UPDATE cases.cases SET escalation_level = ? WHERE id = ?', [$level, $caseId]);
+    DB::select("SELECT set_config('app.in_transition', 'off', true)");
+}
+
+describe('L1 with no action (issue #156)', function () {
+    beforeEach(function () {
+        // L1 (at risk) at about 2026-09-27 14:30; the 3 working days end on $edge.
+        escAt($this->case, '2026-09-27 14:40');
+        $this->edge = (string) DB::scalar("SELECT sla.add_working_days('2026-09-27', 3)::text");
+        $this->next = CarbonImmutable::parse($this->edge)->addDay()->toDateString();
+    });
+
+    it('alerts the office head after 3 working days at L1 with no staff action (L2)', function () {
+        expect(escAt($this->case, $this->edge.' 23:00'))->toBe(1)
+            ->and(escAt($this->case, $this->next.' 00:30'))->toBe(2);
+
+        $last = escEvents($this->case)[1];
+        expect([$last->from_level, $last->level, $last->trigger, $last->reason, $last->alerted])
+            ->toBe([1, 2, 'no_action', 'l1_no_action', 'C Office Head Esc'])
+            ->and(escLevel($this->case))->toBe(2);
+    });
+
+    it('stays at L1 once staff have acted on the case', function () {
+        DB::select(
+            "SELECT audit.append('staff', ?::uuid, 'case_officer', 'case.note_added', ?::uuid, 'cases.cases:' || ?, '{}'::jsonb, NULL)",
+            [$this->officer, $this->case, $this->case],
+        );
+
+        expect(escAt($this->case, $this->next.' 00:30'))->toBe(1)
+            ->and(escEvents($this->case))->toHaveCount(1);
+    });
+
+    it('counts only staff actions', function () {
+        DB::select(
+            "SELECT audit.append('system', NULL, NULL, 'case.reminded', ?::uuid, 'cases.cases:' || ?, '{}'::jsonb, NULL)",
+            [$this->case, $this->case],
+        );
+
+        expect(escAt($this->case, $this->next.' 00:30'))->toBe(2);
+    });
+
+    it('returns to L1 when staff act at L2, and counts the days anew', function () {
+        escAt($this->case, $this->next.' 00:30');
+        DB::select(
+            "SELECT audit.append('staff', ?::uuid, 'case_officer', 'case.note_added', ?::uuid, 'cases.cases:' || ?, '{}'::jsonb, NULL)",
+            [$this->officer, $this->case, $this->case],
+        );
+
+        expect(escAt($this->case, $this->next.' 01:00'))->toBe(1)
+            ->and(array_map(fn (object $e): string => $e->reason, escEvents($this->case)))
+            ->toBe(['at_risk', 'l1_no_action', 'left_breach', 'at_risk'])
+            ->and(escAt($this->case, $this->next.' 02:00'))->toBe(1);
+    });
+
+    it('counts from the latest L1 step, even one made at the moment of a reset', function () {
+        $case = escCase($this->office);
+        escStep($case, 0, 1, 'threshold', 'at_risk', escUtc('2026-09-14 10:00'));
+        escStep($case, 1, 0, 'reset', 'left_breach', escUtc('2026-09-15 10:00'));
+        escStep($case, 0, 1, 'threshold', 'at_risk', escUtc('2026-09-15 10:00'));
+        escSetLevel($case, 1);
+
+        expect(escAt($case, '2026-09-21 10:00'))->toBe(2);
+    });
+
+    it('needs an L1 step, not any step', function () {
+        $case = escCase($this->office);
+        escStep($case, 0, 2, 'breach', 'breach_with_reply', escUtc('2026-09-12 10:00'));
+        escSetLevel($case, 2);
+
+        expect(escAt($case, '2026-09-18 10:00'))->toBe(0);
+    });
+
+    it('does not count staff actions from before the L1 step', function () {
+        $case = escCase($this->office);
+        escMove($case, 'awaiting_citizen', '2026-09-15 10:00');
+        DB::select(
+            "SELECT audit.append('staff', ?::uuid, 'case_officer', 'case.note_added', ?::uuid, 'cases.cases:' || ?, '{}'::jsonb, NULL)",
+            [$this->officer, $case, $case],
+        );
+        escStep($case, 0, 1, 'information_request', 'information_unanswered', (string) DB::scalar("SELECT clock_timestamp() + interval '1 minute'"));
+        escSetLevel($case, 1);
+
+        expect((int) DB::scalar("SELECT sla.escalate_at(?::uuid, clock_timestamp() + interval '10 days')", [$case]))->toBe(2);
+    });
+
+    it('accepts the new reason only with its trigger and level', function () {
+        $insert = fn (string $trigger, int $level) => escSqlState(fn () => DB::insert(
+            'INSERT INTO sla.escalation_events (case_id, from_level, level, trigger, reason) VALUES (?, 0, ?, ?, ?)',
+            [$this->case, $level, $trigger, 'l1_no_action'],
+        ));
+
+        expect($insert('no_action', 2))->toBe('none')
+            ->and($insert('no_action', 1))->toBe('23514')
+            ->and($insert('breach', 2))->toBe('23514');
+    });
+});

@@ -177,6 +177,7 @@ The triggers that need messages, notes or tasks (§5.1: the on-hold review date,
 - **Result (2026-12-11, #150): the no-reply period and the request reminders.** Built in Phase 1B: `database/README.md`, "Information request reminders and T20". T20 waits for the period of §1 and, with a channel, both reminders. The reminder days and the period both move on by declared shutdown time (§7.3). A case with no policy version uses 14 and 28 days (A28).
 - **Result (2026-12-11, #152): the unanswered information request (L1).** Built in Phase 1B: `database/README.md`, "Escalating an unanswered information request". A request still open one day after the second reminder raises the case to L1 (Q54). Once the request ends, the case returns to L0.
 - **Result (2026-12-11, #154): the on-hold review date (L1).** Built in Phase 1B: `database/README.md`, "On hold, with its review date". A hold whose review date is passed by 3 working days raises the case to L1. Once the case leaves `on_hold`, it returns to L0. The officer's reminder on the review date (§1) and the review-due queue come later.
+- **Result (2026-12-11, #156): L1 with no action (L2).** Built in Phase 1B: `database/README.md`, "L1 with no action". A case at L1 for more than 3 working days with no audit event by staff on the case raises to L2 (trigger `no_action`; Q55). A staff action returns it to L1, or to L0 if no L1 cause remains, and the 3 working days count anew from the new L1 step.
 
 ## 10. For other lanes and issues
 - **#18 Notifications (Lane 2):**

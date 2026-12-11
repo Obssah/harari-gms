@@ -863,3 +863,14 @@ Migration `2026_12_10_003700_create_case_holds.php` builds T9 as the domain mode
 - **Later slices:** moving the review date, the officer's reminder on the review date (L0), the "On hold, review due" queue, and the citizen notice of T9.
 
 `tests/Database/CaseHoldsTest.php` and `tests/Database/SlaEscalationTest.php` cover these rules. Of 27 mutations of the migration, 25 are caught. The two survivors are equivalent, because `cases.apply_transition` already checks them: letting a case officer through the function's own role check, and reading the case without `sla.visible_case`.
+
+## L1 with no action (issue #156)
+Migration `2026_12_10_003800_escalate_l1_without_action.php` adds the second trigger of the L2 row (sla-escalation.md §5.1) to `sla.wanted_escalation`, as replaced in 003700.
+
+- **When:** L1 has been open for more than 3 working days and no action is logged. The case then wants L2, and the lead office's head is alerted. The trigger is `no_action` and the reason `l1_no_action`. It ranks after the L2 breach and before the L1 rules.
+- **"L1 open since":** the latest escalation step to L1 with no reset after it. A reset and the new L1 step written at the same moment count in that order.
+- **"Action logged" (Q55):** any audit event on the case by a staff member after that step.
+- **After a staff action:** the case drops back through the existing reset, to L0, and is raised to L1 again at once if an L1 cause remains. The 3 working days then count from that new step.
+- Rolling back fails while `l1_no_action` events exist, as events are never changed or removed.
+
+`tests/Database/SlaEscalationTest.php` covers it. Of 10 mutations of the migration, 9 are caught. The survivor is equivalent: it takes the earliest L1 step in place of the latest, but every earlier L1 step has a reset after it.
