@@ -64,16 +64,17 @@ function sysHoliday(int $year, string $date, bool $confirmed = true, bool $remov
     );
 }
 
-/** A shutdown declared at $from (an SQL time), ended at $to if given. */
-function sysShutdown(string $from, ?string $to = null): void
+/** A shutdown that started at $from (an SQL time) and was declared $backdatedHours later, ended at $to if given. */
+function sysShutdown(string $from, ?string $to = null, int $backdatedHours = 0): void
 {
     $head = test()->granter;
     $from = DB::getPdo()->quote((string) DB::scalar("SELECT ({$from})::text"));
+    $declared = "({$from}::timestamptz + make_interval(hours => {$backdatedHours}))";
     $id = (string) DB::scalar(
         "WITH g AS (INSERT INTO access.step_up_grants (staff_user_id, action, granted_at, expires_at)
-                    VALUES (?, 'sla.shutdown_declare', {$from}, {$from}::timestamptz + interval '5 minutes') RETURNING id)
+                    VALUES (?, 'sla.shutdown_declare', {$declared}, {$declared} + interval '5 minutes') RETURNING id)
          INSERT INTO sla.shutdown_declarations (kind, declared_by, declared_at, started_at, reason, public_note_key, declare_step_up_id)
-         SELECT 'internet', ?, {$from}, {$from}, 'Synthetic: mobile internet is off.', 'sla.shutdown.internet', g.id FROM g RETURNING id",
+         SELECT 'internet', ?, {$declared}, {$from}, 'Synthetic: mobile internet is off.', 'sla.shutdown.internet', g.id FROM g RETURNING id",
         [$head, $head],
     );
     if ($to !== null) {
@@ -161,6 +162,13 @@ it('reminds the Grievance Office head and deputies each day of a shutdown declar
         ->and(sysAlerts($admin, '2027-07-03 22:00:00+03'))->toBe([]);
 });
 
+it('counts a backdated shutdown from its start, not from when it was declared', function () {
+    $head = sysStaff('Head Sys', 'grievance_office_head');
+    sysShutdown("'".SYS_AT."'::timestamptz - interval '7 days'", backdatedHours: 72);
+
+    expect(sysAlerts($head))->toBe(['shutdown_still_declared 7d @ 2027-07-01 10:00:00+03']);
+});
+
 it('stops reminding once the shutdown has ended', function () {
     $head = sysStaff('Head Sys', 'grievance_office_head');
     sysShutdown("'".SYS_AT."'::timestamptz - interval '20 days'", "'".SYS_AT."'::timestamptz - interval '1 hour'");
@@ -218,6 +226,19 @@ it('lets only staff ask for the alerts, and nobody call the version at a given t
 
     expect($callers('messaging.staff_system_alerts()'))->toBe(['gms_staff'])
         ->and($callers('messaging.staff_system_alerts_at(timestamptz)'))->toBe([]);
+});
+
+it('gives staff their own alerts through the staff role', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    $officer = sysStaff('Officer Sys', 'case_officer');
+    DB::delete('DELETE FROM sla.holidays');
+    $kinds = fn (string $staffId): array => $this->asRole('gms_staff', $staffId, fn (): array => array_column(
+        DB::select('SELECT kind FROM messaging.staff_system_alerts()'),
+        'kind',
+    ));
+
+    expect($kinds($admin))->toBe(['holiday_calendar_missing'])
+        ->and($kinds($officer))->toBe([]);
 });
 
 it('lists the alerts newest first with the unread ones marked', function () {

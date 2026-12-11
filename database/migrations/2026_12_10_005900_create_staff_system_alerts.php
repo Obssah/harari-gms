@@ -12,9 +12,10 @@ use App\Database\OwnerMigration;
 |   - holiday_calendar_missing, for administrators and content owners: an
 |     Ethiopian year has no confirmed movable holiday. The next year is
 |     checked from 60 days before its Meskerem 1, and the current year
-|     always (sla-escalation.md §6).
+|     always, as its Meskerem 1 has passed (sla-escalation.md §6).
 |   - shutdown_still_declared, for the Grievance Office head and shutdown
-|     deputies: the open shutdown started 7 or more days ago. Its time moves
+|     deputies: the open shutdown started 7 or more days ago (a backdated
+|     start counts from the start). Its time moves
 |     on each day, so it is unread again daily (sla-escalation.md §7.4).
 |   - delivery_failures, for administrators: in the past hour, one channel
 |     had at least 10 tries at citizen notices and at least a quarter of
@@ -43,7 +44,7 @@ return new class extends OwnerMigration
                      y.year, NULL::integer, NULL::text, NULL::integer, NULL::integer
               FROM (SELECT cases.ethiopian_year(p_at) AS this_year, (p_at AT TIME ZONE 'Africa/Addis_Ababa')::date AS today) t
               CROSS JOIN LATERAL (VALUES (t.this_year), (t.this_year + 1)) AS y (year)
-              WHERE (y.year = t.this_year OR t.today >= sla.gregorian_of(y.year, 1, 1) - 60)
+              WHERE t.today >= sla.gregorian_of(y.year, 1, 1) - 60
                 AND NOT EXISTS (SELECT 1 FROM sla.holidays h
                   WHERE h.eth_year = y.year AND h.confirmed_at IS NOT NULL AND h.removed_at IS NULL)
                 AND sla.staff_acts_as(ARRAY['administrator', 'content_owner']) IS NOT NULL
