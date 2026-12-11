@@ -48,20 +48,23 @@ it('adds woredas and kebeles, trimmed, with audit events, and lists them for any
     $w = $this->geo->addWoreda($this->owner, ' W-01 ', ' Synthetic woreda ', 'urban');
     $k1 = $this->geo->addKebele($this->owner, $w, 'K-02', ' Kebele two ');
     $k2 = $this->geo->addKebele($this->owner, $w, 'K-01', 'Kebele one');
-    $this->geo->changeKebele($this->owner, $k1, ['active' => false]);
+    $other = $this->geo->addWoreda($this->owner, 'W-02', 'Other woreda', 'rural');
+    $this->geo->addKebele($this->owner, $other, 'K-03', 'Kebele three');
+    $this->geo->changeKebele($this->owner, $k2, ['active' => false]);
     $none = ['har' => ['name' => false], 'om' => ['name' => false], 'am' => ['name' => false]];
 
-    expect($this->geo->woredas($this->officer))->toBe([[
+    expect($this->geo->woredas($this->officer)[0])->toBe([
         'id' => $w, 'code' => 'W-01', 'name' => 'Synthetic woreda', 'kind' => 'urban', 'active' => true,
         'kebeles' => 2, 'active_kebeles' => 1, 'translated' => $none,
-    ]])
+    ])
         ->and($this->geo->kebeles($this->officer, $w))->toBe([
-            ['id' => $k2, 'code' => 'K-01', 'name' => 'Kebele one', 'active' => true, 'translated' => $none],
-            ['id' => $k1, 'code' => 'K-02', 'name' => 'Kebele two', 'active' => false, 'translated' => $none],
+            ['id' => $k1, 'code' => 'K-02', 'name' => 'Kebele two', 'active' => true, 'translated' => $none],
+            ['id' => $k2, 'code' => 'K-01', 'name' => 'Kebele one', 'active' => false, 'translated' => $none],
         ])
         ->and(DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'directory.created' AND actor_ref = ? AND subject IN (?, ?, ?)", [
             $this->owner->id, 'directory.woredas:'.$w, 'directory.kebeles:'.$k1, 'directory.kebeles:'.$k2,
-        ]))->toBe(3);
+        ]))->toBe(3)
+        ->and(array_column($this->geo->kebeles($this->officer, $other), 'code'))->toBe(['K-03']);
 });
 
 it('lists active woredas first, then by code', function () {
@@ -71,6 +74,9 @@ it('lists active woredas first, then by code', function () {
     $this->geo->changeWoreda($this->owner, $a, ['active' => false]);
 
     expect(array_column($this->geo->woredas($this->officer), 'id'))->toBe([$b, $c, $a]);
+
+    $this->geo->changeWoreda($this->owner, $a, ['active' => true]);
+    expect(array_column($this->geo->woredas($this->officer), 'id'))->toBe([$a, $b, $c]);
 });
 
 it('shows a name translation only while it is approved and made from the current English', function () {

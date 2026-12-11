@@ -65,7 +65,7 @@ final class Geography
      */
     public function kebeles(StaffUser $user, string $woredaId): array
     {
-        DirectoryTable::changes(['active'], ['active' => true], $woredaId, 'No such woreda.');
+        DirectoryTable::id($woredaId, 'No such woreda.');
         $translated = DirectoryTable::translatedSql('directory.kebeles', 'k', ['name' => 'name']);
 
         /** @var array{0: bool, 1: list<object{id: string, code: string, name: string, active: bool, current: string}>} $result */
@@ -127,7 +127,7 @@ final class Geography
      */
     public function addKebele(StaffUser $contentOwner, string $woredaId, string $code, string $name): string
     {
-        DirectoryTable::changes(['active'], ['active' => true], $woredaId, 'No such woreda.');
+        DirectoryTable::id($woredaId, 'No such woreda.');
 
         return (string) DirectoryTable::write($contentOwner, fn (): mixed => DB::scalar(
             'INSERT INTO directory.kebeles (woreda_id, code, name) VALUES (?::uuid, ?, ?) RETURNING id',

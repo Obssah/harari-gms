@@ -72,9 +72,7 @@ final class DirectoryTable
         if ($changes === [] || $unknown !== []) {
             throw new InvalidArgumentException('Change one or more of: '.implode(', ', $fields).'.');
         }
-        if (preg_match(self::UUID, $id) !== 1) {
-            throw new DirectoryEntryNotFound($notFound);
-        }
+        self::id($id, $notFound);
 
         $sets = [];
         $values = [];
@@ -97,6 +95,20 @@ final class DirectoryTable
         $values[] = $id;
 
         return [implode(', ', $sets), $values];
+    }
+
+    /**
+     * $id when it is a uuid; anything else names no entry.
+     *
+     * @throws DirectoryEntryNotFound
+     */
+    public static function id(string $id, string $notFound): string
+    {
+        if (preg_match(self::UUID, $id) !== 1) {
+            throw new DirectoryEntryNotFound($notFound);
+        }
+
+        return $id;
     }
 
     /**
