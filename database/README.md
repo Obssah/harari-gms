@@ -1506,3 +1506,12 @@ Migration `2026_12_10_007000_create_assisted_intakes.php` adds the `intake` sche
 - **The form:** `Submission` takes `atDesk: true` for the desk channels; without it, only the citizen channels.
 
 `tests/Database/AssistedIntakeTest.php` covers it.
+
+## Handing a case to another officer (issue #232)
+Migration `2026_12_10_007100_create_officer_handovers.php` lets a supervisor move an accepted case to another officer of the same office (staff-console-map.md C05; data-model.md §3.1 `assignments`; Q57; Q77; Q84).
+
+- **`cases.hand_over_case(case, officer, reason, ip)`:** for `gms_staff`. A supervisor in force, or the independent queue handler, who sees the case and is not excluded from it. The case needs an accepted officer to replace, in any state from T5 on, closed included (Q57). The new officer is active, holds `case_officer` or `independent_queue_handler` in force, is not the same officer, and sees the case under `cases.staff_can_see` (scope, the independent queue, exclusions). The reason is 1 to 1000 characters. The open assignment ends and a new one opens in the same office, accepted at the same moment; the state, the lead office and the SLA clocks do not change. Audited on the case as `case.officer_handed_over`, with no data.
+- **`cases.officer_handovers`:** from which assignment to which, who handed it, their role, why and when. Each assignment is handed from, and to, at most once. Never changed or deleted; the reason is cleared when the case is tombstoned. Staff read it, through RLS, when they see the case.
+- **The actions:** `App\Actions\Cases\HandOverCase` maps refusals as the transitions do (`CaseNotFound`, `TransitionNotAllowed` when nobody has accepted the case, `InvalidArgumentException` for the officer or the reason, `TransitionRefused` for the role). `ListCaseAssignments` lists the case's assignments with the officer's name and, for a handed-over one, who handed it and why.
+
+`tests/Database/OfficerHandoverTest.php` covers it.
