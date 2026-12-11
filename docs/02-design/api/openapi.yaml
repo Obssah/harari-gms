@@ -597,6 +597,81 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /cases/{caseId}/notices:
+    get:
+      operationId: getNoticeChoices
+      tags: [case]
+      summary: The citizen's notice choices (screen A26)
+      description: |
+        Which outside channels send this case's notices, whether they are
+        discreet, and which channels the case can use: SMS and email only
+        with a sealed contact for the case, push always. Every channel is
+        off until chosen. Until the citizen chooses, discreet mode is on
+        while the case is sensitive (notifications.md §3). Nothing here
+        names a contact.
+      x-status: live
+      x-action: App\Actions\Citizen\NoticeChoices::get
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The choices.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeChoices'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setNoticeChoices
+      tags: [case]
+      summary: Choose the channels and discreet mode (screen A26)
+      description: |
+        Replaces the chosen channels; `discreet` null or absent keeps the
+        current mode. Queued notices the new choice no longer allows are
+        cancelled at once: those on a channel turned off, and the generic
+        ones when discreet mode goes on (threat model §6.9). A channel the
+        case cannot use is a 422.
+      x-status: live
+      x-action: App\Actions\Citizen\NoticeChoices::set
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channels]
+              properties:
+                channels:
+                  type: array
+                  maxItems: 3
+                  uniqueItems: true
+                  items:
+                    $ref: '#/components/schemas/NoticeChannel'
+                discreet:
+                  type: [boolean, 'null']
+      responses:
+        '200':
+          description: The choices as they now stand.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeChoices'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
 components:
   securitySchemes:
     proof:
@@ -951,6 +1026,28 @@ components:
         created_at:
           type: string
           format: date-time
+
+    NoticeChannel:
+      type: string
+      enum: [sms, email, push]
+
+    NoticeChoices:
+      type: object
+      required: [channels, discreet, available]
+      properties:
+        channels:
+          type: array
+          description: The chosen channels, in a fixed order.
+          items:
+            $ref: '#/components/schemas/NoticeChannel'
+        discreet:
+          type: boolean
+          description: Notices use the discreet form, from a neutral sender and never saying "grievance" or "case" (notifications.md §3).
+        available:
+          type: array
+          description: The channels this case can use.
+          items:
+            $ref: '#/components/schemas/NoticeChannel'
 
     InformationRequest:
       type: object

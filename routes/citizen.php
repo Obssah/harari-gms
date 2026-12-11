@@ -61,6 +61,7 @@ Route::prefix('api/v1')
             Route::prefix('cases/{caseId}')->whereUuid('caseId')->group(function (): void {
                 Route::get('/', [CaseController::class, 'view'])->name('api.v1.cases.view');
                 Route::get('messages', [CaseController::class, 'messages'])->name('api.v1.cases.messages');
+                Route::get('notices', [CaseController::class, 'notices'])->name('api.v1.cases.notices');
                 Route::middleware('throttle:citizen-case')->group(function (): void {
                     Route::post('withdraw', [CaseController::class, 'withdraw'])->name('api.v1.cases.withdraw');
                     Route::post('rating', [CaseController::class, 'rate'])->name('api.v1.cases.rate');
@@ -68,6 +69,7 @@ Route::prefix('api/v1')
                     Route::post('evidence', [CaseController::class, 'evidence'])->name('api.v1.cases.evidence');
                     Route::post('messages', [CaseController::class, 'postMessage'])->name('api.v1.cases.messages.post');
                     Route::post('answer', [CaseController::class, 'answer'])->name('api.v1.cases.answer');
+                    Route::put('notices', [CaseController::class, 'setNotices'])->name('api.v1.cases.notices.set');
                 });
             });
         });

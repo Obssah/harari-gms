@@ -11,7 +11,7 @@
 - **Checked against the standard** with `openapi-spec-validator` when it changes (a Python tool, run by hand for now).
 - **Not yet in it:**
   - phone OTP and Fayda sign-in, and accounts
-  - notice preferences (the case thread is live: issue #135)
+  - notice preferences for an account (a case's choices are live: issue #144)
   - the SMS webhook: the aggregator's format is not chosen yet
   - the AsyncAPI spec for notices and app sync, which waits for the notification design (#18)
 
@@ -31,6 +31,7 @@ The first routes are in `routes/citizen.php`, under `api/v1`, with no session, c
 | `addEvidence` | `POST /api/v1/cases/{caseId}/evidence` | Issue #112. `AddEvidence`, multipart. 413 over 5 MB, 422 for a file type not accepted, 409 once the case holds the most files. |
 | `listMessages`, `postMessage` | `GET`, `POST /api/v1/cases/{caseId}/messages` | Issue #135. `CaseMessages` over `citizen.case_messages` and `citizen.post_message` (#133). Staff are shown by role, never by name; reading marks their messages read. 409 once the case has been closed longer than the reopen window; 429 at 20 messages a local day (Q51), with `Retry-After` set to the next local midnight. |
 | `provideInformation` | `POST /api/v1/cases/{caseId}/answer` | Issue #139. `CaseMessages::answer` over `citizen.provide_information` (#137): answers the open information request (T8), not held to the daily cap. 409 when no request is open. `listMessages` also says which message asks, in `open_request`. |
+| `getNoticeChoices`, `setNoticeChoices` | `GET`, `PUT /api/v1/cases/{caseId}/notices` | Issue #144. `NoticeChoices` over `citizen.notice_preferences` and `citizen.set_notice_preferences` (#141): the chosen channels, discreet mode and the channels the case can use. A channel without a sealed contact is a 422. No answer names a contact. |
 
 Reference answers are `Cache-Control: public, max-age=300` with `Vary: Accept-Language`: they are the same for everyone who asks in one language.
 

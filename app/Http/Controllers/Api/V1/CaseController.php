@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Citizen\AddEvidence;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
@@ -183,6 +184,25 @@ final class CaseController
 
             return NoStore::json(['message_id' => $id], 201);
         });
+    }
+
+    public function notices(Request $request, string $caseId, NoticeChoices $choices): SymfonyResponse
+    {
+        return self::guard(fn (): SymfonyResponse => NoStore::json($choices->get($caseId, self::proof($request))));
+    }
+
+    public function setNotices(Request $request, string $caseId, NoticeChoices $choices): SymfonyResponse
+    {
+        /** @var array{channels: list<string>, discreet?: ?bool} $input */
+        $input = $request->validate([
+            'channels' => ['present', 'list', 'max:3'],
+            'channels.*' => ['string', 'distinct', Rule::in(NoticeChoices::CHANNELS)],
+            'discreet' => ['nullable', 'boolean'],
+        ]);
+
+        return self::guard(fn (): SymfonyResponse => NoStore::json(
+            $choices->set($caseId, self::proof($request), $input['channels'], $input['discreet'] ?? null),
+        ));
     }
 
     /**
