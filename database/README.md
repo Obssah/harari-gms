@@ -1248,3 +1248,35 @@ Staff who do not read the citizen's language ask a **human translator** for the 
 | `InvalidArgumentException` | The target is not another of the four languages, or the translation is empty or too long |
 
 `tests/Database/CaseTranslationsTest.php` covers it.
+
+## Confirming a clock change (issue #198)
+Migration `2026_12_10_005400_create_clock_change_confirmation.php` lets a supervisor confirm a clock change after a case's category (T3) or urgent flag (#192) changed (sla-escalation.md §2.3; Q67). Until then, the case keeps the policy version and clocks it was registered with.
+
+- **Who:** `sla.confirm_clock_change(case, reason, ip)`, for `gms_staff`.
+  - A supervisor, office head or Grievance Office head who can see the case, with a reason of 10 to 2000 characters.
+  - The resolution clock must be running.
+- **Which policy:** the policy of the case's current category and urgent flag, as it stood when the case was registered (`sla.policy_version_at`). A version published later never applies. A category with no policy of its own then uses the region's default.
+- **The clocks:**
+  - Each running clock (resolution, first response) is recomputed from its own start with the new numbers and its closed pauses. An open pause counts when it ends, as before.
+  - An approved extension keeps its length.
+  - The deadline may move earlier: this is the one path where a running clock does.
+  - Stopped clocks never change.
+  - The escalation ladder follows at its next run.
+  - The transfer cap and the rating and appeal windows follow the new version too (#131).
+- **The record:** `sla.policy_changes` keeps who confirmed which change, from which version to which, and why.
+  - Never changed or deleted.
+  - The reason is cleared when the case is tombstoned (#84).
+  - Audit event: `sla.clock_change_confirmed`, with no text.
+- **Guards:** the trigger that keeps a case's policy version (`sla.case_policy`) and the guard on the clocks (`sla.guard_clock`) are rebuilt. They allow the change only while `app.clock_change` is on, which only this function sets. Even then a clock keeps its case, kind, run, start, extension days and paused time. No runtime role updates either table directly.
+- **Reads:** staff read `sla.policy_changes` on the cases they can see, through RLS; no other role reads it.
+
+Errors from `App\Actions\Sla\ConfirmClockChange`:
+
+| Exception | When |
+|---|---|
+| `CaseNotFound` | The case does not exist, is tombstoned, or the person cannot see it |
+| `TransitionRefused` | The person is not a supervisor, office head or Grievance Office head |
+| `TransitionNotAllowed` | No resolution clock runs, or the case already follows the policy of its category and urgent flag |
+| `InvalidArgumentException` | The reason is shorter than 10 or longer than 2000 characters |
+
+`tests/Database/ClockChangeTest.php` covers it.
