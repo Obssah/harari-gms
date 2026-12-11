@@ -276,13 +276,15 @@ it('keeps each row whole in the table itself', function () {
     $row = DB::selectOne('SELECT from_assignment_id AS a, to_assignment_id AS b FROM cases.officer_handovers');
     hovHand($this->supervisor, $this->officer);
     $row->c = hovAssignment();
+    // An ended assignment that no handover names yet.
+    $row->d = (string) DB::scalar('INSERT INTO cases.assignments (case_id, office_id, assigned_at, ended_at) VALUES (?, ?, now(), now()) RETURNING id', [$this->case, $this->office]);
     $insert = fn (string $from, string $to, string $reason = "'r'"): string => hovState(
         "INSERT INTO cases.officer_handovers (case_id, from_assignment_id, to_assignment_id, reason, handed_by, handed_role) VALUES (?, ?, ?, {$reason}, ?, 'supervisor')",
         [$this->case, $from, $to, $this->supervisor->id],
     );
 
     expect($insert($row->b, $row->b))->toBe('23514')
-        ->and($insert($row->a, $row->b))->toBe('23505')
+        ->and($insert($row->a, $row->d))->toBe('23505')
         ->and($insert($row->c, $row->b))->toBe('23505')
         ->and($insert($row->c, '00000000-0000-7000-8000-00000000dead'))->toBe('23503')
         ->and($insert($row->c, $row->a, "' '"))->toBe('23514');
