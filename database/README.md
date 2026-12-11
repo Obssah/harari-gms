@@ -874,3 +874,13 @@ Migration `2026_12_10_003800_escalate_l1_without_action.php` adds the second tri
 - Rolling back fails while `l1_no_action` events exist, as events are never changed or removed.
 
 `tests/Database/SlaEscalationTest.php` covers it. Of 10 mutations of the migration, 9 are caught. The survivor is equivalent: it takes the earliest L1 step in place of the latest, but every earlier L1 step has a reset after it.
+
+## Staff actions for T7 and T9 (issue #158)
+Two transitions need more than `cases.staff_transition`, so the staff site has its own entry point for each (staff-console-map.md T7, T9).
+
+- `App\Actions\Cases\RequestInformation`: T7 with its question, through `messaging.request_information`. It returns the request id.
+- `App\Actions\Cases\PutOnHold`: T9 with its reason (`App\Domain\Cases\HoldReason`), public reason and review date, through `cases.put_on_hold`. It returns the hold id.
+- Both run in the staff RLS context. Like `TransitionCase`, they turn the database's refusals into exceptions through `TransitionErrors`. `TransitionCase` refuses both actions.
+- **Difference from the console map:** T9 is taken by the supervisor (or the queue handler) directly, as the transition rules say. An officer's request for a hold that the supervisor approves (`ApproveHold`) comes with the staff console.
+
+`tests/Database/StaffCaseStepsTest.php` covers them, including that `HoldReason` matches the database's list.
