@@ -17,7 +17,8 @@ use InvalidArgumentException;
  * language reviewer for the locale approves it. The linter runs on both,
  * with today's deny-list, against the English that is in force: the
  * approved English template, else the language file. The database checks
- * the roles and the variables and writes the audit events.
+ * the roles and the variables and writes the audit events. The letter
+ * texts (issue #274) are templates too, linted for their variables only.
  */
 final class ManageMessageTemplates
 {
@@ -83,7 +84,7 @@ final class ManageMessageTemplates
     private function check(string $template, string $locale, string $text, string $english): void
     {
         if (! array_key_exists($template, TemplateLinter::VARIABLES)) {
-            throw new InvalidArgumentException("Unknown outside template {$template}.");
+            throw new InvalidArgumentException("Unknown template {$template}.");
         }
 
         $problems = $this->lint->linter()->lint($template, $locale, $text, $english);

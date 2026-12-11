@@ -2,6 +2,7 @@
 
 namespace App\Support\Messaging;
 
+use App\Support\Letters\LetterComposer;
 use App\Support\Locale\Locales;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Translation\Translator;
@@ -15,24 +16,35 @@ use RuntimeException;
  */
 final class TemplateTexts
 {
-    /** The language file key of each outside template. */
-    public const KEYS = NoticeRenderer::KEYS + StaffAlertRenderer::KEYS;
+    /** The language file key of each template: the outside texts, and the letters (issue #274). */
+    public const KEYS = NoticeRenderer::KEYS + StaffAlertRenderer::KEYS + LetterComposer::KEYS;
 
     public function __construct(private readonly Translator $translator) {}
 
     public function text(string $template, string $locale): string
     {
-        $key = self::KEYS[$template] ?? throw new RuntimeException("Unknown outside template {$template}.");
+        return $this->entry($template, $locale)['text'];
+    }
+
+    /**
+     * The text in force and the locale it is in, which down the fallback
+     * chain may not be the one asked for.
+     *
+     * @return array{text: string, locale: string}
+     */
+    public function entry(string $template, string $locale): array
+    {
+        $key = self::KEYS[$template] ?? throw new RuntimeException("Unknown template {$template}.");
         $chain = Locales::fallbackChain($locale);
         $approved = $this->approved($template, $chain);
 
         foreach ($chain as $candidate) {
             if (isset($approved[$candidate])) {
-                return $approved[$candidate];
+                return ['text' => $approved[$candidate], 'locale' => $candidate];
             }
             $line = $this->translator->get($key, [], $candidate, false);
             if (is_string($line) && $line !== '' && $line !== $key) {
-                return $line;
+                return ['text' => $line, 'locale' => $candidate];
             }
         }
 

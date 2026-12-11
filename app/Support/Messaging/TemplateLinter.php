@@ -3,6 +3,7 @@
 namespace App\Support\Messaging;
 
 use App\Domain\Messaging\TemplateProblem;
+use App\Support\Letters\LetterComposer;
 use InvalidArgumentException;
 
 /**
@@ -17,6 +18,9 @@ use InvalidArgumentException;
  * 3. No word of the deny-list, case aside: as a whole word in Latin script,
  *    anywhere in Ethiopic script, where words take prefixes and suffixes.
  * 4. The same placeholders as the English source.
+ *
+ * A letter template (issue #274) is content, not an outside text: it is
+ * read after receipt + PIN, never sent by SMS, so only rules 1 and 4 apply.
  */
 final class TemplateLinter
 {
@@ -26,12 +30,12 @@ final class TemplateLinter
 
     public const ETHIOPIC_LOCALES = ['am', 'har'];
 
-    /** The variables each outside template may use (§5.1; the host name from #148). */
+    /** The variables each template may use (§5.1; the host name from #148; the letters from #274). */
     public const VARIABLES = [
         'citizen.notice.generic' => ['tag', 'site'],
         'citizen.notice.discreet' => ['tag'],
         'staff.alert' => ['count'],
-    ];
+    ] + LetterComposer::VARIABLES;
 
     /** The GSM 03.38 basic character set, one septet each. */
     private const GSM_BASIC = "@£\$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
@@ -63,7 +67,7 @@ final class TemplateLinter
      */
     public function lint(string $template, string $locale, string $text, string $english): array
     {
-        $allowed = self::VARIABLES[$template] ?? throw new InvalidArgumentException("Unknown outside template {$template}.");
+        $allowed = self::VARIABLES[$template] ?? throw new InvalidArgumentException("Unknown template {$template}.");
         if (trim($text) === '') {
             return [];
         }
@@ -77,6 +81,10 @@ final class TemplateLinter
 
         if ($used !== self::placeholders($english)) {
             $problems[] = ['problem' => TemplateProblem::PlaceholdersDiffer, 'detail' => implode(' ', array_map(fn (string $n): string => ":{$n}", $used))];
+        }
+
+        if (self::isLetter($template)) {
+            return $problems;
         }
 
         $rendered = $this->render($text, $allowed);
@@ -103,6 +111,11 @@ final class TemplateLinter
         }
 
         return $problems;
+    }
+
+    public static function isLetter(string $template): bool
+    {
+        return array_key_exists($template, LetterComposer::VARIABLES);
     }
 
     /** @return list<string> the placeholder names, sorted, each once */
