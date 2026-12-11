@@ -58,11 +58,17 @@ function smAct(?string $staffId, string $caseId, string $action, string $role, a
             DB::select('SELECT access.record_step_up(?, ?::uuid)', ['case.'.$action, $caseId]);
         }
 
-        $code = (string) DB::scalar(
-            'SELECT cases.staff_transition(?::uuid, ?, ?, ?, ?, ?::uuid, ?::uuid, ?::inet)',
-            [$caseId, $action, $role, $args['reason'] ?? null, $args['closure'] ?? null,
-                $args['office'] ?? null, $args['primary'] ?? null, '10.20.0.5'],
-        );
+        // T17 and T18 go through cases.decide_appeal, with written reasons (issue #176).
+        $code = in_array($action, ['uphold_appeal', 'dismiss_appeal'], true)
+            ? (string) DB::scalar(
+                "SELECT cases.decide_appeal(?::uuid, ?, ?, 'Synthetic: the reasons for the decision.', 'en', ?::uuid, ?::inet)",
+                [$caseId, $action === 'uphold_appeal' ? 'upheld' : 'dismissed', $args['reason'] ?? null, $args['office'] ?? null, '10.20.0.5'],
+            )
+            : (string) DB::scalar(
+                'SELECT cases.staff_transition(?::uuid, ?, ?, ?, ?, ?::uuid, ?::uuid, ?::inet)',
+                [$caseId, $action, $role, $args['reason'] ?? null, $args['closure'] ?? null,
+                    $args['office'] ?? null, $args['primary'] ?? null, '10.20.0.5'],
+            );
 
         // SET LOCAL outlives the savepoint; undo it by hand.
         DB::statement('RESET ROLE');

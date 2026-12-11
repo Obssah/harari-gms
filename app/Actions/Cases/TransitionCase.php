@@ -25,9 +25,10 @@ use InvalidArgumentException;
  * Time periods (rating, appeal, no-reply, reopen) are checked by the
  * callers that know them, against cases.cases.state_changed_at.
  *
- * T7 (request_information) and T9 (put_on_hold) are refused here with
- * InvalidArgumentException: they need their details, through
- * RequestInformation (#137) and PutOnHold (#154).
+ * T7 (request_information), T9 (put_on_hold), T17 (uphold_appeal) and
+ * T18 (dismiss_appeal) are refused here with InvalidArgumentException:
+ * they need their details, through RequestInformation (#137), PutOnHold
+ * (#154) and DecideAppeal (#176).
  */
 final class TransitionCase
 {

@@ -1022,3 +1022,41 @@ An appeal has one appellate officer (`cases.appeals.appellate_officer_id`, data-
 | `InvalidArgumentException` | A reassignment to the same officer |
 
 `tests/Database/AppealClaimsTest.php` covers it.
+
+## Recording the appeal decision (issue #176)
+The appellate officer who claimed an appeal (#174) decides it with **`cases.decide_appeal`** (`App\Actions\Cases\DecideAppeal`, with `App\Domain\Cases\AppealDecision`). Q60 sets what a decision needs.
+
+- **Upheld (T17):** a reason code and the new lead office. The case goes back to `assigned`, with a new resolution clock and a new assignment. Written reasons are optional.
+- **Dismissed (T18):** a reason code and **written reasons** (domain-model.md T18; Proc. 1183/2020 by analogy, A22). The case closes as `appeal_dismissed`.
+- **Written reasons:**
+  - trimmed, 1–5000 characters
+  - their language is required: `har`, `om`, `am` or `en`
+- **Where it is recorded:** in the same transaction as the transition, on `cases.appeals`:
+  - `decision`
+  - `decision_reasons`
+  - `decision_language` (new column)
+  - `decided_at`
+- **Audit:** the decision is audited as `appeal.decided`, with the decision, the reason code and whether there were written reasons. The reasons' text is never in the audit log, so the tombstone can still clear it.
+- **Order of checks:**
+  1. A case the person cannot see is reported as not found.
+  2. Then: the case must be under appeal, and the person must have claimed it.
+  3. Then: the decision and its reasons.
+  4. Then: the rules of `apply_transition` (outside the lead office, not the approver, reason code, office).
+- **`cases.staff_transition`** refuses `uphold_appeal` and `dismiss_appeal`, and so does `TransitionCase`, as for T7 and T9.
+- **A decision is never changed** (trigger `appeal_decision_guard`):
+  - Once decided, the decision, its time, its officer and the reasons' language are fixed. The reasons can only be cleared, which the retention job does at the tombstone.
+  - A decided appeal cannot be decided again or reassigned (`TransitionNotAllowed`).
+- **Table checks:**
+  - a decision has its time and its officer
+  - reasons have a language
+  - no reasons before a decision
+
+| Error | When |
+|---|---|
+| `TransitionRefused` | The person did not claim the appeal, or `apply_transition` refuses them |
+| `TransitionNotAllowed` | The case is not under appeal |
+| `InvalidArgumentException` | Missing written reasons for a dismissal; reasons without a language; reasons over 5000 characters; no office when upheld; a bad reason code; T17 or T18 through `TransitionCase` |
+
+Showing the reasons to the citizen (the decision letter, notifications.md §8, and the case page) is a later slice.
+
+`tests/Database/AppealDecisionsTest.php` covers it.

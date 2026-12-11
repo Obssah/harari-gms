@@ -1,6 +1,8 @@
 <?php
 
+use App\Actions\Cases\DecideAppeal;
 use App\Actions\Cases\TransitionCase;
+use App\Domain\Cases\AppealDecision;
 use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\ClosureReason;
 use App\Models\StaffUser;
@@ -116,7 +118,7 @@ it('opens a new assignment when an upheld appeal sends the case back (T17), even
     DB::insert("INSERT INTO cases.appeals (case_id, grounds_code, appellate_officer_id) VALUES (?, 'unfair', ?)", [$this->case, $appellate->id]);
     expect(casRows())->toEqual([casRow(CAS_OFFICE_A, $this->officer->id)]);
 
-    casAct($appellate, CaseAction::UpholdAppeal, 'appellate_officer', CAS_OFFICE_A, 'new_facts');
+    (new DecideAppeal)->handle($appellate, $this->case, AppealDecision::Upheld, 'new_facts', officeId: CAS_OFFICE_A);
 
     expect(casRows())->toEqual([casRow(CAS_OFFICE_A, $this->officer->id, ended: true), casRow(CAS_OFFICE_A)]);
 });

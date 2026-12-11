@@ -1,9 +1,9 @@
 <?php
 
 use App\Actions\Cases\ClaimAppeal;
+use App\Actions\Cases\DecideAppeal;
 use App\Actions\Cases\ReassignAppeal;
-use App\Actions\Cases\TransitionCase;
-use App\Domain\Cases\CaseAction;
+use App\Domain\Cases\AppealDecision;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
@@ -65,7 +65,7 @@ function acAudit(string $caseId, string $action): array
 
 function acDismiss(StaffUser $user, string $caseId): string
 {
-    return (new TransitionCase)->handle($user, $caseId, CaseAction::DismissAppeal, 'appellate_officer', 'decision_stands');
+    return (new DecideAppeal)->handle($user, $caseId, AppealDecision::Dismissed, 'decision_stands', 'Synthetic: the decision stands.', 'en');
 }
 
 beforeEach(function () {
@@ -140,7 +140,7 @@ it('lets only the officer who claimed the appeal decide it', function () {
     (new ClaimAppeal)->handle($this->appellate, $this->case);
 
     expect(fn () => acDismiss($this->appellate2, $this->case))->toThrow(TransitionRefused::class)
-        ->and(fn () => (new TransitionCase)->handle($this->appellate2, $this->case, CaseAction::UpholdAppeal, 'appellate_officer', 'new_facts', null, AC_OFFICE_B))
+        ->and(fn () => (new DecideAppeal)->handle($this->appellate2, $this->case, AppealDecision::Upheld, 'new_facts', officeId: AC_OFFICE_B))
         ->toThrow(TransitionRefused::class)
         ->and(acDismiss($this->appellate, $this->case))->toBe('T18');
 });
