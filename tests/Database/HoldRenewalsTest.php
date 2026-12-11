@@ -186,8 +186,48 @@ it('lets only a supervisor or the queue handler renew, on a case they see', func
     hrForce($senior, ['state' => 'investigation']);
     (new PutOnHold)->handle($handler, $senior, HoldReason::CourtCase, HR_REASON, 'en', hrDay(14));
 
-    expect(hrRenew($handler, $senior, 20))->toBeString()
-        ->and(DB::scalar("SELECT actor_role FROM audit.events WHERE case_id = ? AND action = 'hold.renewed'", [$senior]))->toBe('independent_queue_handler');
+    $hold = hrRenew($handler, $senior, 20);
+    expect(DB::scalar("SELECT actor_role FROM audit.events WHERE case_id = ? AND action = 'hold.renewed'", [$senior]))->toBe('independent_queue_handler')
+        ->and(DB::scalar('SELECT m.author_role FROM cases.holds h JOIN messaging.messages m ON m.id = h.message_id WHERE h.id = ?', [$hold]))
+        ->toBe('independent_queue_handler');
+
+    // refused as such, before anything is written
+    expect($this->asRole('gms_staff', $this->officer->id, function () {
+        try {
+            DB::scalar('SELECT cases.renew_hold(?::uuid, ?, ?, ?::date, NULL)', [$this->case, HR_NOTE, 'en', hrDay(20)->toDateString()]);
+        } catch (QueryException $e) {
+            return $e->getCode();
+        }
+
+        return null;
+    }))->toBe('42501');
+});
+
+it('records who renewed the hold, whoever placed it', function () {
+    $other = hrStaff('Second Supervisor Hr', 'supervisor');
+    hrRenew($other, $this->case, 20);
+
+    expect(array_column(hrHolds($this->case), 'placed_by'))->toBe([$this->supervisor->id, $other->id]);
+});
+
+it('holds the outcomes in the table too', function () {
+    $outcome = function (string $value, string $reference): ?string {
+        $case = test()->case($reference, HR_OFFICE_A);
+        try {
+            DB::transaction(fn () => DB::insert(
+                "INSERT INTO cases.holds (case_id, reason_code, message_id, review_on, placed_by, ended_at, outcome)
+                 VALUES (?, 'court_case', (SELECT messaging.append(c, 'staff', ?::uuid, 'supervisor', ?, 'en', NULL) FROM cases.cases c WHERE c.id = ?), ?, ?, clock_timestamp(), ?)",
+                [$case, test()->supervisor->id, HR_REASON, $case, hrDay(10)->toDateString(), test()->supervisor->id, $value],
+            ));
+        } catch (QueryException $e) {
+            return $e->getCode();
+        }
+
+        return null;
+    };
+
+    expect($outcome('renewed', 'GMS-2019-001306'))->toBeNull()
+        ->and($outcome('extended', 'GMS-2019-001307'))->toBe('23514');
 });
 
 it('renews only a case on hold with an open hold', function () {
