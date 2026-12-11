@@ -671,3 +671,83 @@ describe('L1 with no action (issue #156)', function () {
             ->and($insert('breach', 2))->toBe('23514');
     });
 });
+
+/*
+| L0 goes to the officer who accepted the case (issue #168; Q50).
+*/
+
+/** The case's open assignment, accepted by $staffId. */
+function escAccept(string $caseId, string $officeId, string $staffId): void
+{
+    DB::update('UPDATE cases.assignments SET ended_at = clock_timestamp() WHERE case_id = ? AND ended_at IS NULL', [$caseId]);
+    DB::insert(
+        'INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at) VALUES (?, ?, ?, clock_timestamp())',
+        [$caseId, $officeId, $staffId],
+    );
+}
+
+it('reminds only the officer who accepted the case at L0, and every officer of the office before that', function () {
+    $other = escStaff('A2 Officer Esc', 'case_officer', 'office', $this->office);
+    $accepted = escCase($this->office);
+    escAccept($accepted, $this->office, $other);
+    $open = escCase($this->office); // nobody has accepted it
+
+    escAt($accepted, '2026-09-23 10:00');
+    escAt($open, '2026-09-23 10:00');
+
+    expect([escEvents($accepted)[0]->alerted, escEvents($accepted)[0]->at_level])->toBe(['A2 Officer Esc', 0])
+        ->and(escEvents($open)[0]->alerted)->toBe('A Officer Esc,A2 Officer Esc');
+});
+
+it('alerts the ladder above L0 as before when the case was accepted', function () {
+    escAccept($this->case, $this->office, $this->officer);
+
+    escAt($this->case, '2026-09-28 10:00');
+
+    expect([escEvents($this->case)[0]->level, escEvents($this->case)[0]->alerted])->toBe([1, 'B Supervisor Esc']);
+});
+
+it('climbs to L1 when the officer who accepted is excluded or no longer active (rule 8)', function () {
+    escStaff('A2 Officer Esc', 'case_officer', 'office', $this->office);
+    $excluded = escCase($this->office);
+    escAccept($excluded, $this->office, $this->officer);
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$excluded, $this->officer]);
+    $gone = escStaff('A3 Officer Esc', 'case_officer', 'office', $this->office);
+    $left = escCase($this->office);
+    escAccept($left, $this->office, $gone);
+    DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = now() WHERE id = ?", [$gone]);
+
+    escAt($excluded, '2026-09-23 10:00');
+    escAt($left, '2026-09-23 10:00');
+
+    expect([escEvents($excluded)[0]->alerted, escEvents($excluded)[0]->at_level])->toBe(['B Supervisor Esc', 1])
+        ->and([escEvents($left)[0]->alerted, escEvents($left)[0]->at_level])->toBe(['B Supervisor Esc', 1]);
+});
+
+it('reminds only the queue handler who accepted a senior-official case', function () {
+    escStaff('F Queue Handler Esc', 'independent_queue_handler', 'independent_queue');
+    $taken = escStaff('F2 Queue Handler Esc', 'independent_queue_handler', 'independent_queue');
+    $case = escCase($this->office, 'investigation', 'senior_official');
+    escAccept($case, $this->office, $taken);
+
+    escAt($case, '2026-09-23 10:00');
+
+    expect(escEvents($case)[0]->alerted)->toBe('F2 Queue Handler Esc');
+});
+
+it('looks only at the open assignment: an earlier officer is not reminded, and an unaccepted one reminds the office', function () {
+    $other = escStaff('A2 Officer Esc', 'case_officer', 'office', $this->office);
+    $moved = escCase($this->office);
+    escAccept($moved, $this->office, $this->officer);
+    escAccept($moved, $this->office, $other);
+    $returned = escCase($this->office);
+    escAccept($returned, $this->office, $this->officer);
+    DB::update('UPDATE cases.assignments SET ended_at = clock_timestamp() WHERE case_id = ?', [$returned]);
+    DB::insert('INSERT INTO cases.assignments (case_id, office_id) VALUES (?, ?)', [$returned, $this->office]);
+
+    escAt($moved, '2026-09-23 10:00');
+    escAt($returned, '2026-09-23 10:00');
+
+    expect(escEvents($moved)[0]->alerted)->toBe('A2 Officer Esc')
+        ->and([escEvents($returned)[0]->alerted, escEvents($returned)[0]->at_level])->toBe(['A Officer Esc,A2 Officer Esc', 0]);
+});

@@ -941,3 +941,14 @@ The queue tabs of the staff console (screen C03; staff-console-map.md §4) are f
   - an appeal assigned to one appellate officer
 
 `tests/Database/StaffQueuesTest.php` covers it.
+
+## L0 alerts to the officer who accepted the case (issue #168)
+SLA design §5 sends L0 to "the assigned officer". Until case assignments existed, Q50's working assumption sent it to every case officer of the lead office.
+
+- `sla.escalation_candidates` now sends L0 only to the person who accepted the case's open assignment (`cases.assignments`, #164) once someone has. This includes an independent-queue handler on a senior-official case.
+- Until someone accepts, the earlier rule stands: the lead office's case officers, the independent-queue handlers, or the triage officers.
+- Only the open assignment counts. An officer from before a transfer is not reminded.
+- If the accepting officer is excluded, disabled, or holds no current role, nobody is left at L0 and the alert climbs to L1 (rule 8).
+- L1 and above are unchanged.
+
+`tests/Database/SlaEscalationTest.php` covers it.
