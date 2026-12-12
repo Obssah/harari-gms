@@ -140,6 +140,16 @@ it('lets an office head schedule a report for their own office only', function (
         ->and(scrSchedule($this->viewer, $this->officeB))->toBeString();
 });
 
+it('records the viewer role when someone is both the viewer and the office head', function () {
+    DB::insert(
+        "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by, valid_from) VALUES (?, 'office_head', 'office', ?, ?, ?, '2020-01-01')",
+        [$this->viewer->id, $this->officeA, $this->granter, $this->approver],
+    );
+    scrSchedule($this->viewer, $this->officeA);
+
+    expect(scrAudit()[0]->actor_role)->toBe('president_office_viewer');
+});
+
 it('refuses staff without a reporting role in force', function () {
     $supervisor = scrStaff('Supervisor Scr', 'supervisor');
     $officeViewer = scrStaff('Office Viewer Scr', 'president_office_viewer', $this->officeA);
