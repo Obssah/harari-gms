@@ -65,6 +65,8 @@ function acAudit(string $caseId, string $action): array
 
 function acDismiss(StaffUser $user, string $caseId): string
 {
+    test()->stepUp($user->id, 'case.dismiss_appeal', $caseId);
+
     return (new DecideAppeal)->handle($user, $caseId, AppealDecision::Dismissed, 'decision_stands', 'Synthetic: the decision stands.', 'en');
 }
 

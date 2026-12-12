@@ -65,6 +65,8 @@ function adCase2(string $caseId): object
 
 function adDismiss(StaffUser $user, string $caseId, ?string $reasons = AD_REASONS, ?string $language = 'en'): string
 {
+    test()->stepUp($user->id, 'case.dismiss_appeal', $caseId);
+
     return (new DecideAppeal)->handle($user, $caseId, AppealDecision::Dismissed, 'decision_stands', $reasons, $language);
 }
 
@@ -93,6 +95,7 @@ it('dismisses an appeal with written reasons, closes the case and records the de
     expect($this->asRole('gms_staff', null, fn () => adDismiss($this->appellate, $this->case)))->toBe('T18')
         ->and(adAppeal($this->case)->decided)->toBeFalse();
 
+    $this->stepUp($this->appellate->id, 'case.dismiss_appeal', $this->case);
     $code = (new DecideAppeal)->handle($this->appellate, $this->case, AppealDecision::Dismissed, 'decision_stands', "  \n".AD_REASONS."\t ", 'am', sourceIp: '10.20.0.5');
 
     expect($code)->toBe('T18')
@@ -121,6 +124,8 @@ it('dismisses an appeal with written reasons, closes the case and records the de
 
 it('upholds an appeal and sends the case to its new lead office (T17), with or without written reasons', function () {
     $other = adCase('GMS-2019-001102', claimant: $this->appellate);
+    $this->stepUp($this->appellate->id, 'case.uphold_appeal', $this->case);
+    $this->stepUp($this->appellate->id, 'case.uphold_appeal', $other);
 
     expect((new DecideAppeal)->handle($this->appellate, $this->case, AppealDecision::Upheld, 'new_facts', null, 'en', AD_OFFICE_B))->toBe('T17')
         ->and(adCase2($this->case))->state->toBe('assigned')->closure_reason->toBeNull()->lead_office_id->toBe(AD_OFFICE_B)

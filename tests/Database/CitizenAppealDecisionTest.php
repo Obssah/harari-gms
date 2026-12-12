@@ -93,6 +93,7 @@ it('shows nothing while the appeal is under review', function () {
 });
 
 it('shows a dismissal with its reasons, their language and the date', function () {
+    $this->stepUp($this->appellate->id, 'case.dismiss_appeal', $this->case);
     (new DecideAppeal)->handle($this->appellate, $this->case, AppealDecision::Dismissed, 'decision_stands', CAD_REASONS, 'am');
 
     $view = cadView($this->case);
@@ -106,7 +107,9 @@ it('shows a dismissal with its reasons, their language and the date', function (
 
 it('shows an upheld appeal, with or without written reasons', function () {
     $other = cadAppealed('GMS-2019-001202');
+    $this->stepUp($this->appellate->id, 'case.uphold_appeal', $this->case);
     (new DecideAppeal)->handle($this->appellate, $this->case, AppealDecision::Upheld, 'new_facts', officeId: CAD_OFFICE_B);
+    $this->stepUp($this->appellate->id, 'case.uphold_appeal', $other);
     (new DecideAppeal)->handle($this->appellate, $other, AppealDecision::Upheld, 'new_facts', CAD_REASONS, 'om', CAD_OFFICE_B);
 
     expect((new ViewCase)->handle($this->case, cadProof($this->case))['appeal_decision'])
@@ -129,6 +132,7 @@ it('gives the date of the decision in Addis Ababa', function () {
 });
 
 it('keeps showing the decision once the tombstone clears its reasons, without their language', function () {
+    $this->stepUp($this->appellate->id, 'case.dismiss_appeal', $this->case);
     (new DecideAppeal)->handle($this->appellate, $this->case, AppealDecision::Dismissed, 'decision_stands', CAD_REASONS, 'en');
     DB::update('UPDATE cases.appeals SET grounds = NULL, grounds_language = NULL, decision_reasons = NULL WHERE case_id = ?', [$this->case]);
 
@@ -138,6 +142,7 @@ it('keeps showing the decision once the tombstone clears its reasons, without th
 
 it('shows the filer their own appeal, not the primary case\'s, after a merge', function () {
     $primary = cadAppealed('GMS-2019-001204');
+    $this->stepUp($this->appellate->id, 'case.dismiss_appeal', $primary);
     (new DecideAppeal)->handle($this->appellate, $primary, AppealDecision::Dismissed, 'decision_stands', CAD_REASONS, 'en');
     $merged = test()->case('GMS-2019-001205', CAD_OFFICE_A);
     cadForce($merged, ['state' => 'closed', 'closure_reason' => 'merged', 'closed_at' => now()->toIso8601String(), 'primary_case_id' => $primary]);
@@ -145,6 +150,7 @@ it('shows the filer their own appeal, not the primary case\'s, after a merge', f
     expect(cadView($merged))->closure_reason->toBe('appeal_dismissed')->appeal_decision->toBeNull()->appeal_reasons->toBeNull();
 
     // the filer's own upheld appeal stays shown after its case is merged later
+    $this->stepUp($this->appellate->id, 'case.uphold_appeal', $this->case);
     (new DecideAppeal)->handle($this->appellate, $this->case, AppealDecision::Upheld, 'new_facts', officeId: CAD_OFFICE_B);
     cadForce($this->case, ['state' => 'closed', 'closure_reason' => 'merged', 'closed_at' => now()->toIso8601String(), 'primary_case_id' => $primary]);
 

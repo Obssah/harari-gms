@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Support\Database\StaffContext;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -126,6 +127,15 @@ abstract class DatabaseTestCase extends TestCase
             'INSERT INTO access.staff_users (name, email) VALUES (?, ?) RETURNING id',
             [$name, strtolower(str_replace(' ', '.', $name)).'@staff.gms.invalid'],
         );
+    }
+
+    /**
+     * Record a fresh step-up for $staffId on $action and $caseId, as a
+     * correct authenticator code does. Returns the grant's id.
+     */
+    protected function stepUp(string $staffId, string $action, ?string $caseId): string
+    {
+        return (string) StaffContext::run($staffId, fn () => DB::scalar('SELECT access.record_step_up(?, ?::uuid)', [$action, $caseId]));
     }
 
     /**

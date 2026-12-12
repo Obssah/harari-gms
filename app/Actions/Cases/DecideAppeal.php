@@ -7,6 +7,7 @@ use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
 use App\Models\StaffUser;
+use App\Support\Auth\StepUpRequired;
 use App\Support\Database\StaffContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,8 @@ use InvalidArgumentException;
  * office. T18 dismisses it, with written reasons (Proc. 1183/2020 by
  * analogy, A22). The decision, its reasons and their language are kept
  * on the appeal and never changed. The rules are in cases.decide_appeal.
+ * Both decisions need a step-up for case.uphold_appeal or
+ * case.dismiss_appeal on the case (issue #504).
  */
 final class DecideAppeal
 {
@@ -27,7 +30,7 @@ final class DecideAppeal
      * @param  string|null  $officeId  the new lead office, required when upheld
      * @return string the transition code, T17 or T18
      *
-     * @throws CaseNotFound|TransitionNotAllowed|TransitionRefused|InvalidArgumentException
+     * @throws CaseNotFound|TransitionNotAllowed|TransitionRefused|InvalidArgumentException|StepUpRequired
      */
     public function handle(
         StaffUser $user,
@@ -45,7 +48,7 @@ final class DecideAppeal
                 [$caseId, $decision->value, $reasonCode, $reasons, $language, $officeId, $sourceIp],
             ));
         } catch (QueryException $e) {
-            throw TransitionErrors::map($e, $decision->action()->value, $caseId);
+            throw TransitionErrors::map($e, $decision->action()->value, $caseId, $decision->action()->stepUpAction());
         }
     }
 }

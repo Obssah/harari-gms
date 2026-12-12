@@ -90,8 +90,11 @@ it('matches the database: states, closure reasons and actions', function () {
         ->and($actions)->toBe($enumActions);
 
     $stepUp = array_map(fn (object $r): string => $r->action, DB::select('SELECT DISTINCT action FROM cases.transition_rules WHERE needs_step_up ORDER BY action'));
-    expect($stepUp)->toBe(array_values(array_map(
+    $needed = array_values(array_map(
         fn (CaseAction $a): string => $a->value,
         array_filter(CaseAction::cases(), fn (CaseAction $a): bool => $a->needsStepUp()),
-    )));
+    ));
+    sort($needed);
+    expect($stepUp)->toBe($needed)
+        ->and($needed)->toBe(['approve_resolution', 'dismiss_appeal', 'merge_case', 'reopen_case', 'uphold_appeal']);
 });

@@ -384,7 +384,7 @@ it('allows one appeal per case', function () {
     smForce($this->case, ['state' => 'resolved', 'lead_office_id' => SM_OFFICE_A]);
     expect(smCitizen($this->case, 'lodge_appeal'))->toBe('T14');
     smClaim($this->case, $this->appellate);
-    expect(smAct($this->appellate, $this->case, 'dismiss_appeal', 'appellate_officer', ['reason' => 'decision_stands']))->toBe('T18')
+    expect(smAct($this->appellate, $this->case, 'dismiss_appeal', 'appellate_officer', ['reason' => 'decision_stands', 'step_up' => true]))->toBe('T18')
         ->and(smCitizen($this->case, 'lodge_appeal'))->toBe('error:55000');
 
     $other = $this->case('GMS-2019-000502', SM_OFFICE_A);
@@ -413,11 +413,11 @@ it('keeps the appellate officer outside the lead office, and apart from the appr
     expect(smAct($approverToo, $this->case, 'approve_resolution', 'supervisor', ['step_up' => true]))->toBe('T12')
         ->and(smCitizen($this->case, 'lodge_appeal'))->toBe('T14');
     smClaim($this->case, $inside);
-    expect(smAct($inside, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B]))->toBe('error:42501');
+    expect(smAct($inside, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B, 'step_up' => true]))->toBe('error:42501');
     smClaim($this->case, $approverToo);
-    expect(smAct($approverToo, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B]))->toBe('error:42501');
+    expect(smAct($approverToo, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B, 'step_up' => true]))->toBe('error:42501');
     smClaim($this->case, $this->appellate);
-    expect(smAct($this->appellate, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B]))->toBe('T17');
+    expect(smAct($this->appellate, $this->case, 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B, 'step_up' => true]))->toBe('T17');
 
     expect(smCase($this->case))
         ->state->toBe('assigned')

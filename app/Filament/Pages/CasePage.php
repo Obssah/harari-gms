@@ -14,6 +14,7 @@ use App\Actions\Cases\DecideAppeal;
 use App\Actions\Cases\DecideHoldRequest;
 use App\Actions\Cases\DecideNoResponseRequest;
 use App\Actions\Cases\LinkCases;
+use App\Actions\Cases\ListAppellateCandidates;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListCaseTranslations;
@@ -25,6 +26,7 @@ use App\Actions\Cases\ListNoResponseRequests;
 use App\Actions\Cases\ListResolutionProposals;
 use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
+use App\Actions\Cases\ReassignAppeal;
 use App\Actions\Cases\RequestHold;
 use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\RequestNoResponseClosure;
@@ -209,7 +211,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * unclaimed appeal; the officer who claimed it upholds it (T17, a reason
  * and the new lead office) or dismisses it (T18, a reason and written
  * reasons), with the reasons of Q169; the database decides who is
- * eligible. Other actions and tabs come later.
+ * eligible.
+ *
+ * Part x (issue #504): upholding and dismissing need a step-up, as the
+ * map says; the Grievance Office head hands a claimed appeal to another
+ * eligible appellate officer, picked from cases.appellate_candidates.
+ * Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -547,6 +554,28 @@ final class CasePage extends Page
     {
         return $this->overview()['state_key'] === 'appeal'
             && ($this->appealRow()['officer_id'] ?? null) === $this->user()->id;
+    }
+
+    /** The Grievance Office head may hand a claimed appeal under review to another officer; the database decides who is eligible. */
+    private function reassignsAppeal(): bool
+    {
+        return $this->overview()['state_key'] === 'appeal'
+            && ($this->appealRow()['officer_id'] ?? null) !== null
+            && $this->actsAs(['grievance_office_head']);
+    }
+
+    /**
+     * The appellate officers the appeal can be handed to, id => name.
+     *
+     * @return array<string, string>
+     */
+    private function appellateCandidates(): array
+    {
+        try {
+            return app(ListAppellateCandidates::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound|TransitionNotAllowed|TransitionRefused) {
+            return [];
+        }
     }
 
     /** @return array{id: string, lodged_at: string, grounds_code: string, grounds: ?string, grounds_language: ?string, officer_id: ?string, officer_name: ?string, decision: ?string, decision_reasons: ?string, decision_language: ?string, decided_at: ?string}|null */
@@ -1668,17 +1697,21 @@ final class CasePage extends Page
                     Select::make('reason')->label(__('Why'))->options(self::upholdReasons())->required(),
                     Textarea::make('reasons')->label(__('Written reasons, for the citizen'))->helperText(__('Optional when the appeal is upheld.'))->maxLength(5000)->rows(5),
                     self::knownLanguageField(__('Language of the written reasons')),
+                    StepUpCode::field(),
                 ])
-                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(DecideAppeal::class)->handle(
-                    $this->user(),
-                    $this->case,
-                    AppealDecision::Upheld,
-                    self::reason($data),
-                    self::optional($data, 'reasons'),
-                    self::text($data, 'language'),
-                    self::text($data, 'office'),
-                    StaffAddress::current(),
-                ) !== '')),
+                ->action(function (array $data, Action $action): void {
+                    StepUpCode::grant($action, CaseAction::UpholdAppeal->stepUpAction(), $this->case, $data);
+                    $this->change($action, fn (): bool => app(DecideAppeal::class)->handle(
+                        $this->user(),
+                        $this->case,
+                        AppealDecision::Upheld,
+                        self::reason($data),
+                        self::optional($data, 'reasons'),
+                        self::text($data, 'language'),
+                        self::text($data, 'office'),
+                        StaffAddress::current(),
+                    ) !== '');
+                }),
             Action::make('dismiss_appeal')
                 ->label(__('Dismiss the appeal'))
                 ->icon('heroicon-o-x-mark')
@@ -1688,15 +1721,30 @@ final class CasePage extends Page
                     Select::make('reason')->label(__('Why'))->options(self::dismissReasons())->required(),
                     Textarea::make('reasons')->label(__('Written reasons, for the citizen'))->required()->maxLength(5000)->rows(5),
                     self::knownLanguageField(__('Language of the written reasons')),
+                    StepUpCode::field(),
                 ])
-                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(DecideAppeal::class)->handle(
-                    $this->user(),
-                    $this->case,
-                    AppealDecision::Dismissed,
-                    self::reason($data),
-                    self::text($data, 'reasons'),
-                    self::text($data, 'language'),
-                    sourceIp: StaffAddress::current(),
+                ->action(function (array $data, Action $action): void {
+                    StepUpCode::grant($action, CaseAction::DismissAppeal->stepUpAction(), $this->case, $data);
+                    $this->change($action, fn (): bool => app(DecideAppeal::class)->handle(
+                        $this->user(),
+                        $this->case,
+                        AppealDecision::Dismissed,
+                        self::reason($data),
+                        self::text($data, 'reasons'),
+                        self::text($data, 'language'),
+                        sourceIp: StaffAddress::current(),
+                    ) !== '');
+                }),
+            Action::make('reassign_appeal')
+                ->label(__('Hand the appeal to another officer'))
+                ->icon('heroicon-o-arrows-right-left')
+                ->modalDescription(__('Only to an appellate officer who may review this appeal: outside the lead office, not the one who approved the decision appealed, and not excluded from the case. The officer who held it no longer decides it.'))
+                ->visible(fn (): bool => $this->reassignsAppeal())
+                ->schema([
+                    Select::make('officer')->label(__('Appellate officer'))->options(fn (): array => $this->appellateCandidates())->required(),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(ReassignAppeal::class)->handle(
+                    $this->user(), $this->case, StaffUser::query()->findOrFail(self::text($data, 'officer')), StaffAddress::current(),
                 ) !== '')),
             Action::make('merge_case')
                 ->label(__('Merge into another case'))

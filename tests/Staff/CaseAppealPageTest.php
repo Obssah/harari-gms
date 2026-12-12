@@ -2,11 +2,15 @@
 
 use App\Actions\Cases\ClaimAppeal;
 use App\Actions\Cases\DecideAppeal;
+use App\Actions\Cases\ListAppellateCandidates;
 use App\Actions\Cases\ShowCaseAppeal;
 use App\Domain\Cases\AppealDecision;
 use App\Domain\Cases\CaseNotFound;
+use App\Domain\Cases\TransitionNotAllowed;
+use App\Domain\Cases\TransitionRefused;
 use App\Filament\Pages\CasePage;
 use App\Models\StaffUser;
+use App\Support\Auth\StepUpRequired;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +20,9 @@ use PragmaRX\Google2FA\Google2FA;
 /*
 | The C05 case page, part w: the appeal on a case, with the actions to
 | claim it and to uphold (T17) or dismiss (T18) it (issue #502; C10;
-| issues #174, #176; Q169). Fixtures by the test superuser; the site
+| issues #174, #176; Q169). Part x: both decisions need a step-up, and
+| the Grievance Office head hands a claimed appeal to another eligible
+| officer (issue #504). Fixtures by the test superuser; the site
 | itself as gms_staff, so RLS and the cases.* rules apply. The case's lead
 | office is A; the appellate officers have a regional scope, outside it.
 | Synthetic staff, offices, cases and texts only.
@@ -63,6 +69,12 @@ function capCase(string $reference, string $grounds = 'unfair', ?StaffUser $clai
     return $id;
 }
 
+/** $who's current authenticator code. */
+function capCode(StaffUser $who): string
+{
+    return (new Google2FA)->getCurrentOtp((string) $who->getAppAuthenticationSecret());
+}
+
 /** @return array<string, mixed> the case and its appeal as stored */
 function capStored(string $case): array
 {
@@ -104,6 +116,8 @@ beforeEach(function () {
     $this->insider = capStaff('insider.cap@gms.invalid', 'appellate_officer', $this->officeA);
     $this->supervisor = capStaff('supervisor.cap@gms.invalid', 'supervisor', $this->officeA);
     $this->other = capStaff('other.cap@gms.invalid', 'supervisor', $this->officeB);
+    $this->head = capStaff('head.cap@gms.invalid', 'grievance_office_head', null);
+    $this->appellate3 = capStaff('appellate3.cap@gms.invalid', 'appellate_officer', null);
 
     $this->plain = $this->case('GMS-2019-502002', $this->officeA);
     $this->case = capCase('GMS-2019-502001');
@@ -134,6 +148,7 @@ it('shows the appeal: the grounds, the citizen\'s words, who claimed it and the 
         ->assertDontSee('Not decided yet');
 
     $silent = capCase('GMS-2019-502003', 'wrongly_closed', $this->appellate2, null);
+    $this->stepUp($this->appellate2->id, 'case.uphold_appeal', $silent);
     (new DecideAppeal)->handle($this->appellate2, $silent, AppealDecision::Upheld, 'procedure_not_followed', officeId: $this->officeB);
     $this->actingAs($this->other);
     Livewire::test(CasePage::class, ['case' => $silent])
@@ -219,8 +234,16 @@ it('upholds the appeal to a new lead office, with or without written reasons (T1
     $try(['language' => 'und'])->assertHasActionErrors(['language' => 'in']);
     expect(capStored($this->case)['state'])->toBe('appeal');
 
+    $code = capCode($this->appellate);
     Livewire::test(CasePage::class, ['case' => $this->case])
-        ->callAction('uphold_appeal', data: ['office' => $this->officeB, 'reason' => 'facts_ignored', 'reasons' => '', 'language' => 'har'])
+        ->callAction('uphold_appeal', data: ['office' => $this->officeB, 'reason' => 'facts_ignored', 'reasons' => '', 'language' => 'har', 'step_up_code' => $code === '000000' ? '111111' : '000000'])
+        ->assertNotified('That code is not right. Try the newest code.')
+        ->assertActionMounted('uphold_appeal');
+    $try(['step_up_code' => ''])->assertHasActionErrors(['step_up_code' => 'required']);
+    expect(capStored($this->case)['state'])->toBe('appeal');
+
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->callAction('uphold_appeal', data: ['office' => $this->officeB, 'reason' => 'facts_ignored', 'reasons' => '', 'language' => 'har', 'step_up_code' => $code])
         ->assertHasNoActionErrors()
         ->assertNotified('Saved')
         ->assertActionHidden('uphold_appeal')->assertActionHidden('dismiss_appeal');
@@ -230,9 +253,10 @@ it('upholds the appeal to a new lead office, with or without written reasons (T1
         'officer' => $this->appellate->id, 'decision' => 'upheld', 'decision_reasons' => null, 'decision_language' => null,
     ])->and(capReason($this->case))->toBe('facts_ignored');
 
-    $written = capCase('GMS-2019-502004', claimant: $this->appellate);
+    $written = capCase('GMS-2019-502004', claimant: $this->appellate2);
+    $this->actingAs($this->appellate2);
     Livewire::test(CasePage::class, ['case' => $written])
-        ->callAction('uphold_appeal', data: ['office' => $this->officeB, 'reason' => 'procedure_not_followed', 'reasons' => CAP_REASONS, 'language' => 'har'])
+        ->callAction('uphold_appeal', data: ['office' => $this->officeB, 'reason' => 'procedure_not_followed', 'reasons' => CAP_REASONS, 'language' => 'har', 'step_up_code' => capCode($this->appellate2)])
         ->assertNotified('Saved');
 
     expect(capStored($written))->toMatchArray(['state' => 'assigned', 'decision' => 'upheld', 'decision_reasons' => CAP_REASONS, 'decision_language' => 'har'])
@@ -257,7 +281,8 @@ it('dismisses the appeal with written reasons in their language, and closes the 
     $try(['language' => 'und'])->assertHasActionErrors(['language' => 'in']);
     expect(capStored($this->case)['state'])->toBe('appeal');
 
-    $try(['reason' => 'grounds_not_shown'])
+    $try(['step_up_code' => ''])->assertHasActionErrors(['step_up_code' => 'required']);
+    $try(['reason' => 'grounds_not_shown', 'step_up_code' => capCode($this->appellate)])
         ->assertHasNoActionErrors()
         ->assertNotified('Saved')
         ->assertSeeInOrder(['Written reasons, for the citizen', 'Afaan Oromoo', 'Synthetic: the record shows'])
@@ -267,6 +292,76 @@ it('dismisses the appeal with written reasons in their language, and closes the 
         'state' => 'closed', 'closure_reason' => 'appeal_dismissed', 'office' => $this->officeA,
         'decision' => 'dismissed', 'decision_reasons' => CAP_REASONS, 'decision_language' => 'om',
     ])->and(capReason($this->case))->toBe('grounds_not_shown');
+});
+
+it('lets the Grievance Office head hand a claimed appeal to another eligible officer', function () {
+    $head = $this->head;
+    $this->actingAs($head);
+    Livewire::test(CasePage::class, ['case' => $this->case])->assertActionHidden('reassign_appeal');
+
+    (new ClaimAppeal)->handle($this->appellate, $this->case);
+    $this->actingAs($this->supervisor);
+    Livewire::test(CasePage::class, ['case' => $this->case])->assertActionHidden('reassign_appeal');
+    $this->actingAs($this->appellate);
+    Livewire::test(CasePage::class, ['case' => $this->case])->assertActionHidden('reassign_appeal');
+
+    $this->actingAs($head);
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->assertActionVisible('reassign_appeal')
+        ->assertActionHidden('claim_appeal')->assertActionHidden('uphold_appeal')
+        ->assertActionExists('reassign_appeal', fn (Action $a): bool => $a->getModalDescription() === 'Only to an appellate officer who may review this appeal: outside the lead office, not the one who approved the decision appealed, and not excluded from the case. The officer who held it no longer decides it.');
+
+    $try = fn (string $officer) => Livewire::test(CasePage::class, ['case' => $this->case])->callAction('reassign_appeal', data: ['officer' => $officer]);
+    $try('')->assertHasActionErrors(['officer' => 'required']);
+    $try($this->appellate->id)->assertHasActionErrors(['officer' => 'in']);
+    $try($this->insider->id)->assertHasActionErrors(['officer' => 'in']);
+    expect(capStored($this->case)['officer'])->toBe($this->appellate->id);
+
+    $try($this->appellate2->id)
+        ->assertHasNoActionErrors()
+        ->assertNotified('Saved')
+        ->assertSee('Claimed by Staff appellate2.cap@gms.invalid');
+    expect(capStored($this->case)['officer'])->toBe($this->appellate2->id);
+
+    $this->actingAs($this->appellate);
+    Livewire::test(CasePage::class, ['case' => $this->case])->assertActionHidden('uphold_appeal')->assertActionHidden('dismiss_appeal');
+    $this->actingAs($this->appellate2);
+    Livewire::test(CasePage::class, ['case' => $this->case])->assertActionVisible('uphold_appeal')->assertActionVisible('dismiss_appeal');
+});
+
+it('lists the officers an appeal can be handed to, for the Grievance Office head only', function () {
+    $head = $this->head;
+    $third = $this->appellate3;
+    $list = fn (StaffUser $who, string $case) => (new ListAppellateCandidates)->handle($who, $case);
+
+    expect(fn () => $list($head, $this->case))->toThrow(TransitionNotAllowed::class)
+        ->and(fn () => $list($head, $this->plain))->toThrow(TransitionNotAllowed::class)
+        ->and(fn () => $list($head, 'not-a-uuid'))->toThrow(CaseNotFound::class)
+        ->and(fn () => $list($head, '00000000-0000-7000-8000-000000000000'))->toThrow(CaseNotFound::class);
+
+    (new ClaimAppeal)->handle($this->appellate, $this->case);
+    expect($list($head, $this->case))->toBe([$this->appellate2->id => 'Staff appellate2.cap@gms.invalid', $third->id => 'Staff appellate3.cap@gms.invalid'])
+        ->and(fn () => $list($this->supervisor, $this->case))->toThrow(TransitionRefused::class)
+        ->and(fn () => $list($this->appellate, $this->case))->toThrow(TransitionRefused::class);
+
+    DB::statement('RESET ROLE');
+    DB::insert('INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, ?)', [$this->case, $third->id, 'manual']);
+    DB::statement('SET ROLE gms_staff');
+    expect($list($head, $this->case))->toBe([$this->appellate2->id => 'Staff appellate2.cap@gms.invalid']);
+});
+
+it('refuses an appeal decision without a fresh step-up, and spends none on a refusal', function () {
+    (new ClaimAppeal)->handle($this->appellate, $this->case);
+
+    expect(fn () => capDecide($this->appellate, $this->case, AppealDecision::Upheld))->toThrow(StepUpRequired::class)
+        ->and(fn () => capDecide($this->appellate, $this->case, AppealDecision::Dismissed))->toThrow(StepUpRequired::class)
+        ->and(capStored($this->case)['state'])->toBe('appeal');
+
+    $this->stepUp($this->appellate->id, 'case.dismiss_appeal', $this->case);
+    expect(fn () => capDecide($this->appellate, $this->case, AppealDecision::Upheld))->toThrow(StepUpRequired::class)
+        ->and(fn () => capDecide($this->appellate2, $this->case, AppealDecision::Dismissed))->toThrow(TransitionRefused::class)
+        ->and(capDecide($this->appellate, $this->case, AppealDecision::Dismissed))->toBe('T18')
+        ->and(capStored($this->case)['decision'])->toBe('dismissed');
 });
 
 it('reads the appeal of a case the person can see, and nothing else', function () {
@@ -288,5 +383,12 @@ it('reads the appeal of a case the person can see, and nothing else', function (
 /** Dismisses an appeal as $who, outside the page. */
 function capDismiss(StaffUser $who, string $case, string $reasons, string $language): void
 {
+    test()->stepUp($who->id, 'case.dismiss_appeal', $case);
     (new DecideAppeal)->handle($who, $case, AppealDecision::Dismissed, 'decision_stands', $reasons, $language);
+}
+
+/** Decides an appeal as $who, outside the page, with no step-up of its own. */
+function capDecide(StaffUser $who, string $case, AppealDecision $decision): string
+{
+    return (new DecideAppeal)->handle($who, $case, $decision, 'decision_stands', CAP_REASONS, 'en', $decision === AppealDecision::Upheld ? test()->officeB : null);
 }

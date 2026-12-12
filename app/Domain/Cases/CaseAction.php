@@ -31,10 +31,10 @@ enum CaseAction: string
     case MergeCase = 'merge_case';
     case ReopenCase = 'reopen_case';
 
-    /** T12, T21 and T22 need a fresh authenticator code (ADR-0023; T21: issue #321). */
+    /** T12, T17, T18, T21 and T22 need a fresh authenticator code (ADR-0023; T21: issue #321; T17, T18: issue #504). */
     public function needsStepUp(): bool
     {
-        return $this === self::ApproveResolution || $this === self::MergeCase || $this === self::ReopenCase;
+        return in_array($this, [self::ApproveResolution, self::UpholdAppeal, self::DismissAppeal, self::MergeCase, self::ReopenCase], true);
     }
 
     /** The action name a step-up grant is recorded and spent under. */

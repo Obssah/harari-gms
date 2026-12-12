@@ -1061,6 +1061,27 @@ Showing the reasons to the citizen (the decision letter, notifications.md §8, a
 
 `tests/Database/AppealDecisionsTest.php` covers it.
 
+## Step-up on the appeal decision, and who an appeal can be handed to (issue #504)
+Migration `2026_12_10_014300_guard_appeal_decisions`.
+
+- **T17 and T18 need step-up**, as staff-console-map.md C10 says ("Both: step-up") and as T12, T21 and T22 do (ADR-0023). `cases.transition_rules.needs_step_up` is true for both. The grant is for `case.uphold_appeal` or `case.dismiss_appeal` on the case, spent by `cases.apply_transition` inside `cases.decide_appeal`.
+  - `cases.decide_appeal` checks the appeal, the officer and the reasons first, so a refused decision does not spend the grant.
+  - `DecideAppeal` reports a missing grant as `StepUpRequired`. `CaseAction::needsStepUp()` lists the same five actions.
+- **`cases.appellate_candidates(case)`** (`App\Actions\Cases\ListAppellateCandidates`): for the Grievance Office head, the appellate officers a claimed appeal under review can be handed to:
+  - eligible for the case (`cases.appellate_eligible`, #174)
+  - other than the officer holding it
+  - by name
+
+  `cases.reassign_appeal` still decides. EXECUTE is revoked from PUBLIC and granted to `gms_staff`.
+
+| Error | When |
+|---|---|
+| `CaseNotFound` | The case is not visible, or the id is not a uuid |
+| `TransitionRefused` | The person is not the Grievance Office head |
+| `TransitionNotAllowed` | The case is not under appeal, or the appeal is not claimed |
+
+`tests/Staff/CaseAppealPageTest.php` and the appeal tests in `tests/Database` cover it.
+
 ## The appeal decision on the citizen's case page (issue #178)
 Once the appellate officer records the decision (#176), `citizen.case_view` returns it on the filer's own case. `ViewCase` and `GET /api/v1/cases/{caseId}` return it as `appeal_decision`:
 
