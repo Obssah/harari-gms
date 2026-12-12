@@ -88,12 +88,6 @@ final class TemplatesPage extends Page implements HasTable
         return $rows;
     }
 
-    public function flushCachedTableRecords(): void
-    {
-        $this->abilities = null;
-        $this->cachedTableRecords = null;
-    }
-
     public function table(Table $table): Table
     {
         return $table

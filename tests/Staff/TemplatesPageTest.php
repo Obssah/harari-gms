@@ -120,7 +120,8 @@ it('shows each template in each language, with the text in force and the draft',
         ->assertSeeInOrder(['citizen.notice.discreet', 'am', ':tag', TPG_AM, 'Approved, version 1', TPG_AM_NEXT, 'Version 2 · saved by you'])
         ->assertSeeInOrder(['citizen.notice.discreet', 'har', ':tag', TPG_AM, 'Falls back to am'])
         ->assertSeeInOrder(['citizen.notice.generic', 'en', ':tag :site', 'Language file'])
-        ->assertSee('letter.t12');
+        ->assertSee('letter.t12')
+        ->assertSeeInOrder(['citizen.notice.discreet', 'citizen.notice.generic', 'citizen.otp', 'citizen.receipt_copy', 'letter.']);
 });
 
 it('offers saving in the locales the person has, and approving only another person\'s draft', function () {
@@ -131,8 +132,18 @@ it('offers saving in the locales the person has, and approving only another pers
         ->assertTableActionHidden('saveDraft', 'citizen.notice.discreet:om')
         ->assertTableActionHidden('approve', 'citizen.notice.discreet:am');
 
+    $this->actingAs(tpgOwner(fn (): StaffUser => tpgStaff('second.tpg@gms.invalid', 'translator', 'am')));
+    Livewire::test(TemplatesPage::class)
+        ->assertTableActionVisible('saveDraft', 'citizen.notice.discreet:am')
+        ->assertTableActionHidden('approve', 'citizen.notice.discreet:am');
+
+    tpgOwner(fn () => DB::insert(
+        "INSERT INTO config.message_templates (template, locale, version, text, saved_by) VALUES ('citizen.otp', 'am', 1, 'ኮድ፦ :code', ?)",
+        [$this->reviewer->id],
+    ));
     $this->actingAs($this->reviewer);
     Livewire::test(TemplatesPage::class)
+        ->assertTableActionHidden('approve', 'citizen.otp:am')
         ->assertTableActionVisible('saveDraft', 'staff.alert:am')
         ->assertTableActionVisible('approve', 'citizen.notice.discreet:am')
         ->assertTableActionHidden('approve', 'staff.alert:am')
@@ -161,9 +172,11 @@ it('saves a draft, says when nothing changed, and shows it at once', function ()
         ->assertTableActionDataSet(['text' => TPG_AM_NEXT])
         ->callMountedTableAction();
     Livewire::test(TemplatesPage::class)
+        ->callTableAction('saveDraft', 'citizen.notice.discreet:am', ['text' => ' '.TPG_AM_NEXT."\n"]);
+    Livewire::test(TemplatesPage::class)
         ->callTableAction('saveDraft', 'citizen.notice.discreet:am', ['text' => TPG_AM]);
 
-    expect(tpgNotices())->toBe(['Saved', 'Nothing changed', 'Saved'])
+    expect(tpgNotices())->toBe(['Saved', 'Nothing changed', 'Nothing changed', 'Saved'])
         ->and(tpgRows('staff.alert', 'en'))->toBe(['v1 draft Harari GMS: :count cases need you.'])
         ->and(tpgRows('citizen.notice.discreet', 'am'))->toBe(['v1 approved '.TPG_AM, 'v2 draft '.TPG_AM]);
 });
@@ -176,7 +189,9 @@ it('starts a new draft from the approved text, and says nothing changed when it 
         ->mountTableAction('saveDraft', 'citizen.notice.discreet:am')
         ->assertTableActionDataSet(['text' => TPG_AM])
         ->callMountedTableAction();
+    $this->actingAs(tpgOwner(fn (): StaffUser => tpgStaff('har.tpg@gms.invalid', 'translator', 'har')));
     Livewire::test(TemplatesPage::class)
+        ->assertTableActionVisible('saveDraft', 'citizen.notice.discreet:har')
         ->mountTableAction('saveDraft', 'citizen.notice.discreet:har')
         ->assertTableActionDataSet(['text' => null]);
 
@@ -234,5 +249,27 @@ it('shows the database refusing a change, in its own words', function () {
         ->callTableAction('approve', 'citizen.notice.discreet:am');
 
     expect(tpgNotices())->toBe(['Not changed Synthetic refusal of this template.', 'Not changed Synthetic refusal of this template.'])
+        ->and(tpgRows('citizen.notice.discreet', 'am'))->toBe(['v1 approved '.TPG_AM, 'v2 draft '.TPG_AM_NEXT]);
+});
+
+it('shows a text the database finds does not fit, in its own words', function () {
+    tpgOwner(function (): void {
+        DB::unprepared(<<<'SQL'
+            CREATE FUNCTION public.tpg_misfit() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              RAISE EXCEPTION 'synthetic misfit of this template' USING ERRCODE = '22023';
+            END
+            $$;
+            CREATE TRIGGER tpg_misfit BEFORE UPDATE ON config.message_templates
+              FOR EACH ROW EXECUTE FUNCTION public.tpg_misfit();
+            SQL);
+    });
+    $this->actingAs($this->translator);
+
+    Livewire::test(TemplatesPage::class)
+        ->callTableAction('saveDraft', 'citizen.notice.discreet:am', ['text' => TPG_AM])
+        ->assertTableActionDataSet(['text' => TPG_AM]);
+
+    expect(tpgNotices())->toBe(['Not changed Synthetic misfit of this template.'])
         ->and(tpgRows('citizen.notice.discreet', 'am'))->toBe(['v1 approved '.TPG_AM, 'v2 draft '.TPG_AM_NEXT]);
 });
