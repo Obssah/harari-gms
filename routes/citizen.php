@@ -79,7 +79,7 @@ Route::prefix('api/v1')
             Route::get('paper-form', PaperFormController::class)->name('api.v1.paper-form');
             // The site's own pages of screens A27 and A29 (issue #342): approved texts only.
             Route::get('pages', [PageController::class, 'index'])->name('api.v1.pages');
-            Route::get('pages/{page}', [PageController::class, 'show'])->where('page', '[a-z_]{1,40}')->name('api.v1.pages.show');
+            Route::get('pages/{page}', [PageController::class, 'show'])->name('api.v1.pages.show');
 
             // Filing and receipts (issue #110): never cached, rate-limited.
             Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->name('api.v1.cases.file');

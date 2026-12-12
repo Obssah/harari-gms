@@ -188,7 +188,15 @@ it('lets only the right people save and approve', function () {
         ->and(cpgState('gms_staff', $this->contentOwner->id, "SELECT * FROM citizen.page('rights')"))->toBe('42501')
         ->and(cpgState('gms_staff', $this->contentOwner->id, 'SELECT * FROM citizen.pages()'))->toBe('42501')
         ->and(cpgState('gms_citizen', null, "SELECT * FROM citizen.page('rights')"))->toBe('')
-        ->and(cpgState('gms_citizen', null, 'SELECT * FROM citizen.pages()'))->toBe('');
+        ->and(cpgState('gms_citizen', null, 'SELECT * FROM citizen.pages()'))->toBe('')
+        // The functions check the page and language before the table does.
+        ->and(cpgState('gms_staff', $this->contentOwner->id, "SELECT config.save_citizen_page('faq', 'en', 'x', 'y', NULL)"))->toBe('22023')
+        ->and(cpgState('gms_staff', $this->contentOwner->id, "SELECT config.save_citizen_page('help', 'fr', 'x', 'y', NULL)"))->toBe('22023')
+        ->and(cpgState('gms_staff', $this->contentOwner->id, "SELECT config.save_citizen_page(NULL, 'en', 'x', 'y', NULL)"))->toBe('22023')
+        ->and(cpgState('gms_staff', $this->contentOwner->id, "SELECT config.save_citizen_page('help', NULL, 'x', 'y', NULL)"))->toBe('22023')
+        // Row security holds even for the table's owner.
+        ->and(DB::selectOne("SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'config.citizen_pages'::regclass"))
+        ->toEqual((object) ['relrowsecurity' => true, 'relforcerowsecurity' => true]);
 });
 
 it('makes a translation from the approved English and shows it only while that English is current', function () {
@@ -240,6 +248,7 @@ it('lists the pages with an approved English in the site order, each in its best
         ->and(array_column(cpgList('xx'), 'title'))->toBe([CPG_EN_TITLE, 'Privacy', 'Accessibility'])
         ->and(cpgShow('help', 'en'))->toBeNull()
         ->and(cpgShow('nonsense', 'en'))->toBeNull()
+        ->and(cpgShow("rights' OR 'a' = 'a", 'en'))->toBeNull()
         ->and(cpgShow('rights', 'am'))->toBe(['page' => 'rights', 'title' => CPG_AM_TITLE, 'body' => CPG_AM_BODY, 'lang' => 'am', 'approved_on' => $today]);
 });
 

@@ -145,10 +145,6 @@ final class CitizenPages
      */
     public function show(string $page, string $locale): ?array
     {
-        if (! in_array($page, self::PAGES, true)) {
-            return null;
-        }
-
         /** @var object{page: string, title: string, body: string, lang: string, approved_on: string}|null $row */
         $row = DB::selectOne(
             'SELECT page, title, body, lang, approved_on::text AS approved_on FROM citizen.page(?, ?::text[])',
