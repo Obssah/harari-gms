@@ -30,6 +30,7 @@ it('stops a flood with 429, in the language asked for', function (string $uri, s
 })->with([
     'filing' => ['/api/v1/cases', 'filing_per_minute'],
     'receipts' => ['/api/v1/receipts/open', 'receipt_per_minute'],
+    'sign-in' => ['/api/v1/sign-in/phone', 'sign_in_per_minute'],
 ]);
 
 it('counts per route, with nothing about the client in the key', function () {

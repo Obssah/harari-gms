@@ -1,4 +1,6 @@
 {
+    "api.account.sign_in_not_found": "No such sign-in is open on your account.",
+    "api.account.signed_out": "You are not signed in, or your sign-in has ended. Sign in again with your phone number.",
     "api.case.invalid": "Something in this request is not right. Check it and try again.",
     "api.case.not_found": "No case was found. Open your receipt again with its PIN.",
     "api.case.not_now": "This cannot be done on this case now.",
@@ -18,6 +20,11 @@
     "api.receipt.locked": "Too many tries with this receipt. Try again later.",
     "api.receipt.mistyped": "This receipt number is not right. Check each character and try again.",
     "api.receipt.refused": "The receipt number or the PIN is not right.",
+    "api.sign_in.code": "A code is 6 digits.",
+    "api.sign_in.code_ended": "This code can no longer be used. Ask for a new code.",
+    "api.sign_in.limit": "Too many codes were asked for this number. Wait and try again later.",
+    "api.sign_in.phone": "Enter an Ethiopian mobile number, starting 09 or 07.",
+    "api.sign_in.wrong_code": "This code is not right. Check it and try again.",
     "api.statistics.invalid": "These statistics cover 1 to 24 complete months. Choose the months again.",
     "brand.system": "Public Grievance Portal",
     "calendar.datetime": ":date, :time",

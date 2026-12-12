@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AppStringsController;
 use App\Http\Controllers\Api\V1\CaseController;
 use App\Http\Controllers\Api\V1\FileCaseController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\PageController;
 use App\Http\Controllers\Api\V1\PaperFormController;
 use App\Http\Controllers\Api\V1\ReferralController;
+use App\Http\Controllers\Api\V1\SignInController;
 use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Api\V1\WalkInController;
@@ -87,6 +89,15 @@ Route::prefix('api/v1')
             // Filing and receipts (issue #110): never cached, rate-limited.
             Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->name('api.v1.cases.file');
             Route::post('receipts/open', OpenReceiptController::class)->middleware('throttle:citizen-receipt')->name('api.v1.receipts.open');
+
+            // Phone OTP sign-in and the citizen's own sign-ins (issue #376): never cached, rate-limited.
+            Route::middleware('throttle:citizen-sign-in')->group(function (): void {
+                Route::post('sign-in/phone', [SignInController::class, 'start'])->name('api.v1.sign-in.phone');
+                Route::post('sign-in/phone/verify', [SignInController::class, 'verify'])->name('api.v1.sign-in.phone.verify');
+                Route::post('sign-out', [AccountController::class, 'signOut'])->name('api.v1.sign-out');
+                Route::get('account/sign-ins', [AccountController::class, 'signIns'])->name('api.v1.account.sign-ins');
+                Route::delete('account/sign-ins/{signInId}', [AccountController::class, 'endSignIn'])->whereUuid('signInId')->name('api.v1.account.sign-ins.end');
+            });
 
             // The public check of a letter's code (issue #276): no proof, rate-limited.
             Route::get('letters/{code}', LetterCheckController::class)->middleware('throttle:citizen-letter-check')->name('api.v1.letters.check');

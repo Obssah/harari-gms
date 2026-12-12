@@ -53,6 +53,10 @@ tags:
     description: Checking a letter's code (E04, FM-059).
   - name: transparency
     description: Public statistics of screen A28, with small numbers hidden.
+  - name: sign-in
+    description: Phone OTP sign-in for identified filers (threat model §5.3; Q145, Q147).
+  - name: account
+    description: The signed-in citizen's own sign-ins (ASVS V7.5).
 
 paths:
   /i18n/{locale}:
@@ -1559,6 +1563,227 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /sign-in/phone:
+    post:
+      operationId: startPhoneSignIn
+      tags: [sign-in]
+      summary: Ask for a sign-in code by SMS (A05)
+      description: |
+        Any Ethiopian mobile number (`+2519…` or `+2517…`, written in any
+        usual way) may ask, so the answer never says whether an account
+        exists. The code is 6 digits, sent in the answer's language and
+        valid for 5 minutes. A number gets 3 codes an hour and 10 a day,
+        and all numbers together a daily budget (ADR-0014, Q145).
+      x-status: live
+      x-action: App\Actions\Citizen\PhoneSignIn::start
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+                  maxLength: 32
+      responses:
+        '202':
+          description: A code is on its way.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challenge_id, expires_in]
+                properties:
+                  challenge_id:
+                    type: string
+                    format: uuid
+                  expires_in:
+                    type: integer
+                    description: Seconds the code stays valid.
+        '422':
+          description: Not an Ethiopian mobile number.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Too many codes for this number or today, or too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /sign-in/phone/verify:
+    post:
+      operationId: verifyPhoneSignIn
+      tags: [sign-in]
+      summary: Sign in with the code (A05)
+      description: |
+        A right code finds or makes the account and answers a session
+        token, **once**: the app keeps it in the OS keystore, behind the app
+        lock. The server keeps only its SHA-256. A session lasts 7 days
+        unused or 30 days in all; an account has at most 5 (Q147).
+        `failed_tries` counts wrong codes tried on the number since the last
+        sign-in, so the citizen can spot someone else trying (TM-3.3). Five
+        wrong codes end the code. Answers are `Cache-Control: no-store`.
+      x-status: live
+      x-action: App\Actions\Citizen\PhoneSignIn::verify
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge_id, code]
+              properties:
+                challenge_id:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                  pattern: '^[0-9 ]{6,16}$'
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session, expires_at, failed_tries]
+                properties:
+                  session:
+                    type: string
+                    pattern: '^[0-9a-f]{64}$'
+                  expires_at:
+                    type: string
+                    format: date-time
+                  failed_tries:
+                    type: integer
+                    minimum: 0
+        '401':
+          description: A wrong code. The try counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: The code has ended (used, 5 minutes old, 5 wrong tries) or is unknown. Ask for a new one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Not a 6-digit code, or not a challenge id. The try does not count.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /sign-out:
+    post:
+      operationId: signOut
+      tags: [account]
+      summary: End this sign-in
+      x-status: live
+      x-action: App\Actions\Citizen\AccountSessions::signOut
+      security:
+        - session: []
+      responses:
+        '204':
+          description: Signed out.
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /account/sign-ins:
+    get:
+      operationId: listSignIns
+      tags: [account]
+      summary: The account's live sign-ins, most recently used first
+      description: |
+        So the citizen can see where they are signed in and end a sign-in
+        they do not know (ASVS V7.5). No device, address or place is kept or
+        shown, only times.
+      x-status: live
+      x-action: App\Actions\Citizen\AccountSessions::list
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The live sign-ins.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sign_ins]
+                properties:
+                  sign_ins:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, created_at, last_used_at, expires_at, current]
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        created_at:
+                          type: string
+                          format: date-time
+                        last_used_at:
+                          type: string
+                          format: date-time
+                        expires_at:
+                          type: string
+                          format: date-time
+                        current:
+                          type: boolean
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /account/sign-ins/{signInId}:
+    delete:
+      operationId: endSignIn
+      tags: [account]
+      summary: End another sign-in of the same account
+      x-status: live
+      x-action: App\Actions\Citizen\AccountSessions::end
+      security:
+        - session: []
+      parameters:
+        - name: signInId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '204':
+          description: Ended.
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '404':
+          description: No live sign-in with this id on the account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
 components:
   securitySchemes:
     proof:
@@ -1569,6 +1794,12 @@ components:
         HMAC under a secret the citizen site never holds, bound to the
         receipt and the case, and expires after 15 minutes
         (data-model.md §5.3).
+    session:
+      type: http
+      scheme: bearer
+      description: |
+        The `session` from `verifyPhoneSignIn`: 64 hex characters, shown
+        once. Without it, or with an ended one, the answer is 401 (Q147).
 
   parameters:
     Lang:
@@ -1619,6 +1850,14 @@ components:
         Retry-After:
           schema:
             type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    SignedOut:
+      description: |
+        No session token, an unknown one, or one that has ended. The three
+        are not told apart; sign in again.
       content:
         application/json:
           schema:

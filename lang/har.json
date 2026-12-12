@@ -1,4 +1,6 @@
 {
+    "api.account.sign_in_not_found": "",
+    "api.account.signed_out": "",
     "api.case.invalid": "",
     "api.case.not_found": "",
     "api.case.not_now": "",
@@ -18,6 +20,11 @@
     "api.receipt.locked": "",
     "api.receipt.mistyped": "",
     "api.receipt.refused": "",
+    "api.sign_in.code": "",
+    "api.sign_in.code_ended": "",
+    "api.sign_in.limit": "",
+    "api.sign_in.phone": "",
+    "api.sign_in.wrong_code": "",
     "api.statistics.invalid": "",
     "brand.system": "",
     "calendar.datetime": "",

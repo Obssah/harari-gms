@@ -1,4 +1,6 @@
 {
+    "api.account.sign_in_not_found": "",
+    "api.account.signed_out": "",
     "api.case.invalid": "Gaaffii kana keessa wanti sirrii hin taane jira. Mirkaneeffadhaatii irra deebi'aa yaalaa.",
     "api.case.not_found": "Dhimmi tokkollee hin argamne. Nagahee keessan PIN isaatiin irra deebi'aa banaa.",
     "api.case.not_now": "Kun amma dhimma kana irratti hojjetamuu hin danda'u.",
@@ -18,6 +20,11 @@
     "api.receipt.locked": "Nagahee kanaan yaaliin baay'ee ta'eera. Booda irra deebi'aa yaalaa.",
     "api.receipt.mistyped": "Lakkoofsi nagahee kun sirrii miti. Qubee tokkoon tokkoon mirkaneeffadhaatii irra deebi'aa yaalaa.",
     "api.receipt.refused": "Lakkoofsi nagahee ykn PIN-iin sirrii miti.",
+    "api.sign_in.code": "",
+    "api.sign_in.code_ended": "",
+    "api.sign_in.limit": "",
+    "api.sign_in.phone": "",
+    "api.sign_in.wrong_code": "",
     "api.statistics.invalid": "Istaatistiksiin kun ji'oota guutuu 1 hanga 24 qofa of keessatti qabata. Ji'oota irra deebi'aa filadhaa.",
     "brand.system": "Waltajjii Komii Uummataa",
     "calendar.datetime": ":date, :time",

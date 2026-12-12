@@ -131,6 +131,8 @@ return [
         'case_per_minute' => (int) env('GMS_RATE_CASE_PER_MINUTE', 1200),
         // The public check of a letter's code (issue #276).
         'letter_check_per_minute' => (int) env('GMS_RATE_LETTER_CHECK_PER_MINUTE', 600),
+        // Phone OTP sign-in and the citizen's sign-ins (issue #376); each number has its own limits too.
+        'sign_in_per_minute' => (int) env('GMS_RATE_SIGN_IN_PER_MINUTE', 600),
     ],
 
     /*
