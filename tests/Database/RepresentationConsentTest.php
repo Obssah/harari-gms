@@ -134,6 +134,10 @@ it('lets only the staff who handle cases record, on cases they can see', functio
     $excluded = rpcStaff('Supervisor Excluded Rpc', 'supervisor');
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $excluded->id]);
 
+    expect(fn () => test()->asRole('gms_staff', $translator->id, fn () => DB::statement(
+        "SELECT cases.record_representation_consent(?::uuid, 'phone', NULL)", [$this->case],
+    )))->toThrow(QueryException::class, '42501');
+
     expect(fn () => rpcRecord($translator))->toThrow(TransitionRefused::class)
         ->and(fn () => rpcRecord($elsewhere))->toThrow(CaseNotFound::class)
         ->and(fn () => rpcRecord($excluded))->toThrow(CaseNotFound::class)
