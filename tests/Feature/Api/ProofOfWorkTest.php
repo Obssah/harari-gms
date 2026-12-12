@@ -82,6 +82,14 @@ it('gives a fresh ALTCHA challenge that is never cached and ends after the set m
         ->and($this->getJson('/api/v1/challenge')->json('salt'))->not->toBe($challenge['salt']);
 });
 
+it('makes every challenge solvable within maxnumber', function () {
+    config(['gms.proof_of_work.maxnumber' => 1]);
+
+    foreach (range(1, 30) as $ignored) {
+        expect(powSolve($this->getJson('/api/v1/challenge')->json()))->toBeLessThanOrEqual(1);
+    }
+});
+
 it('never makes a challenge with a difficulty below 1', function () {
     config(['gms.proof_of_work.maxnumber' => 0]);
 
@@ -104,6 +112,20 @@ it('uses a solution once', function () {
     $this->postJson('/api/v1/receipts/open', [], ['X-Altcha' => $payload])->assertStatus(428);
 });
 
+it('remembers a used solution until its challenge ends', function () {
+    $payload = powPayload(powSolved());
+
+    $this->postJson('/api/v1/cases', [], ['X-Altcha' => $payload])->assertUnprocessable();
+    $this->travel(9)->minutes();
+    $this->postJson('/api/v1/cases', [], ['X-Altcha' => $payload])->assertStatus(428);
+});
+
+it('refuses a solution in the second its challenge ends', function () {
+    $payload = powSigned(str_repeat('ab', 12).'?expires='.now()->getTimestamp(), 5);
+
+    $this->postJson('/api/v1/cases', [], ['X-Altcha' => $payload])->assertStatus(428);
+});
+
 it('refuses a solution after its challenge ends', function () {
     $payload = powPayload(powSolved());
     $this->travel(10)->minutes();
@@ -122,6 +144,7 @@ it('refuses a solution that does not hold', function (string $case) {
 
     $payload = match ($case) {
         'not base64' => '%%%',
+        'base64 with stray characters' => substr_replace(powPayload($good), '*', 8, 0),
         'empty' => '',
         'not json' => base64_encode('{"algorithm":'),
         'not an object' => powPayload(['SHA-256']),
@@ -134,6 +157,7 @@ it('refuses a solution that does not hold', function (string $case) {
         'longer expiry in the salt' => powPayload(['salt' => preg_replace('/expires=\d+/', 'expires=9999999999', $good['salt'])] + $good),
         'salt without expiry' => powSigned(str_repeat('ab', 12), 5),
         'salt with extra text' => powSigned(powSalt().'&x=1', 5),
+        'salt with text before' => powSigned('x'.powSalt(), 5),
         'missing challenge' => powPayload(array_diff_key($good, ['challenge' => 0])),
         'missing salt' => powPayload(array_diff_key($good, ['salt' => 0])),
         'missing signature' => powPayload(array_diff_key($good, ['signature' => 0])),
@@ -142,7 +166,7 @@ it('refuses a solution that does not hold', function (string $case) {
 
     $this->postJson('/api/v1/cases', [], ['X-Altcha' => $payload])->assertStatus(428);
 })->with([
-    'not base64', 'empty', 'not json', 'not an object', 'other algorithm', 'number as text', 'negative number',
+    'not base64', 'base64 with stray characters', 'salt with text before', 'empty', 'not json', 'not an object', 'other algorithm', 'number as text', 'negative number',
     'number above maxnumber', 'wrong number', 'challenge not signed', 'longer expiry in the salt', 'salt without expiry',
     'salt with extra text', 'missing challenge', 'missing salt', 'missing signature', 'too deep',
 ]);

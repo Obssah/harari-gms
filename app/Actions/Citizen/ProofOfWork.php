@@ -98,7 +98,7 @@ final class ProofOfWork
     {
         $json = $payload === null ? false : base64_decode($payload, true);
 
-        if ($json === false || $json === '') {
+        if ($json === false) {
             return null;
         }
 
