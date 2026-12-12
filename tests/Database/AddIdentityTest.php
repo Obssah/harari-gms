@@ -316,6 +316,7 @@ it('never changes or clears a filer, except when the case is tombstoned', functi
         ->and($code(fn () => $set($second)))->toBe('55000')
         ->and($code(fn () => $set(null)))->toBe('55000')
         ->and($code(fn () => $set($first, ', description = description')))->toBeNull()
+        ->and($code(fn () => $set($second, ', tombstoned_at = now()')))->toBe('55000')
         ->and($code(fn () => $set(null, ', tombstoned_at = now()')))->toBeNull()
         ->and(DB::scalar('SELECT filer_ref FROM cases.cases WHERE id = ?', [$case]))->toBeNull();
 });
