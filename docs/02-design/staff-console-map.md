@@ -277,6 +277,9 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **"Change the owner or due date"** opens with the current owner and due date filled in. It offers the owners `cases.corrective_action_owners` lists for the action's office, and due dates from today in Addis Ababa. It sends only what changed; with no change, it says "Nothing changed" and writes nothing.
   - **"Close the action"** closes it as done or dropped, with an outcome of 10–2,000 characters. Closing is final; the action stays in the list with its outcome.
   - Neither action is shown on a closed action or to staff who do not manage its office. No database change.
+- **Result (2026-12-12, #520): the case's corrective actions on the C05 case page.** These go through `CorrectiveActions` of #309 (C16; Q115):
+  - **The "Corrective actions" section** comes after "Root cause". It lists the actions the case is linked to that the person sees (those of the offices their scope covers), most recently linked first, through the new `CorrectiveActions::forCase`. Each shows the title, the office, the status (Open, Overdue, Done or Dropped), and who linked it and when.
+  - **"Link to a corrective action"** offers, by title, the open actions for the case's current root cause that the case is not yet linked to, at an office the person manages or that they own. `cases.link_corrective_action_case` makes the same check. A link cannot be removed. No database change.
 
 ## 5. Screen map: the `admin` panel
 

@@ -105,6 +105,23 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Corrective actions')" :description="__('What offices are doing about the case\'s root cause, as far as you can see them. Most recently linked first.')">
+        @php($correctiveActions = $this->correctiveActions())
+        @if ($correctiveActions === [])
+            <p class="text-sm">{{ __('The case is not linked to a corrective action you can see.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($correctiveActions as $corrective)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ $corrective['title'] }}</p>
+                        <p>{{ $corrective['office'] }} · {{ $corrective['status'] }}</p>
+                        <p>{{ $corrective['by'] }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Hold requests')" :description="__('An officer asks; a supervisor decides. Oldest first.')">
         @php($holdRequests = $this->holdRequests())
         @if ($holdRequests === [])

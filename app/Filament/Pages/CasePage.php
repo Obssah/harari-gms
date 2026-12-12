@@ -12,6 +12,7 @@ use App\Actions\Cases\ClaimAppeal;
 use App\Actions\Cases\ClearConflict;
 use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\CloseEarly;
+use App\Actions\Cases\CorrectiveActions;
 use App\Actions\Cases\DecideAppeal;
 use App\Actions\Cases\DecideHoldRequest;
 use App\Actions\Cases\DecideNoResponseRequest;
@@ -68,6 +69,8 @@ use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\CaseTaskNotFound;
 use App\Domain\Cases\CaseTaskRefused;
 use App\Domain\Cases\ClosureReason;
+use App\Domain\Cases\CorrectiveActionNotFound;
+use App\Domain\Cases\CorrectiveActionRefused;
 use App\Domain\Cases\HoldReason;
 use App\Domain\Cases\QueueNotAllowed;
 use App\Domain\Cases\RootCauseTagRefused;
@@ -316,6 +319,9 @@ final class CasePage extends Page
 
     /** @var ?list<array{id: string, code: string, kind: string, label: string, tagged_by: string, tagged_role: string, tagged_at: string, current: bool}> read once per request and again after a change */
     private ?array $rootCauseTags = null;
+
+    /** @var list<array{id: string, office_id: string, office_name: string, title: string, owner_id: string, status: string, overdue: bool, linked_by: string, linked_at: string}>|null the case's corrective action links, for this request */
+    private ?array $correctiveLinks = null;
 
     /** The roles that give a case its root cause, as in cases.tag_root_cause. */
     private const ROOT_CAUSE_TAGGERS = ['case_officer', 'independent_queue_handler', 'supervisor', 'office_head'];
@@ -1722,6 +1728,64 @@ final class CasePage extends Page
     }
 
     /**
+     * The corrective actions the case is linked to, most recently linked
+     * first, ready to show (issue #520).
+     *
+     * @return list<array{title: string, office: string, status: string, by: string}>
+     */
+    public function correctiveActions(): array
+    {
+        $links = $this->correctiveLinkRows();
+        $names = StaffUser::query()->whereIn('id', array_unique(array_column($links, 'linked_by')))->pluck('name', 'id')->all();
+
+        return array_map(fn (array $link): array => [
+            'title' => $link['title'],
+            'office' => $link['office_name'],
+            'status' => CorrectiveActionsPage::status($link['status'], $link['overdue']),
+            'by' => __('Linked by :name, :at', ['name' => $names[$link['linked_by']] ?? __('A staff member'), 'at' => MyWorkPage::time($link['linked_at'])]),
+        ], $links);
+    }
+
+    /**
+     * The case's corrective action links, read once per request.
+     *
+     * @return list<array{id: string, office_id: string, office_name: string, title: string, owner_id: string, status: string, overdue: bool, linked_by: string, linked_at: string}>
+     */
+    private function correctiveLinkRows(): array
+    {
+        return $this->correctiveLinks ??= app(CorrectiveActions::class)->forCase($this->user(), $this->case);
+    }
+
+    /**
+     * The open actions the case can be linked to, id => ":title (:office)",
+     * by title: those for the case's root cause now, not yet linked to it,
+     * at an office the person manages or owned by the person.
+     *
+     * @return array<string, string>
+     */
+    private function linkableCorrectiveActions(): array
+    {
+        $current = $this->rootCauseRows()[0]['code'] ?? null;
+        if ($current === null) {
+            return [];
+        }
+        $actions = app(CorrectiveActions::class);
+        $managed = $actions->offices($this->user());
+        $linked = array_column($this->correctiveLinkRows(), 'id');
+
+        $offered = [];
+        foreach ($actions->list($this->user(), true) as $action) {
+            if ($action['root_cause_code'] === $current && ! in_array($action['id'], $linked, true)
+                && (array_key_exists($action['office_id'], $managed) || $action['owner_id'] === $this->user()->id)) {
+                $offered[$action['id']] = __(':title (:office)', ['title' => $action['title'], 'office' => $action['office_name']]);
+            }
+        }
+        asort($offered, SORT_STRING);
+
+        return $offered;
+    }
+
+    /**
      * The kinds of root cause (config.root_causes.kind; F40).
      *
      * @return array<string, string>
@@ -2339,6 +2403,22 @@ final class CasePage extends Page
                         $this->user(), $this->case, self::text($data, 'root_cause'), StaffAddress::current(),
                     ) !== '', [...self::REFUSALS, QueueNotAllowed::class, RootCauseTagRefused::class]);
                     $this->rootCauseTags = null;
+                }),
+            Action::make('link_corrective_action')
+                ->label(__('Link to a corrective action'))
+                ->icon('heroicon-o-wrench-screwdriver')
+                ->modalDescription(__('The open corrective actions for the case\'s root cause, at an office you manage or that you own. A link stays: it cannot be removed.'))
+                ->visible(fn (): bool => $this->linkableCorrectiveActions() !== [])
+                ->schema([
+                    Select::make('corrective_action')->label(__('Corrective action'))->options(fn (): array => $this->linkableCorrectiveActions())->required(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    ConsoleChange::run($action, function () use ($data): bool {
+                        app(CorrectiveActions::class)->link($this->user(), self::text($data, 'corrective_action'), $this->case, StaffAddress::current());
+
+                        return true;
+                    }, [...self::REFUSALS, CorrectiveActionRefused::class, CorrectiveActionNotFound::class]);
+                    $this->correctiveLinks = null;
                 }),
             Action::make('split_case')
                 ->label(__('Split the case'))

@@ -103,6 +103,46 @@ final class CorrectiveActions
     }
 
     /**
+     * The actions a case is linked to that the person sees (those of the
+     * offices their scope covers), most recently linked first (issue #520).
+     *
+     * @return list<array{id: string, office_id: string, office_name: string, title: string, owner_id: string, status: string, overdue: bool, linked_by: string, linked_at: string}>
+     */
+    public function forCase(StaffUser $user, string $caseId): array
+    {
+        if (! self::isUuid($caseId)) {
+            return [];
+        }
+
+        return StaffContext::run($user->id, function () use ($caseId): array {
+            /** @var list<object{id: string, office_id: string, office_name: string, title: string, owner_id: string, status: string, overdue: bool, linked_by: string, linked_at: string}> $rows */
+            $rows = DB::select(
+                "SELECT a.id, a.office_id, o.name AS office_name, a.title, a.owner_id, a.status,
+                        a.status = 'open' AND a.due_on < (now() AT TIME ZONE 'Africa/Addis_Ababa')::date AS overdue,
+                        l.linked_by, l.linked_at
+                 FROM cases.corrective_action_cases l
+                 JOIN cases.corrective_actions a ON a.id = l.action_id
+                 JOIN directory.offices o ON o.id = a.office_id
+                 WHERE l.case_id = ?::uuid
+                 ORDER BY l.linked_at DESC, a.id",
+                [$caseId],
+            );
+
+            return array_map(fn (object $row): array => [
+                'id' => $row->id,
+                'office_id' => $row->office_id,
+                'office_name' => $row->office_name,
+                'title' => $row->title,
+                'owner_id' => $row->owner_id,
+                'status' => $row->status,
+                'overdue' => $row->overdue,
+                'linked_by' => $row->linked_by,
+                'linked_at' => $row->linked_at,
+            ], $rows);
+        });
+    }
+
+    /**
      * The active offices whose actions the person manages, id => name, by
      * name: those their scope covers, when they are a supervisor or office
      * head in force (cases.corrective_action_manager); none otherwise.
