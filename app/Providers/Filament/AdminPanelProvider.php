@@ -6,6 +6,7 @@ use App\Filament\Admin\Pages\AiSwitchesPage;
 use App\Filament\Admin\Pages\AuditIntegrity;
 use App\Filament\Admin\Pages\ChannelSettingsPage;
 use App\Filament\Admin\Pages\FeatureFlagsPage;
+use App\Filament\Admin\Pages\GeographyPage;
 use App\Filament\Admin\Pages\HolidayCalendarPage;
 use App\Filament\Admin\Pages\HotlineNumbers;
 use App\Filament\Admin\Pages\ReferralDirectoryPage;
@@ -67,7 +68,7 @@ final class AdminPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, ReferralDirectoryPage::class])
+            ->pages([Dashboard::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, ReferralDirectoryPage::class, GeographyPage::class])
             ->widgets([AccountWidget::class])
             ->middleware([
                 EncryptCookies::class,
