@@ -208,12 +208,12 @@ it('edits only what changed, and says when nothing did', function () {
         ->callMountedTableAction()
         ->assertHasNoTableActionErrors();
     Livewire::test(CategoriesPage::class)
+        ->callTableAction('edit', $this->plots, ['parent_id' => $this->water])
+        ->assertHasNoTableActionErrors();
+    Livewire::test(CategoriesPage::class)
         ->callTableAction('edit', $this->water, ['name' => 'Synthetic drinking water', 'routing_office_id' => null, 'default_sensitivity' => 'normal', 'sort_order' => '5', 'questionnaire_id' => $this->draftQuestionnaire, 'active' => false])
         ->assertHasNoTableActionErrors()
         ->assertSee('Synthetic drinking water');
-    Livewire::test(CategoriesPage::class)
-        ->callTableAction('edit', $this->plots, ['parent_id' => $this->water])
-        ->assertHasNoTableActionErrors();
     Livewire::test(CategoriesPage::class)
         ->callTableAction('edit', $this->land, ['questionnaire_id' => null])
         ->assertHasNoTableActionErrors();
