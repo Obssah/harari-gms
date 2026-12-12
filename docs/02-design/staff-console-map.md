@@ -257,6 +257,10 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **"Lower the sensitivity":** for a supervisor, office head or Grievance Office head, on a case that is not normal. It offers the levels below and the move between `sea_sh` and `senior_official`, and needs a reason and a step-up for `case.sensitivity_lower`.
   - **A case moved to `senior_official`** leaves everyone but the independent queue, so the page sends them back to My work.
   - **The "Sensitivity changes" section** lists `ListSensitivityChanges`, oldest first: from which level to which, who made the change, in which role and when, and why.
+- **Result (2026-12-12, #510): the C05 case page, part aa.** Who the case is about, on the case page, through the actions of #226 (Q35; Q81):
+  - **The "Who the case is about" section** lists the open parties, oldest first: the office with its official or "an unknown official", and who named it, in which role and when.
+  - **"Name who the case is about":** for triage, the officer and their seniors. It takes an active office, then one of that office's active officials, or an unknown official. The official and their direct line manager are excluded at once; a person who names themselves goes back to My work.
+  - **"Remove a party named in error":** for a supervisor, office head or Grievance Office head. It takes a reason and a step-up for `case.party_remove`.
 
 ## 5. Screen map: the `admin` panel
 

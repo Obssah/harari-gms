@@ -6,6 +6,7 @@ use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Audit\ListCaseAuditTrail;
 use App\Actions\Audit\RecordCaseView;
 use App\Actions\Cases\AddInternalNote;
+use App\Actions\Cases\AddReportedParty;
 use App\Actions\Cases\CaseTasks;
 use App\Actions\Cases\ClaimAppeal;
 use App\Actions\Cases\ClearConflict;
@@ -26,11 +27,13 @@ use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
 use App\Actions\Cases\ListMergedCases;
 use App\Actions\Cases\ListNoResponseRequests;
+use App\Actions\Cases\ListReportedParties;
 use App\Actions\Cases\ListResolutionProposals;
 use App\Actions\Cases\ListSensitivityChanges;
 use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\ReassignAppeal;
+use App\Actions\Cases\RemoveReportedParty;
 use App\Actions\Cases\RequestHold;
 use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\RequestNoResponseClosure;
@@ -229,6 +232,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Part z (issue #508): the case's sensitivity (C06 on C05). Triage, the
  * officer and their seniors raise it; a supervisor or above lowers it,
  * or moves it sideways, with a step-up. Its changes are listed.
+ *
+ * Part aa (issue #510): who the case is about. Triage, the officer and
+ * their seniors name an office with its official, or an unknown
+ * official; a supervisor or above removes one named in error, with a
+ * step-up.
  * Other actions and tabs come later.
  */
 final class CasePage extends Page
@@ -281,6 +289,18 @@ final class CasePage extends Page
 
     /** The roles that lower it, or move it sideways, as in cases.set_sensitivity. */
     private const SENSITIVITY_LOWERERS = ['supervisor', 'office_head', 'grievance_office_head'];
+
+    /** The roles that name a party, as in cases.add_party (Q81). */
+    private const PARTY_ADDERS = ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head'];
+
+    /** The roles that remove a party named in error, as in cases.remove_party. */
+    private const PARTY_REMOVERS = ['supervisor', 'office_head', 'grievance_office_head'];
+
+    /** The official field's choice for "an unknown official". */
+    private const UNKNOWN_OFFICIAL = 'unknown';
+
+    /** @var ?list<array{id: string, office_id: string, office_name: string, official_id: ?string, official_name: ?string, is_unknown_official: bool, added_by: string, added_by_name: string, added_role: string, added_at: string}> read once per request and again after a change */
+    private ?array $parties = null;
 
     /** Each level's rank, as cases.sensitivity_rank: sea_sh and senior_official side by side. */
     private const SENSITIVITY_RANKS = ['normal' => 0, 'sensitive' => 1, 'sea_sh' => 2, 'senior_official' => 2];
@@ -569,6 +589,93 @@ final class CasePage extends Page
             'by' => __(':name, as :role, :at', ['name' => $change['changed_by_name'], 'role' => MyWorkPage::state($change['changed_role']), 'at' => MyWorkPage::time($change['changed_at'])]),
             'reason' => $change['reason'],
         ], app(ListSensitivityChanges::class)->handle($this->user(), $this->case));
+    }
+
+    /**
+     * The open parties the case is about, oldest first, ready to show
+     * (issue #510).
+     *
+     * @return list<array<string, string>>
+     */
+    public function parties(): array
+    {
+        return array_map(fn (array $party): array => [
+            'party' => self::partyName($party),
+            'by' => __('Named by :name, as :role, :at', ['name' => $party['added_by_name'], 'role' => MyWorkPage::state($party['added_role']), 'at' => MyWorkPage::time($party['added_at'])]),
+        ], $this->partyRows());
+    }
+
+    /**
+     * @param  array{office_name: string, official_name: ?string}  $party
+     */
+    private static function partyName(array $party): string
+    {
+        return __(':office: :official', ['office' => $party['office_name'], 'official' => $party['official_name'] ?? __('an unknown official')]);
+    }
+
+    /**
+     * The open parties, read once per request.
+     *
+     * @return list<array{id: string, office_id: string, office_name: string, official_id: ?string, official_name: ?string, is_unknown_official: bool, added_by: string, added_by_name: string, added_role: string, added_at: string}>
+     */
+    private function partyRows(): array
+    {
+        try {
+            return $this->parties ??= app(ListReportedParties::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /**
+     * The open parties a supervisor or above may remove, id => name.
+     *
+     * @return array<string, string>
+     */
+    private function removableParties(): array
+    {
+        if (! $this->actsAs(self::PARTY_REMOVERS)) {
+            return [];
+        }
+
+        $parties = [];
+        foreach ($this->partyRows() as $party) {
+            $parties[$party['id']] = self::partyName($party);
+        }
+
+        return $parties;
+    }
+
+    /**
+     * The active officials of an active office, id => "name, title", and
+     * an unknown official.
+     *
+     * @return array<string, string>
+     */
+    private function officialsOf(string $officeId): array
+    {
+        if (! isset($this->offices()[$officeId])) {
+            return [];
+        }
+
+        $officials = [];
+        foreach (app(OrgDirectory::class)->tree($this->user()) as $office) {
+            if ($office['id'] !== $officeId) {
+                continue;
+            }
+            foreach ($office['units'] as $unit) {
+                foreach ($unit['positions'] as $position) {
+                    foreach ($position['officials'] as $official) {
+                        if ($unit['active'] && $position['active'] && $official['active']) {
+                            $officials[$official['id']] = __(':name, :title', ['name' => $official['display_name'], 'title' => $position['title']]);
+                        }
+                    }
+                }
+            }
+        }
+        asort($officials);
+
+        return [...$officials, self::UNKNOWN_OFFICIAL => __('An unknown official')];
     }
 
     /**
@@ -2018,6 +2125,41 @@ final class CasePage extends Page
                         $this->user(), $this->case, self::text($data, 'sensitivity'), self::reason($data), StaffAddress::current(),
                     ) !== '');
                 }),
+            Action::make('add_party')
+                ->label(__('Name who the case is about'))
+                ->icon('heroicon-o-user-plus')
+                ->modalDescription(__('The official named, and their direct line manager, no longer see the case from now on. If that is you, you lose sight of it too.'))
+                ->visible(fn (): bool => $this->actsAs(self::PARTY_ADDERS))
+                ->schema([
+                    Select::make('office')->label(__('Office'))->options(fn (): array => $this->offices())->required()->live(),
+                    Select::make('official')->label(__('Official'))->required()
+                        ->options(fn (Get $get): array => $this->officialsOf((string) $get('office'))),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(AddReportedParty::class)->handle(
+                    $this->user(),
+                    $this->case,
+                    self::text($data, 'office'),
+                    self::text($data, 'official') === self::UNKNOWN_OFFICIAL ? null : self::text($data, 'official'),
+                    StaffAddress::current(),
+                ) !== '')),
+            Action::make('remove_party')
+                ->label(__('Remove a party named in error'))
+                ->icon('heroicon-o-user-minus')
+                ->modalDescription(__('The official, and their line manager, may see the case again. The party, and why it was removed, are kept.'))
+                ->visible(fn (): bool => $this->removableParties() !== [])
+                ->schema([
+                    Select::make('party')->label(__('Party'))->options(fn (): array => $this->removableParties())->required(),
+                    Textarea::make('reason')->label(__('Why it is removed'))->required()->maxLength(1000)->rows(3),
+                    StepUpCode::field(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    StepUpCode::grant($action, RemoveReportedParty::STEP_UP_ACTION, $this->case, $data);
+                    $this->change($action, function () use ($data): bool {
+                        app(RemoveReportedParty::class)->handle($this->user(), self::text($data, 'party'), self::reason($data), StaffAddress::current());
+
+                        return true;
+                    });
+                }),
             Action::make('split_case')
                 ->label(__('Split the case'))
                 ->icon('heroicon-o-scissors')
@@ -2344,6 +2486,7 @@ final class CasePage extends Page
         $this->clocks = null;
         $this->appeal = null;
         $this->conflicts = null;
+        $this->parties = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
