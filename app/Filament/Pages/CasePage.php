@@ -55,11 +55,13 @@ use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
 use App\Models\StaffUser;
 use App\Support\Auth\StepUpRequired;
+use App\Support\Calendar\EthiopianCalendar;
 use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -164,8 +166,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * (C05e; #335, Q128), open ones first, soonest due. The assignee, a
  * supervisor or an office head marks one done (a hearing or a field visit
  * says what came of it); whoever added it, a supervisor or an office head
- * cancels it with a reason. Adding a task comes later, as do other
- * actions and tabs.
+ * cancels it with a reason.
+ *
+ * Part s (issue #494): "Add a task", for a colleague picked from those
+ * who may take it (cases.task_assignees), while the case is being worked
+ * on: a task or a field visit due on a day, a hearing at an Addis Ababa
+ * time, a hearing or a field visit at a place. Other actions and tabs
+ * come later.
  */
 final class CasePage extends Page
 {
@@ -193,6 +200,9 @@ final class CasePage extends Page
     /** @var ?list<array<string, mixed>> read once per request and again after a change */
     private ?array $tasks = null;
 
+    /** @var ?array<string, string> read once per request */
+    private ?array $assignees = null;
+
     /** @var ?list<array{id: string, author_kind: string, author_name: ?string, author_role: ?string, body: ?string, language: ?string, created_at: string, read_at: ?string}> read once per request and again after a change */
     private ?array $thread = null;
 
@@ -215,6 +225,9 @@ final class CasePage extends Page
     private array $actsAs = [];
 
     public const REFUSALS = [CaseNotFound::class, TransitionRefused::class, TransitionNotAllowed::class];
+
+    /** The states in which tasks are added, as in cases.add_case_task. */
+    private const TASK_STATES = ['assigned', 'investigation', 'awaiting_citizen', 'on_hold', 'pending_approval', 'appeal'];
 
     public static function canAccess(): bool
     {
@@ -440,6 +453,43 @@ final class CasePage extends Page
         }
 
         return $open;
+    }
+
+    /**
+     * The colleagues a task on the case may be given, id => name; none
+     * when the person does not handle cases.
+     *
+     * @return array<string, string>
+     */
+    private function taskAssignees(): array
+    {
+        if ($this->assignees !== null) {
+            return $this->assignees;
+        }
+
+        try {
+            return $this->assignees = app(CaseTasks::class)->assignees($this->user(), $this->case);
+        } catch (CaseNotFound|CaseTaskRefused) {
+            return $this->assignees = [];
+        }
+    }
+
+    /** Whether the person adds tasks now: the case is being worked on and they handle cases. */
+    private function addsTasks(): bool
+    {
+        return in_array($this->overview()['state_key'], self::TASK_STATES, true) && $this->taskAssignees() !== [];
+    }
+
+    /**
+     * A hearing's start time, from the Addis Ababa time entered.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function startsAt(array $data): ?string
+    {
+        $value = self::optional($data, 'starts');
+
+        return $value === null ? null : CarbonImmutable::parse($value, (string) config('app.timezone'))->toIso8601String();
     }
 
     /**
@@ -1417,6 +1467,33 @@ final class CasePage extends Page
                     StepUpCode::field()->visible(fn (Get $get): bool => $get('copy') === 'original'),
                 ])
                 ->action(fn (array $data, Action $action): ?StreamedResponse => $this->openEvidence($action, $data)),
+            Action::make('add_task')
+                ->label(__('Add a task'))
+                ->icon('heroicon-o-calendar-days')
+                ->visible(fn (): bool => $this->addsTasks())
+                ->modalDescription(__('For a colleague who handles cases and sees this case, due today or later. A hearing has a start time and a place; a field visit has a place.'))
+                ->schema([
+                    Select::make('kind')->label(__('Kind'))->options(self::taskKinds())->required()->live()->default('task'),
+                    TextInput::make('title')->label(__('Title'))->required()->minLength(3)->maxLength(200),
+                    Select::make('assignee')->label(__('For'))->options(fn (): array => $this->taskAssignees())->required()->searchable(),
+                    DatePicker::make('due')->label(__('Due on'))->native(false)->format('Y-m-d')
+                        ->minDate(fn (): string => self::today()->toDateString())
+                        ->required(fn (Get $get): bool => $get('kind') !== 'hearing')
+                        ->visible(fn (Get $get): bool => $get('kind') !== 'hearing'),
+                    DateTimePicker::make('starts')->label(__('Starts at (Addis Ababa time)'))->seconds(false)->native(false)
+                        ->timezone(EthiopianCalendar::timezone())
+                        ->required(fn (Get $get): bool => $get('kind') === 'hearing')
+                        ->visible(fn (Get $get): bool => $get('kind') === 'hearing'),
+                    TextInput::make('place')->label(__('Place'))->minLength(3)->maxLength(200)
+                        ->required(fn (Get $get): bool => $get('kind') !== 'task')
+                        ->visible(fn (Get $get): bool => $get('kind') !== 'task'),
+                ])
+                ->action(fn (array $data, Action $action) => $this->changeTask($action, function () use ($data): void {
+                    app(CaseTasks::class)->add(
+                        $this->user(), $this->case, self::text($data, 'kind'), self::text($data, 'title'), self::text($data, 'assignee'),
+                        self::optional($data, 'due'), self::startsAt($data), self::optional($data, 'place'), StaffAddress::current(),
+                    );
+                })),
             Action::make('complete_task')
                 ->label(__('Mark a task done'))
                 ->icon('heroicon-o-check-circle')

@@ -81,6 +81,26 @@ final class CaseTasks
     }
 
     /**
+     * The colleagues the person may give a task on the case: active staff
+     * who handle cases and see it, by name (cases.task_assignees).
+     *
+     * @return array<string, string> id => name
+     *
+     * @throws CaseNotFound|CaseTaskRefused
+     */
+    public function assignees(StaffUser $user, string $caseId): array
+    {
+        if (! self::isUuid($caseId)) {
+            throw new CaseNotFound('No such case.');
+        }
+
+        /** @var list<object{staff_user_id: string, name: string}> $rows */
+        $rows = $this->call($user, fn (): array => DB::select('SELECT staff_user_id, name FROM cases.task_assignees(?::uuid)', [$caseId]));
+
+        return array_column(array_map(fn (object $row): array => ['id' => $row->staff_user_id, 'name' => $row->name], $rows), 'name', 'id');
+    }
+
+    /**
      * @param  ?string  $dueOn  Y-m-d; for a hearing, null or the day it starts
      * @param  ?string  $startsAt  a hearing's start time (ISO 8601 with offset); null for other kinds
      * @return string the task's id

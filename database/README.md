@@ -2451,3 +2451,12 @@ Migration `2026_12_10_014100_create_staff_last_sign_ins.php` (staff-console-map.
 - **App:** `StaffAccounts::lastSignIns`; the D11 page, `StaffAccountsPage`, shows it in Addis Ababa time, or "Never".
 
 `tests/Database/StaffLastSignInsTest.php` and `tests/Staff/StaffAccountsPageTest.php` cover it.
+
+## Who may be given a task on a case (issue #494)
+
+Migration `2026_12_10_014200_create_task_assignees.php` (screen-index.md C05e; staff-console-map.md C05; Q128):
+- **`cases.task_assignees(case)`**, for `gms_staff`: the colleagues `cases.add_case_task` accepts as the assignee of a task on the case, by name: active staff who handle cases (case officer, supervisor, office head, independent queue, appellate officer), with that role in force, who see the case under the same rules as everyone (never an excluded person; a senior-official case only for the independent queue). The caller must see the case (P0002 otherwise) and handle cases (42501). It returns the id and the name only.
+- It runs as SECURITY DEFINER, because staff read only part of `access.staff_users` and `access.role_assignments`, and is VOLATILE, because it sets `app.staff_id` to each candidate in turn to ask `cases.staff_can_see`, as `cases.add_case_task` does, and sets it back.
+- **App:** `CaseTasks::assignees`; the C05 page's "Add a task" offers these colleagues.
+
+`tests/Database/CaseTaskAssigneesTest.php` and `tests/Staff/CaseAddTaskPageTest.php` cover it.
