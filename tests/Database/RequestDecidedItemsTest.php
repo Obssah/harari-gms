@@ -171,9 +171,16 @@ it('keeps the item for 30 days, and only on a case the officer still sees', func
     expect(rdiDecided($this->officer))->toBe(['GMS-2019-001609']);
 });
 
-it('is counted by the staff alerts as a new item', function () {
+it('is counted by the staff alerts as a new item, but not on a case the officer no longer sees', function () {
     $case = rdiCase('GMS-2019-001612', 'investigation');
     (new DecideHoldRequest)->decline($this->supervisor, rdiAskHold($this->officer, $case), RDI_DECLINE);
+    $hiddenHold = rdiCase('GMS-2019-001613', 'investigation');
+    (new DecideHoldRequest)->decline($this->supervisor, rdiAskHold($this->officer, $hiddenHold), RDI_DECLINE);
+    $hiddenNr = rdiAwaiting('GMS-2019-001614');
+    (new DecideNoResponseRequest)->decline($this->supervisor, (new RequestNoResponseClosure)->handle($this->officer, $hiddenNr), RDI_DECLINE);
+    foreach ([$hiddenHold, $hiddenNr] as $hidden) {
+        DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$hidden, $this->officer->id]);
+    }
 
     expect(rdiQueue($this->officer))->toBe('queued 1')
         ->and(rdiQueue($this->colleague))->toBe('none');
