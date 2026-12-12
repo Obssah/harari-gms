@@ -2263,3 +2263,22 @@ An officer asks for a hold; a supervisor approves or declines it (staff-console-
 - **App:** `App\Actions\Cases\RequestHold`, `DecideHoldRequest` (`approve`, `decline`) and `ListHoldRequests`, in the staff RLS context, mapping refusals through `TransitionErrors`.
 
 `tests/Database/HoldRequestsTest.php` covers it.
+
+## No-response requests (issue #366)
+An officer asks to close a case for no response; a supervisor approves or declines it (staff-console-map.md T20 "CloseNoResponse → supervisor approval"; domain-model.md T20; Q143). A supervisor or the queue handler can still take T20 directly (#150).
+
+- **`cases.no_response_requests`:** who asked and how it was decided:
+  - at most one waiting per case;
+  - decided once: `approved` (T20 was taken), `declined` (with an internal reason of 10 to 2000 characters), or `lapsed`;
+  - never deleted; the decline reason may only be wiped, at the tombstone;
+  - staff who see the case read it (RLS).
+- **`cases.request_no_response_closure(case, ip)`:** a case officer who sees a case awaiting the citizen asks, only once `messaging.no_reply_due` holds (the no-reply period and, with a channel, both reminders). Audited `no_response.requested`.
+- **`cases.decide_no_response_request(request, approve, decline_reason, ip)`:** a supervisor, or the queue handler on a senior-official case, never the person who asked (four eyes).
+  - Approving takes T20 through `cases.staff_transition`, which checks the period again: a shutdown declared since the request moves it on, and the approval is refused until then. Audited `no_response.request_approved`.
+  - Declining keeps the reason for staff only; the case still awaits the citizen and the officer may ask again later. Audited `no_response.request_declined`.
+  - It returns whether T20 was taken.
+- **Lapse:** a request still waiting when the case leaves awaiting_citizen (the citizen answers, or T20 is taken directly) is `lapsed`.
+- **Approvals:** as hold requests (#364): the C03 Approvals tab for supervisors, and an approval waiting in the notification centre for supervisors and, on a senior-official case, the queue handler. Office heads do not see them, as they cannot decide them.
+- **App:** `App\Actions\Cases\RequestNoResponseClosure`, `DecideNoResponseRequest` (`approve`, `decline`) and `ListNoResponseRequests`, in the staff RLS context, mapping refusals through `TransitionErrors`.
+
+`tests/Database/NoResponseRequestsTest.php` covers it.

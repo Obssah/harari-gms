@@ -83,15 +83,18 @@ final class ListQueue
                     WHERE r.case_id = c.id AND r.trigger = 'reset'), '-infinity'))",
             // Four-eyes: never a proposal or an interim reply of my own. A
             // proposal is undecided exactly while the case is pending_approval.
-            // A hold request waits for a supervisor, never its asker (#364);
-            // an office head cannot decide one, so it is not listed for them.
+            // A hold request (#364) or a no-response request (#366) waits for a
+            // supervisor, never its asker; an office head cannot decide one,
+            // so it is not listed for them.
             CaseQueue::Approvals => "EXISTS (SELECT 1 FROM cases.resolution_proposals p
                     WHERE p.case_id = c.id AND p.decision IS NULL AND p.proposed_by <> access.current_staff_id())
                 OR EXISTS (SELECT 1 FROM sla.interim_replies r JOIN sla.case_clocks k ON k.id = r.clock_id
                     WHERE r.case_id = c.id AND k.stopped_at IS NULL AND r.sent_by <> access.current_staff_id()
                       AND NOT EXISTS (SELECT 1 FROM sla.extensions x WHERE x.interim_reply_id = r.id))
                 OR (sla.staff_acts_as(ARRAY['supervisor']) IS NOT NULL AND EXISTS (SELECT 1 FROM cases.hold_requests q
-                    WHERE q.case_id = c.id AND q.decision IS NULL AND q.requested_by <> access.current_staff_id()))",
+                    WHERE q.case_id = c.id AND q.decision IS NULL AND q.requested_by <> access.current_staff_id()))
+                OR (sla.staff_acts_as(ARRAY['supervisor']) IS NOT NULL AND EXISTS (SELECT 1 FROM cases.no_response_requests n
+                    WHERE n.case_id = c.id AND n.decision IS NULL AND n.requested_by <> access.current_staff_id()))",
             // Appeals I claimed, and unclaimed ones outside my offices (#174).
             CaseQueue::Appeals => "c.state = 'appeal' AND EXISTS (SELECT 1 FROM cases.appeals ap WHERE ap.case_id = c.id
                 AND (ap.appellate_officer_id = access.current_staff_id()
