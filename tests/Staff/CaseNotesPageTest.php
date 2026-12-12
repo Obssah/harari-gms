@@ -72,6 +72,7 @@ beforeEach(function () {
             $this->case, $this->hidden, 'Synthetic: same contractor.', $this->supervisor->id],
     );
     $this->linkedAt = cnpTime('SELECT created_at FROM cases.case_links WHERE linked_case_id = ?', [$this->sibling]);
+    $this->linkId = (string) DB::scalar('SELECT id FROM cases.case_links WHERE linked_case_id = ?', [$this->sibling]);
 
     Filament::setCurrentPanel(Filament::getPanel('staff'));
     DB::statement('SET ROLE gms_staff');
@@ -191,6 +192,8 @@ it('lists the related cases the person may see, each opening its own page', func
         ->assertSeeInOrder(['Related cases', 'GMS-2019-460002', 'Related', 'Registered', 'Synthetic: same water point, same week.', 'Staff supervisor.cnp@gms.invalid, '.$this->linkedAt, 'SLA clocks']);
 
     expect($page->instance()->related())->toBe([[
+        'id' => $this->linkId,
+        'link' => true,
         'kind' => 'Related',
         'reference' => 'GMS-2019-460002',
         'url' => CasePage::urlFor($this->sibling),
