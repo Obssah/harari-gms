@@ -130,6 +130,27 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Public messages')" :description="__('The citizen reads these. Oldest first.')">
+        @php($messages = $this->publicMessages())
+        @if ($messages === [])
+            <p class="text-sm">{{ __('No message yet.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($messages as $message)
+                    <li class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                        <p class="font-medium">{{ __(':from, :at', ['from' => $message['from'], 'at' => $message['at']]) }}@if ($message['language'] !== null) · {{ $message['language'] }}@endif</p>
+                        @if ($message['body'] === null)
+                            <p>{{ __('The message\'s text was removed with the case\'s.') }}</p>
+                        @else
+                            <p class="whitespace-pre-line">{{ $message['body'] }}</p>
+                        @endif
+                        <p class="text-gray-500 dark:text-gray-400">{{ $message['read'] }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
         @php($notes = $this->notes())
         @if ($notes === [])

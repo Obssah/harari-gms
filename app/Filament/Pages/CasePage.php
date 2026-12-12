@@ -32,6 +32,7 @@ use App\Actions\Config\ListCategories;
 use App\Actions\Config\RootCauseList;
 use App\Actions\Directory\OrgDirectory;
 use App\Actions\Directory\ReferralDestinations;
+use App\Actions\Messaging\CaseThread;
 use App\Actions\Sla\EscalateManually;
 use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
@@ -127,7 +128,12 @@ use LogicException;
  *
  * Part n (issue #484): a supervisor or the queue handler splits a case
  * with several issues before it is routed, one new case per category
- * picked (SplitCase; #323, Q122). Other actions and tabs come later.
+ * picked (SplitCase; #323, Q122).
+ *
+ * Part o (issue #486): the public messages (C05b; #133, Q168), oldest
+ * first. A case officer, a supervisor or the queue handler posts to the
+ * citizen, and marks the citizen's messages read when they have read
+ * them; opening the page marks nothing. Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -151,6 +157,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request */
     private ?array $related = null;
+
+    /** @var ?list<array{id: string, author_kind: string, author_name: ?string, author_role: ?string, body: ?string, language: ?string, created_at: string, read_at: ?string}> read once per request and again after a change */
+    private ?array $thread = null;
 
     /** @var ?list<array<string, mixed>> read once per request; a change shows on the next render */
     private ?array $proposals = null;
@@ -301,6 +310,68 @@ final class CasePage extends Page
             'language' => $note['language'] === null ? null : (self::languages()[$note['language']] ?? $note['language']),
             'body' => $note['body'],
         ], $notes);
+    }
+
+    /**
+     * The case's public messages, oldest first, ready to show. Staff see
+     * who wrote a staff message; the citizen sees only the role.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function publicMessages(): array
+    {
+        return array_map(fn (array $message): array => [
+            'from' => match ($message['author_kind']) {
+                'citizen' => __('The citizen'),
+                'staff' => __(':author (:role)', ['author' => $message['author_name'] ?? '', 'role' => MyWorkPage::state($message['author_role'] ?? '')]),
+                default => __('The system'),
+            },
+            'at' => MyWorkPage::time($message['created_at']),
+            'language' => $message['language'] === null ? null : (self::languages()[$message['language']] ?? $message['language']),
+            'body' => $message['body'],
+            'read' => match (true) {
+                $message['read_at'] !== null && $message['author_kind'] === 'citizen' => __('Read by staff :at', ['at' => MyWorkPage::time($message['read_at'])]),
+                $message['read_at'] !== null => __('Read by the citizen :at', ['at' => MyWorkPage::time($message['read_at'])]),
+                $message['author_kind'] === 'citizen' => __('Not yet read by staff'),
+                default => __('Not yet read by the citizen'),
+            },
+        ], $this->thread());
+    }
+
+    /**
+     * The case's public messages as read.
+     *
+     * @return list<array{id: string, author_kind: string, author_name: ?string, author_role: ?string, body: ?string, language: ?string, created_at: string, read_at: ?string}>
+     */
+    private function thread(): array
+    {
+        if ($this->thread !== null) {
+            return $this->thread;
+        }
+
+        try {
+            return $this->thread = app(CaseThread::class)->forCase($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /** Whether a message from the citizen waits to be marked read. */
+    private function unreadFromCitizen(): bool
+    {
+        foreach ($this->thread() as $message) {
+            if ($message['author_kind'] === 'citizen' && $message['read_at'] === null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether the person writes to the citizen: a case officer, a supervisor or the queue handler. */
+    private function writesToCitizen(): bool
+    {
+        return $this->actsAs(['case_officer', 'supervisor', 'independent_queue_handler']);
     }
 
     /**
@@ -1085,6 +1156,29 @@ final class CasePage extends Page
                     explanation: self::text($data, 'explanation'),
                     sourceIp: StaffAddress::current(),
                 ) !== '')),
+            Action::make('post_message')
+                ->label(__('Write to the citizen'))
+                ->icon('heroicon-o-chat-bubble-left-right')
+                ->visible(fn (): bool => $this->writesToCitizen())
+                ->modalDescription(__('PUBLIC: the citizen will read this. A message is never changed; a correction is a new message.'))
+                ->schema([
+                    Textarea::make('body')->label(__('Message'))->required()->maxLength(4000)->rows(5),
+                    self::languageField(__('Language of the message')),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->change($action, fn (): bool => app(CaseThread::class)->post(
+                        $this->user(), $this->case, self::text($data, 'body'), self::text($data, 'language'), StaffAddress::current(),
+                    ) !== '');
+                }),
+            Action::make('mark_read')
+                ->label(__('Mark the citizen\'s messages read'))
+                ->icon('heroicon-o-envelope-open')
+                ->visible(fn (): bool => $this->writesToCitizen() && $this->unreadFromCitizen())
+                ->requiresConfirmation()
+                ->modalDescription(__('Only once you have read them. The citizen does not see this.'))
+                ->action(function (Action $action): void {
+                    $this->change($action, fn (): int => app(CaseThread::class)->markRead($this->user(), $this->case));
+                }),
             Action::make('note')
                 ->label(__('Add an internal note'))
                 ->icon('heroicon-o-pencil-square')
@@ -1146,6 +1240,7 @@ final class CasePage extends Page
         $this->holdRequests = null;
         $this->noResponseRequests = null;
         $this->related = null;
+        $this->thread = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
