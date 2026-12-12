@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Citizen\AccountName;
 use App\Actions\Citizen\AccountSessions;
 use App\Actions\Citizen\MyCases;
 use App\Domain\Identity\AccountSessionRow;
 use App\Domain\Identity\MyCase;
+use App\Domain\Identity\NotSignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,6 +20,9 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  *
  * My grievances (A25; issue #380; Q149) lists the account's identified
  * cases, each with an account proof for the case routes.
+ *
+ * The account's name (issue #384; DPIA §4.2; Q151) is the citizen's own to
+ * set or clear; the assigned officer sees it with the number (Q150).
  */
 final class AccountController
 {
@@ -52,6 +57,36 @@ final class AccountController
             'proof' => $case->proof,
             'proof_expires_at' => $case->proofExpiresAt->format(DATE_RFC3339),
         ], $cases->list($request->bearerToken()))]);
+    }
+
+    /** GET /api/v1/account/name (operation showAccountName). */
+    public function name(Request $request, AccountName $names): JsonResponse
+    {
+        try {
+            return NoStore::json(['name' => $names->show($request->bearerToken())]);
+        } catch (NotSignedIn) {
+            return self::signedOut();
+        }
+    }
+
+    /** PUT /api/v1/account/name (operation setAccountName). */
+    public function setName(Request $request, AccountSessions $sessions, AccountName $names): JsonResponse
+    {
+        if ($sessions->check($request->bearerToken()) === null) {
+            return self::signedOut();
+        }
+        /** @var array{name: string|null} $input */
+        $input = $request->validate([
+            'name' => ['present', 'nullable', 'string', 'max:100', 'regex:/^[^\p{C}]+$/u'],
+        ]);
+
+        try {
+            $names->set($request->bearerToken(), $input['name']);
+        } catch (NotSignedIn) {
+            return self::signedOut();
+        }
+
+        return NoStore::json(['name' => $input['name']]);
     }
 
     /** DELETE /api/v1/account/sign-ins/{signInId} (operation endSignIn). */

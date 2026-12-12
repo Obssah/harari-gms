@@ -1846,6 +1846,70 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /account/name:
+    get:
+      operationId: showAccountName
+      tags: [account]
+      summary: The name on the account, if the citizen gave one
+      description: |
+        The name is the citizen's own (DPIA §4.2; Q151). Only the officer
+        assigned to one of the account's identified cases sees it, with the
+        phone number (Q150).
+      x-status: live
+      x-action: App\Actions\Citizen\AccountName::show
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The name, or null for none.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountName'
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    put:
+      operationId: setAccountName
+      tags: [account]
+      summary: Set or clear the name on the account
+      description: |
+        Up to 100 characters, with no control characters; spaces at either
+        end are dropped. `null`, or an empty name, clears it. Each change is
+        audited without the name.
+      x-status: live
+      x-action: App\Actions\Citizen\AccountName::set
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountName'
+      responses:
+        '200':
+          description: The name as kept, or null when cleared.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountName'
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '422':
+          description: The name is missing, too long, or holds a control character.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
 components:
   securitySchemes:
     proof:
@@ -2601,6 +2665,14 @@ components:
         note_key:
           type: string
           description: The key of the shutdown's public note (sla.shutdown.*), shown in the reader's language.
+    AccountName:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: [string, 'null']
+          maxLength: 100
+          description: The name the citizen gave their account (Q151), or null for none.
     Letter:
       type: object
       required: [id, kind, locale, issued_on, verify_code, content_sha256, current, content]
