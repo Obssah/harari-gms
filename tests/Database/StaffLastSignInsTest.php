@@ -62,9 +62,12 @@ beforeEach(function () {
     $this->now = (string) DB::scalar("SELECT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')");
 });
 
-it('gives an administrator every account with its newest sign-in, or none', function () {
+it('gives an administrator every account with its newest sign-in, or none, leavers too', function () {
     $officer = lsiStaff('Officer Lsi', ['case_officer']);
     $never = lsiStaff('Never Lsi');
+    $leaver = lsiStaff('Leaver Lsi');
+    lsiEvent('staff', $leaver, 'auth.signed_in');
+    DB::update("UPDATE access.staff_users SET status = 'disabled' WHERE id = ?", [$leaver]);
     lsiSignInYesterday($officer);
     lsiEvent('staff', $officer, 'auth.signed_in');
     lsiSignInYesterday($this->admin);
@@ -75,6 +78,7 @@ it('gives an administrator every account with its newest sign-in, or none', func
     expect($times)->toHaveCount((int) DB::scalar('SELECT count(*) FROM access.staff_users'))
         ->and($times[$officer])->toBe($this->now)
         ->and($times[$this->admin])->toBe($yesterday)
+        ->and($times[$leaver])->toBe($this->now)
         ->and(array_key_exists($never, $times))->toBeTrue()
         ->and($times[$never])->toBeNull();
 });
