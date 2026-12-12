@@ -99,7 +99,8 @@ it('files no identified case without a live sign-in', function () {
         $token = iapSignIn(IAP_PHONE);
         $this->withToken($token)->postJson('/api/v1/sign-out')->assertNoContent();
 
-        iapFile(null)->assertUnauthorized()->assertJsonPath('message', __('api.account.signed_out', [], 'en'));
+        $refused = iapFile(null)->assertUnauthorized()->assertJsonPath('message', __('api.account.signed_out', [], 'en'));
+        expect($refused->headers->get('Cache-Control'))->toContain('no-store');
         iapFile($token)->assertUnauthorized();
         iapFile('not-a-token')->assertUnauthorized();
 
