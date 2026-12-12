@@ -347,6 +347,26 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Who has had the case')" :description="__('Each office the case was given to, and the officer who had it. Oldest first.')">
+        @php($assignments = $this->assignments())
+        @if ($assignments === [])
+            <p class="text-sm">{{ __('The case has not been given to an office yet.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($assignments as $assignment)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ $assignment['officer'] }}</p>
+                        <p>{{ $assignment['when'] }}</p>
+                        @if ($assignment['handover'] !== null)
+                            <p>{{ $assignment['handover'] }}</p>
+                            <p class="whitespace-pre-line">{{ __('Why: :reason', ['reason' => $assignment['reason'] ?? '']) }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Who the case is about')" :description="__('The offices and officials the citizen complains about. The officials named, and their line managers, do not see the case. Oldest first.')">
         @php($parties = $this->parties())
         @if ($parties === [])

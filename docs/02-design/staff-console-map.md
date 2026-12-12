@@ -261,6 +261,9 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **The "Who the case is about" section** lists the open parties, oldest first: the office with its official or "an unknown official", and who named it, in which role and when.
   - **"Name who the case is about":** for triage, the officer and their seniors. It takes an active office, then one of that office's active officials, or an unknown official. The official and their direct line manager are excluded at once; a person who names themselves goes back to My work.
   - **"Remove a party named in error":** for a supervisor, office head or Grievance Office head. It takes a reason and a step-up for `case.party_remove`.
+- **Result (2026-12-12, #512): the C05 case page, part bb.** Who has had the case, and handing it to another officer, through `HandOverCase` and `ListCaseAssignments` of #232 (Q84):
+  - **The "Who has had the case" section** lists the assignments, oldest first: the office with the officer who had the case, or "no officer has accepted it", from when until when, and, for a handover, who handed it over, in which role, and why.
+  - **"Hand the case to another officer":** for a supervisor or the independent queue handler, when an officer has the case and someone else may take it. It offers the officers of `cases.handover_candidates` (#512) and takes a reason of up to 1000 characters. The new officer has the case at once; the state, the lead office and the clocks stay as they are.
 
 ## 5. Screen map: the `admin` panel
 

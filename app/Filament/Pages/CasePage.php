@@ -16,12 +16,15 @@ use App\Actions\Cases\DecideAppeal;
 use App\Actions\Cases\DecideHoldRequest;
 use App\Actions\Cases\DecideNoResponseRequest;
 use App\Actions\Cases\DeclareConflict;
+use App\Actions\Cases\HandOverCase;
 use App\Actions\Cases\LinkCases;
 use App\Actions\Cases\ListAppellateCandidates;
+use App\Actions\Cases\ListCaseAssignments;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListCaseTranslations;
 use App\Actions\Cases\ListConflictDeclarations;
+use App\Actions\Cases\ListHandoverCandidates;
 use App\Actions\Cases\ListHoldRequests;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
@@ -301,6 +304,12 @@ final class CasePage extends Page
 
     /** @var ?list<array{id: string, office_id: string, office_name: string, official_id: ?string, official_name: ?string, is_unknown_official: bool, added_by: string, added_by_name: string, added_role: string, added_at: string}> read once per request and again after a change */
     private ?array $parties = null;
+
+    /** @var ?list<array{id: string, office_id: string, officer_id: ?string, officer_name: ?string, assigned_at: string, accepted_at: ?string, ended_at: ?string, handed_by: ?string, handed_by_name: ?string, handed_role: ?string, handover_reason: ?string}> read once per request and again after a change */
+    private ?array $assignments = null;
+
+    /** @var ?array<string, string> read once per request and again after a change */
+    private ?array $handoverCandidates = null;
 
     /** Each level's rank, as cases.sensitivity_rank: sea_sh and senior_official side by side. */
     private const SENSITIVITY_RANKS = ['normal' => 0, 'sensitive' => 1, 'sea_sh' => 2, 'senior_official' => 2];
@@ -603,6 +612,73 @@ final class CasePage extends Page
             'party' => self::partyName($party),
             'by' => __('Named by :name, as :role, :at', ['name' => $party['added_by_name'], 'role' => MyWorkPage::state($party['added_role']), 'at' => MyWorkPage::time($party['added_at'])]),
         ], $this->partyRows());
+    }
+
+    /**
+     * Who has had the case, oldest first: each office it was given to, the
+     * officer who had it, and, for a handover, who handed it over and why.
+     *
+     * @return list<array<string, ?string>>
+     */
+    public function assignments(): array
+    {
+        $offices = array_column(app(OrgDirectory::class)->tree($this->user()), 'name', 'id');
+
+        return array_map(fn (array $assignment): array => [
+            'officer' => __(':office: :officer', [
+                'office' => $offices[$assignment['office_id']] ?? $assignment['office_id'],
+                'officer' => $assignment['officer_name'] ?? __('no officer has accepted it'),
+            ]),
+            'when' => $assignment['ended_at'] === null
+                ? __('From :from, and has it now', ['from' => MyWorkPage::time($assignment['assigned_at'])])
+                : __('From :from to :to', ['from' => MyWorkPage::time($assignment['assigned_at']), 'to' => MyWorkPage::time($assignment['ended_at'])]),
+            'handover' => self::handover($assignment['handed_by_name'], $assignment['handed_role']),
+            'reason' => $assignment['handover_reason'],
+        ], $this->assignmentRows());
+    }
+
+    /** Who handed the case over, and as what; null for an assignment that was no handover. */
+    private static function handover(?string $name, ?string $role): ?string
+    {
+        if ($role === null) {
+            return null;
+        }
+
+        return __('Handed over by :name, as :role', ['name' => $name ?? __('A staff member'), 'role' => MyWorkPage::state($role)]);
+    }
+
+    /**
+     * The case's assignments, read once per request.
+     *
+     * @return list<array{id: string, office_id: string, officer_id: ?string, officer_name: ?string, assigned_at: string, accepted_at: ?string, ended_at: ?string, handed_by: ?string, handed_by_name: ?string, handed_role: ?string, handover_reason: ?string}>
+     */
+    private function assignmentRows(): array
+    {
+        try {
+            return $this->assignments ??= app(ListCaseAssignments::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /**
+     * The officers the case can be handed to, id => name: none when the
+     * person is not a supervisor or the independent queue handler, or no
+     * officer has accepted the case.
+     *
+     * @return array<string, string>
+     */
+    private function handoverCandidates(): array
+    {
+        if (! $this->actsAs(['supervisor', 'independent_queue_handler'])) {
+            return [];
+        }
+
+        try {
+            return $this->handoverCandidates ??= app(ListHandoverCandidates::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound|TransitionNotAllowed|TransitionRefused) {
+            return $this->handoverCandidates = [];
+        }
     }
 
     /**
@@ -2160,6 +2236,18 @@ final class CasePage extends Page
                         return true;
                     });
                 }),
+            Action::make('hand_over_case')
+                ->label(__('Hand the case to another officer'))
+                ->icon('heroicon-o-arrows-right-left')
+                ->modalDescription(__('The officer you pick has the case at once, and the officer who had it no longer does. The state, the lead office and the clocks stay as they are.'))
+                ->visible(fn (): bool => $this->handoverCandidates() !== [])
+                ->schema([
+                    Select::make('officer')->label(__('Officer'))->options(fn (): array => $this->handoverCandidates())->required(),
+                    Textarea::make('reason')->label(__('Why the case is handed over'))->required()->maxLength(1000)->rows(3),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(HandOverCase::class)->handle(
+                    $this->user(), $this->case, self::text($data, 'officer'), self::reason($data), StaffAddress::current(),
+                ) !== '')),
             Action::make('split_case')
                 ->label(__('Split the case'))
                 ->icon('heroicon-o-scissors')
@@ -2487,6 +2575,8 @@ final class CasePage extends Page
         $this->appeal = null;
         $this->conflicts = null;
         $this->parties = null;
+        $this->assignments = null;
+        $this->handoverCandidates = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);

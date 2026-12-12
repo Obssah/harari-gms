@@ -1537,6 +1537,19 @@ Migration `2026_12_10_007100_create_officer_handovers.php` lets a supervisor mov
 
 `tests/Database/OfficerHandoverTest.php` covers it.
 
+## Who a case can be handed to (issue #512)
+
+Migration `2026_12_10_014400_create_handover_candidates.php` (staff-console-map.md C05; Q84):
+- **`cases.handover_candidates(case)`**, for `gms_staff`: the officers `cases.hand_over_case` accepts, by name:
+  - active staff with `case_officer` or `independent_queue_handler` in force;
+  - who see the case under the same rules as everyone (never an excluded person; a senior-official case only for the independent queue);
+  - other than the officer who has it.
+- The caller must see the case (P0002 otherwise) and act as a supervisor or the independent queue handler (42501). The case must have an accepted officer (55000). It returns the id and the name only.
+- It runs as SECURITY DEFINER, because staff read only part of `access.staff_users` and `access.role_assignments`. It is VOLATILE, because it sets `app.staff_id` to each candidate in turn to ask `cases.staff_can_see`, as `cases.hand_over_case` does, and sets it back.
+- **App:** `ListHandoverCandidates`; the C05 page's "Hand the case to another officer" offers these officers.
+
+`tests/Database/HandoverCandidatesTest.php` and `tests/Staff/CaseHandoverPageTest.php` cover it.
+
 ## A case handed to me in the staff notification centre (issue #234)
 Migration `2026_12_10_007200_list_handover_items.php` adds `case_handed_over` items to `messaging.staff_notice_items` (notifications.md §6; Q84, Q85). Its `down()` puts the function back, byte for byte.
 
