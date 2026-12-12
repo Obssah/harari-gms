@@ -252,6 +252,11 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **The "Conflict declarations" section:** a supervisor sees every declaration on the case, newest first: who declared and when, their reason, and whether it is open or who cleared it, when and why. Anyone else reads only their own through RLS, and loses sight of the case once they declare, so the section tells them that only a supervisor sees the declarations.
   - **"Declare a conflict of interest"** (`DeclareConflict`): offered to anyone who sees the case. It takes a reason, hides the case at once and sends the person back to My work.
   - **"Clear a conflict declaration"** (`ClearConflict`): a supervisor picks an open declaration and gives a reason. It needs a step-up for `conflict.clear` on the case.
+- **Result (2026-12-12, #508): the C05 case page, part z.** `SetSensitivity` (C06) on the case page, through the actions of #222:
+  - **"Raise the sensitivity":** for triage, the officer and their seniors. It offers only the levels above the case's, and takes a reason of 10 to 2000 characters.
+  - **"Lower the sensitivity":** for a supervisor, office head or Grievance Office head, on a case that is not normal. It offers the levels below and the move between `sea_sh` and `senior_official`, and needs a reason and a step-up for `case.sensitivity_lower`.
+  - **A case moved to `senior_official`** leaves everyone but the independent queue, so the page sends them back to My work.
+  - **The "Sensitivity changes" section** lists `ListSensitivityChanges`, oldest first: from which level to which, who made the change, in which role and when, and why.
 
 ## 5. Screen map: the `admin` panel
 

@@ -347,6 +347,25 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Sensitivity changes')" :description="__('Who changed how sensitive the case is, and why. Oldest first.')">
+        @php($sensitivityChanges = $this->sensitivityChanges())
+        @if ($sensitivityChanges === [])
+            <p class="text-sm">{{ __('No change of sensitivity is recorded on this case.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($sensitivityChanges as $change)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ $change['change'] }}</p>
+                        <p>{{ $change['by'] }}</p>
+                        @if ($change['reason'] !== null)
+                            <p class="whitespace-pre-line">{{ $change['reason'] }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Conflict declarations')" :description="__('Whoever declares no longer sees the case until a supervisor clears it. Newest first.')">
         @php($conflicts = $this->conflicts())
         @if ($conflicts === null)

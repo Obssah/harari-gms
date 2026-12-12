@@ -27,6 +27,7 @@ use App\Actions\Cases\ListLinkedCases;
 use App\Actions\Cases\ListMergedCases;
 use App\Actions\Cases\ListNoResponseRequests;
 use App\Actions\Cases\ListResolutionProposals;
+use App\Actions\Cases\ListSensitivityChanges;
 use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\ReassignAppeal;
@@ -35,6 +36,7 @@ use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\RequestNoResponseClosure;
 use App\Actions\Cases\RequestTranslation;
 use App\Actions\Cases\SearchCases;
+use App\Actions\Cases\SetSensitivity;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseAppeal;
 use App\Actions\Cases\ShowCaseDescription;
@@ -223,6 +225,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Part y (issue #506): the conflict declarations on the case (C11).
  * Anyone who sees the case declares one, and the case is hidden from
  * them at once; a supervisor clears one with a reason and a step-up.
+ *
+ * Part z (issue #508): the case's sensitivity (C06 on C05). Triage, the
+ * officer and their seniors raise it; a supervisor or above lowers it,
+ * or moves it sideways, with a step-up. Its changes are listed.
  * Other actions and tabs come later.
  */
 final class CasePage extends Page
@@ -269,6 +275,15 @@ final class CasePage extends Page
 
     /** @var ?list<array{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}> read once per request and again after a change */
     private ?array $conflicts = null;
+
+    /** The roles that raise a case's sensitivity, as in cases.set_sensitivity (Q79). */
+    private const SENSITIVITY_RAISERS = ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head'];
+
+    /** The roles that lower it, or move it sideways, as in cases.set_sensitivity. */
+    private const SENSITIVITY_LOWERERS = ['supervisor', 'office_head', 'grievance_office_head'];
+
+    /** Each level's rank, as cases.sensitivity_rank: sea_sh and senior_official side by side. */
+    private const SENSITIVITY_RANKS = ['normal' => 0, 'sensitive' => 1, 'sea_sh' => 2, 'senior_official' => 2];
 
     /** @var ?list<array{request_id: string, source_kind: string, source_id: string, source_language: string, target_locale: string, requested_at: string, done_at: ?string, translation_id: ?string, text: ?string, translated_by: ?string}> read once per request and again after a change */
     private ?array $translations = null;
@@ -420,6 +435,7 @@ final class CasePage extends Page
             'urgent' => $case['is_urgent'],
             'level' => 'L'.$case['escalation_level'],
             'sensitivity' => MyWorkPage::state($case['sensitivity']),
+            'sensitivity_key' => $case['sensitivity'],
             'transfers' => $case['transfer_count'],
             'appeals' => $case['appeal_count'],
             'consent_missing' => $case['consent_missing'],
@@ -538,6 +554,78 @@ final class CasePage extends Page
                 : __('Cleared by :name, :at', ['name' => $names[$row['cleared_by'] ?? ''] ?? '', 'at' => MyWorkPage::time($row['cleared_at'])]),
             'clear_reason' => $row['clear_reason'],
         ], $rows);
+    }
+
+    /**
+     * The case's sensitivity changes, oldest first, ready to show (C06 on
+     * C05; issue #508).
+     *
+     * @return list<array<string, ?string>>
+     */
+    public function sensitivityChanges(): array
+    {
+        return array_map(fn (array $change): array => [
+            'change' => __('From :from to :to', ['from' => self::sensitivities()[$change['from']] ?? $change['from'], 'to' => self::sensitivities()[$change['to']] ?? $change['to']]),
+            'by' => __(':name, as :role, :at', ['name' => $change['changed_by_name'], 'role' => MyWorkPage::state($change['changed_role']), 'at' => MyWorkPage::time($change['changed_at'])]),
+            'reason' => $change['reason'],
+        ], app(ListSensitivityChanges::class)->handle($this->user(), $this->case));
+    }
+
+    /**
+     * The levels of sensitivity (cases.cases.sensitivity).
+     *
+     * @return array<string, string>
+     */
+    public static function sensitivities(): array
+    {
+        return [
+            'normal' => __('Normal'),
+            'sensitive' => __('Sensitive'),
+            'sea_sh' => __('Sexual exploitation, abuse or harassment'),
+            'senior_official' => __('About a senior official: the independent queue'),
+        ];
+    }
+
+    /**
+     * The levels above the case's, id => label; none for anyone who may not raise it.
+     *
+     * @return array<string, string>
+     */
+    private function higherSensitivities(): array
+    {
+        if (! $this->actsAs(self::SENSITIVITY_RAISERS)) {
+            return [];
+        }
+
+        $rank = self::SENSITIVITY_RANKS[$this->sensitivity()] ?? 0;
+
+        return array_filter(self::sensitivities(), fn (string $level): bool => self::SENSITIVITY_RANKS[$level] > $rank, ARRAY_FILTER_USE_KEY);
+    }
+
+    /** The case's sensitivity, as stored. */
+    private function sensitivity(): string
+    {
+        $sensitivity = $this->overview()['sensitivity_key'];
+
+        return is_string($sensitivity) ? $sensitivity : 'normal';
+    }
+
+    /**
+     * The levels below the case's, and the one beside it, id => label;
+     * none for anyone who may not lower it.
+     *
+     * @return array<string, string>
+     */
+    private function lowerSensitivities(): array
+    {
+        if (! $this->actsAs(self::SENSITIVITY_LOWERERS)) {
+            return [];
+        }
+
+        $current = $this->sensitivity();
+        $rank = self::SENSITIVITY_RANKS[$current] ?? 0;
+
+        return array_filter(self::sensitivities(), fn (string $level): bool => $level !== $current && self::SENSITIVITY_RANKS[$level] <= $rank, ARRAY_FILTER_USE_KEY);
     }
 
     /**
@@ -1901,6 +1989,34 @@ final class CasePage extends Page
 
                         return true;
                     });
+                }),
+            Action::make('raise_sensitivity')
+                ->label(__('Raise the sensitivity'))
+                ->icon('heroicon-o-eye-slash')
+                ->modalDescription(__('Fewer people see the case from now on. A case about a senior official goes to the independent queue at once.'))
+                ->visible(fn (): bool => $this->higherSensitivities() !== [])
+                ->schema([
+                    Select::make('sensitivity')->label(__('New sensitivity'))->options(fn (): array => $this->higherSensitivities())->required(),
+                    Textarea::make('reason')->label(__('Why'))->required()->minLength(10)->maxLength(2000)->rows(3),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(SetSensitivity::class)->handle(
+                    $this->user(), $this->case, self::text($data, 'sensitivity'), self::reason($data), StaffAddress::current(),
+                ) !== '')),
+            Action::make('lower_sensitivity')
+                ->label(__('Lower the sensitivity'))
+                ->icon('heroicon-o-eye')
+                ->modalDescription(__('More people may see the case from now on, so this needs a supervisor and an authenticator code. It also moves a case between sexual exploitation, abuse or harassment and a senior official.'))
+                ->visible(fn (): bool => $this->lowerSensitivities() !== [])
+                ->schema([
+                    Select::make('sensitivity')->label(__('New sensitivity'))->options(fn (): array => $this->lowerSensitivities())->required(),
+                    Textarea::make('reason')->label(__('Why'))->required()->minLength(10)->maxLength(2000)->rows(3),
+                    StepUpCode::field(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    StepUpCode::grant($action, SetSensitivity::STEP_UP_ACTION, $this->case, $data);
+                    $this->change($action, fn (): bool => app(SetSensitivity::class)->handle(
+                        $this->user(), $this->case, self::text($data, 'sensitivity'), self::reason($data), StaffAddress::current(),
+                    ) !== '');
                 }),
             Action::make('split_case')
                 ->label(__('Split the case'))
