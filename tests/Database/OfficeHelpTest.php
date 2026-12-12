@@ -343,7 +343,7 @@ it('lists a case requests and an inbox: open first, soonest due, then the latest
     $doneLater = hlpAsk($this->officer, ['case' => $fourth]);
     hlp()->answer($this->helper, $doneLater, 'Answered second.');
     DB::statement('SET LOCAL session_replication_role = replica');
-    DB::update('UPDATE cases.help_requests SET due_on = ? WHERE id = ?', [hlpDay(-1), $first]);
+    DB::update('UPDATE cases.help_requests SET due_on = ? WHERE id IN (?, ?)', [hlpDay(-1), $first, $done]);
     DB::statement('SET LOCAL session_replication_role = origin');
 
     $inbox = hlpInbox($this->helper);
@@ -356,6 +356,7 @@ it('lists a case requests and an inbox: open first, soonest due, then the latest
         ->and($list[0])->toMatchArray(['to_office_id' => $this->thirdOffice, 'to_office_name' => 'Synthetic third office', 'due_on' => hlpDay(1),
             'overdue' => false, 'status' => 'open', 'question' => HLP_QUESTION, 'reply' => null, 'asked_by' => $this->officer->id, 'closed_by' => null])
         ->and(hlpForCase($this->officer, $second)[0]['overdue'])->toBeTrue()
+        ->and(hlpForCase($this->officer, $third)[0]['overdue'])->toBeFalse()
         ->and(fn () => hlpForCase($this->helper))->toThrow(CaseNotFound::class)
         ->and(fn () => hlpForCase($this->officer, 'not-a-uuid'))->toThrow(CaseNotFound::class);
 });
