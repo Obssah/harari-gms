@@ -169,6 +169,34 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Tasks, hearings and field visits')" :description="__('Open ones first, soonest due; then closed ones, most recent first. Days and times in Addis Ababa.')">
+        @php($tasks = $this->tasks())
+        @if ($tasks === [])
+            <p class="text-sm">{{ __('No task yet.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($tasks as $task)
+                    <li class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                        <p class="font-medium">{{ __(':kind: :title', ['kind' => $task['kind'], 'title' => $task['title'] ?? __('Text removed with the case\'s')]) }}</p>
+                        <p>{{ __('For :assignee, due :due · :status', ['assignee' => $task['assignee'], 'due' => $task['due'], 'status' => $task['status']]) }}</p>
+                        @if ($task['starts'] !== null)
+                            <p>{{ __('Starts :at', ['at' => $task['starts']]) }}</p>
+                        @endif
+                        @if ($task['place'] !== null)
+                            <p>{{ __('At :place', ['place' => $task['place']]) }}</p>
+                        @endif
+                        @if ($task['outcome'] !== null)
+                            <p class="whitespace-pre-line">{{ $task['outcome'] }}</p>
+                        @endif
+                        @if ($task['closed_at'] !== null)
+                            <p class="text-gray-500 dark:text-gray-400">{{ __('Closed :at', ['at' => $task['closed_at']]) }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
         @php($notes = $this->notes())
         @if ($notes === [])

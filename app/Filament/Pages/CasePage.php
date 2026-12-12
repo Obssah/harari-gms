@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Cases\AddInternalNote;
+use App\Actions\Cases\CaseTasks;
 use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\CloseEarly;
 use App\Actions\Cases\DecideHoldRequest;
@@ -38,6 +39,8 @@ use App\Actions\Messaging\CaseThread;
 use App\Actions\Sla\EscalateManually;
 use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
+use App\Domain\Cases\CaseTaskNotFound;
+use App\Domain\Cases\CaseTaskRefused;
 use App\Domain\Cases\ClosureReason;
 use App\Domain\Cases\HoldReason;
 use App\Domain\Cases\TransitionNotAllowed;
@@ -155,7 +158,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * safe copy without metadata, or the original with a step-up, each
  * recorded in the item's custody and the audit log. Only the assigned
  * officer, a supervisor or the appellate officer holding the appeal
- * opens evidence; the database decides. Other actions and tabs come later.
+ * opens evidence; the database decides.
+ *
+ * Part r (issue #492): the case's tasks, hearings and field visits
+ * (C05e; #335, Q128), open ones first, soonest due. The assignee, a
+ * supervisor or an office head marks one done (a hearing or a field visit
+ * says what came of it); whoever added it, a supervisor or an office head
+ * cancels it with a reason. Adding a task comes later, as do other
+ * actions and tabs.
  */
 final class CasePage extends Page
 {
@@ -179,6 +189,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request */
     private ?array $related = null;
+
+    /** @var ?list<array<string, mixed>> read once per request and again after a change */
+    private ?array $tasks = null;
 
     /** @var ?list<array{id: string, author_kind: string, author_name: ?string, author_role: ?string, body: ?string, language: ?string, created_at: string, read_at: ?string}> read once per request and again after a change */
     private ?array $thread = null;
@@ -358,6 +371,90 @@ final class CasePage extends Page
                 default => __('Not yet read by the citizen'),
             },
         ], $this->thread());
+    }
+
+    /**
+     * The case's tasks, hearings and field visits, open ones first and
+     * soonest due, then closed ones, most recently closed first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function tasks(): array
+    {
+        if ($this->tasks !== null) {
+            return $this->tasks;
+        }
+
+        try {
+            $tasks = app(CaseTasks::class)->forCase($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return $this->tasks = array_map(fn (array $task): array => [
+            'id' => $task['id'],
+            'open' => $task['status'] === 'open',
+            'kind' => self::taskKinds()[$task['kind']] ?? $task['kind'],
+            'title' => $task['title'],
+            'assignee' => $task['assignee_name'],
+            'due' => $task['due_on'],
+            'starts' => $task['starts_at'] === null ? null : MyWorkPage::time($task['starts_at']),
+            'place' => $task['place'],
+            'status' => match (true) {
+                $task['status'] === 'done' => __('Done'),
+                $task['status'] === 'cancelled' => __('Cancelled'),
+                $task['overdue'] => __('Open, overdue'),
+                default => __('Open'),
+            },
+            'outcome' => match (true) {
+                $task['outcome'] === null => null,
+                $task['status'] === 'cancelled' => __('Why it was cancelled: :text', ['text' => $task['outcome']]),
+                default => __('What came of it: :text', ['text' => $task['outcome']]),
+            },
+            'closed_at' => $task['closed_at'] === null ? null : MyWorkPage::time($task['closed_at']),
+        ], $tasks);
+    }
+
+    /** @return array<string, string> */
+    public static function taskKinds(): array
+    {
+        return [
+            'task' => __('Task'),
+            'hearing' => __('Hearing'),
+            'field_visit' => __('Field visit'),
+        ];
+    }
+
+    /**
+     * The open tasks: id => kind, title and due day.
+     *
+     * @return array<string, string>
+     */
+    private function openTasks(): array
+    {
+        $open = [];
+        foreach ($this->tasks() as $task) {
+            if ($task['open'] === true && is_string($task['id'])) {
+                $open[$task['id']] = __(':kind: :title, due :due', ['kind' => $task['kind'], 'title' => $task['title'] ?? '', 'due' => $task['due']]);
+            }
+        }
+
+        return $open;
+    }
+
+    /**
+     * Runs a change to a task and reads the tasks again.
+     *
+     * @param  Closure(): void  $change
+     */
+    private function changeTask(Action $action, Closure $change): void
+    {
+        ConsoleChange::run($action, function () use ($change): bool {
+            $change();
+
+            return true;
+        }, [CaseTaskNotFound::class, CaseTaskRefused::class]);
+        $this->tasks = null;
     }
 
     /**
@@ -1320,6 +1417,30 @@ final class CasePage extends Page
                     StepUpCode::field()->visible(fn (Get $get): bool => $get('copy') === 'original'),
                 ])
                 ->action(fn (array $data, Action $action): ?StreamedResponse => $this->openEvidence($action, $data)),
+            Action::make('complete_task')
+                ->label(__('Mark a task done'))
+                ->icon('heroicon-o-check-circle')
+                ->visible(fn (): bool => $this->openTasks() !== [])
+                ->modalDescription(__('The assignee, a supervisor or an office head marks a task done. A hearing or a field visit says what came of it.'))
+                ->schema([
+                    Select::make('task')->label(__('Task'))->options(fn (): array => $this->openTasks())->required(),
+                    Textarea::make('outcome')->label(__('What came of it'))->minLength(3)->maxLength(2000)->rows(4),
+                ])
+                ->action(fn (array $data, Action $action) => $this->changeTask($action, fn () => app(CaseTasks::class)->complete(
+                    $this->user(), self::text($data, 'task'), self::optional($data, 'outcome'), StaffAddress::current(),
+                ))),
+            Action::make('cancel_task')
+                ->label(__('Cancel a task'))
+                ->icon('heroicon-o-x-circle')
+                ->visible(fn (): bool => $this->openTasks() !== [])
+                ->modalDescription(__('Whoever added the task, a supervisor or an office head cancels it.'))
+                ->schema([
+                    Select::make('task')->label(__('Task'))->options(fn (): array => $this->openTasks())->required(),
+                    Textarea::make('reason')->label(__('Reason'))->required()->minLength(3)->maxLength(2000)->rows(4),
+                ])
+                ->action(fn (array $data, Action $action) => $this->changeTask($action, fn () => app(CaseTasks::class)->cancel(
+                    $this->user(), self::text($data, 'task'), self::reason($data), StaffAddress::current(),
+                ))),
             Action::make('note')
                 ->label(__('Add an internal note'))
                 ->icon('heroicon-o-pencil-square')
