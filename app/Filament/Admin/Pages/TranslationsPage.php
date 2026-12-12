@@ -135,7 +135,7 @@ final class TranslationsPage extends Page implements HasTable
 
         return $table
             ->records(fn (?array $filters, ?string $search, int|string $page, int|string $recordsPerPage): Paginator => $this->strings(
-                self::chosen($filters, 'locale') ?? ($locales[0] ?? 'am'),
+                self::locale($filters, $locales),
                 self::chosen($filters, 'state'),
                 $search,
                 max(1, (int) $page),
@@ -197,6 +197,20 @@ final class TranslationsPage extends Page implements HasTable
                         StepUpCode::user(), $record['key'], $record['locale'], StaffAddress::current(),
                     ) !== '', self::REFUSALS)),
             ]);
+    }
+
+    /**
+     * The language chosen in the filter when the person works in it, else
+     * their first: a value sent by hand for another language is not read.
+     *
+     * @param  array<string, mixed>|null  $filters
+     * @param  list<string>  $locales
+     */
+    private static function locale(?array $filters, array $locales): string
+    {
+        $chosen = self::chosen($filters, 'locale');
+
+        return $chosen !== null && in_array($chosen, $locales, true) ? $chosen : ($locales[0] ?? 'am');
     }
 
     /** @param array<string, mixed>|null $filters */

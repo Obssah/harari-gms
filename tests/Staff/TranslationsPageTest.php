@@ -171,8 +171,11 @@ it('lists the strings of the person\'s language with their English, translation 
 
 it('filters by state and searches the key, the English and the translation', function () {
     $this->actingAs($this->reviewer);
+    $page = Livewire::test(TranslationsPage::class);
+    expect($page->instance()->getTable()->isSearchable())->toBeTrue()
+        ->and($page->instance()->getTable()->getFilter('locale')?->getOptions())->toBe(['am' => 'am']);
 
-    Livewire::test(TranslationsPage::class)
+    $page->assertSet('tableFilters.locale.value', 'am')
         ->filterTable('state', 'missing')
         ->assertCanSeeTableRecords(['letter.greeting'])
         ->assertCanNotSeeTableRecords(['common.yes', 'api.case_missing'])
@@ -205,7 +208,8 @@ it('offers translating in the person\'s languages, and approving only another pe
     $this->actingAs($this->translator);
     Livewire::test(TranslationsPage::class)
         ->assertTableActionVisible('translate', 'letter.greeting')
-        ->assertTableActionHidden('approve', 'api.case_missing');
+        ->assertTableActionHidden('approve', 'api.case_missing')
+        ->assertTableActionHidden('approve', 'staff.queue_title');
 
     $this->actingAs($this->reviewer);
     Livewire::test(TranslationsPage::class)
@@ -278,7 +282,7 @@ it('shows the database refusing a change, in its own words', function () {
         DB::unprepared(<<<'SQL'
             CREATE FUNCTION public.tsp_refuse() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
-              RAISE EXCEPTION 'synthetic refusal of this string' USING ERRCODE = '42501';
+              RAISE EXCEPTION 'synthetic refusal of this string.' USING ERRCODE = '42501';
             END
             $$;
             CREATE TRIGGER tsp_refuse BEFORE UPDATE ON config.ui_translations
@@ -328,4 +332,57 @@ it('says who translated and approved a string', function () {
         ->and(TranslationsPage::who('A', null))->toBe('Translated by A')
         ->and(TranslationsPage::who(null, 'B'))->toBe('approved by B')
         ->and(TranslationsPage::who(null, null))->toBeNull();
+});
+
+it('works in the language chosen in the filter, for a person with two', function () {
+    $both = tspOwner(fn (): StaffUser => tspStaff('both.tsp@gms.invalid', 'translator', ['am', 'om']));
+    $this->actingAs($both);
+
+    $page = Livewire::test(TranslationsPage::class);
+    expect($page->instance()->getTable()->getFilter('locale')?->getOptions())->toBe(['om' => 'om', 'am' => 'am']);
+
+    $page->assertSet('tableFilters.locale.value', 'om')
+        ->filterTable('locale', 'am')
+        ->assertCanSeeTableRecords(['common.yes'])
+        ->assertSee('[am] synthetic yes')
+        ->filterTable('locale', 'om')
+        ->assertDontSee('[am] synthetic yes')
+        ->callTableAction('translate', 'common.yes', ['text' => '[om] synthetic yes'])
+        ->assertHasNoTableActionErrors()
+        ->assertSee('[om] synthetic yes');
+    $stored = tspOwner(fn (): array => array_map(fn (object $r): string => $r->locale.' '.$r->status.' '.$r->text, DB::select(
+        "SELECT locale, status, text FROM config.ui_translations WHERE key = 'common.yes' ORDER BY locale",
+    )));
+
+    expect(tspNotices())->toBe(['Saved'])
+        ->and($stored)->toBe(['am approved [am] synthetic yes', 'om draft [om] synthetic yes']);
+});
+
+it('reads as many strings as the page size, and the page asked for', function () {
+    $extra = [];
+    foreach (range(1, 30) as $n) {
+        $extra[sprintf('zz.synthetic_%02d', $n)] = 'Synthetic string '.$n;
+    }
+    tspOwner(fn () => DB::select('SELECT * FROM config.sync_ui_source_strings(?::jsonb)', [json_encode((object) array_merge(TSP_ENGLISH, $extra))]));
+    $this->actingAs($this->reviewer);
+
+    Livewire::test(TranslationsPage::class)
+        ->assertCanSeeTableRecords(['api.case_missing', 'zz.synthetic_20'])
+        ->assertCanNotSeeTableRecords(['zz.synthetic_21'])
+        ->call('gotoPage', 2)
+        ->assertCanSeeTableRecords(['zz.synthetic_21', 'zz.synthetic_30'])
+        ->assertCanNotSeeTableRecords(['api.case_missing', 'zz.synthetic_20'])
+        ->set('tableRecordsPerPage', 50)
+        ->call('gotoPage', 1)
+        ->assertCanSeeTableRecords(['api.case_missing', 'zz.synthetic_21', 'zz.synthetic_30']);
+});
+
+it('keeps to the person\'s own languages, whatever the filter is sent', function () {
+    $this->actingAs($this->translator);
+
+    Livewire::test(TranslationsPage::class)
+        ->filterTable('locale', 'har')
+        ->assertCanSeeTableRecords(['common.yes'])
+        ->assertSee('[am] synthetic yes')
+        ->assertTableActionVisible('translate', 'common.yes');
 });
