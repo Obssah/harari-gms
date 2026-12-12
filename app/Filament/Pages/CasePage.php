@@ -103,8 +103,12 @@ use LogicException;
  * The case officer asks a supervisor once the no-reply period and the
  * reminders have passed; a supervisor, never the one who asked, approves
  * the waiting request or declines it with a reason, or closes the case
- * directly when no request waits. The requests are listed. Other actions
- * and tabs come later.
+ * directly when no request waits. The requests are listed.
+ *
+ * Part k (issue #478): T22, reopening a closed case to correct an error,
+ * with a reason (Q167) and a step-up, within the reopen period and never
+ * after a withdrawal; the database checks both. Other actions and tabs
+ * come later.
  */
 final class CasePage extends Page
 {
@@ -524,6 +528,21 @@ final class CasePage extends Page
     }
 
     /**
+     * Why a closed case is reopened (T22; Q167): only to correct an error.
+     *
+     * @return array<string, string>
+     */
+    public static function reopenReasons(): array
+    {
+        return [
+            'wrong_decision' => __('The decision was wrong'),
+            'evidence_missed' => __('Evidence was missed'),
+            'closed_by_mistake' => __('The case was closed by mistake'),
+            'procedure_not_followed' => __('The procedure was not followed'),
+        ];
+    }
+
+    /**
      * The active offices of the organisation directory (D01), id => name.
      *
      * @return array<string, string>
@@ -738,6 +757,21 @@ final class CasePage extends Page
                 ->action(fn (Action $action) => $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
                     $this->user(), $this->case, CaseAction::CloseNoResponse, $this->transitions()['close_no_response'] ?? '', sourceIp: StaffAddress::current(),
                 ) !== '')),
+            Action::make('reopen_case')
+                ->label(__('Reopen the case'))
+                ->icon('heroicon-o-arrow-path')
+                ->modalDescription(__('Only to correct an error, within the reopen period. The case goes back to investigation.'))
+                ->visible(fn (): bool => isset($this->transitions()['reopen_case']))
+                ->schema([
+                    Select::make('reason')->label(__('Why'))->options(self::reopenReasons())->required(),
+                    StepUpCode::field(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    StepUpCode::grant($action, CaseAction::ReopenCase->stepUpAction(), $this->case, $data);
+                    $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
+                        $this->user(), $this->case, CaseAction::ReopenCase, $this->transitions()['reopen_case'] ?? '', self::text($data, 'reason'), sourceIp: StaffAddress::current(),
+                    ) !== '');
+                }),
             Action::make('propose_resolution')
                 ->label(__('Propose a resolution'))
                 ->icon('heroicon-o-check-badge')
