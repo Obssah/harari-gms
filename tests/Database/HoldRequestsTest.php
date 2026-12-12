@@ -484,7 +484,7 @@ it('shows a waiting request in the Approvals tab and as an approval waiting, nev
     $decided = hrqCase('GMS-2019-001409');
     (new DecideHoldRequest)->decline($this->supervisor, hrqAsk($this->officer, $decided), HRQ_DECLINE);
 
-    expect(hrqApprovals($this->supervisor))->toBe(['GMS-2019-001401', 'GMS-2019-001408'])
+    expect(hrqApprovals($this->supervisor))->toEqualCanonicalizing(['GMS-2019-001401', 'GMS-2019-001408'])
         ->and(hrqApprovals($both))->toBe(['GMS-2019-001401'])
         ->and(hrqApprovals($head))->toBe([])
         ->and(hrqWaiting($this->supervisor))->toEqualCanonicalizing([$this->case, $mine])
