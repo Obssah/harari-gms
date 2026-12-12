@@ -208,6 +208,7 @@ it('hides counts under 5, and the smallest shown one when only one is hidden', f
     expect(oscRow($result, $this->officeA)['filed'])->toBeNull()
         ->and(oscRow($result, $this->officeB)['filed'])->toBe(9)
         ->and(oscRow($result, $this->officeC)['filed'])->toBeNull()
+        ->and(oscRow($result, $this->officeC)['appeal_rate'])->toBeNull()
         ->and(oscRow($result, $this->officeA)['still_open'])->toBeNull()
         ->and(oscRow($result, $this->officeB)['still_open'])->toBe(9);
 
