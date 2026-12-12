@@ -195,6 +195,7 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
 - **Result (2026-12-12, #348): hearings told to the citizen.** A hearing added on C05e, or cancelled while open, sends the citizen the generic notice; the citizen sees its time, place and status, never its title or outcome (`database/README.md`, "Hearings for the citizen"; Q134).
 - **Result (2026-12-12, #350): walk-in locations on D01.** A content owner keeps where a citizen can file in person (an office, its kebele desk, days and opening times), with no free text; the citizen site lists them for A29 (`database/README.md`, "Walk-in locations"; Q135).
 - **Result (2026-12-12, #360): the suspected spam tab.** Built in Phase 1B: `database/README.md`, "Suspected spam queue". Triage officers see the new cases with an AI spam suggestion nobody rejected (`CaseQueue::SuspectedSpam`). The Triage tab is unchanged, and only a person closes a case (T4; Q140).
+- **Result (2026-12-12, #364): hold requests.** Built in Phase 1B: `database/README.md`, "Hold requests". A case officer asks for a hold from C05 (`RequestHold`); a supervisor, or the queue handler on a senior-official case, approves it, which places the hold, or declines it with an internal reason (`DecideHoldRequest`), never their own. Waiting requests show in the C03 Approvals tab and as approvals waiting in the notification centre (Q142).
 
 ## 5. Screen map: the `admin` panel
 

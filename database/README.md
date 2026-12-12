@@ -2243,3 +2243,23 @@ Migration `2026_12_10_012200_create_receipt_copies.php` (notifications.md §4 T1
 - The gateway gets a fresh reference for each try, never the case. Nothing logs the address, the receipt or the text.
 
 `tests/Database/ReceiptCopiesTest.php` covers it.
+
+## Hold requests (issue #364)
+An officer asks for a hold; a supervisor approves or declines it (staff-console-map.md T9 "PutOnHold → supervisor ApproveHold"; Q142). Until now only a supervisor or the queue handler put a case on hold directly (#154, #158), and that stays.
+
+- **`cases.hold_requests`:** what the officer asks for, with the details of a hold (reason code, public reason and its language, review date), and how it was decided:
+  - at most one waiting per case;
+  - decided once: `approved` (with the hold it placed), `declined` (with an internal reason of 10 to 2000 characters), or `lapsed`;
+  - never deleted; the details never change, and the texts may only be wiped;
+  - staff who see the case read it (RLS).
+- **`cases.request_hold(case, reason_code, public_reason, language, review_on, ip)`:** a case officer who sees a case in investigation asks, with the checks of `cases.put_on_hold`. Audited `hold.requested`.
+- **`cases.decide_hold_request(request, approve, review_on, decline_reason, ip)`:** a supervisor, or the queue handler on a senior-official case, never the person who asked (four eyes).
+  - Approving places the hold through `cases.put_on_hold`, with the requested review date or a new one within the same limits, so a request decided some days later can still be approved. The public reason becomes the hold's message in the case thread. Audited `hold.request_approved`, with the hold and the review date.
+  - Declining keeps the reason for staff only; the case stays in investigation and the officer may ask again. Audited `hold.request_declined`.
+  - It returns the hold, or null when declined.
+- **Lapse:** a request still waiting when the case leaves investigation (a hold placed directly, a transfer, a closure) is `lapsed`.
+- **Tombstone:** the public reason and the decline reason are wiped.
+- **Approvals:** a waiting request by someone else shows in the C03 Approvals tab for supervisors, and as an approval waiting in the notification centre for supervisors and, on a senior-official case, the queue handler (`messaging.staff_notice_items`). Office heads do not see it, as they cannot decide it. The staff alerts count it as every approval waiting.
+- **App:** `App\Actions\Cases\RequestHold`, `DecideHoldRequest` (`approve`, `decline`) and `ListHoldRequests`, in the staff RLS context, mapping refusals through `TransitionErrors`.
+
+`tests/Database/HoldRequestsTest.php` covers it.
