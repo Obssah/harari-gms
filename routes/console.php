@@ -82,3 +82,9 @@ Schedule::command('gms:rating-reminders')->hourly()->onOneServer();
 // The opt-in receipt copies (issue #362; notifications.md §5.4): every
 // minute, on the sender, for the channels it enables.
 Schedule::command('gms:receipt-copies-send')->everyMinute()->withoutOverlapping()->onOneServer();
+
+// Phone OTP codes (issue #372; notifications.md §9): sent every minute on
+// the sender, by SMS; spent codes wiped and old ones deleted hourly on the
+// worker.
+Schedule::command('gms:otp-send')->everyMinute()->withoutOverlapping()->onOneServer();
+Schedule::command('gms:otp-tidy')->hourly()->onOneServer();

@@ -17,4 +17,7 @@ enum SystemAlertKind: string
 
     /** In the past hour, a quarter or more of at least 10 tries at citizen notices on one channel failed. For administrators. */
     case DeliveryFailures = 'delivery_failures';
+
+    /** 2000 phone OTP codes were asked for today (Addis Ababa), so no more are sent until tomorrow (TM-3.5; Q146). Dated at the 2000th; tries is the day's count. For administrators. */
+    case OtpBudgetSpent = 'otp_budget_spent';
 }

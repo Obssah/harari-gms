@@ -17,7 +17,7 @@ use RuntimeException;
 final class TemplateTexts
 {
     /** The language file key of each template: the outside texts, the receipt copy (issue #362), and the letters (issue #274). */
-    public const KEYS = NoticeRenderer::KEYS + ReceiptCopyRenderer::KEYS + StaffAlertRenderer::KEYS + LetterComposer::KEYS;
+    public const KEYS = NoticeRenderer::KEYS + ReceiptCopyRenderer::KEYS + OtpCodeRenderer::KEYS + StaffAlertRenderer::KEYS + LetterComposer::KEYS;
 
     public function __construct(private readonly Translator $translator) {}
 

@@ -2303,3 +2303,17 @@ Migration `2026_12_10_012600_create_phone_otp_sign_in.php` (domain model §4.1; 
 - Not yet: the sender and the tidy schedule (part b), the account session and `/api/v1` sign-in (part c), identified filing and "My grievances" (part d).
 
 `tests/Database/PhoneOtpSignInTest.php` covers it.
+
+## Sending the phone OTP codes, part b (issue #372)
+Migration `2026_12_10_012700_create_otp_sender.php` (notifications.md §5.3, §9; TM-3.5; Q145, Q146):
+- **`messaging.claim_otp_codes(limit)`**, for `gms_worker`: the live codes not yet sent (under 5 minutes, not used, under 5 wrong tries, still sealed), oldest first; a claim left for a minute is taken back.
+- **`messaging.record_otp_code(challenge, sent)`**, for `gms_worker`: only a code still claimed and sealed (`55000` otherwise, such as one used meanwhile). Sent wipes the sealed number and code (`otp.sent`). A failure gives the code up and wipes them and the P2 number (`otp.given_up`): a retry would come too late, and the citizen asks again.
+- **D08:** `citizen.otp` is an outside template with `:code` only (`config.message_template_variables`, `TemplateLinter::VARIABLES`); the language key is `notice.otp`, linted like the notices, with the §5.3 text.
+- **`messaging.staff_system_alerts_at`** adds **`otp_budget_spent`** for administrators: 2000 codes asked for in the Addis Ababa day, dated at the 2000th, with the day's count as `tries` and `sms` as the channel (`SystemAlertKind::OtpBudgetSpent`).
+- **App:**
+  - `App\Actions\Messaging\SendOtpCodes` and `gms:otp-send`, every minute on the sender, when `GMS_NOTICE_CHANNELS` enables SMS. Paused SMS (D16) is skipped with a warning. Quiet hours and discreet mode do not apply.
+  - `App\Support\Messaging\OtpCodeRenderer`.
+  - `gms:otp-tidy`, hourly on the worker: `identity.tidy_otp_challenges`.
+- The gateway gets a fresh reference for each code, never the challenge. Nothing logs the number, the code or the text.
+
+`tests/Database/OtpSenderTest.php` covers it.

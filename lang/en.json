@@ -76,6 +76,7 @@
     "notice.discreet": "Harari Service: you have a new message. Code :tag.",
     "notice.generic": "Harari GMS: your case :tag has an update. Open the app or :site to see it.",
     "notice.receipt_copy": "Harari GMS receipt: :receipt. Keep it secret. You also need your PIN.",
+    "notice.otp": "Harari GMS code: :code. It expires in 5 minutes. Never share it.",
     "paper_form.anonymous": "do not write your name. Keep your receipt and PIN safe; they are your only way back to your grievance.",
     "paper_form.anonymous_title": "Anonymous",
     "paper_form.category": "2. What is it about? Tick one.",

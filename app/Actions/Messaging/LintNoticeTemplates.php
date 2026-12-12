@@ -37,6 +37,9 @@ final class LintNoticeTemplates
     /** A receipt as the copy shows it (ReceiptCode::display: 4 groups of 4 and the check character). */
     public const LONGEST_RECEIPT = 'WWWW-WWWW-WWWW-WWWW-W';
 
+    /** A phone OTP code is always 6 digits (notifications.md §9). */
+    public const LONGEST_CODE = '999999';
+
     /**
      * @return list<array{template: string, locale: string, source: string, problem: TemplateProblem, detail: string}>
      *                                                                                                                 source: "lang" for the language file, "v<n>" for an approved template
@@ -94,6 +97,7 @@ final class LintNoticeTemplates
             'site' => $host !== '' ? $host : str_repeat('w', self::ASSUMED_HOST_LENGTH),
             'count' => self::LONGEST_COUNT,
             'receipt' => self::LONGEST_RECEIPT,
+            'code' => self::LONGEST_CODE,
         ]);
     }
 

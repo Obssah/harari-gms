@@ -76,6 +76,7 @@
     "notice.discreet": "የሐረሪ አገልግሎት፦ አዲስ መልእክት አለዎት። ኮድ :tag።",
     "notice.generic": "ሐረሪ GMS፦ ጉዳይዎ :tag አዲስ መረጃ አለው። :site ይክፈቱ።",
     "notice.receipt_copy": "የሐረሪ GMS ደረሰኝ፦ :receipt። በሚስጥር ይያዙት፤ ፒንዎም ያስፈልጋል።",
+    "notice.otp": "የሐረሪ GMS ኮድ፦ :code። በ5 ደቂቃ ውስጥ ጊዜው ያልፋል። ለማንም አያጋሩት።",
     "paper_form.anonymous": "ስምዎን አይጻፉ። ደረሰኝዎንና የሚስጥር ቁጥርዎን በጥንቃቄ ይያዙ፤ ወደ ቅሬታዎ የሚመልስዎት እነሱ ብቻ ናቸው።",
     "paper_form.anonymous_title": "ስም-አልባ",
     "paper_form.category": "2. ቅሬታው ስለ ምንድን ነው? አንዱን ምልክት ያድርጉ።",
