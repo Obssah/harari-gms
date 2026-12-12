@@ -608,15 +608,13 @@ final class CasePage extends Page
 
     /**
      * The open declarations a supervisor may clear, id => who and when.
+     * Anyone else reads only their own, and an open one hides the case
+     * from them, so they get none.
      *
      * @return array<string, string>
      */
     private function clearableConflicts(): array
     {
-        if (! $this->supervises()) {
-            return [];
-        }
-
         $open = [];
         foreach ($this->conflictRows() as $row) {
             if ($row['cleared_at'] === null) {
