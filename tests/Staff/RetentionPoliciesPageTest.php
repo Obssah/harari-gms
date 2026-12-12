@@ -126,10 +126,22 @@ it('lengthens a period at once, with a reason and a code, and shows it at once',
     Livewire::test(RetentionPoliciesPage::class)
         ->callTableAction('change', 'standard', ['years' => 7, 'months' => 0, 'reason' => RPG_REASON, 'step_up_code' => rpgCode($this->dpo)])
         ->assertHasNoTableActionErrors()
-        ->assertSeeInOrder(['standard', '7 years', '7 years', RPG_REASON]);
+        ->assertSeeInOrder(['standard', '7 years', '7 years', 'Staff dpo.rpg@gms.invalid', RPG_REASON])
+        ->assertDontSee('The shorter period applies in full');
 
     expect(rpgNotices())->toBe(['Saved'])
         ->and(rpgPolicy('standard'))->toBe('7 years '.RPG_REASON);
+});
+
+it('changes the months alone', function () {
+    $this->actingAs($this->dpo);
+
+    Livewire::test(RetentionPoliciesPage::class)
+        ->callTableAction('change', 'rpg_long', ['years' => 10, 'months' => 9, 'reason' => RPG_REASON, 'step_up_code' => rpgCode($this->dpo)])
+        ->assertHasNoTableActionErrors();
+
+    expect(rpgNotices())->toBe(['Saved'])
+        ->and(rpgPolicy('rpg_long'))->toBe('10 years 9 mons '.RPG_REASON);
 });
 
 it('shortens a period, and says when the shorter one applies in full', function () {
@@ -175,6 +187,9 @@ it('checks the form, and shows the database refusing a period, keeping what was 
         ->callTableAction('change', 'standard', ['years' => '', 'months' => -1, 'reason' => RPG_REASON, 'step_up_code' => '12345'])
         ->assertHasTableActionErrors(['years' => 'required', 'months' => 'min', 'step_up_code' => 'regex']);
     Livewire::test(RetentionPoliciesPage::class)
+        ->callTableAction('change', 'standard', ['years' => '2.5', 'months' => 0, 'reason' => RPG_REASON, 'step_up_code' => '123456'])
+        ->assertHasTableActionErrors(['years' => 'integer']);
+    Livewire::test(RetentionPoliciesPage::class)
         ->callTableAction('change', 'standard', ['years' => 0, 'months' => 6, 'reason' => RPG_REASON, 'step_up_code' => rpgCode($this->dpo)])
         ->assertTableActionDataSet(['years' => 0, 'months' => 6]);
 
@@ -201,4 +216,25 @@ it('shows the database refusing the change to someone no longer the DPO', functi
 
     expect(rpgNotices())->toBe(['Not changed Only the DPO changes a retention period.'])
         ->and(rpgPolicy('standard'))->toBe('5 years -');
+});
+
+it('shows the database not finding the class', function () {
+    DB::statement('RESET ROLE');
+    DB::unprepared(<<<'SQL'
+        CREATE FUNCTION public.rpg_gone() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          RAISE EXCEPTION 'synthetic: no such class' USING ERRCODE = 'P0002';
+        END
+        $$;
+        CREATE TRIGGER rpg_gone BEFORE UPDATE ON config.retention_policies
+          FOR EACH ROW EXECUTE FUNCTION public.rpg_gone();
+        SQL);
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->dpo);
+
+    Livewire::test(RetentionPoliciesPage::class)
+        ->callTableAction('change', 'rpg_long', ['years' => 12, 'months' => 0, 'reason' => RPG_REASON, 'step_up_code' => rpgCode($this->dpo)]);
+
+    expect(rpgNotices())->toBe(['Not changed No retention class has that name.'])
+        ->and(rpgPolicy('rpg_long'))->toBe('10 years 6 mons -');
 });
