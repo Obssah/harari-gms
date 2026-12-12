@@ -2170,3 +2170,12 @@ Migration `2026_12_10_011600_tell_citizen_of_hearings.php` (notifications.md §4
 - **App:** `App\Actions\Citizen\CitizenHearings`; `GET /api/v1/cases/{caseId}/hearings` (operation `listCaseHearings`), with the case proof, not cached.
 
 `tests/Database/CitizenHearingsTest.php` covers it.
+
+## Walk-in locations (issue #350)
+Migration `2026_12_10_011700_create_walk_in_points.php` (screen-index.md A29, C14; staff-console-map.md D01; Q135):
+- **`directory.walk_in_points`:** an office, optionally the kebele of its desk, `days` (1 Monday to 7 Sunday; `walk_in_points_days`) and `opens` before `closes` (`walk_in_points_hours`), Addis Ababa wall-clock times. No free text. At most one per office and kebele (`walk_in_points_one_place`, nulls not distinct); trigger `walk_in_points_place` keeps the kebele in the office's woreda when the office has one (23514).
+  - **Access:** like the other directory tables: staff and the worker read; the content owner inserts and changes `days`, `opens`, `closes` and `active` (never the office or kebele); no delete; TRUNCATE refused; RLS forced. Inserts and changes go on the audit chain through `directory.audit_change`.
+- **`citizen.walk_in_points(locales)`**, for `gms_citizen`: the active points of active offices (and active kebeles), by woreda, office and kebele, each name in the first language of the chain with an approved translation, the days in order and the times as `HH:MM`. A regional office's desk takes its kebele's woreda.
+- **App:** `App\Actions\Directory\WalkInPoints` (`list`, `add`, `change`) for D01; `CitizenDirectory::walkInPoints`; `GET /api/v1/walk-in-points` (operation `listWalkInPoints`), public and cacheable for five minutes.
+
+`tests/Database/WalkInPointsTest.php` covers it.

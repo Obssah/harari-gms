@@ -37,6 +37,26 @@ final class CitizenDirectory
     }
 
     /**
+     * Where to file in person (A29; issue #350; Q135): the active walk-in
+     * locations of active offices, by woreda, office and kebele, with the
+     * days (1 Monday to 7 Sunday) and Addis Ababa opening times.
+     *
+     * @return list<object{office_code: string, office_name: string, office_name_lang: string, woreda_code: ?string, woreda_name: ?string, woreda_name_lang: ?string, kebele_code: ?string, kebele_name: ?string, kebele_name_lang: ?string, days: string, opens: string, closes: string}>
+     */
+    public function walkInPoints(string $locale): array
+    {
+        /** @var list<object{office_code: string, office_name: string, office_name_lang: string, woreda_code: ?string, woreda_name: ?string, woreda_name_lang: ?string, kebele_code: ?string, kebele_name: ?string, kebele_name_lang: ?string, days: string, opens: string, closes: string}> $rows */
+        $rows = DB::select(
+            "SELECT office_code, office_name, office_name_lang, woreda_code, woreda_name, woreda_name_lang,
+                    kebele_code, kebele_name, kebele_name_lang, array_to_string(days, ',') AS days, opens, closes
+               FROM citizen.walk_in_points(?::text[])",
+            [$this->chain($locale)],
+        );
+
+        return $rows;
+    }
+
+    /**
      * The active category tree for the category step (A07; issue #254), in
      * tree order: a category shows only when it and every one above it are
      * active.

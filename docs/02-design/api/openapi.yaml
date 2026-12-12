@@ -154,6 +154,40 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
+  /walk-in-points:
+    get:
+      operationId: listWalkInPoints
+      tags: [reference]
+      summary: Where to file in person with staff help (screen A29)
+      description: |
+        Issue #350; Q135. The active walk-in locations of active offices,
+        by woreda, office and kebele. Each name comes in the first language
+        of the answer's fallback chain with an approved translation, with
+        the language it is in. Days run from 1 (Monday) to 7 (Sunday); the
+        opening times are Addis Ababa wall-clock times. No free text.
+      x-status: live
+      x-action: App\Actions\Directory\CitizenDirectory::walkInPoints
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The walk-in locations.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [points]
+                properties:
+                  points:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WalkInPoint'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
   /statistics:
     get:
       operationId: listPublicStatistics
@@ -1740,6 +1774,52 @@ components:
           oneOf:
             - $ref: '#/components/schemas/NameLanguage'
             - type: 'null'
+
+    WalkInPoint:
+      type: object
+      required: [office_code, office_name, office_name_lang, woreda_code, woreda_name, woreda_name_lang, kebele_code, kebele_name, kebele_name_lang, days, opens, closes]
+      properties:
+        office_code:
+          type: string
+        office_name:
+          type: string
+        office_name_lang:
+          $ref: '#/components/schemas/NameLanguage'
+        woreda_code:
+          type: [string, 'null']
+          description: Null for a regional office with no kebele desk.
+        woreda_name:
+          type: [string, 'null']
+        woreda_name_lang:
+          oneOf:
+            - $ref: '#/components/schemas/NameLanguage'
+            - type: 'null'
+        kebele_code:
+          type: [string, 'null']
+          description: The kebele where the desk is, if not the office itself.
+        kebele_name:
+          type: [string, 'null']
+        kebele_name_lang:
+          oneOf:
+            - $ref: '#/components/schemas/NameLanguage'
+            - type: 'null'
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+          description: Days of the week it is open, 1 Monday to 7 Sunday, in order.
+        opens:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: Opening time, Addis Ababa.
+        closes:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: Closing time, Addis Ababa.
 
     Filing:
       type: object

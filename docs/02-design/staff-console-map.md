@@ -193,6 +193,7 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
 - **Result (2026-12-12, #344): help from another office.** C05e has `OfficeHelp` over `cases.help_requests` (FM-042; `database/README.md`, "Help from another office"; Q132). The lead office asks another office one question about a case, due on a day; that office answers it, or a supervisor or office head there declines it, and the asker withdraws it. The office asked sees the question in its inbox, never the case, and nobody excluded from the case acts on it. Requests waiting in the notification centre come in part b.
 - **Result (2026-12-12, #346): help requests in the notification centre, part b.** The office asked gets a `help_waiting` item while a request is open, with no case; whoever asked and whoever holds the case get a `help_replied` item once it is answered or declined (`database/README.md`, "Help requests in the staff notification centre"; Q133).
 - **Result (2026-12-12, #348): hearings told to the citizen.** A hearing added on C05e, or cancelled while open, sends the citizen the generic notice; the citizen sees its time, place and status, never its title or outcome (`database/README.md`, "Hearings for the citizen"; Q134).
+- **Result (2026-12-12, #350): walk-in locations on D01.** A content owner keeps where a citizen can file in person (an office, its kebele desk, days and opening times), with no free text; the citizen site lists them for A29 (`database/README.md`, "Walk-in locations"; Q135).
 
 ## 5. Screen map: the `admin` panel
 
