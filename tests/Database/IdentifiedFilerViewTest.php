@@ -47,12 +47,16 @@ function ifvAccount(?string $name = null): string
 /** @param array<string, string|null> $columns */
 function ifvForce(string $caseId, array $columns): void
 {
+    // A state the guard on identity changes (#398) forbids: forced here, to
+    // show the view still refuses it.
+    DB::statement('ALTER TABLE cases.cases DISABLE TRIGGER guard_identity');
     DB::select("SELECT set_config('app.in_transition', 'on', true)");
     DB::update(
         'UPDATE cases.cases SET '.implode(', ', array_map(fn (string $c): string => "{$c} = ?", array_keys($columns))).' WHERE id = ?',
         [...array_values($columns), $caseId],
     );
     DB::select("SELECT set_config('app.in_transition', 'off', true)");
+    DB::statement('ALTER TABLE cases.cases ENABLE TRIGGER guard_identity');
 }
 
 /** Gives the case to $officer on a new open assignment, ending any other. */

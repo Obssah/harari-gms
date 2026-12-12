@@ -137,10 +137,14 @@ function idfOtherKindProof(string $accountId, string $caseId): string
 
 function idfForce(string $caseId, array $columns): void
 {
+    // A state the guard on identity changes (#398) forbids: forced here, to
+    // show the proof check still refuses it.
+    DB::statement('ALTER TABLE cases.cases DISABLE TRIGGER guard_identity');
     DB::select("SELECT set_config('app.in_transition', 'on', true)");
     $sets = implode(', ', array_map(fn (string $c): string => "{$c} = ?", array_keys($columns)));
     DB::update("UPDATE cases.cases SET {$sets} WHERE id = ?", [...array_values($columns), $caseId]);
     DB::select("SELECT set_config('app.in_transition', 'off', true)");
+    DB::statement('ALTER TABLE cases.cases ENABLE TRIGGER guard_identity');
 }
 
 it('files an identified case for the signed-in account, with an account proof and a receipt', function () {
