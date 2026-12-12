@@ -16,6 +16,7 @@ use App\Filament\Admin\Pages\QuestionnairesPage;
 use App\Filament\Admin\Pages\ReferralDirectoryPage;
 use App\Filament\Admin\Pages\RetentionPoliciesPage;
 use App\Filament\Admin\Pages\RoleRequestsPage;
+use App\Filament\Admin\Pages\RootCausesPage;
 use App\Filament\Admin\Pages\ShutdownsPage;
 use App\Filament\Admin\Pages\SlaPoliciesPage;
 use App\Filament\Admin\Pages\StaffAccountsPage;
@@ -76,7 +77,7 @@ final class AdminPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, CategoriesPage::class, QuestionnairesPage::class, TemplatesPage::class, RetentionPoliciesPage::class, AiGovernancePage::class, TranslationsPage::class])
+            ->pages([Dashboard::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, CategoriesPage::class, QuestionnairesPage::class, TemplatesPage::class, RetentionPoliciesPage::class, AiGovernancePage::class, TranslationsPage::class, RootCausesPage::class])
             ->widgets([AccountWidget::class])
             ->middleware([
                 EncryptCookies::class,
