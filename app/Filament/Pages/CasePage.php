@@ -3,11 +3,21 @@
 namespace App\Filament\Pages;
 
 use App\Actions\Access\CaseRoleAccess;
+use App\Actions\Cases\AddInternalNote;
 use App\Actions\Cases\ListCaseClocks;
+use App\Actions\Cases\ListInternalNotes;
+use App\Actions\Cases\ListLinkedCases;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Domain\Cases\CaseNotFound;
+use App\Domain\Cases\TransitionNotAllowed;
+use App\Domain\Cases\TransitionRefused;
+use App\Filament\Support\ConsoleChange;
+use App\Filament\Support\StaffAddress;
 use App\Models\StaffUser;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Livewire\Attributes\Locked;
@@ -20,8 +30,12 @@ use LogicException;
  * has it, the flags to see first, and its SLA clocks, in Addis Ababa time.
  * The database decides who sees the case: one the person cannot see, is
  * excluded from, or that does not exist is a 404 that says nothing about
- * it. No filer, description or map point. Actions and the other tabs come
- * later.
+ * it. No filer, description or map point.
+ *
+ * Part b (issue #460): the internal notes, oldest first, with a header
+ * action to add one (AddInternalNote, #190, Q63), and the related cases
+ * (ListLinkedCases, #220, #323), each opening its own case page. The
+ * database decides who writes a note. Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -39,6 +53,14 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request */
     private ?array $clocks = null;
+
+    /** @var ?list<array<string, mixed>> read once per request; a note added shows on the next render */
+    private ?array $notes = null;
+
+    /** @var ?list<array<string, mixed>> read once per request */
+    private ?array $related = null;
+
+    public const REFUSALS = [CaseNotFound::class, TransitionRefused::class, TransitionNotAllowed::class];
 
     public static function canAccess(): bool
     {
@@ -142,6 +164,114 @@ final class CasePage extends Page
             'used' => $clock['used_pct'] === null ? null : MyWorkPage::share((float) $clock['used_pct']),
             'status' => self::status($clock['paused'], $clock['stopped_at'] !== null, $clock['met_original']),
         ], $clocks);
+    }
+
+    /**
+     * The case's internal notes, oldest first, ready to show.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function notes(): array
+    {
+        if ($this->notes !== null) {
+            return $this->notes;
+        }
+
+        try {
+            $notes = app(ListInternalNotes::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return $this->notes = array_map(fn (array $note): array => [
+            'author' => $note['author_name'],
+            'role' => MyWorkPage::state($note['author_role']),
+            'at' => MyWorkPage::time($note['created_at']),
+            'language' => $note['language'] === null ? null : (self::languages()[$note['language']] ?? $note['language']),
+            'body' => $note['body'],
+        ], $notes);
+    }
+
+    /**
+     * The case's related cases, oldest link first, ready to show.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function related(): array
+    {
+        if ($this->related !== null) {
+            return $this->related;
+        }
+
+        try {
+            $links = app(ListLinkedCases::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return $this->related = array_map(fn (array $link): array => [
+            'kind' => self::kinds()[$link['kind']] ?? $link['kind'],
+            'reference' => $link['reference'],
+            'url' => self::urlFor($link['case_id']),
+            'state' => MyWorkPage::state($link['state']),
+            'reason' => $link['reason'],
+            'by' => $link['created_by_name'],
+            'at' => MyWorkPage::time($link['created_at']),
+        ], $links);
+    }
+
+    /**
+     * The languages a note may be written in (cases.add_internal_note).
+     *
+     * @return array<string, string>
+     */
+    public static function languages(): array
+    {
+        return [
+            'en' => __('English'),
+            'am' => __('Amharic'),
+            'om' => __('Afaan Oromoo'),
+            'har' => __('Harari'),
+            'und' => __('Another or unknown language'),
+        ];
+    }
+
+    /**
+     * How the other case is related to this one.
+     *
+     * @return array<string, string>
+     */
+    public static function kinds(): array
+    {
+        return [
+            'link' => __('Related'),
+            'split_from' => __('This case was split off it'),
+            'split_into' => __('Split off this case'),
+        ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('note')
+                ->label(__('Add an internal note'))
+                ->icon('heroicon-o-pencil-square')
+                ->modalDescription(__('Staff only: the citizen never sees internal notes. A note is never changed; a correction is a new note.'))
+                ->schema([
+                    Textarea::make('body')->label(__('Note'))->required()->maxLength(4000)->rows(5),
+                    Select::make('language')->label(__('Language of the note'))->options(self::languages())
+                        ->default('en')->required()->selectablePlaceholder(false),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    ConsoleChange::run($action, fn (): bool => app(AddInternalNote::class)->handle(
+                        $this->user(),
+                        $this->case,
+                        is_string($data['body'] ?? null) ? $data['body'] : '',
+                        is_string($data['language'] ?? null) ? $data['language'] : '',
+                        StaffAddress::current(),
+                    ) !== '', self::REFUSALS);
+                }),
+        ];
     }
 
     /** Whether a clock runs, is paused, or stopped and met its first due time or not. */

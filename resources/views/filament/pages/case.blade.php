@@ -61,6 +61,56 @@
         </dl>
     </x-filament::section>
 
+    <x-filament::section :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
+        @php($notes = $this->notes())
+        @if ($notes === [])
+            <p class="text-sm">{{ __('No internal note yet.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($notes as $note)
+                    <li class="rounded-lg border border-warning-300 p-3 dark:border-warning-700">
+                        <p class="font-medium">{{ __(':author (:role), :at', ['author' => $note['author'], 'role' => $note['role'], 'at' => $note['at']]) }}@if ($note['language'] !== null) · {{ $note['language'] }}@endif</p>
+                        @if ($note['body'] === null)
+                            <p>{{ __('The note\'s text was removed with the case\'s.') }}</p>
+                        @else
+                            <p class="whitespace-pre-line">{{ $note['body'] }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
+    <x-filament::section :heading="__('Related cases')">
+        @php($related = $this->related())
+        @if ($related === [])
+            <p class="text-sm">{{ __('No case is linked to this one.') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead>
+                    <tr>
+                        <th class="text-start">{{ __('Case') }}</th>
+                        <th class="text-start">{{ __('How') }}</th>
+                        <th class="text-start">{{ __('State') }}</th>
+                        <th class="text-start">{{ __('Why') }}</th>
+                        <th class="text-start">{{ __('Linked by') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($related as $link)
+                        <tr>
+                            <td><a class="underline" href="{{ $link['url'] }}">{{ $link['reference'] }}</a></td>
+                            <td>{{ $link['kind'] }}</td>
+                            <td>{{ $link['state'] }}</td>
+                            <td>{{ $link['reason'] }}</td>
+                            <td>{{ __(':name, :at', ['name' => $link['by'], 'at' => $link['at']]) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('SLA clocks')" :description="__('In Addis Ababa time. A running clock\'s due time counts pauses, holidays and extensions.')">
         @php($clocks = $this->clocks())
         @if ($clocks === [])

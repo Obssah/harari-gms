@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Cases\CaseQueue;
+use App\Filament\Pages\CasePage;
 use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
@@ -142,10 +143,14 @@ it('shows my deadlines soonest first, with the share used and the health, in Add
 });
 
 it('lists the interim replies due, and the count of each queue tab the person may open', function () {
+    DB::statement('RESET ROLE');
+    $breached = CasePage::urlFor((string) DB::scalar("SELECT id FROM cases.cases WHERE reference = 'GMS-2019-452003'"));
+    DB::statement('SET ROLE gms_staff');
     $this->actingAs($this->officer);
 
     Livewire::test(MyWorkPage::class)
         ->assertSeeInOrder(['Interim replies due', 'GMS-2019-452003', $this->clocks['breached']->due, 'Breached', 'GMS-2019-452001', 'At risk', 'My deadlines'])
+        ->assertSeeInOrder(['Interim replies due', 'href="'.$breached.'"', 'My deadlines', 'href="'.$breached.'"', 'Escalated to me'], false)
         ->assertSeeInOrder(['Queues', 'My cases: 3', 'Not accepted: 1', 'Awaiting citizen: 0', 'On hold, review due: 0', 'At risk or breached: 3', 'Interim replies due'])
         ->assertDontSee('Escalated to me: ')
         ->assertSee('Nothing is escalated to you.');
