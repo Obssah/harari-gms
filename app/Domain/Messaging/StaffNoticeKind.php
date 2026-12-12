@@ -21,7 +21,7 @@ enum StaffNoticeKind: string
     /** The review date of an open hold on a case I hold, or that I placed, has come (SLA §1.2). */
     case HoldReviewDue = 'hold_review_due';
 
-    /** A resolution proposal or an interim reply by someone else waits for my approval (the Approvals tab; issue #182), or an unseal request waits for my decision as supervisor or DPO (issue #210). */
+    /** A resolution proposal or an interim reply by someone else waits for my approval (the Approvals tab; issue #182), or an unseal request waits for my decision as supervisor or DPO (issue #210), or a hold request (#364) or no-response request (#366) by someone else waits for me to decide it. */
     case ApprovalWaiting = 'approval_waiting';
 
     /** A citizen text in a language I translate waits for a translation (Q66). It carries no case and no reference (issue #212; Q74). */
@@ -44,4 +44,7 @@ enum StaffNoticeKind: string
 
     /** A request for help on a case I see, which I asked or whose case I hold, was answered or declined (FM-042; issue #346; Q133). */
     case HelpReplied = 'help_replied';
+
+    /** A hold request (#364) or a request to close for no response (#366) that I asked was approved or declined, on a case I see (issue #368; Q144). A lapsed request is not news, and the item does not say why. */
+    case RequestDecided = 'request_decided';
 }

@@ -2282,3 +2282,12 @@ An officer asks to close a case for no response; a supervisor approves or declin
 - **App:** `App\Actions\Cases\RequestNoResponseClosure`, `DecideNoResponseRequest` (`approve`, `decline`) and `ListNoResponseRequests`, in the staff RLS context, mapping refusals through `TransitionErrors`.
 
 `tests/Database/NoResponseRequestsTest.php` covers it.
+
+## Decided requests in the staff notification centre (issue #368)
+The officer who asked for a hold (#364) or a closure for no response (#366) is told when a supervisor decides it (notifications.md §6; Q144).
+
+- `messaging.staff_notice_items` (migration `2026_12_10_012500_list_request_decided_items.php`) lists **`request_decided`** (`StaffNoticeKind::RequestDecided`): a request I asked was approved or declined, on a case I can see, dated when it was decided, for 30 days.
+- A lapsed request is not listed. The item does not say why a request was declined; `ListHoldRequests` and `ListNoResponseRequests` do.
+- The staff alerts count it as any new item; nothing else changes.
+
+`tests/Database/RequestDecidedItemsTest.php` covers it, including that `StaffNoticeKind` lists every kind the function returns.
