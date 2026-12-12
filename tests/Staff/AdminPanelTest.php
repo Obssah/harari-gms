@@ -89,7 +89,7 @@ beforeEach(function () {
     DB::statement('SET ROLE gms_staff');
 });
 
-it('lets administrators into the admin panel and nobody else', function () {
+it('lets administrators into the admin panel, and not case roles or a locked account', function () {
     DB::statement('RESET ROLE');
     $locked = adpStaff('locked.adp@gms.invalid', null);
     DB::insert(

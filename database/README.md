@@ -2424,3 +2424,11 @@ Migration `2026_12_10_013800_create_hotlines.php` (screens A01, A02b, B04; Q09, 
 - **App:** `App\Actions\Config\Hotlines` (`list`, `set`) for the admin panel; `CitizenDirectory::hotlines` and, on /api/v1, `GET /hotlines` (operation `listHotlines`), with labels from the `api.hotline.*` lang keys, cached publicly for 5 minutes.
 
 `tests/Database/HotlinesTest.php` covers it.
+
+## Admin panel roles (issue #412)
+Migration `2026_12_10_013900_create_staff_admin_roles.php` (ADR-0022; staff-console-map.md §5, §7):
+- **`access.role_catalogue.admin_panel`**: true for the roles the admin panel serves: `administrator`, `auditor`, `dpo`, `translator`, `language_reviewer`, `content_owner`, `grievance_office_head` and `shutdown_deputy`.
+- **`access.staff_admin_roles()`**, for `gms_staff`: the signed-in staff member's admin-panel roles in force, sorted. It is empty (never NULL) when there are none or the account is not active. It runs as SECURITY DEFINER.
+- **App:** `App\Actions\Access\AdminPanelAccess` (`roles`, `allows`, `hasAny`). `StaffUser::canAccessPanel('admin')` admits anyone with an admin-panel role. Each page then checks its own roles: `AdministratorsOnly` (hotlines, channels, feature flags, AI switches, system health) or `AuditReviewersOnly` (audit integrity).
+
+`tests/Database/StaffAdminRolesTest.php` and `tests/Staff/AdminRolesPagesTest.php` cover it.
