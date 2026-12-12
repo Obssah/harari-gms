@@ -7,8 +7,8 @@ use App\Models\StaffUser;
 use Filament\Facades\Filament;
 
 /**
- * An admin page only the DPO opens (staff-console-map.md §7: D10 and D15;
- * issue #440).
+ * An admin page only the DPO opens (staff-console-map.md §7: D10; issue
+ * #440). D15 is also the administrator's, so it has its own check.
  */
 trait DpoOnly
 {
