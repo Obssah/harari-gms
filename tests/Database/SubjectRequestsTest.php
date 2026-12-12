@@ -172,6 +172,16 @@ it('refuses odd rights and kinds at the database too', function () {
         ->and($call('other', '{access,forgetting}'))->toBe('23514')
         ->and($call('lawyer', '{access}'))->toBe('23514')
         ->and($call('other', '{erasure,access}'))->toBe('');
+
+    // Only the function sets the due date; the table checks it as well.
+    $insert = fn (string $due) => dsrCode(fn () => DB::insert(
+        "INSERT INTO audit.data_subject_requests (received_at, channel, requester_kind, rights, summary, due_on, recorded_by)
+         VALUES ('2026-12-01 10:00:00+03', 'email', 'other', '{access}', ?, ?::date, ?)",
+        [DSR_SUMMARY, $due, $this->dpo->id],
+    ));
+    expect($insert('2027-01-01'))->toBe('23514')
+        ->and($insert('2026-12-30'))->toBe('23514')
+        ->and($insert('2026-12-31'))->toBe('');
 });
 
 it('lets only the DPO in force keep the register', function () {
@@ -312,6 +322,38 @@ it('never closes erasure of a case under a legal hold as fulfilled', function ()
 
     expect(array_column(dsrAsStaff(fn (): array => dsrRegister()->list($this->dpo)), 'outcome', 'id'))
         ->toEqual([$access => 'fulfilled', $elsewhere => 'fulfilled', $erase => 'refused']);
+});
+
+it('fulfils erasure with no case even under a hold on all cases', function () {
+    $erase = dsrRecord($this->dpo, requester: 'other', case: null, rights: ['erasure']);
+    $held = dsrRecord($this->dpo, rights: ['erasure']);
+    DB::insert(
+        "INSERT INTO audit.legal_holds (scope_kind, reason_code, reason, placed_by, place_step_up_grant_id) VALUES ('all', 'audit', 'Synthetic: kept for the annual audit.', ?, gen_random_uuid())",
+        [$this->auditor->id],
+    );
+    $close = fn (string $id) => dsrAsStaff(fn () => dsrRegister()->close($this->dpo, $id, 'fulfilled', DSR_NOTE));
+    $close($erase);
+
+    expect(dsrEntry($this->dpo, $erase)['outcome'])->toBe('fulfilled')
+        ->and(fn () => $close($held))->toThrow(SubjectRequestRefused::class, 'A legal hold covers the case, so a request to erase it cannot be fulfilled.');
+});
+
+it('judges a closed request by the day it was closed', function () {
+    $onTime = (string) DB::scalar(
+        "INSERT INTO audit.data_subject_requests (received_at, channel, requester_kind, rights, summary, due_on, recorded_by, recorded_at, outcome, outcome_note, closed_by, closed_at)
+         VALUES ('2026-01-05 10:00:00+03', 'letter', 'other', '{access}', ?, '2026-02-04', ?, '2026-01-05 11:00:00+03', 'fulfilled', ?, ?, '2026-02-04 23:30:00+03')
+         RETURNING id",
+        [DSR_SUMMARY, $this->dpo->id, DSR_NOTE, $this->dpo->id],
+    );
+    $late = (string) DB::scalar(
+        "INSERT INTO audit.data_subject_requests (received_at, channel, requester_kind, rights, summary, due_on, recorded_by, recorded_at, outcome, outcome_note, closed_by, closed_at)
+         VALUES ('2026-01-05 10:00:00+03', 'letter', 'other', '{access}', ?, '2026-02-04', ?, '2026-01-05 11:00:00+03', 'fulfilled', ?, ?, '2026-02-05 00:30:00+03')
+         RETURNING id",
+        [DSR_SUMMARY, $this->dpo->id, DSR_NOTE, $this->dpo->id],
+    );
+
+    expect(dsrEntry($this->auditor, $onTime)['late'])->toBeFalse()
+        ->and(dsrEntry($this->auditor, $late)['late'])->toBeTrue();
 });
 
 it('finds no request for an unknown id', function () {
