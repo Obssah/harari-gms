@@ -8,6 +8,7 @@ use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\CloseEarly;
 use App\Actions\Cases\DecideHoldRequest;
 use App\Actions\Cases\DecideNoResponseRequest;
+use App\Actions\Cases\LinkCases;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListHoldRequests;
@@ -25,6 +26,7 @@ use App\Actions\Cases\SearchCases;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\TransitionCase;
+use App\Actions\Cases\UnlinkCases;
 use App\Actions\Config\RootCauseList;
 use App\Actions\Directory\OrgDirectory;
 use App\Actions\Directory\ReferralDestinations;
@@ -116,7 +118,10 @@ use LogicException;
  *
  * Part l (issue #480): T21, merging the case into another open case
  * (C08; #321, Q121), named by its reference among the cases the person
- * sees, with a step-up. The cases merged into this one are listed. Other
+ * sees, with a step-up. The cases merged into this one are listed.
+ *
+ * Part m (issue #482): a supervisor links a related case, named the same
+ * way, or removes a link, each with a reason (C08; #220, Q78). Other
  * actions and tabs come later.
  */
 final class CasePage extends Page
@@ -156,6 +161,9 @@ final class CasePage extends Page
 
     /** @var ?array<string, string> action => role, read once per request and again after a change */
     private ?array $transitions = null;
+
+    /** Whether the person is a supervisor in force, read once per request. */
+    private ?bool $supervises = null;
 
     public const REFUSALS = [CaseNotFound::class, TransitionRefused::class, TransitionNotAllowed::class];
 
@@ -307,6 +315,8 @@ final class CasePage extends Page
         }
 
         return $this->related = array_map(fn (array $link): array => [
+            'id' => $link['id'],
+            'link' => $link['kind'] === 'link',
             'kind' => self::kinds()[$link['kind']] ?? $link['kind'],
             'reference' => $link['reference'],
             'url' => self::urlFor($link['case_id']),
@@ -340,6 +350,37 @@ final class CasePage extends Page
             'url' => self::urlFor($merged['case_id']),
             'at' => MyWorkPage::time($merged['closed_at']),
         ], $merges['merged_here']);
+    }
+
+    /**
+     * The links a supervisor may remove: id => the other case's reference.
+     * A split is not a link to remove.
+     *
+     * @return array<string, string>
+     */
+    private function removableLinks(): array
+    {
+        $links = [];
+        foreach ($this->related() as $link) {
+            if ($link['link'] === true && is_string($link['id']) && is_string($link['reference'])) {
+                $links[$link['id']] = $link['reference'];
+            }
+        }
+
+        return $links;
+    }
+
+    /** Whether the person is a supervisor in force, who links cases. */
+    private function supervises(): bool
+    {
+        return $this->supervises ??= app(CaseRoleAccess::class)->actsAs($this->user(), ['supervisor']);
+    }
+
+    /** Stops $action when the reference typed finds no other case the person sees. */
+    private function noOtherCase(Action $action): void
+    {
+        Notification::make()->danger()->title(__('Not changed'))->body(__('No other case you can see has that reference.'))->send();
+        $action->halt();
     }
 
     /**
@@ -842,8 +883,7 @@ final class CasePage extends Page
                 ->action(function (array $data, Action $action): void {
                     $primary = $this->otherCase(self::text($data, 'primary'));
                     if ($primary === null) {
-                        Notification::make()->danger()->title(__('Not changed'))->body(__('No other case you can see has that reference.'))->send();
-                        $action->halt();
+                        $this->noOtherCase($action);
 
                         return;
                     }
@@ -852,6 +892,43 @@ final class CasePage extends Page
                     $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
                         $this->user(), $this->case, CaseAction::MergeCase, $this->transitions()['merge_case'] ?? '', primaryCaseId: $primary, sourceIp: StaffAddress::current(),
                     ) !== '');
+                }),
+            Action::make('link_case')
+                ->label(__('Link a related case'))
+                ->icon('heroicon-o-link')
+                ->modalDescription(__('A link changes neither case. It shows on both, to staff who see the other case.'))
+                ->visible(fn (): bool => $this->supervises())
+                ->schema([
+                    TextInput::make('other')->label(__('Reference of the related case'))->required()->maxLength(20)->placeholder('GMS-2026-000001'),
+                    Textarea::make('reason')->label(__('Why they are related'))->required()->maxLength(1000)->rows(3),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $other = $this->otherCase(self::text($data, 'other'));
+                    if ($other === null) {
+                        $this->noOtherCase($action);
+
+                        return;
+                    }
+
+                    $this->change($action, fn (): bool => app(LinkCases::class)->handle(
+                        $this->user(), $this->case, $other, self::reason($data), StaffAddress::current(),
+                    ) !== '');
+                }),
+            Action::make('unlink_case')
+                ->label(__('Remove a link'))
+                ->icon('heroicon-o-link-slash')
+                ->modalDescription(__('The link ends on both cases. The link, and why it was removed, are kept.'))
+                ->visible(fn (): bool => $this->supervises() && $this->removableLinks() !== [])
+                ->schema([
+                    Select::make('link')->label(__('Linked case'))->options(fn (): array => $this->removableLinks())->required(),
+                    Textarea::make('reason')->label(__('Why the link is removed'))->required()->maxLength(1000)->rows(3),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->change($action, function () use ($data): bool {
+                        app(UnlinkCases::class)->handle($this->user(), self::text($data, 'link'), self::reason($data), StaffAddress::current());
+
+                        return true;
+                    });
                 }),
             Action::make('propose_resolution')
                 ->label(__('Propose a resolution'))
@@ -1020,6 +1097,7 @@ final class CasePage extends Page
         $this->transitions = null;
         $this->holdRequests = null;
         $this->noResponseRequests = null;
+        $this->related = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
