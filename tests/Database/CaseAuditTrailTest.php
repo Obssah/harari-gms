@@ -95,11 +95,13 @@ it('records the first listed role the viewer holds, or none', function (string $
 })->with(['supervisor', 'office_head', 'triage_officer', 'independent_queue_handler', 'appellate_officer', 'grievance_office_head',
     'intake_clerk', 'translator', 'auditor', 'dpo', 'president_office_viewer']);
 
-it('records the earlier listed role when the viewer holds two, and none for an unlisted role', function () {
-    DB::insert(
-        "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by) VALUES (?, 'auditor', 'region', NULL, ?, ?)",
-        [$this->officer->id, $this->granter, $this->approver],
-    );
+it('records the earliest listed role when the viewer holds several, and none for an unlisted role', function () {
+    foreach (['auditor', 'supervisor'] as $role) {
+        DB::insert(
+            "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by) VALUES (?, ?, 'region', NULL, ?, ?)",
+            [$this->officer->id, $role, $this->granter, $this->approver],
+        );
+    }
     (new RecordCaseView)->handle($this->officer, $this->case);
     $admin = trlStaff('Admin Trl', 'administrator');
     (new RecordCaseView)->handle($admin, $this->case);
