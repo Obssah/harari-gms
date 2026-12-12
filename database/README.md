@@ -1878,3 +1878,16 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the functions, the trigger function and the table.
 
 `tests/Database/AiSuggestionsTest.php` covers it.
+
+### My work (issue #303)
+- **`cases.my_work_clocks()`** (migration `2026_12_10_009600`; Q112) lists, for the signed-in person, every running staff clock on the open, non-tombstoned cases they accepted and still see. The staff clocks are first response, resolution and appeal. Each row has:
+  - the case, its reference and state;
+  - the clock, its due time now (pauses and extensions counted) and the share of its time used, to one decimal;
+  - its health: `breached` past the due time, `at_risk` at the policy's at-risk share, else `on_track`;
+  - `interim_reply_due`: a resolution clock at risk or breached with no interim reply on it yet (sla-escalation.md §3, §5.1).
+
+  Soonest due first. It is for a case officer, independent queue handler, triage officer, supervisor or office head in force (else 42501). It adds no table.
+- **PHP:** `App\Actions\Cases\ShowMyWork` returns those clocks, the interim replies due, a count for each queue tab the person may open (`ListQueue`), and the "Escalated to me" cases.
+- Rolling back drops the function.
+
+`tests/Database/MyWorkTest.php` covers it.
