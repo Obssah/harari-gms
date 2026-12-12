@@ -177,9 +177,11 @@ it('takes a period of at most a year, and keeps the period it had', function () 
 it('takes one day as a period', function () {
     $this->actingAs($this->admin);
 
+    // The day of the suggestions, made an hour ago: in the first hour after midnight in Addis Ababa, yesterday.
+    $day = CarbonImmutable::now(AiGovernancePage::TIMEZONE)->subHour()->format('Y-m-d');
     $page = Livewire::test(AiGovernancePage::class)
-        ->callAction('period', ['from' => aigDay(0), 'to' => aigDay(0)])
-        ->assertSet('from', aigDay(0));
+        ->callAction('period', ['from' => $day, 'to' => $day])
+        ->assertSet('from', $day);
 
     expect($page->instance()->rows()['category:am']['suggestions'])->toBe(5);
 });
