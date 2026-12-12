@@ -10,6 +10,6 @@ final class TidyAccountSessions
     /** @return int how many sessions were deleted */
     public function __invoke(): int
     {
-        return (int) DB::transaction(fn (): mixed => DB::scalar('SELECT identity.tidy_citizen_sessions()'));
+        return (int) DB::transaction(fn (): mixed => DB::scalar('SELECT identity.tidy_citizen_sign_ins()'));
     }
 }

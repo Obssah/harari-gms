@@ -3,6 +3,7 @@
 use App\Actions\Citizen\PhoneSignIn;
 use App\Actions\Messaging\SendOtpCodes;
 use App\Adapters\NoticeGateway\FakeNoticeGateway;
+use App\Domain\Identity\AccountSession;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Messaging\ChannelPaused;
 use App\Domain\Messaging\DeliveryResult;
@@ -126,7 +127,7 @@ it('sends the code once, to the number, then forgets both; the code still signs 
         ->and($row->phone_p2)->not->toBeNull()
         ->and(otsAudit($challenge))->toBe(['otp.requested', 'otp.sent'])
         ->and(otsSend())->toBe(['claimed' => 0, 'sent' => 0, 'failed' => 0, 'skipped' => 0])
-        ->and(app(PhoneSignIn::class)->verify($challenge, $code))->toBeString();
+        ->and(app(PhoneSignIn::class)->verify($challenge, $code))->toBeInstanceOf(AccountSession::class);
 });
 
 it('sends the code in the language it was asked in', function () {

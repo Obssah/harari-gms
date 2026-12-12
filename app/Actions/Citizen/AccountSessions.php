@@ -69,7 +69,7 @@ final class AccountSessions
         }
 
         /** @var list<object{session_id: string, created_at: string, last_used_at: string, expires_at: string, current: bool}> $rows */
-        $rows = DB::transaction(fn () => DB::select('SELECT * FROM citizen.list_account_sessions(?)', [$hash]));
+        $rows = DB::transaction(fn () => DB::select('SELECT * FROM citizen.list_sign_ins(?)', [$hash]));
 
         return array_map(fn (object $row): AccountSessionRow => new AccountSessionRow(
             $row->session_id,

@@ -72,19 +72,19 @@ function acsSignIn(string $phone): AccountSession
 /** Moves a session's start (and so its expiry) and its last use back, past its guard, as the owner. */
 function acsAge(string $sessionId, string $started, string $used): void
 {
-    DB::statement('ALTER TABLE identity.citizen_sessions DISABLE TRIGGER guard_citizen_session');
+    DB::statement('ALTER TABLE identity.citizen_sign_ins DISABLE TRIGGER guard_citizen_sign_in');
     DB::update(
-        'UPDATE identity.citizen_sessions
+        'UPDATE identity.citizen_sign_ins
          SET created_at = created_at - ?::interval, expires_at = expires_at - ?::interval, last_used_at = last_used_at - ?::interval
          WHERE id = ?',
         [$started, $started, $used, $sessionId],
     );
-    DB::statement('ALTER TABLE identity.citizen_sessions ENABLE TRIGGER guard_citizen_session');
+    DB::statement('ALTER TABLE identity.citizen_sign_ins ENABLE TRIGGER guard_citizen_sign_in');
 }
 
 function acsRow(string $sessionId): object
 {
-    return DB::selectOne('SELECT * FROM identity.citizen_sessions WHERE id = ?', [$sessionId]);
+    return DB::selectOne('SELECT * FROM identity.citizen_sign_ins WHERE id = ?', [$sessionId]);
 }
 
 it('starts a session with a right code, keeping only the token hash', function () {
@@ -99,12 +99,12 @@ it('starts a session with a right code, keeping only the token hash', function (
         ->and($signedIn?->expiresAt->format(DATE_RFC3339))->toBe($session->expiresAt->format(DATE_RFC3339))
         ->and($row->token_hash)->toBe(hash('sha256', $session->token))
         ->and($row->account_id)->toBe($session->accountId)
-        ->and(DB::scalar("SELECT expires_at - created_at = interval '30 days' FROM identity.citizen_sessions WHERE id = ?", [$session->sessionId]))->toBeTrue()
-        ->and(str_contains((string) json_encode([DB::select('SELECT * FROM identity.citizen_sessions'), DB::select('SELECT * FROM audit.events')]), $session->token))
+        ->and(DB::scalar("SELECT expires_at - created_at = interval '30 days' FROM identity.citizen_sign_ins WHERE id = ?", [$session->sessionId]))->toBeTrue()
+        ->and(str_contains((string) json_encode([DB::select('SELECT * FROM identity.citizen_sign_ins'), DB::select('SELECT * FROM audit.events')]), $session->token))
         ->toBeFalse()
         ->and(DB::scalar(
             "SELECT count(*) FROM audit.events WHERE action = 'citizen_session.started' AND subject = ? AND data->>'account' = ?",
-            ['identity.citizen_sessions:'.$session->sessionId, $session->accountId],
+            ['identity.citizen_sign_ins:'.$session->sessionId, $session->accountId],
         ))->toBe(1);
 });
 
@@ -113,7 +113,7 @@ it('starts no session for a wrong code', function () {
     $wrong = acsWrong($challenge);
 
     expect(acsAsCitizen(fn () => app(PhoneSignIn::class)->verify($challenge, $wrong)))->toBeNull()
-        ->and(DB::scalar('SELECT count(*) FROM identity.citizen_sessions'))->toBe(0)
+        ->and(DB::scalar('SELECT count(*) FROM identity.citizen_sign_ins'))->toBe(0)
         ->and(DB::scalar('SELECT wrong_tries FROM identity.otp_challenges WHERE id = ?', [$challenge]))->toBe(1);
 });
 
@@ -190,7 +190,7 @@ it('notes a use at most once a minute', function () {
     $older = acsRow($session->sessionId)->last_used_at;
     acsAsCitizen(fn () => acsSessions()->check($session->token));
     expect(acsRow($session->sessionId)->last_used_at > $older)->toBeTrue()
-        ->and(DB::scalar("SELECT last_used_at > clock_timestamp() - interval '5 seconds' FROM identity.citizen_sessions WHERE id = ?", [$session->sessionId]))->toBeTrue();
+        ->and(DB::scalar("SELECT last_used_at > clock_timestamp() - interval '5 seconds' FROM identity.citizen_sign_ins WHERE id = ?", [$session->sessionId]))->toBeTrue();
 });
 
 it('signs out once', function () {
@@ -208,7 +208,7 @@ it('signs out once', function () {
     expect(acsRow($session->sessionId)->ended_why)->toBe('signed_out')
         ->and(DB::scalar(
             "SELECT count(*) FROM audit.events WHERE action = 'citizen_session.ended' AND subject = ? AND data->>'why' = 'signed_out'",
-            ['identity.citizen_sessions:'.$session->sessionId],
+            ['identity.citizen_sign_ins:'.$session->sessionId],
         ))->toBe(1);
 });
 
@@ -240,7 +240,7 @@ it('ends the least recently used session when a sixth starts', function () {
     $sessions = array_map(fn () => acsSignIn(ACS_PHONE), range(1, 5));
     $other = acsSignIn(ACS_OTHER);
     // The first was used last, so the second is the least recently used.
-    DB::update('UPDATE identity.citizen_sessions SET last_used_at = clock_timestamp() WHERE id = ?', [$sessions[0]->sessionId]);
+    DB::update('UPDATE identity.citizen_sign_ins SET last_used_at = clock_timestamp() WHERE id = ?', [$sessions[0]->sessionId]);
     $sixth = acsSignIn(ACS_PHONE);
 
     $live = acsAsCitizen(fn () => array_map(fn ($row) => $row->sessionId, acsSessions()->list($sixth->token)));
@@ -251,7 +251,7 @@ it('ends the least recently used session when a sixth starts', function () {
         ->and(acsRow($other->sessionId)->ended_at)->toBeNull()
         ->and(DB::scalar(
             "SELECT count(*) FROM audit.events WHERE action = 'citizen_session.ended' AND subject = ? AND data->>'why' = 'limit'",
-            ['identity.citizen_sessions:'.$sessions[1]->sessionId],
+            ['identity.citizen_sign_ins:'.$sessions[1]->sessionId],
         ))->toBe(1);
 });
 
@@ -260,12 +260,12 @@ it('keeps what a session was made with, and an ended one as it ended', function 
     $other = acsSignIn(ACS_OTHER);
 
     foreach ([
-        "UPDATE identity.citizen_sessions SET token_hash = repeat('a', 64) WHERE id = ?",
-        "UPDATE identity.citizen_sessions SET account_id = '{$other->accountId}' WHERE id = ?",
-        "UPDATE identity.citizen_sessions SET expires_at = expires_at - interval '1 day' WHERE id = ?",
-        "UPDATE identity.citizen_sessions SET created_at = created_at - interval '1 day' WHERE id = ?",
-        "UPDATE identity.citizen_sessions SET last_used_at = last_used_at - interval '1 second' WHERE id = ?",
-        'DELETE FROM identity.citizen_sessions WHERE id = ?',
+        "UPDATE identity.citizen_sign_ins SET token_hash = repeat('a', 64) WHERE id = ?",
+        "UPDATE identity.citizen_sign_ins SET account_id = '{$other->accountId}' WHERE id = ?",
+        "UPDATE identity.citizen_sign_ins SET expires_at = expires_at - interval '1 day' WHERE id = ?",
+        "UPDATE identity.citizen_sign_ins SET created_at = created_at - interval '1 day' WHERE id = ?",
+        "UPDATE identity.citizen_sign_ins SET last_used_at = last_used_at - interval '1 second' WHERE id = ?",
+        'DELETE FROM identity.citizen_sign_ins WHERE id = ?',
     ] as $sql) {
         DB::beginTransaction();
         expect(fn () => DB::statement($sql, [$session->sessionId]))->toThrow(QueryException::class, 'session');
@@ -274,9 +274,9 @@ it('keeps what a session was made with, and an ended one as it ended', function 
 
     acsAsCitizen(fn () => acsSessions()->signOut($session->token));
     foreach ([
-        'UPDATE identity.citizen_sessions SET ended_at = NULL, ended_why = NULL WHERE id = ?',
-        "UPDATE identity.citizen_sessions SET ended_why = 'ended' WHERE id = ?",
-        'UPDATE identity.citizen_sessions SET last_used_at = clock_timestamp() WHERE id = ?',
+        'UPDATE identity.citizen_sign_ins SET ended_at = NULL, ended_why = NULL WHERE id = ?',
+        "UPDATE identity.citizen_sign_ins SET ended_why = 'ended' WHERE id = ?",
+        'UPDATE identity.citizen_sign_ins SET last_used_at = clock_timestamp() WHERE id = ?',
     ] as $sql) {
         DB::beginTransaction();
         expect(fn () => DB::statement($sql, [$session->sessionId]))->toThrow(QueryException::class, 'stays ended');
@@ -287,7 +287,7 @@ it('keeps what a session was made with, and an ended one as it ended', function 
 it('deletes sessions 30 days after they end, and no sooner', function () {
     $account = acsSignIn(ACS_PHONE)->accountId;
     $insert = fn (string $created, string $used, ?string $ended) => DB::scalar(
-        "INSERT INTO identity.citizen_sessions (account_id, token_hash, created_at, last_used_at, expires_at, ended_at, ended_why)
+        "INSERT INTO identity.citizen_sign_ins (account_id, token_hash, created_at, last_used_at, expires_at, ended_at, ended_why)
          SELECT ?, encode(sha256(gen_random_uuid()::text::bytea), 'hex'), c, c + ?::interval, c + interval '30 days',
                 CASE WHEN ?::interval IS NULL THEN NULL ELSE clock_timestamp() - ?::interval END,
                 CASE WHEN ?::interval IS NULL THEN NULL ELSE 'signed_out' END
@@ -308,29 +308,29 @@ it('deletes sessions 30 days after they end, and no sooner', function () {
 
     foreach ($kept as $id) {
         DB::beginTransaction();
-        expect(fn () => DB::delete('DELETE FROM identity.citizen_sessions WHERE id = ?', [$id]))->toThrow(QueryException::class, '30 days');
+        expect(fn () => DB::delete('DELETE FROM identity.citizen_sign_ins WHERE id = ?', [$id]))->toThrow(QueryException::class, '30 days');
         DB::rollBack();
     }
-    expect(test()->asRole('gms_worker', null, fn () => DB::scalar('SELECT identity.tidy_citizen_sessions()')))->toBe(3)
-        ->and(DB::scalar('SELECT count(*) FROM identity.citizen_sessions'))->toBe(7);
+    expect(test()->asRole('gms_worker', null, fn () => DB::scalar('SELECT identity.tidy_citizen_sign_ins()')))->toBe(3)
+        ->and(DB::scalar('SELECT count(*) FROM identity.citizen_sign_ins'))->toBe(7);
     $this->artisan('gms:account-sessions-tidy')
         ->expectsOutput('Deleted 3 sessions that ended over 30 days ago.')
         ->assertSuccessful();
-    expect(DB::scalar('SELECT count(*) FROM identity.citizen_sessions'))->toBe(4)
-        ->and(DB::scalar('SELECT count(*) FROM identity.citizen_sessions WHERE id = ANY(?::uuid[])', ['{'.implode(',', $kept).'}']))->toBe(3);
+    expect(DB::scalar('SELECT count(*) FROM identity.citizen_sign_ins'))->toBe(4)
+        ->and(DB::scalar('SELECT count(*) FROM identity.citizen_sign_ins WHERE id = ANY(?::uuid[])', ['{'.implode(',', $kept).'}']))->toBe(3);
 });
 
 it('lets the citizen site call the session functions and nothing else', function () {
-    expect($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select('SELECT * FROM identity.citizen_sessions'))))->toBeTrue()
+    expect($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select('SELECT * FROM identity.citizen_sign_ins'))))->toBeTrue()
         ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select("SELECT citizen.verify_phone_otp(gen_random_uuid(), 'x')"))))->toBeTrue()
-        ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select("SELECT * FROM identity.live_citizen_session('x')"))))->toBeTrue()
-        ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select("SELECT * FROM identity.start_citizen_session(gen_random_uuid(), repeat('a', 64))"))))->toBeTrue()
-        ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select('SELECT identity.tidy_citizen_sessions()'))))->toBeTrue()
+        ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select("SELECT * FROM identity.live_citizen_sign_in('x')"))))->toBeTrue()
+        ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select("SELECT * FROM identity.start_citizen_sign_in(gen_random_uuid(), repeat('a', 64))"))))->toBeTrue()
+        ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select('SELECT identity.tidy_citizen_sign_ins()'))))->toBeTrue()
         ->and($this->isDenied(fn () => $this->asRole('gms_staff', null, fn () => DB::select("SELECT * FROM citizen.account_session('x')"))))->toBeTrue()
-        ->and($this->isDenied(fn () => $this->asRole('gms_staff', null, fn () => DB::select("SELECT * FROM citizen.list_account_sessions('x')"))))->toBeTrue()
+        ->and($this->isDenied(fn () => $this->asRole('gms_staff', null, fn () => DB::select("SELECT * FROM citizen.list_sign_ins('x')"))))->toBeTrue()
         ->and($this->isDenied(fn () => $this->asRole('gms_staff', null, fn () => DB::select("SELECT citizen.end_account_session('x', NULL)"))))->toBeTrue()
         ->and($this->isDenied(fn () => $this->asRole('gms_worker', null, fn () => DB::select("SELECT * FROM citizen.sign_in_phone_otp(gen_random_uuid(), 'x', repeat('a', 64))"))))->toBeTrue()
         ->and($this->asRole('gms_citizen', null, fn () => DB::select("SELECT * FROM citizen.account_session(repeat('a', 64))")))->toBe([])
-        ->and($this->asRole('gms_citizen', null, fn () => DB::select("SELECT * FROM citizen.list_account_sessions(repeat('a', 64))")))->toBe([])
+        ->and($this->asRole('gms_citizen', null, fn () => DB::select("SELECT * FROM citizen.list_sign_ins(repeat('a', 64))")))->toBe([])
         ->and($this->asRole('gms_citizen', null, fn () => DB::scalar("SELECT citizen.end_account_session(repeat('a', 64), NULL)")))->toBeFalse();
 });
