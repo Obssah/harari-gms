@@ -1923,3 +1923,19 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the function, both tables and the audit trigger function.
 
 `tests/Database/RootCausesTest.php` covers it.
+
+### Corrective actions (issue #309)
+- **`cases.corrective_actions`** (migration `2026_12_10_009900`; staff-console-map.md C16; FM-082; Q115) holds a fix one office must make for one root cause. Each action has:
+  - a title of 5 to 200 characters, and what is to be done, 10 to 2000;
+  - an owner: active staff, with a role in force, whose scope covers the office;
+  - a due date, never in the past when set;
+  - a status: `open`, then `done` or `dropped` with an outcome of 10 to 2000 characters, and who closed it, and when.
+- **A trigger** keeps the office, root cause, texts and opener, and refuses any change to a closed action or any delete. Nothing is truncated.
+- **`cases.corrective_action_cases`** links the cases an action answers. It is append-only.
+- **Reading:** staff whose scope covers the office read its actions (`cases.staff_covers_office`); a link shows only when both the action and the case are visible.
+- **Functions:** a supervisor or office head in force whose scope covers the office runs `cases.open_corrective_action` (an active office and an active root cause), `cases.change_corrective_action` (owner or due date, while open) and `cases.close_corrective_action`. `cases.link_corrective_action_case` is for them or the owner, for an open action and a visible case whose current root cause is the action's.
+- **Audit chain:** `corrective_action.opened`, `.changed`, `.case_linked` (with the case) and `.closed` (with whether it was late), never with the texts.
+- **PHP:** `App\Actions\Cases\CorrectiveActions`.
+- Rolling back drops the functions, both tables and the trigger function.
+
+`tests/Database/CorrectiveActionsTest.php` covers it.
