@@ -3,6 +3,7 @@
 use App\Actions\Citizen\PhoneSignIn;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Identity\OtpLimitReached;
+use App\Ports\KeyManager;
 use App\Support\Crypto\FieldCipher;
 use App\Support\Crypto\VaultCipher;
 use Illuminate\Database\QueryException;
@@ -88,6 +89,19 @@ it('signs a citizen in with the right code, making the account once', function (
     });
 });
 
+it('makes a fresh code each time, and keys the hashes as Q145 says', function () {
+    otpAsCitizen(function () {
+        $challenges = [otpSignIn()->start(OTP_PHONE, 'en'), otpSignIn()->start(OTP_PHONE, 'en'), otpSignIn()->start(OTP_PHONE, 'en')];
+        $codes = array_map(otpCode(...), $challenges);
+        $row = otpRow($challenges[0]);
+        $keys = app(KeyManager::class);
+
+        expect(array_unique($codes))->not->toHaveCount(1)
+            ->and($row->code_hash)->toBe($keys->hmac('blind-index', "otp:{$challenges[0]}:{$codes[0]}"))
+            ->and($row->phone_lookup)->toBe($keys->hmac('blind-index', 'phone:'.OTP_PHONE));
+    });
+});
+
 it('keeps neither the number nor the code in clear, nor as a plain hash', function () {
     otpAsCitizen(function () {
         $challenge = otpSignIn()->start(OTP_PHONE, 'en');
@@ -133,6 +147,34 @@ it('counts a wrong code, and ends the code at the fifth', function () {
         expect($row->wrong_tries)->toBe(5)
             ->and($row->given_up_at)->not->toBeNull()
             ->and([$row->phone_p2, $row->wrapped_dek])->toBe([null, null])
+            ->and(fn () => otpSignIn()->verify($challenge, $right))->toThrow(OtpCodeEnded::class);
+    });
+});
+
+it('ends a sent code at the fifth wrong try too, and never lowers the tries', function () {
+    otpAsCitizen(function () {
+        $challenge = otpSignIn()->start(OTP_PHONE, 'en');
+        $right = otpCode($challenge);
+        $wrong = otpWrong($challenge);
+        DB::statement('SET LOCAL ROLE NONE');
+        DB::update('UPDATE identity.otp_challenges SET sent_at = clock_timestamp(), wrapped_dek = NULL, phone_enc = NULL, code_enc = NULL WHERE id = ?', [$challenge]);
+        DB::statement('SET LOCAL ROLE gms_citizen');
+
+        expect(otpSignIn()->verify($challenge, $wrong))->toBeNull();
+        DB::statement('SET LOCAL ROLE NONE');
+        DB::beginTransaction();
+        expect(fn () => DB::update('UPDATE identity.otp_challenges SET wrong_tries = 0 WHERE id = ?', [$challenge]))->toThrow(QueryException::class, 'a code');
+        DB::rollBack();
+        DB::statement('SET LOCAL ROLE gms_citizen');
+
+        foreach (range(2, 5) as $try) {
+            otpSignIn()->verify($challenge, $wrong);
+        }
+        $row = otpRow($challenge);
+        DB::statement('SET LOCAL ROLE gms_citizen');
+
+        expect($row->given_up_at)->toBeNull()
+            ->and($row->phone_p2)->toBeNull()
             ->and(fn () => otpSignIn()->verify($challenge, $right))->toThrow(OtpCodeEnded::class);
     });
 });
@@ -201,6 +243,13 @@ it('stops at the daily budget across all numbers', function () {
                     greatest(clock_timestamp() - interval '1 minute', date_trunc('day', clock_timestamp() AT TIME ZONE 'Africa/Addis_Ababa') AT TIME ZONE 'Africa/Addis_Ababa')
              FROM generate_series(1, 1999) AS n",
         );
+        // Yesterday's codes (Addis Ababa day) do not count.
+        DB::insert(
+            "INSERT INTO identity.otp_challenges (id, phone_lookup, locale, code_hash, requested_at)
+             SELECT gen_random_uuid(), 'hmac:yesterday-' || n, 'en', 'hmac:synthetic',
+                    (date_trunc('day', clock_timestamp() AT TIME ZONE 'Africa/Addis_Ababa') AT TIME ZONE 'Africa/Addis_Ababa') - interval '1 minute'
+             FROM generate_series(1, 5) AS n",
+        );
         DB::statement('SET LOCAL ROLE gms_citizen');
 
         expect(otpSignIn()->start(OTP_PHONE, 'en'))->toBeString()
@@ -266,11 +315,13 @@ it('keeps what was asked and refuses early deletes', function () {
 
     $account = otpAsCitizenKeep(fn () => otpSignIn()->verify($challenge, $code));
     DB::statement('RESET ROLE');
+    DB::insert("INSERT INTO identity.citizen_accounts (kind, phone_lookup, phone_enc, preferred_locale) VALUES ('phone', 'hmac:lonely', 'p2v1.synthetic', 'en')");
     foreach ([
         "UPDATE identity.otp_challenges SET wrong_tries = 1 WHERE id = '{$challenge}'",
         "UPDATE identity.citizen_accounts SET phone_lookup = 'hmac:other' WHERE id = '{$account}'",
         "UPDATE identity.citizen_accounts SET created_at = created_at - interval '1 day' WHERE id = '{$account}'",
         "DELETE FROM identity.citizen_accounts WHERE id = '{$account}'",
+        "DELETE FROM identity.citizen_accounts WHERE phone_lookup = 'hmac:lonely'",
     ] as $sql) {
         DB::beginTransaction();
         expect(fn () => DB::statement($sql))->toThrow(QueryException::class);
