@@ -303,4 +303,25 @@
             </table>
         @endif
     </x-filament::section>
+
+    <x-filament::section :heading="__('Interim replies and extensions')" :description="__('An interim reply tells the citizen why more time is needed; the deadline moves only once an extension approves it. Oldest first.')">
+        @php($interimReplies = $this->interimReplies())
+        @if ($interimReplies === [])
+            <p class="text-sm">{{ __('No interim reply has been sent on this case.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($interimReplies as $reply)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ __(':reason, new expected date :date', ['reason' => $reply['reason'], 'date' => $reply['new_date']]) }}</p>
+                        <p>{{ $reply['sent'] }}</p>
+                        <p>{{ $reply['extension'] }}</p>
+                        @if ($reply['explanation'] !== null)
+                            <p class="font-medium">{{ __('Explanation, for the citizen') }}@if ($reply['language'] !== null) · {{ $reply['language'] }}@endif</p>
+                            <p class="whitespace-pre-line">{{ $reply['explanation'] }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
 </x-filament-panels::page>

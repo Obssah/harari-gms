@@ -191,6 +191,7 @@ it('lists every clock with its words, times and status', function () {
         'extension_days' => $clock->extension_days,
         'used' => $clock->used,
         'status' => $clock->status,
+        'running_resolution' => $clock->kind === 'resolution' && $clock->status === 'Running',
     ], DB::select(
         "SELECT k.kind, to_char(k.started_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') AS started,
                 to_char(k.original_due_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') AS first_due,

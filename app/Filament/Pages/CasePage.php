@@ -39,7 +39,10 @@ use App\Actions\Directory\ReferralDestinations;
 use App\Actions\Evidence\ListCaseEvidence;
 use App\Actions\Evidence\OpenEvidence;
 use App\Actions\Messaging\CaseThread;
+use App\Actions\Sla\ApproveExtension;
 use App\Actions\Sla\EscalateManually;
+use App\Actions\Sla\ListInterimReplies;
+use App\Actions\Sla\SendInterimReply;
 use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\CaseTaskNotFound;
@@ -53,6 +56,7 @@ use App\Domain\Evidence\EvidenceAccessRefused;
 use App\Domain\Evidence\EvidenceNotFound;
 use App\Domain\Evidence\EvidenceNotReady;
 use App\Domain\Evidence\EvidenceTampered;
+use App\Domain\Sla\InterimReason;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
@@ -180,8 +184,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * language (Q157), and the human translations of it and of the citizen's
  * messages (#196, Q66), each beside its original. "Ask for a translation"
  * offers each citizen text in a known language, into each other language
- * not yet asked for; the database decides who may ask. Other actions and
- * tabs come later.
+ * not yet asked for; the database decides who may ask.
+ *
+ * Part u (issue #498): the interim replies on the case and the
+ * extensions that approved them (sla-escalation.md §3). The officer, a
+ * supervisor or the queue handler sends one while the resolution clock
+ * runs and none waits; a supervisor approves the first extension, the
+ * office head later ones with a step-up; the database decides. Other
+ * actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -211,6 +221,9 @@ final class CasePage extends Page
 
     /** @var ?array<string, string> read once per request */
     private ?array $assignees = null;
+
+    /** @var ?list<array{id: string, clock_id: string, reason_code: string, explanation: ?string, explanation_language: ?string, new_due_date: string, sent_by: string, sent_by_name: string, sent_at: string, extension_seq: ?int, extension_days: ?int, approved_by_name: ?string, approver_level: ?string, approved_at: ?string, clock_running: bool}> read once per request and again after a change */
+    private ?array $replies = null;
 
     /** @var ?list<array{request_id: string, source_kind: string, source_id: string, source_language: string, target_locale: string, requested_at: string, done_at: ?string, translation_id: ?string, text: ?string, translated_by: ?string}> read once per request and again after a change */
     private ?array $translations = null;
@@ -343,7 +356,99 @@ final class CasePage extends Page
             'extension_days' => $clock['extension_days'],
             'used' => $clock['used_pct'] === null ? null : MyWorkPage::share((float) $clock['used_pct']),
             'status' => self::status($clock['paused'], $clock['stopped_at'] !== null, $clock['met_original']),
+            'running_resolution' => $clock['kind'] === 'resolution' && $clock['stopped_at'] === null,
         ], $clocks);
+    }
+
+    /**
+     * The interim replies on the case, oldest first, each with the
+     * extension that approved it or "Waiting for approval", ready to show.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function interimReplies(): array
+    {
+        return array_map(fn (array $reply): array => [
+            'reason' => self::interimReasons()[$reply['reason_code']] ?? $reply['reason_code'],
+            'new_date' => $reply['new_due_date'],
+            'explanation' => $reply['explanation'],
+            'language' => $reply['explanation_language'] === null ? null : (self::languages()[$reply['explanation_language']] ?? $reply['explanation_language']),
+            'sent' => __('Sent by :name, :at', ['name' => $reply['sent_by_name'], 'at' => MyWorkPage::time($reply['sent_at'])]),
+            'extension' => match (true) {
+                $reply['extension_seq'] === null && $reply['clock_running'] => __('Waiting for approval; the deadline has not moved'),
+                $reply['extension_seq'] === null => __('Not approved before the clock stopped; the deadline did not move'),
+                default => __('Approved as extension :seq, :days days, by :name, :at', [
+                    'seq' => $reply['extension_seq'], 'days' => $reply['extension_days'],
+                    'name' => $reply['approved_by_name'] ?? '', 'at' => MyWorkPage::time($reply['approved_at'] ?? ''),
+                ]),
+            },
+        ], $this->replies());
+    }
+
+    /** @return array<string, string> */
+    public static function interimReasons(): array
+    {
+        return [
+            InterimReason::WaitingOtherOffice->value => __('Waiting for another office'),
+            InterimReason::FieldVisitNeeded->value => __('A field visit is needed'),
+            InterimReason::ComplexMatter->value => __('The matter is complex'),
+            InterimReason::LegalAdviceNeeded->value => __('Legal advice is needed'),
+            InterimReason::HighVolume->value => __('Many cases at once'),
+        ];
+    }
+
+    /** @return list<array{id: string, clock_id: string, reason_code: string, explanation: ?string, explanation_language: ?string, new_due_date: string, sent_by: string, sent_by_name: string, sent_at: string, extension_seq: ?int, extension_days: ?int, approved_by_name: ?string, approver_level: ?string, approved_at: ?string, clock_running: bool}> */
+    private function replies(): array
+    {
+        if ($this->replies !== null) {
+            return $this->replies;
+        }
+
+        try {
+            return $this->replies = app(ListInterimReplies::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /**
+     * The interim reply waiting for approval on the running resolution
+     * clock, if any (one at a time); later says an extension is already on
+     * that clock, so the office head approves this one, with a step-up.
+     *
+     * @return ?array{id: string, clock_id: string, sent_by: string, later: bool}
+     */
+    private function waitingReply(): ?array
+    {
+        foreach ($this->replies() as $reply) {
+            if ($reply['extension_seq'] === null && $reply['clock_running']) {
+                $later = false;
+                foreach ($this->replies() as $other) {
+                    $later = $later || ($other['clock_id'] === $reply['clock_id'] && $other['extension_seq'] !== null);
+                }
+
+                return ['id' => $reply['id'], 'clock_id' => $reply['clock_id'], 'sent_by' => $reply['sent_by'], 'later' => $later];
+            }
+        }
+
+        return null;
+    }
+
+    /** Whether the person may send an interim reply now, as far as the page can tell. */
+    private function sendsInterimReply(): bool
+    {
+        return $this->waitingReply() === null
+            && in_array(true, array_column($this->clocks(), 'running_resolution'), true)
+            && $this->actsAs(['case_officer', 'supervisor', 'independent_queue_handler']);
+    }
+
+    /** Whether the person may approve the waiting reply, as far as the page can tell. */
+    private function approvesExtension(): bool
+    {
+        $waiting = $this->waitingReply();
+
+        return $waiting !== null && $waiting['sent_by'] !== $this->user()->id
+            && $this->actsAs($waiting['later'] ? ['office_head', 'grievance_office_head'] : ['supervisor']);
     }
 
     /**
@@ -1597,6 +1702,38 @@ final class CasePage extends Page
                         return true;
                     });
                 }),
+            Action::make('send_interim_reply')
+                ->label(__('Send an interim reply'))
+                ->icon('heroicon-o-clock')
+                ->visible(fn (): bool => $this->sendsInterimReply())
+                ->modalDescription(__('PUBLIC: the citizen reads the reason, the explanation and the new expected date. The deadline moves only once the extension is approved.'))
+                ->schema([
+                    Select::make('reason')->label(__('Why more time is needed'))->options(self::interimReasons())->required(),
+                    Textarea::make('explanation')->label(__('Explanation for the citizen'))->required()->minLength(10)->maxLength(2000)->rows(4),
+                    Select::make('language')->label(__('Language of the explanation'))
+                        ->options(array_diff_key(self::languages(), ['und' => true]))->default('en')->required()->selectablePlaceholder(false),
+                    DatePicker::make('new_date')->label(__('New expected date'))->native(false)->format('Y-m-d')->required()
+                        ->minDate(fn (): string => self::today()->toDateString()),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(SendInterimReply::class)->handle(
+                    $this->user(), $this->case, InterimReason::from(self::text($data, 'reason')), self::text($data, 'explanation'),
+                    self::text($data, 'language'), CarbonImmutable::parse(self::text($data, 'new_date')), StaffAddress::current(),
+                ) !== '')),
+            Action::make('approve_extension')
+                ->label(__('Approve the extension'))
+                ->icon('heroicon-o-calendar')
+                ->visible(fn (): bool => $this->approvesExtension())
+                ->modalDescription(__('The deadline moves to the date in the interim reply; the first deadline stays on record. A supervisor approves the first extension; the office head approves later ones, with a code.'))
+                ->schema([StepUpCode::field()->visible(fn (): bool => $this->waitingReply()['later'] ?? false)])
+                ->action(function (array $data, Action $action): void {
+                    $waiting = $this->waitingReply();
+                    if ($waiting !== null && $waiting['later']) {
+                        StepUpCode::grant($action, ApproveExtension::STEP_UP_ACTION, $this->case, $data);
+                    }
+                    $this->change($action, fn (): bool => app(ApproveExtension::class)->handle(
+                        $this->user(), $waiting['id'] ?? '', StaffAddress::current(),
+                    ) !== '');
+                }),
             Action::make('add_task')
                 ->label(__('Add a task'))
                 ->icon('heroicon-o-calendar-days')
@@ -1711,6 +1848,8 @@ final class CasePage extends Page
         $this->related = null;
         $this->thread = null;
         $this->translations = null;
+        $this->replies = null;
+        $this->clocks = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
