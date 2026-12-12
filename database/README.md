@@ -2414,3 +2414,13 @@ Migration `2026_12_10_013700_create_identity_seal.php` (screen A23; domain-model
 - **App:** `App\Actions\Citizen\SealCaseIdentity`, which seals the values with `SealIdentity` before they leave the process; on /api/v1, `POST /cases/{caseId}/confidential` (operation `sealIdentity`), with the case proof as the bearer token.
 
 `tests/Database/SealIdentityTest.php` covers it.
+
+## Hotline and emergency numbers (issue #402)
+Migration `2026_12_10_013800_create_hotlines.php` (screens A01, A02b, B04; Q09, Q160):
+- **`config.hotlines`**: one row for each of four fixed kinds: `police`, `ambulance`, `fire` and `gms` (the grievance hotline). `emergency` is generated (every kind but `gms`). Each row has a number of 3 to 10 digits, `confirmed` (false until the client confirms it) and `shown`. Police 991, ambulance 907 and fire 939 are seeded from Q09, unconfirmed; the GMS hotline has no row until an administrator adds it. Staff read it; RLS is forced.
+- **`config.hotline_changes`**: every change, with its number, confirmed, shown, reason (10 to 2000 characters), who changed it, when, and the step-up it spent. Only administrators read it.
+- **`config.set_hotline(kind, number, confirmed, shown, reason, source IP)`**, for `gms_staff`: administrators only (`42501`). Spaces and dashes are dropped from the number. A call that changes nothing returns false and spends no step-up. Otherwise it spends a fresh `config.hotline` step-up, saves the row and the change, and audits `config.hotline_changed` (kind, number, confirmed, shown). A NULL confirmed or shown gets `22023`; a bad kind, number or reason fails its check.
+- **`citizen.hotlines()`**, for `gms_citizen`: the shown numbers, emergency lines first and the GMS hotline last, each with whether it is confirmed.
+- **App:** `App\Actions\Config\Hotlines` (`list`, `set`) for the admin panel; `CitizenDirectory::hotlines` and, on /api/v1, `GET /hotlines` (operation `listHotlines`), with labels from the `api.hotline.*` lang keys, cached publicly for 5 minutes.
+
+`tests/Database/HotlinesTest.php` covers it.

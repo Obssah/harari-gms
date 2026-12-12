@@ -37,6 +37,21 @@ final class CitizenDirectory
     }
 
     /**
+     * The hotline and emergency numbers the citizen sites show (A01, A02b;
+     * issue #402; Q160), emergency numbers first, each saying whether the
+     * client has confirmed it.
+     *
+     * @return list<object{kind: string, number: string, emergency: bool, confirmed: bool}>
+     */
+    public function hotlines(): array
+    {
+        /** @var list<object{kind: string, number: string, emergency: bool, confirmed: bool}> $rows */
+        $rows = DB::select('SELECT kind, number, emergency, confirmed FROM citizen.hotlines()');
+
+        return $rows;
+    }
+
+    /**
      * Where to file in person (A29; issue #350; Q135): the active walk-in
      * locations of active offices, by woreda, office and kebele, with the
      * days (1 Monday to 7 Sunday) and Addis Ababa opening times.

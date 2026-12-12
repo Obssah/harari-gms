@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\CaseController;
 use App\Http\Controllers\Api\V1\ChallengeController;
 use App\Http\Controllers\Api\V1\FileCaseController;
 use App\Http\Controllers\Api\V1\GeographyController;
+use App\Http\Controllers\Api\V1\HotlineController;
 use App\Http\Controllers\Api\V1\LetterCheckController;
 use App\Http\Controllers\Api\V1\OpenDataController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
@@ -75,6 +76,8 @@ Route::prefix('api/v1')
             Route::get('referrals', ReferralController::class)->name('api.v1.referrals');
             // Where to file in person (issue #350): screen A29.
             Route::get('walk-in-points', WalkInController::class)->name('api.v1.walk-in-points');
+            // The hotline and emergency numbers (issue #402): screens A01, A02b, B04.
+            Route::get('hotlines', HotlineController::class)->name('api.v1.hotlines');
             // The public statistics of screen A28 (issue #329): counts and shares, k = 5.
             Route::get('statistics', StatisticsController::class)->name('api.v1.statistics');
             // "You said, we did" (issue #331): published stories only.

@@ -202,6 +202,55 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
+  /hotlines:
+    get:
+      operationId: listHotlines
+      tags: [reference]
+      summary: The hotline and emergency numbers (screens A01, A02b, B04)
+      description: |
+        Issue #402; Q09, Q160. The numbers for the strip on every page and
+        the one-tap emergency panel, emergency numbers first (police,
+        ambulance, fire), then the GMS hotline once the client gives it.
+        Each has its label in the answer's language and says whether the
+        client has confirmed it; the site marks an unconfirmed number "to be
+        confirmed". An administrator may hide a number. No proof; nothing
+        about the asker is kept.
+      x-status: live
+      x-action: App\Actions\Directory\CitizenDirectory::hotlines
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The shown numbers.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hotlines]
+                properties:
+                  hotlines:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, label, number, emergency, confirmed]
+                      properties:
+                        kind:
+                          type: string
+                          enum: [police, ambulance, fire, gms]
+                        label:
+                          type: string
+                        number:
+                          type: string
+                          pattern: '^[0-9]{3,10}$'
+                        emergency:
+                          type: boolean
+                        confirmed:
+                          type: boolean
+        '422':
+          $ref: '#/components/responses/Invalid'
   /statistics:
     get:
       operationId: listPublicStatistics
