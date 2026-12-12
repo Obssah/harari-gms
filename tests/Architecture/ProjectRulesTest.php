@@ -67,6 +67,8 @@ it('never reads a client IP address or user agent in the app (data-model.md §10
     $allowed = [
         'app/Filament/Auth/Login.php',
         'app/Http/Middleware/RestrictStaffNetwork.php',
+        // The staff address for step-up and configuration audits (#406).
+        'app/Filament/Support/StaffAddress.php',
     ];
 
     $pattern = '~->ips?\(|getClientIps?\(|->userAgent\(|HTTP_USER_AGENT|REMOTE_ADDR|HTTP_X_FORWARDED_FOR|HTTP_X_REAL_IP~';

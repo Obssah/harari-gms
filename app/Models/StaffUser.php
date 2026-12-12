@@ -12,6 +12,7 @@
 
 namespace App\Models;
 
+use App\Actions\Access\AdminPanelAccess;
 use App\Support\Crypto\P2Encrypted;
 use DateTimeImmutable;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -76,12 +77,21 @@ final class StaffUser extends Authenticatable implements FilamentUser, HasAppAut
     }
 
     /**
-     * Active and not locked (ADR-0023). Filament asks before the second
-     * factor and again at every request.
+     * Active and not locked (ADR-0023); the admin panel also needs the
+     * administrator role (ADR-0022; issue #406). Filament asks before the
+     * second factor and again at every request.
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $panel->getId() === 'staff' && $this->status === 'active' && $this->locked_at === null;
+        if ($this->status !== 'active' || $this->locked_at !== null) {
+            return false;
+        }
+
+        return match ($panel->getId()) {
+            'staff' => true,
+            'admin' => app(AdminPanelAccess::class)->allows($this),
+            default => false,
+        };
     }
 
     /**

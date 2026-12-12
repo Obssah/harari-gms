@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Providers\Filament\AdminPanelProvider;
 use App\Providers\Filament\StaffPanelProvider;
 use App\Rules\NotBreachedPassword;
 use App\Support\Site;
@@ -54,6 +55,7 @@ final class StaffSiteServiceProvider extends ServiceProvider
         WidgetsServiceProvider::class,
         FilamentServiceProvider::class,
         StaffPanelProvider::class,
+        AdminPanelProvider::class,
     ];
 
     public function register(): void

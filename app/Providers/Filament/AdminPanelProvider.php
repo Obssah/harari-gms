@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use App\Filament\Admin\Pages\HotlineNumbers;
+use App\Filament\Auth\Login;
+use App\Filament\Support\InitialsAvatarProvider;
+use App\Http\Middleware\AuthenticateStaff;
+use App\Http\Middleware\NoStore;
+use App\Http\Middleware\RestrictStaffNetwork;
+use App\Http\Middleware\SetStaffContext;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\FontProviders\LocalFontProvider;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Pages\Dashboard;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Filament\Widgets\AccountWidget;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+/**
+ * The admin panel (ADR-0022; staff-console-map.md §1, §5), at /admin on
+ * the staff host: configuration, the D screens. Issue #406.
+ *
+ * It has the staff panel's guards, unchanged: the staff network check
+ * (fail-closed), no caching, required TOTP, the staff session limits,
+ * app.staff_id for every request, and deny-by-default authorization. The
+ * session is the staff session: signing in on either panel signs in on
+ * both, and StaffUser::canAccessPanel admits only administrators here.
+ */
+final class AdminPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->id('admin')
+            ->path('admin')
+            ->login(Login::class)
+            ->brandName('Harari GMS · Admin')
+            ->colors([
+                // teal-700 of the Jugol palette (docs/13-ux-design/design-tokens.json).
+                'primary' => Color::hex('#0B5E63'),
+            ])
+            ->font('system-ui', provider: LocalFontProvider::class)
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            ->multiFactorAuthentication(
+                [AppAuthentication::make()->recoverable()->brandName('Harari GMS')],
+                isRequired: true,
+            )
+            ->strictAuthorization()
+            ->pages([Dashboard::class, HotlineNumbers::class])
+            ->widgets([AccountWidget::class])
+            ->middleware([
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                AuthenticateSession::class,
+                ShareErrorsFromSession::class,
+                PreventRequestForgery::class,
+                SubstituteBindings::class,
+                DisableBladeIconComponents::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->middleware([RestrictStaffNetwork::class, NoStore::class], isPersistent: true)
+            ->authMiddleware([AuthenticateStaff::class, SetStaffContext::class], isPersistent: true);
+    }
+}
