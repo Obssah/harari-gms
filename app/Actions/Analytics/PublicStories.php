@@ -24,10 +24,6 @@ use InvalidArgumentException;
  */
 final class PublicStories
 {
-    public const TEXT_MIN = 10;
-
-    public const TEXT_MAX = 500;
-
     /**
      * The stories of the offices the person's scope covers, or every story
      * for a DPO: drafts first, then published, then withdrawn.
@@ -70,12 +66,6 @@ final class PublicStories
     public function draft(StaffUser $manager, string $actionId, string $youSaid, string $weDid, ?string $sourceIp = null): string
     {
         self::mustBeId($actionId);
-        foreach ([$youSaid, $weDid] as $text) {
-            $length = mb_strlen(trim($text));
-            if ($length < self::TEXT_MIN || $length > self::TEXT_MAX) {
-                throw new InvalidArgumentException(self::TEXTS);
-            }
-        }
 
         return $this->call($manager, fn (): string => (string) DB::scalar(
             'SELECT cases.draft_public_story(?::uuid, ?, ?, ?::inet)',

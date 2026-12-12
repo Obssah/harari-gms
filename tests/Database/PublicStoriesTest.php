@@ -6,6 +6,7 @@ use App\Domain\Analytics\PublicStoryNotFound;
 use App\Domain\Analytics\PublicStoryNotNow;
 use App\Domain\Analytics\PublicStoryRefused;
 use App\Models\StaffUser;
+use App\Support\Database\StaffContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -208,13 +209,16 @@ it('refuses texts that are too short or too long, or that carry a number or an e
     'did too long' => [YSW_SAID, str_repeat('x', 501)],
     'a phone number' => [YSW_SAID, 'Synthetic: call 0911 234 567 for the hours.'],
     'a phone number in "said"' => ['Synthetic: a caller from +251911234567 asked.', YSW_DID],
+    'seven digits in "said"' => ['Synthetic: a caller on 091 1234 asked.', YSW_DID],
+    'seven digits in "did"' => [YSW_SAID, 'Synthetic: the desk line is now 091 1234.'],
     'an ID number' => [YSW_SAID, 'Synthetic: card 1234 5678 9012 3456 checked.'],
     'an email address' => [YSW_SAID, 'Synthetic: write to hours@office.example for the hours.'],
     'an email address in "said"' => ['Synthetic: ask me@office.example please.', YSW_DID],
 ]);
 
 it('takes dates, years and short numbers in a story', function () {
-    $id = yswDraft($this->manager, did: 'Synthetic: since 2026-11-20 the office opens at 8:30, and 12 counters serve @ the front.');
+    $id = yswDraft($this->manager, said: 'Synthetic: you said form 123456 was hard to find.',
+        did: 'Synthetic: since 2026-11-20 the office opens at 8:30, and 12 counters serve @ the front.');
 
     expect(DB::scalar('SELECT we_did FROM cases.public_stories WHERE id = ?', [$id]))->toStartWith('Synthetic: since 2026-11-20');
 });
@@ -226,6 +230,7 @@ it('lets a DPO who did not draft a story publish it, once', function () {
     $mine = yswDraft($both, yswAction($this->officeA, title: 'Synthetic: answer the phone'));
 
     yswExpectThrown(yswThrown(fn () => yswPublish($this->manager, $id)), PublicStoryRefused::class, 'A DPO who did not draft the story publishes it.');
+    yswExpectThrown(yswThrown(fn () => yswPublish($this->head, $id)), PublicStoryRefused::class, 'A DPO who did not draft the story publishes it.');
     yswExpectThrown(yswThrown(fn () => yswPublish($both, $mine)), PublicStoryRefused::class, 'A DPO who did not draft the story publishes it.');
     yswExpectThrown(yswThrown(fn () => yswPublish($this->dpo, '00000000-0000-7000-8000-000000000000')), PublicStoryNotFound::class, 'No such story or corrective action.');
     yswPublish($this->dpo, $id);
@@ -246,6 +251,9 @@ it('lets a DPO or a manager of the office withdraw a published story, with a rea
     $second = yswDraft($this->manager, yswAction($this->officeA, title: 'Synthetic: answer the phone'));
 
     yswExpectThrown(yswThrown(fn () => yswWithdraw($this->manager, $first)), PublicStoryNotNow::class, 'Only a published story is withdrawn.');
+    expect(yswAsStaff(fn (): string => StaffContext::run($this->dpo->id, fn (): string => yswCode(
+        "SELECT cases.withdraw_public_story(?::uuid, 'Synthetic: a reason.', NULL)", [$first],
+    ))))->toStartWith('55000 ERROR:  only a published story is withdrawn');
     yswPublish($this->dpo, $first);
     yswPublish($this->dpo, $second);
     yswExpectThrown(yswThrown(fn () => yswWithdraw($this->otherManager, $first)), PublicStoryNotFound::class, 'No such story or corrective action.');
@@ -284,14 +292,19 @@ it('keeps a story whole: texts fixed once published, one way through its states,
         ->and($set("status = 'draft', published_by = NULL, published_at = NULL"))->toStartWith('55000')
         ->and(yswCode('DELETE FROM cases.public_stories WHERE id = ?', [$id]))->toStartWith('55000 ERROR:  a story is never deleted');
 
+    $withdraw = "status = 'withdrawn', withdrawn_by = drafted_by, withdrawn_at = now(), withdraw_reason = 'Synthetic reason.'";
+    expect($set("{$withdraw}, you_said = 'Synthetic: changed on the way out.'"))->toStartWith('55000')
+        ->and($set("{$withdraw}, we_did = 'Synthetic: changed on the way out.'"))->toStartWith('55000');
+
     yswWithdraw($this->dpo, $id);
     expect($set("withdraw_reason = 'Synthetic: another reason.'"))->toStartWith('55000');
 });
 
 it('lists the stories of the offices a person covers, every story for a DPO, drafts first', function () {
+    // The draft is older than the publication: drafts still come first.
+    $draft = yswDraft($this->manager, yswAction($this->officeA, title: 'Synthetic: answer the phone'));
     $published = yswDraft($this->manager);
     yswPublish($this->dpo, $published);
-    $draft = yswDraft($this->manager, yswAction($this->officeA, title: 'Synthetic: answer the phone'));
     $water = yswDraft($this->otherManager, yswAction($this->officeB, title: 'Synthetic: fix the water queue'));
     yswLink($this->action, 2);
 
@@ -308,6 +321,8 @@ it('lists the stories of the offices a person covers, every story for a DPO, dra
 });
 
 it('shows the citizen site published stories only, newest first, with the cases count from 5', function () {
+    // Days are Addis Ababa days, whatever the session's time zone.
+    DB::statement("SET TIME ZONE 'UTC'");
     $older = yswDraft($this->manager);
     yswPublish($this->dpo, $older);
     DB::statement('SET LOCAL session_replication_role = replica');
@@ -353,7 +368,8 @@ it('translates a story like reference data, shown once a second person approved 
     expect(yswPublished('om')[0])->toMatchArray(['you_said' => 'Fakkeenya: hedduun keessan sa\'aatiin hojii hin maxxanfamne jettan.', 'you_said_lang' => 'om',
         'we_did' => YSW_DID, 'we_did_lang' => 'en'])
         ->and(yswPublished('en')[0]['you_said'])->toBe(YSW_SAID)
-        ->and(fn () => $manage->edit($translator, 'cases.public_stories', $id, 'withdraw_reason', 'om', 'Sababa', null))->toThrow(QueryException::class);
+        ->and(fn () => $manage->edit($translator, 'cases.public_stories', $id, 'withdraw_reason', 'om', 'Sababa', null))
+        ->toThrow(QueryException::class, 'cases.public_stories.withdraw_reason cannot be translated');
 });
 
 it('answers GET /api/v1/stories for anyone, and lets caches keep it', function () {
