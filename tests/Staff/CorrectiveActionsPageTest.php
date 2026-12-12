@@ -3,6 +3,7 @@
 use App\Actions\Cases\CorrectiveActions;
 use App\Filament\Pages\CasePage;
 use App\Filament\Pages\CorrectiveActionsPage;
+use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Carbon\CarbonImmutable;
@@ -51,6 +52,17 @@ function cxaStored(string $office): array
     DB::statement('RESET ROLE');
     try {
         return DB::select('SELECT root_cause_code, title, details, owner_id, due_on::text AS due_on, opened_by FROM cases.corrective_actions WHERE office_id = ? ORDER BY opened_at, id', [$office]);
+    } finally {
+        DB::statement('SET ROLE gms_staff');
+    }
+}
+
+/** When the case was linked to an action, as stored. */
+function cxaLinkedAt(string $case): string
+{
+    DB::statement('RESET ROLE');
+    try {
+        return (string) DB::scalar('SELECT linked_at FROM cases.corrective_action_cases WHERE case_id = ?', [$case]);
     } finally {
         DB::statement('SET ROLE gms_staff');
     }
@@ -122,7 +134,9 @@ it('lists the actions of the offices the person covers, open ones first, soonest
     expect(CorrectiveActionsPage::status('open', true))->toBe('Overdue')
         ->and(CorrectiveActionsPage::status('open', false))->toBe('Open')
         ->and(CorrectiveActionsPage::status('done', false))->toBe('Done')
-        ->and(CorrectiveActionsPage::status('dropped', false))->toBe('Dropped');
+        ->and(CorrectiveActionsPage::status('dropped', false))->toBe('Dropped')
+        ->and(CorrectiveActionsPage::status('done', true))->toBe('Done')
+        ->and(CorrectiveActionsPage::status('dropped', true))->toBe('Dropped');
 
     $this->actingAs($this->officer);
     Livewire::test(CorrectiveActionsPage::class)
@@ -171,8 +185,8 @@ it('shows what an action will do and the cases it answers, most recently linked 
     $action = $this->later;
     $links = (fn (): array => $this->cases($action))->call($page);
     expect(array_column($links, 'reference'))->toBe(['GMS-2019-516002', 'GMS-2019-516001'])
-        ->and($links[1]['by'])->toStartWith('Linked by Staff supervisor.cxa@gms.invalid, ')
-        ->and($links[1]['by'])->not->toBe($links[0]['by']);
+        ->and($links[1]['by'])->toBe('Linked by Staff supervisor.cxa@gms.invalid, '.MyWorkPage::time(cxaLinkedAt($this->first)))
+        ->and($links[0]['by'])->toBe('Linked by Staff officer.cxa@gms.invalid, '.MyWorkPage::time(cxaLinkedAt($this->second)));
 
     $done = $content($this->done);
     expect($done)->toContain('Synthetic: fix the sign at the gate.')->toContain('No case is linked yet.')
@@ -204,8 +218,8 @@ it('opens an action for a manager, with an owner who works for the office', func
         ->assertHasActionErrors(['office' => 'in', 'root_cause' => 'in', 'owner' => 'in']);
     $try(['title' => 'Shor', 'details' => 'Too short', 'due' => ''])
         ->assertHasActionErrors(['title' => 'min', 'details' => 'min', 'due' => 'required']);
-    $try(['title' => str_repeat('a', 201), 'details' => str_repeat('a', 2001), 'owner' => ''])
-        ->assertHasActionErrors(['title' => 'max', 'details' => 'max', 'owner' => 'required']);
+    $try(['office' => '', 'title' => str_repeat('a', 201), 'details' => str_repeat('a', 2001), 'owner' => ''])
+        ->assertHasActionErrors(['office' => 'required', 'title' => 'max', 'details' => 'max', 'owner' => 'required']);
     expect(cxaStored($this->office))->toHaveCount(4);
 
     $try([])->assertHasNoActionErrors()->assertNotified('Saved')->assertSee('Synthetic: post the fees');

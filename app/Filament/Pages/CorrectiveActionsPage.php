@@ -175,7 +175,7 @@ final class CorrectiveActionsPage extends Page implements HasTable
                         ->minDate(fn (): string => CarbonImmutable::now('Africa/Addis_Ababa')->toDateString()),
                 ])
                 ->action(fn (array $data, Action $action) => ConsoleChange::run($action, fn (): bool => app(CorrectiveActions::class)->open(
-                    $this->user(), self::text($data, 'office'), self::text($data, 'root_cause'), trim(self::text($data, 'title')),
+                    $this->user(), self::text($data, 'office'), self::text($data, 'root_cause'), self::text($data, 'title'),
                     self::text($data, 'details'), self::text($data, 'owner'), self::text($data, 'due'), StaffAddress::current(),
                 ) !== '', self::REFUSALS)),
         ];
