@@ -55,7 +55,8 @@ return new class extends OwnerMigration
               PERFORM citizen.require_proof(p_case_id, p_proof);
               PERFORM 1 FROM cases.cases WHERE id = p_case_id FOR UPDATE;
 
-              IF coalesce(cardinality(p_rights), 0) = 0 OR array_position(p_rights, NULL) IS NOT NULL
+              -- A NULL right is never contained, so <@ refuses it too.
+              IF coalesce(cardinality(p_rights), 0) = 0
                  OR NOT p_rights <@ ARRAY['information', 'access', 'rectification', 'erasure', 'restriction', 'objection', 'portability'] THEN
                 RAISE EXCEPTION 'a request names one or more known rights' USING ERRCODE = 'invalid_parameter_value';
               END IF;
@@ -100,7 +101,7 @@ return new class extends OwnerMigration
               RETURN QUERY
                 SELECT q.received_at, q.rights, coalesce(q.extended_to, q.due_on), q.closed_at, q.outcome
                 FROM audit.data_subject_requests q
-                WHERE q.case_id = p_case_id AND q.requester_kind = 'case_filer'
+                WHERE q.case_id = p_case_id  -- only a case filer's request names a case
                 ORDER BY q.received_at DESC, q.id DESC;
             END
             $$

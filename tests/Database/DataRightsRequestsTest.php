@@ -122,6 +122,19 @@ it('takes a request from the filer, due 30 days after its Addis Ababa date, for 
     ]);
 });
 
+it('counts the due date from the Addis Ababa date, whatever the session time zone', function () {
+    // A zone whose date differs from Addis Ababa's right now: a day behind
+    // before 14:00 there, a day ahead after.
+    $addis = CarbonImmutable::now('Africa/Addis_Ababa');
+    $zone = $addis->hour < 14 ? 'Etc/GMT+12' : 'Etc/GMT-14';
+    expect(CarbonImmutable::now($zone)->toDateString())->not->toBe($addis->toDateString());
+    DB::statement("SET LOCAL TIME ZONE '{$zone}'");
+
+    drqApi('POST', ['rights' => ['access'], 'summary' => DRQ_SUMMARY])
+        ->assertCreated()
+        ->assertExactJson(['due_on' => $addis->addDays(30)->toDateString()]);
+});
+
 it('puts the request on the audit chain as the citizen, with no case, summary or address', function () {
     drqApi('POST', ['rights' => ['erasure'], 'summary' => DRQ_SUMMARY])->assertCreated();
 
@@ -211,18 +224,19 @@ it('answers 404 alike for a wrong proof, another case\'s proof and an unknown ca
         ->and(fn () => app(DataRightsRequests::class)->list($this->case, $otherProof))->toThrow(CaseNotFound::class);
 });
 
-it('refuses odd rights and summaries', function (array $body) {
-    drqApi('POST', $body)->assertStatus(422);
+it('refuses odd rights and summaries', function (array $body, string $field) {
+    drqApi('POST', $body)->assertStatus(422)->assertJsonValidationErrors($field);
 
     expect(DB::scalar('SELECT count(*) FROM audit.data_subject_requests'))->toBe(0);
 })->with([
-    'no rights' => [['rights' => [], 'summary' => DRQ_SUMMARY]],
-    'an unknown right' => [['rights' => ['deletion'], 'summary' => DRQ_SUMMARY]],
-    'a right twice' => [['rights' => ['access', 'access'], 'summary' => DRQ_SUMMARY]],
-    'rights as text' => [['rights' => 'access', 'summary' => DRQ_SUMMARY]],
-    'a short summary' => [['rights' => ['access'], 'summary' => 'Too short']],
-    'a long summary' => [['rights' => ['access'], 'summary' => str_repeat('a', 2001)]],
-    'no summary' => [['rights' => ['access']]],
+    'no rights' => [['rights' => [], 'summary' => DRQ_SUMMARY], 'rights'],
+    'an unknown right' => [['rights' => ['deletion'], 'summary' => DRQ_SUMMARY], 'rights.0'],
+    'a right twice' => [['rights' => ['access', 'access'], 'summary' => DRQ_SUMMARY], 'rights.0'],
+    'rights as text' => [['rights' => 'access', 'summary' => DRQ_SUMMARY], 'rights'],
+    'rights as an object' => [['rights' => ['first' => 'access'], 'summary' => DRQ_SUMMARY], 'rights'],
+    'a short summary' => [['rights' => ['access'], 'summary' => 'Too short'], 'summary'],
+    'a long summary' => [['rights' => ['access'], 'summary' => str_repeat('a', 2001)], 'summary'],
+    'no summary' => [['rights' => ['access']], 'summary'],
 ]);
 
 it('checks the request in the action and in the database too', function () {
@@ -231,10 +245,13 @@ it('checks the request in the action and in the database too', function () {
         'SELECT citizen.request_data_rights(?::uuid, ?, ?::text[], ?)', [$this->case, $this->proof, $rights, $summary],
     )));
 
+    // The action refuses before the database is asked, with its own words.
+    $refused = 'A request names one or more known rights and says what is asked in 10 to 2000 characters.';
     expect(fn () => drqAs('gms_citizen', fn () => $requests->request($this->case, $this->proof, ['access'], '  Too short  ')))
-        ->toThrow(InvalidArgumentException::class)
-        ->and(fn () => drqAs('gms_citizen', fn () => $requests->request($this->case, $this->proof, [], DRQ_SUMMARY)))->toThrow(InvalidArgumentException::class)
-        ->and(fn () => drqAs('gms_citizen', fn () => $requests->request($this->case, $this->proof, ['access', 'deletion'], DRQ_SUMMARY)))->toThrow(InvalidArgumentException::class);
+        ->toThrow(InvalidArgumentException::class, $refused)
+        ->and(fn () => drqAs('gms_citizen', fn () => $requests->request($this->case, $this->proof, ['access'], str_repeat('a', 2001))))->toThrow(InvalidArgumentException::class, $refused)
+        ->and(fn () => drqAs('gms_citizen', fn () => $requests->request($this->case, $this->proof, [], DRQ_SUMMARY)))->toThrow(InvalidArgumentException::class, $refused)
+        ->and(fn () => drqAs('gms_citizen', fn () => $requests->request($this->case, $this->proof, ['access', 'deletion'], DRQ_SUMMARY)))->toThrow(InvalidArgumentException::class, $refused);
 
     expect($direct('{}'))->toBe('22023')
         ->and($direct('{access,NULL}'))->toBe('22023')
