@@ -2391,3 +2391,11 @@ Migration `2026_12_10_013400_create_case_audit_trail.php` (screen C05g; FM-094; 
 - **App:** `App\Actions\Audit\RecordCaseView` and `ListCaseAuditTrail`.
 
 `tests/Database/CaseAuditTrailTest.php` covers it.
+
+## The case overview and its SLA clocks (issue #396)
+Migration `2026_12_10_013500_create_case_overview.php` (screen C05; Q157):
+- **`cases.case_overview(case)`**, for `gms_staff`, on a case they can see: the internal state beside the public stage the citizen sees (`cases.public_stage`), when the state changed, the closure reason and the case it was merged into, sensitivity, channel, who filed and in which identity mode, the language, the urgent flag, escalation level, transfer and appeal counts, category, the lead office and its name, the office and officer on the open assignment, the SLA health (`sla.case_health`), and two flags: a represented person's consent not yet recorded (#392), and an open duplicate suspicion. Not the filer, the description or the map point. A tombstoned case, or one the person cannot see, gets `P0002`.
+- **`sla.case_clock_view(case)`**, for `gms_staff`, on a case they can see: every clock, oldest first, with its kind, generation, start, first due time, the due time it has now (for a running clock, after pauses, holidays and extensions, as `sla.clock_due_at` reckons it), its extension days, the share of its time used (running clocks only, to one decimal), whether it is paused now, and when it stopped and whether it met its first due time.
+- **App:** `App\Actions\Cases\ShowCaseOverview` and `ListCaseClocks`.
+
+`tests/Database/CaseOverviewTest.php` covers it.
