@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\CaseController;
 use App\Http\Controllers\Api\V1\FileCaseController;
 use App\Http\Controllers\Api\V1\GeographyController;
 use App\Http\Controllers\Api\V1\LetterCheckController;
+use App\Http\Controllers\Api\V1\OpenDataController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\StatisticsController;
@@ -69,6 +70,9 @@ Route::prefix('api/v1')
             Route::get('statistics', StatisticsController::class)->name('api.v1.statistics');
             // "You said, we did" (issue #331): published stories only.
             Route::get('stories', StoryController::class)->name('api.v1.stories');
+            // Open-data releases (issue #333): each complete month frozen once, JSON or CSV.
+            Route::get('open-data', [OpenDataController::class, 'index'])->name('api.v1.open-data');
+            Route::get('open-data/{month}', [OpenDataController::class, 'show'])->where('month', '[0-9]{4}-[0-9]{2}')->name('api.v1.open-data.month');
 
             // Filing and receipts (issue #110): never cached, rate-limited.
             Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->name('api.v1.cases.file');

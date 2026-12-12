@@ -273,6 +273,117 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
+  /open-data:
+    get:
+      operationId: listOpenDataReleases
+      tags: [transparency]
+      summary: The open-data releases (screen A28)
+      description: |
+        Issue #333; Q127. Each complete month of the public statistics is
+        frozen once, by the worker, the first night its facts are complete
+        (Addis Ababa time), and never changes afterwards. Months from the
+        first case on, at most the last 24 when the worker first runs.
+        Newest month first. `k` is the smallest count shown. Caches may
+        keep the answer for five minutes.
+      x-status: live
+      x-action: App\Actions\Analytics\OpenData::releases
+      responses:
+        '200':
+          description: The releases, newest month first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [k, releases]
+                properties:
+                  k:
+                    type: integer
+                    const: 5
+                  releases:
+                    type: array
+                    items:
+                      type: object
+                      required: [month, released_at, facts_built_at]
+                      properties:
+                        month:
+                          type: string
+                          pattern: '^[0-9]{4}-[0-9]{2}$'
+                        released_at:
+                          type: string
+                          format: date-time
+                        facts_built_at:
+                          type: string
+                          format: date-time
+
+  /open-data/{month}:
+    get:
+      operationId: getOpenDataRelease
+      tags: [transparency]
+      summary: One open-data release, as JSON or CSV (screen A28)
+      description: |
+        Issue #333; Q127. The rows of one release: for the region, each
+        woreda, each top-level category (and "none" for each), and each
+        channel, exactly as the public statistics gave them for that month
+        when it was released, with names in English as they were then.
+        A count under 5 is null, and so is a share unless at least 5 cases
+        have the attribute and 5 do not. With `format=csv`, a CSV file
+        (RFC 4180, UTF-8, a header row) with the same columns; an empty
+        cell is null, and a text a spreadsheet would read as a formula
+        starts with an apostrophe. Caches may keep the answer for five
+        minutes.
+      x-status: live
+      x-action: App\Actions\Analytics\OpenData::release
+      parameters:
+        - name: month
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9]{4}-[0-9]{2}$'
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [json, csv]
+            default: json
+      responses:
+        '200':
+          description: The release.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [k, month, released_at, facts_built_at, rows]
+                properties:
+                  k:
+                    type: integer
+                    const: 5
+                  month:
+                    type: string
+                    pattern: '^[0-9]{4}-[0-9]{2}$'
+                  released_at:
+                    type: string
+                    format: date-time
+                  facts_built_at:
+                    type: string
+                    format: date-time
+                  rows:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OpenDataRow'
+            text/csv:
+              schema:
+                type: string
+        '404':
+          description: No release covers that month.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
   /cases:
     post:
       operationId: fileCase
@@ -1373,6 +1484,33 @@ components:
         cases:
           type: [integer, 'null']
           minimum: 5
+
+    OpenDataRow:
+      type: object
+      required: [grouping, group, name, filed, closed_rate, on_time_rate, median_days, appeal_rate, mean_rating]
+      properties:
+        grouping:
+          type: string
+          enum: [region, woreda, category, channel]
+        group:
+          type: string
+          description: '`region`, a woreda or category id, `none`, or a channel code.'
+        name:
+          type: [string, 'null']
+          description: The woreda or category name in English, as it was at release.
+        filed:
+          type: [integer, 'null']
+          minimum: 5
+        closed_rate:
+          type: [number, 'null']
+        on_time_rate:
+          type: [number, 'null']
+        median_days:
+          type: [number, 'null']
+        appeal_rate:
+          type: [number, 'null']
+        mean_rating:
+          type: [number, 'null']
 
     StatisticsRow:
       type: object

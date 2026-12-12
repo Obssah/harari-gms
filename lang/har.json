@@ -13,6 +13,7 @@
     "api.filing.place": "",
     "api.letter.not_found": "",
     "api.message.too_many": "",
+    "api.open_data.not_found": "",
     "api.receipt.locked": "",
     "api.receipt.mistyped": "",
     "api.receipt.refused": "",

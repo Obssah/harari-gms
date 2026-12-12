@@ -2080,3 +2080,15 @@ Migration `2026_12_10_010900_create_public_stories.php` adds the "You said, we d
 - **PHP:** `App\Actions\Analytics\PublicStories` (`list`, `draft`, `publish`, `withdraw`, `published`); `GET /api/v1/stories`, public and cacheable for five minutes, one copy per language.
 
 `tests/Database/PublicStoriesTest.php` covers it.
+
+## Open-data releases (issue #333)
+Migration `2026_12_10_011000_create_open_data_releases.php` freezes each complete month of the public statistics as an open-data release (screen A28; FM-084; domain-model.md §5 `OpenDataRelease`; Q127):
+- **`analytics.open_data_releases`:** one row per released month (the first of the month), with the time of release and of the facts it was made from.
+- **`analytics.open_data_rows`:** the release's rows for each breakdown (`region`, `woreda`, `category`, `channel`), in the order the statistics gave them, with English names. Checks refuse a count under 5 and a share outside 0 to 1.
+- **Access:** both tables are append-only (`audit.refuse_change`, also on TRUNCATE), with RLS forced, no policy and no grant.
+- **`analytics.release_open_data()`:** for `gms_worker`, daily after the facts (`gms:open-data-release`, 05:40). It releases each complete month (as for `citizen.public_statistics`: the facts were built after it ended, in Addis Ababa) that has no release yet, from the month of the first fact, at most the last 24. Each release copies `citizen.public_statistics` for that month, once per breakdown, and is written to the audit chain as `open_data.released` (system, no case). Returns the releases made.
+- **`citizen.open_data_releases()`:** for `gms_citizen`, every release, newest month first.
+- **`citizen.open_data_release(month)`:** for `gms_citizen`, the rows of one release by breakdown; P0002 when the month has none.
+- **PHP:** `App\Actions\Analytics\OpenData` (`releases`, `release`, `releaseDue`, `csv`); `GET /api/v1/open-data` and `GET /api/v1/open-data/{month}` (JSON, or CSV with `format=csv`), public and cacheable for five minutes.
+
+`tests/Database/OpenDataReleasesTest.php` covers it.

@@ -66,3 +66,7 @@ Schedule::command('gms:reports-build')->dailyAt('04:40')->onOneServer();
 // Retaliation check-ins (issue #327; Q124): the due ones asked daily on
 // the worker; the notice itself waits for the sender's daytime hours.
 Schedule::command('gms:retaliation-checkins')->dailyAt('05:10')->onOneServer();
+
+// Open-data releases (issue #333; Q127): each complete month frozen once,
+// daily on the worker, two hours after the case facts are rebuilt.
+Schedule::command('gms:open-data-release')->dailyAt('05:40')->onOneServer();
