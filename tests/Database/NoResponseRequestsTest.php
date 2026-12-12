@@ -243,6 +243,7 @@ it('is decided once, by a supervisor who sees the case and did not ask', functio
         ->and(fn () => $decide->approve($head, $request))->toThrow(TransitionRefused::class)
         ->and(fn () => $decide->decline($head, $request, NRR_DECLINE))->toThrow(TransitionRefused::class)
         ->and(fn () => $decide->approve($outsider, $request))->toThrow(CaseNotFound::class)
+        ->and(fn () => $decide->decline($outsider, $request, NRR_DECLINE))->toThrow(CaseNotFound::class)
         ->and(fn () => $decide->approve($this->supervisor, '00000000-0000-7000-8000-000000000999'))->toThrow(CaseNotFound::class)
         ->and(nrrCode($head, 'SELECT cases.decide_no_response_request(?::uuid, true, NULL, NULL)', [$request]))->toBe('42501')
         ->and(nrrRow($request)['decision'])->toBeNull();
@@ -356,7 +357,7 @@ it('holds its rules in the table too', function () {
     $sup = test()->supervisor->id;
 
     expect($insert(['decision' => 'approved', 'decided_by' => $sup]))->toBe('23514')
-        ->and($insert(['decision' => 'other', 'decided_by' => $sup, 'decided_at' => now()]))->toBe('23514')
+        ->and($insert(['decision' => 'other', 'decided_at' => now()]))->toBe('23514')
         ->and($insert(['decision' => 'lapsed', 'decided_by' => $sup, 'decided_at' => now()]))->toBe('23514')
         ->and($insert(['decision' => 'declined', 'decided_at' => now()]))->toBe('23514')
         ->and($insert(['decision' => 'declined', 'decided_by' => $sup, 'decided_at' => now()->subYear()]))->toBe('23514')
