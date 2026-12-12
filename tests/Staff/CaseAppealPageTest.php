@@ -232,11 +232,11 @@ it('upholds the appeal to a new lead office, with or without written reasons (T1
 
     $written = capCase('GMS-2019-502004', claimant: $this->appellate);
     Livewire::test(CasePage::class, ['case' => $written])
-        ->callAction('uphold_appeal', data: ['office' => $this->officeB, 'reason' => 'not_carried_out', 'reasons' => CAP_REASONS, 'language' => 'har'])
+        ->callAction('uphold_appeal', data: ['office' => $this->officeB, 'reason' => 'procedure_not_followed', 'reasons' => CAP_REASONS, 'language' => 'har'])
         ->assertNotified('Saved');
 
     expect(capStored($written))->toMatchArray(['state' => 'assigned', 'decision' => 'upheld', 'decision_reasons' => CAP_REASONS, 'decision_language' => 'har'])
-        ->and(capReason($written))->toBe('not_carried_out');
+        ->and(capReason($written))->toBe('procedure_not_followed');
 });
 
 it('dismisses the appeal with written reasons in their language, and closes the case (T18)', function () {
