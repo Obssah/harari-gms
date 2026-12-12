@@ -280,6 +280,9 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
 - **Result (2026-12-12, #520): the case's corrective actions on the C05 case page.** These go through `CorrectiveActions` of #309 (C16; Q115):
   - **The "Corrective actions" section** comes after "Root cause". It lists the actions the case is linked to that the person sees (those of the offices their scope covers), most recently linked first, through the new `CorrectiveActions::forCase`. Each shows the title, the office, the status (Open, Overdue, Done or Dropped), and who linked it and when.
   - **"Link to a corrective action"** offers, by title, the open actions for the case's current root cause that the case is not yet linked to, at an office the person manages or that they own. `cases.link_corrective_action_case` makes the same check. A link cannot be removed. No database change.
+- **Result (2026-12-12, #524): the case's holds and renewing a hold on the C05 case page.** These go through cases.holds (#154) and `RenewHold` (#180; Q61):
+  - **The "Holds" section** comes before "Hold requests". It lists every hold of the case, newest first, through the new `ListHolds`. Each shows the reason, whether it is on hold now or how it ended (renewed, the work resumed, or the case was closed), the review date, the public reason the citizen reads, and who placed it and when.
+  - **"Renew the hold"** is offered to a supervisor or the independent queue handler while the case is on hold. It takes a note for the citizen, its language, and a new review date after the current one (and after today), at most 30 days from today. `cases.renew_hold` makes the same checks. No database change.
 
 ## 5. Screen map: the `admin` panel
 

@@ -27,6 +27,7 @@ use App\Actions\Cases\ListCaseTranslations;
 use App\Actions\Cases\ListConflictDeclarations;
 use App\Actions\Cases\ListHandoverCandidates;
 use App\Actions\Cases\ListHoldRequests;
+use App\Actions\Cases\ListHolds;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
 use App\Actions\Cases\ListMergedCases;
@@ -38,6 +39,7 @@ use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\ReassignAppeal;
 use App\Actions\Cases\RemoveReportedParty;
+use App\Actions\Cases\RenewHold;
 use App\Actions\Cases\RequestHold;
 use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\RequestNoResponseClosure;
@@ -343,6 +345,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request and again after a change */
     private ?array $holdRequests = null;
+
+    /** @var list<array{id: string, reason: HoldReason, review_on: string, public_reason: ?string, placed_by: string, placed_by_name: ?string, placed_at: string, ended_at: ?string, outcome: ?string}>|null the case's holds, newest first, for this request */
+    private ?array $holds = null;
 
     /** @var ?list<array<string, mixed>> read once per request and again after a change */
     private ?array $noResponseRequests = null;
@@ -1601,6 +1606,61 @@ final class CasePage extends Page
     }
 
     /**
+     * The case's holds, newest first, ready to show.
+     *
+     * @return list<array{reason: string, review_on: string, public_reason: ?string, by: string, status: string}>
+     */
+    public function holds(): array
+    {
+        return array_map(fn (array $hold): array => [
+            'reason' => self::holdReasons()[$hold['reason']->value],
+            'review_on' => $hold['review_on'],
+            'public_reason' => $hold['public_reason'],
+            'by' => __(':name, :at', ['name' => $hold['placed_by_name'] ?? __('A staff member'), 'at' => MyWorkPage::time($hold['placed_at'])]),
+            'status' => match ($hold['outcome']) {
+                null => __('On hold now'),
+                'renewed' => __('Renewed with a later review date'),
+                'resumed' => __('Ended: the work resumed'),
+                default => __('Ended: the case was closed'),
+            },
+        ], $this->holdRows());
+    }
+
+    /**
+     * The case's holds as read, newest first, once per request.
+     *
+     * @return list<array{id: string, reason: HoldReason, review_on: string, public_reason: ?string, placed_by: string, placed_by_name: ?string, placed_at: string, ended_at: ?string, outcome: ?string}>
+     */
+    private function holdRows(): array
+    {
+        try {
+            return $this->holds ??= app(ListHolds::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /** The review date of the hold the case is on now, if any. */
+    private function currentReviewOn(): ?string
+    {
+        foreach ($this->holdRows() as $hold) {
+            if ($hold['outcome'] === null) {
+                return $hold['review_on'];
+            }
+        }
+
+        return null;
+    }
+
+    /** A supervisor or the queue handler renews the hold of a case on hold (cases.renew_hold). */
+    private function canRenewHold(): bool
+    {
+        return $this->overview()['state_key'] === 'on_hold'
+            && $this->currentReviewOn() !== null
+            && $this->actsAs(['supervisor', 'independent_queue_handler']);
+    }
+
+    /**
      * The case's hold requests, oldest first, ready to show.
      *
      * @return list<array<string, mixed>>
@@ -2063,6 +2123,25 @@ final class CasePage extends Page
                     $this->case,
                     HoldReason::from(self::text($data, 'reason')),
                     self::text($data, 'public_reason'),
+                    self::text($data, 'language'),
+                    CarbonImmutable::parse(self::text($data, 'review_on')),
+                    StaffAddress::current(),
+                ) !== '')),
+            Action::make('renew_hold')
+                ->label(__('Renew the hold'))
+                ->icon('heroicon-o-arrow-path')
+                ->modalDescription(__('The case stays on hold with a later review date, and the citizen reads the note. The new date is after the current one, and at most 30 days from today.'))
+                ->visible(fn (): bool => $this->canRenewHold())
+                ->schema([
+                    Textarea::make('public_note')->label(__('Note for the citizen'))->required()->maxLength(4000)->rows(4),
+                    self::languageField(__('Language of the note')),
+                    self::reviewDate()->label(__('New review date'))->required()
+                        ->minDate(fn (): string => max(self::today()->addDay()->toDateString(), CarbonImmutable::parse($this->currentReviewOn() ?? self::today()->toDateString())->addDay()->toDateString())),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(RenewHold::class)->handle(
+                    $this->user(),
+                    $this->case,
+                    self::text($data, 'public_note'),
                     self::text($data, 'language'),
                     CarbonImmutable::parse(self::text($data, 'review_on')),
                     StaffAddress::current(),
@@ -2738,6 +2817,7 @@ final class CasePage extends Page
         $this->overview = null;
         $this->transitions = null;
         $this->holdRequests = null;
+        $this->holds = null;
         $this->noResponseRequests = null;
         $this->related = null;
         $this->thread = null;

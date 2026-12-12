@@ -122,6 +122,26 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Holds')" :description="__('Newest first. While a case is on hold its clocks are paused; it escalates to L1 three working days after the review date.')">
+        @php($holds = $this->holds())
+        @if ($holds === [])
+            <p class="text-sm">{{ __('The case has not been put on hold.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($holds as $hold)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ $hold['reason'] }} · {{ $hold['status'] }}</p>
+                        <p>{{ __('Review on :date', ['date' => $hold['review_on']]) }}</p>
+                        @if ($hold['public_reason'] !== null)
+                            <p class="whitespace-pre-line">{{ $hold['public_reason'] }}</p>
+                        @endif
+                        <p>{{ __('Placed by :by', ['by' => $hold['by']]) }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Hold requests')" :description="__('An officer asks; a supervisor decides. Oldest first.')">
         @php($holdRequests = $this->holdRequests())
         @if ($holdRequests === [])
