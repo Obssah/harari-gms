@@ -88,6 +88,29 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Hold requests')" :description="__('An officer asks; a supervisor decides. Oldest first.')">
+        @php($holdRequests = $this->holdRequests())
+        @if ($holdRequests === [])
+            <p class="text-sm">{{ __('No one has asked to put this case on hold.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($holdRequests as $request)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ __(':reason, review on :date, asked by :name, :at', ['reason' => $request['reason'], 'date' => $request['review_on'], 'name' => $request['by'], 'at' => $request['at']]) }}</p>
+                        <p>{{ $request['decision'] }}@if ($request['decided_at'] !== null) · {{ __(':name, :at', ['name' => $request['decided_by'], 'at' => $request['decided_at']]) }}@endif</p>
+                        @if ($request['decline_reason'] !== null)
+                            <p>{{ __('Why it was declined: :reason', ['reason' => $request['decline_reason']]) }}</p>
+                        @endif
+                        @if ($request['public_reason'] !== null)
+                            <p class="font-medium">{{ __('Public reason, for the citizen') }} · {{ $request['language'] }}</p>
+                            <p class="whitespace-pre-line">{{ $request['public_reason'] }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
         @php($notes = $this->notes())
         @if ($notes === [])

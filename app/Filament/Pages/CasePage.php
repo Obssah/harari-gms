@@ -6,13 +6,16 @@ use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Cases\AddInternalNote;
 use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\CloseEarly;
+use App\Actions\Cases\DecideHoldRequest;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
+use App\Actions\Cases\ListHoldRequests;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
 use App\Actions\Cases\ListResolutionProposals;
 use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
+use App\Actions\Cases\RequestHold;
 use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
@@ -85,8 +88,13 @@ use LogicException;
  * Part h (issue #472): T3, routing a case to its lead office, and T6,
  * transferring it to another office with a reason (#164; the reasons are
  * Q166). A change that leaves the case out of the person's sight, such
- * as a transfer out of their office, takes them to My work. Other
- * actions and tabs come later.
+ * as a transfer out of their office, takes them to My work.
+ *
+ * Part i (issue #474): hold requests (#364, Q142). The case officer, who
+ * may not hold a case, asks a supervisor to; a supervisor approves the
+ * waiting request, keeping its review date or setting a new one, or
+ * declines it with a reason the citizen never sees. The requests are
+ * listed. Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -113,6 +121,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request; a change shows on the next render */
     private ?array $proposals = null;
+
+    /** @var ?list<array<string, mixed>> read once per request and again after a change */
+    private ?array $holdRequests = null;
 
     /** @var ?array<string, string> action => role, read once per request and again after a change */
     private ?array $transitions = null;
@@ -312,6 +323,56 @@ final class CasePage extends Page
             'decided_by' => $proposal['decided_by_name'],
             'decided_at' => $proposal['decided_at'] === null ? null : MyWorkPage::time($proposal['decided_at']),
         ], $proposals);
+    }
+
+    /**
+     * The case's hold requests, oldest first, ready to show.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function holdRequests(): array
+    {
+        if ($this->holdRequests !== null) {
+            return $this->holdRequests;
+        }
+
+        try {
+            $requests = app(ListHoldRequests::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return $this->holdRequests = array_map(fn (array $request): array => [
+            'id' => $request['id'],
+            'waiting' => $request['decision'] === null,
+            'reason' => self::holdReasons()[$request['reason']->value],
+            'public_reason' => $request['public_reason'],
+            'language' => self::languages()[$request['language']] ?? $request['language'],
+            'review_on' => $request['review_on'],
+            'by' => $request['requested_by_name'],
+            'at' => MyWorkPage::time($request['requested_at']),
+            'decision' => match ($request['decision']) {
+                'approved' => __('Approved'),
+                'declined' => __('Declined'),
+                'lapsed' => __('Lapsed: the case moved on first'),
+                default => __('Waiting for a decision'),
+            },
+            'decided_by' => $request['decided_by_name'],
+            'decided_at' => $request['decided_at'] === null ? null : MyWorkPage::time($request['decided_at']),
+            'decline_reason' => $request['decline_reason'],
+        ], $requests);
+    }
+
+    /** The hold request waiting for a decision, if any. */
+    private function waitingHoldRequest(): ?string
+    {
+        foreach ($this->holdRequests() as $request) {
+            if ($request['waiting'] === true) {
+                return is_string($request['id']) ? $request['id'] : null;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -528,14 +589,7 @@ final class CasePage extends Page
                 ->icon('heroicon-o-pause')
                 ->modalDescription(__('The case waits for a court case or a statutory process. The citizen sees the public reason. Three working days after the review date, the case escalates to L1.'))
                 ->visible(fn (): bool => isset($this->transitions()['put_on_hold']))
-                ->schema([
-                    Select::make('reason')->label(__('Why'))->options(self::holdReasons())->required(),
-                    Textarea::make('public_reason')->label(__('Public reason, for the citizen'))->required()->maxLength(4000)->rows(4),
-                    self::languageField(__('Language of the public reason')),
-                    DatePicker::make('review_on')->label(__('Review date'))->required()->native(false)->format('Y-m-d')
-                        ->minDate(fn (): string => self::today()->addDay()->toDateString())
-                        ->maxDate(fn (): string => self::today()->addDays(30)->toDateString()),
-                ])
+                ->schema(self::holdFields())
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(PutOnHold::class)->handle(
                     $this->user(),
                     $this->case,
@@ -545,6 +599,44 @@ final class CasePage extends Page
                     CarbonImmutable::parse(self::text($data, 'review_on')),
                     StaffAddress::current(),
                 ) !== '')),
+            Action::make('request_hold')
+                ->label(__('Ask a supervisor to put it on hold'))
+                ->icon('heroicon-o-pause-circle')
+                ->modalDescription(__('A supervisor approves or declines the request. Until then the case stays in investigation.'))
+                ->visible(fn (): bool => isset($this->transitions()['request_information']) && ! isset($this->transitions()['put_on_hold']) && $this->waitingHoldRequest() === null)
+                ->schema(self::holdFields())
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(RequestHold::class)->handle(
+                    $this->user(),
+                    $this->case,
+                    HoldReason::from(self::text($data, 'reason')),
+                    self::text($data, 'public_reason'),
+                    self::text($data, 'language'),
+                    CarbonImmutable::parse(self::text($data, 'review_on')),
+                    StaffAddress::current(),
+                ) !== '')),
+            Action::make('approve_hold')
+                ->label(__('Approve the hold request'))
+                ->icon('heroicon-o-check')
+                ->modalDescription(__('The case goes on hold with the public reason asked for. You cannot approve your own request.'))
+                ->visible(fn (): bool => $this->waitingHoldRequest() !== null && isset($this->transitions()['put_on_hold']))
+                ->schema([
+                    self::reviewDate()->label(__('A new review date'))->helperText(__('Leave it empty to keep the date asked for.')),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(DecideHoldRequest::class)->approve(
+                    $this->user(),
+                    $this->waitingHoldRequest() ?? '',
+                    self::optional($data, 'review_on') === null ? null : CarbonImmutable::parse(self::text($data, 'review_on')),
+                    StaffAddress::current(),
+                ) !== '')),
+            $this->reasoned('decline_hold', __('Decline the hold request'), 'heroicon-o-x-mark', __('The case stays in investigation. The officer sees your reason; the citizen never does.'))
+                ->visible(fn (): bool => $this->waitingHoldRequest() !== null && isset($this->transitions()['put_on_hold']))
+                ->action(function (array $data, Action $action): void {
+                    $this->change($action, function () use ($data): bool {
+                        app(DecideHoldRequest::class)->decline($this->user(), $this->waitingHoldRequest() ?? '', self::reason($data), StaffAddress::current());
+
+                        return true;
+                    });
+                }),
             Action::make('propose_resolution')
                 ->label(__('Propose a resolution'))
                 ->icon('heroicon-o-check-badge')
@@ -710,6 +802,7 @@ final class CasePage extends Page
         ConsoleChange::run($action, $change, self::REFUSALS);
         $this->overview = null;
         $this->transitions = null;
+        $this->holdRequests = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
@@ -762,6 +855,29 @@ final class CasePage extends Page
             HoldReason::CourtCase->value => __('A court case'),
             HoldReason::StatutoryProcess->value => __('A statutory process'),
         ];
+    }
+
+    /**
+     * Why a hold, the public reason, its language and the review date.
+     *
+     * @return list<Select|Textarea|DatePicker>
+     */
+    private static function holdFields(): array
+    {
+        return [
+            Select::make('reason')->label(__('Why'))->options(self::holdReasons())->required(),
+            Textarea::make('public_reason')->label(__('Public reason, for the citizen'))->required()->maxLength(4000)->rows(4),
+            self::languageField(__('Language of the public reason')),
+            self::reviewDate()->label(__('Review date'))->required(),
+        ];
+    }
+
+    /** A hold's review date: after today and at most 30 days ahead, in Addis Ababa. */
+    private static function reviewDate(): DatePicker
+    {
+        return DatePicker::make('review_on')->native(false)->format('Y-m-d')
+            ->minDate(fn (): string => self::today()->addDay()->toDateString())
+            ->maxDate(fn (): string => self::today()->addDays(30)->toDateString());
     }
 
     /** The language of a text the citizen reads, English unless chosen. */
