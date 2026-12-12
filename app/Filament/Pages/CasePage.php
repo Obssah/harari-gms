@@ -32,6 +32,7 @@ use App\Actions\Config\ListCategories;
 use App\Actions\Config\RootCauseList;
 use App\Actions\Directory\OrgDirectory;
 use App\Actions\Directory\ReferralDestinations;
+use App\Actions\Evidence\ListCaseEvidence;
 use App\Actions\Messaging\CaseThread;
 use App\Actions\Sla\EscalateManually;
 use App\Domain\Cases\CaseAction;
@@ -133,7 +134,13 @@ use LogicException;
  * Part o (issue #486): the public messages (C05b; #133, Q168), oldest
  * first. A case officer, a supervisor or the queue handler posts to the
  * citizen, and marks the citizen's messages read when they have read
- * them; opening the page marks nothing. Other actions and tabs come later.
+ * them; opening the page marks nothing.
+ *
+ * Part p (issue #488): the evidence on the case (C05d; #216), in upload
+ * order: kind, type, size, SHA-256, scan result, whether a safe copy
+ * exists, and who added it. Never the file name, which is opened only
+ * with the file (staff-console-map.md §6). Opening an item comes later,
+ * as do other actions and tabs.
  */
 final class CasePage extends Page
 {
@@ -336,6 +343,62 @@ final class CasePage extends Page
                 default => __('Not yet read by the citizen'),
             },
         ], $this->thread());
+    }
+
+    /**
+     * The evidence on the case, in upload order, ready to show. No file
+     * name and no storage key.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function evidence(): array
+    {
+        try {
+            $items = app(ListCaseEvidence::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return array_map(fn (array $item): array => [
+            'kind' => self::evidenceKinds()[$item['kind']] ?? $item['kind'],
+            'type' => $item['mime_type'],
+            'size' => self::size($item['size_bytes']),
+            'sha256' => $item['sha256'],
+            'scan' => match (true) {
+                $item['shredded'] => __('Shredded: the file is gone'),
+                $item['scan_status'] === 'clean' && $item['has_safe_copy'] => __('Clean, with a safe copy without metadata'),
+                $item['scan_status'] === 'clean' => __('Clean, original only'),
+                $item['scan_status'] === 'quarantined' => __('Quarantined: it failed the scan'),
+                default => __('Waiting for the scan'),
+            },
+            'by' => match ($item['uploaded_by']) {
+                'citizen' => __('The citizen'),
+                'staff' => $item['uploader_name'] ?? '',
+                default => __('The system'),
+            },
+            'at' => MyWorkPage::time($item['created_at']),
+        ], $items);
+    }
+
+    /** @return array<string, string> */
+    public static function evidenceKinds(): array
+    {
+        return [
+            'file' => __('File'),
+            'voice_note' => __('Voice note'),
+            'paper_scan' => __('Scanned paper form'),
+        ];
+    }
+
+    /** A file size people read: bytes, KB or MB (1024-based), one decimal above bytes. */
+    public static function size(int $bytes): string
+    {
+        return match (true) {
+            $bytes === 1 => __('1 byte'),
+            $bytes < 1024 => __(':n bytes', ['n' => $bytes]),
+            $bytes < 1024 * 1024 => __(':n KB', ['n' => number_format($bytes / 1024, 1)]),
+            default => __(':n MB', ['n' => number_format($bytes / (1024 * 1024), 1)]),
+        };
     }
 
     /**

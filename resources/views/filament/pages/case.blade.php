@@ -151,6 +151,24 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Evidence')" :description="__('In the order it was added. File names show only when a file is opened.')">
+        @php($evidence = $this->evidence())
+        @if ($evidence === [])
+            <p class="text-sm">{{ __('No evidence yet.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($evidence as $item)
+                    <li class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                        <p class="font-medium">{{ __(':kind, :type, :size', ['kind' => $item['kind'], 'type' => $item['type'], 'size' => $item['size']]) }}</p>
+                        <p>{{ $item['scan'] }}</p>
+                        <p>{{ __('Added by :by, :at', ['by' => $item['by'], 'at' => $item['at']]) }}</p>
+                        <p class="break-all font-mono text-xs text-gray-500 dark:text-gray-400">{{ __('SHA-256 :hash', ['hash' => $item['sha256']]) }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
         @php($notes = $this->notes())
         @if ($notes === [])
