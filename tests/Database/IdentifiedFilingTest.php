@@ -123,6 +123,18 @@ function idfAccountProof(string $accountId, string $caseId, string $expires = "n
     return (string) DB::scalar("SELECT identity.make_account_proof(?::uuid, ?::uuid, {$expires})", [$accountId, $caseId]);
 }
 
+/** A genuinely signed proof of another kind than "r" or "a", as the owner. */
+function idfOtherKindProof(string $accountId, string $caseId): string
+{
+    return (string) DB::scalar(
+        "SELECT format('x.%s.%s.%s.%s.%s', s.id, ?::uuid, ?::uuid, e.at,
+           encode(identity.hmac_sha256(s.secret, convert_to(format('x|%s|%s|%s', ?::uuid, ?::uuid, e.at), 'UTF8')), 'hex'))
+         FROM identity.proof_secrets s, (SELECT extract(epoch FROM now() + interval '15 minutes')::bigint AS at) e
+         ORDER BY s.id DESC LIMIT 1",
+        [$accountId, $caseId, $accountId, $caseId],
+    );
+}
+
 function idfForce(string $caseId, array $columns): void
 {
     DB::select("SELECT set_config('app.in_transition', 'on', true)");
@@ -195,6 +207,7 @@ it('opens a case with an account proof only while the case is the account\'s own
     expect(idfView($case, idfAccountProof($other->accountId, $case)))->toBeNull()
         ->and(idfView($case, $tampered))->toBeNull()
         ->and(idfView($case, $asReceipt))->toBeNull()
+        ->and(idfView($case, idfOtherKindProof($mine->accountId, $case)))->toBeNull()
         ->and(idfView($case, idfAccountProof($mine->accountId, $case, "now() - interval '1 second'")))->toBeNull()
         ->and(idfView($case, idfAccountProof($mine->accountId, $case))?->reference)->toBe($registered->reference);
 
