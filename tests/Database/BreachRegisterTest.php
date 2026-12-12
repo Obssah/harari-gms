@@ -190,6 +190,12 @@ it('closes a breach only once the ECA and the data subjects are dealt with, and 
     brgAsStaff(fn () => $this->register->subjectsNotified($this->dpo, $id, brgHoursAgo(1)));
     $close();
 
+    $exemptOnly = brgRecord($this->dpo, 5);
+    brgAsStaff(fn () => $this->register->subjectsExempt($this->dpo, $exemptOnly, 'Synthetic: the export was encrypted at rest.'));
+    $e = brgThrown(fn () => brgAsStaff(fn () => $this->register->close($this->dpo, $exemptOnly)));
+    expect($e)->toBeInstanceOf(BreachRefused::class)
+        ->and($e?->getMessage())->toBe('The regulator and the data subjects must be dealt with before the breach is closed.');
+
     $row = DB::selectOne('SELECT closed_by, closed_at FROM audit.breaches WHERE id = ?', [$id]);
     expect($row->closed_by)->toBe($this->dpo->id)
         ->and($row->closed_at)->not->toBeNull()
@@ -216,27 +222,29 @@ it('lists open entries first, then the most recently known', function () {
         ->and(brgList($this->admin))->toBe([]);
 });
 
-it('refuses an entry that is incomplete or inconsistent', function (Closure $call) {
+it('refuses an entry that is incomplete or inconsistent', function (Closure $call, string $message = 'The entry is incomplete or inconsistent') {
     $id = brgRecord($this->dpo, 10);
     $before = DB::scalar('SELECT count(*) FROM audit.breaches');
+    $e = brgThrown(fn () => brgAsStaff(fn () => $call($this->register, $this->dpo, $id)));
 
-    expect(brgThrown(fn () => brgAsStaff(fn () => $call($this->register, $this->dpo, $id))))->toBeInstanceOf(InvalidArgumentException::class)
+    expect($e)->toBeInstanceOf(InvalidArgumentException::class)
+        ->and($e?->getMessage())->toStartWith($message)
         ->and(DB::scalar('SELECT count(*) FROM audit.breaches'))->toBe($before)
         ->and(DB::scalar('SELECT regulator_notified_at IS NULL AND subjects_notified_at IS NULL AND subjects_exemption IS NULL FROM audit.breaches WHERE id = ?', [$id]))->toBeTrue();
 })->with([
-    'known in the future' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, CarbonImmutable::now()->addHour(), BRG_SUMMARY, ['vault'], 1, false)],
-    'a short summary' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, brgHoursAgo(1), '  short   ', ['vault'], 1, false)],
+    'known in the future' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, CarbonImmutable::now()->addHour(), BRG_SUMMARY, ['vault'], 1, false), 'A breach or notice cannot be dated in the future.'],
+    'a short summary' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, brgHoursAgo(1), '  '.str_repeat('s', 9).'   ', ['vault'], 1, false)],
     'a long summary' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, brgHoursAgo(1), str_repeat('s', 2001), ['vault'], 1, false)],
-    'no kind of data' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, brgHoursAgo(1), BRG_SUMMARY, [], 1, false)],
-    'an unknown kind of data' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, brgHoursAgo(1), BRG_SUMMARY, ['vault', 'emails'], 1, false)],
+    'no kind of data' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, brgHoursAgo(1), BRG_SUMMARY, [], 1, false), 'Name one or more of the known kinds of data.'],
+    'an unknown kind of data' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, brgHoursAgo(1), BRG_SUMMARY, ['vault', 'emails'], 1, false), 'Name one or more of the known kinds of data.'],
     'case data called unintelligible' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, brgHoursAgo(1), BRG_SUMMARY, ['evidence', 'case_data'], 1, true)],
     'a negative count' => [fn (BreachRegister $r, StaffUser $u) => $r->record($u, brgHoursAgo(1), BRG_SUMMARY, ['vault'], -1, false)],
     'the ECA told before it was known' => [fn (BreachRegister $r, StaffUser $u, string $id) => $r->regulatorNotified($u, $id, brgHoursAgo(11), 'ECA-SYN-0007')],
-    'the ECA told in the future' => [fn (BreachRegister $r, StaffUser $u, string $id) => $r->regulatorNotified($u, $id, CarbonImmutable::now()->addHour(), 'ECA-SYN-0008')],
+    'the ECA told in the future' => [fn (BreachRegister $r, StaffUser $u, string $id) => $r->regulatorNotified($u, $id, CarbonImmutable::now()->addHour(), 'ECA-SYN-0008'), 'A breach or notice cannot be dated in the future.'],
     'an empty reference' => [fn (BreachRegister $r, StaffUser $u, string $id) => $r->regulatorNotified($u, $id, brgHoursAgo(1), '   ')],
     'a long reference' => [fn (BreachRegister $r, StaffUser $u, string $id) => $r->regulatorNotified($u, $id, brgHoursAgo(1), str_repeat('r', 201))],
     'subjects told before it was known' => [fn (BreachRegister $r, StaffUser $u, string $id) => $r->subjectsNotified($u, $id, brgHoursAgo(11))],
-    'subjects told in the future' => [fn (BreachRegister $r, StaffUser $u, string $id) => $r->subjectsNotified($u, $id, CarbonImmutable::now()->addHour())],
+    'subjects told in the future' => [fn (BreachRegister $r, StaffUser $u, string $id) => $r->subjectsNotified($u, $id, CarbonImmutable::now()->addHour()), 'A breach or notice cannot be dated in the future.'],
     'a short exemption' => [fn (BreachRegister $r, StaffUser $u, string $id) => $r->subjectsExempt($u, $id, '  too short  ')],
 ]);
 
@@ -311,9 +319,35 @@ it('keeps the recorded facts, and lets nothing be deleted or changed after closi
 
     brgAsStaff(fn () => $this->register->close($this->dpo, $id));
     $refused('UPDATE audit.breaches SET closed_at = now() WHERE id = ?');
+
+    $exempt = brgRecord($this->dpo);
+    brgAsStaff(fn () => $this->register->subjectsExempt($this->dpo, $exempt, 'Synthetic: the export was encrypted at rest.'));
+    $refused = fn (string $sql) => expect(fn () => DB::transaction(fn () => DB::statement($sql, [$exempt])))->toThrow(QueryException::class, 'only ever completed, once');
+    $refused("UPDATE audit.breaches SET subjects_exemption = 'Synthetic: a different exemption.' WHERE id = ?");
+    $refused('UPDATE audit.breaches SET subjects_exemption = NULL, subjects_notified_at = now() WHERE id = ?');
 });
 
 it('is not open to citizens or the worker', function (string $role) {
     expect(fn () => $this->asRole($role, null, fn () => DB::select('SELECT * FROM audit.breaches')))->toThrow(QueryException::class, 'permission denied')
         ->and(fn () => $this->asRole($role, null, fn () => DB::select("SELECT audit.record_breach(now(), 'Synthetic: a summary here.', '{vault}', 1, false, NULL)")))->toThrow(QueryException::class, 'permission denied');
 })->with(['gms_citizen', 'gms_worker']);
+
+it('refuses, in the table itself, rows the functions would never write', function (string $values) {
+    expect(fn () => DB::transaction(fn () => DB::statement(
+        "INSERT INTO audit.breaches (aware_at, summary, data_classes, records_affected, unintelligible, recorded_by,
+            regulator_notified_at, regulator_reference, subjects_notified_at, subjects_exemption, closed_by, closed_at)
+         SELECT {$values} FROM access.staff_users s WHERE s.id = ?",
+        [$this->dpo->id],
+    )))->toThrow(QueryException::class, 'violates check constraint');
+})->with([
+    'no kind of data' => ["now(), 'Synthetic: a summary.', '{}', 1, false, s.id, NULL, NULL, NULL, NULL, NULL, NULL"],
+    'an unknown kind of data' => ["now(), 'Synthetic: a summary.', '{vault,emails}', 1, false, s.id, NULL, NULL, NULL, NULL, NULL, NULL"],
+    'known after it was recorded' => ["now() + interval '1 hour', 'Synthetic: a summary.', '{vault}', 1, false, s.id, NULL, NULL, NULL, NULL, NULL, NULL"],
+    'a reference without a time' => ["now(), 'Synthetic: a summary.', '{vault}', 1, false, s.id, NULL, 'ECA-SYN-0013', NULL, NULL, NULL, NULL"],
+    'a time without a reference' => ["now(), 'Synthetic: a summary.', '{vault}', 1, false, s.id, now(), NULL, NULL, NULL, NULL, NULL"],
+    'subjects told and exempt' => ["now(), 'Synthetic: a summary.', '{vault}', 1, false, s.id, now(), 'R', now(), 'Synthetic: an exemption.', NULL, NULL"],
+    'closed by nobody' => ["now(), 'Synthetic: a summary.', '{vault}', 1, false, s.id, now(), 'R', now(), NULL, NULL, now()"],
+    'closed with no time' => ["now(), 'Synthetic: a summary.', '{vault}', 1, false, s.id, now(), 'R', now(), NULL, s.id, NULL"],
+    'closed before the ECA was told' => ["now(), 'Synthetic: a summary.', '{vault}', 1, false, s.id, NULL, NULL, now(), NULL, s.id, now()"],
+    'closed before the subjects were dealt with' => ["now(), 'Synthetic: a summary.', '{vault}', 1, false, s.id, now(), 'R', NULL, NULL, s.id, now()"],
+]);
