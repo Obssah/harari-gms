@@ -74,3 +74,7 @@ Schedule::command('gms:open-data-release')->dailyAt('05:40')->onOneServer();
 // Hearing reminders (issue #352; Q136): the citizen reminded of a hearing
 // within the 24 hours before it, checked every hour on the worker.
 Schedule::command('gms:hearing-reminders')->hourly()->onOneServer();
+
+// Rating reminders (issue #356; Q138): the citizen reminded, once per
+// decision, that the rating window ends within 3 days; hourly on the worker.
+Schedule::command('gms:rating-reminders')->hourly()->onOneServer();

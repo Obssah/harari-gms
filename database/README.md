@@ -2194,3 +2194,11 @@ Migration `2026_12_10_011900_list_walk_in_closed_days.php` (screen-index.md A29;
 - **App:** `App\Actions\Directory\CitizenDirectory::walkInClosedDays`; `GET /api/v1/walk-in-points` (operation `listWalkInPoints`) adds `closed_on`, a list of dates, under the same five-minute cache.
 
 `tests/Database/WalkInPointsTest.php` covers it.
+
+## Rating reminders (issue #356)
+Migration `2026_12_10_012000_remind_citizen_to_rate.php` (notifications.md §4; sla-escalation.md §1; Q138):
+- **`messaging.rating_reminders`**: one row per case and decision (`resolved_at`, the moment the case became `resolved`). Row-level security on and forced, no grants: only the reminder run writes it.
+- **`messaging.send_rating_reminders()`**, for `gms_worker`: each case still `resolved` whose rating window (`cases.rating_window(case)`, from its own policy version) is longer than 3 days and ends within the next 3, oldest decision first, is recorded once and queues the generic notice (event `rating_window_ending`) through `messaging.queue_notice`, audited as `case.rating_reminded` with `rate_by`, the last Addis Ababa day to rate. A case decided again is reminded again; a case with no channel is recorded and sends nothing. Returns the number reminded.
+- **App:** `App\Actions\Messaging\SendRatingReminders`; the `gms:rating-reminders` command, hourly on the worker (`routes/console.php`).
+
+`tests/Database/RatingRemindersTest.php` covers it.
