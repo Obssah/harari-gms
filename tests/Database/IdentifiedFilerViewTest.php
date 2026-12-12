@@ -127,6 +127,25 @@ it('shows the filer to no one but the officer on the open assignment', function 
         ->and(ifvViews())->toBe(1);
 });
 
+it('shows the filer to the assigned officer only while they act as a case officer', function () {
+    // A supervisor named on the assignment still does not act as its officer.
+    ifvAssign($this->case, $this->supervisor);
+
+    expect(fn () => ifvShow($this->supervisor))->toThrow(FilerContactNotAllowed::class)
+        ->and(ifvViews())->toBe(0);
+});
+
+it('shows no contact for an account that has no phone number', function () {
+    $fayda = (string) DB::scalar(
+        "INSERT INTO identity.citizen_accounts (kind, fayda_sub_lookup, fayda_sub_enc, preferred_locale)
+         VALUES ('fayda', ?, ?, 'am') RETURNING id",
+        ['local:v1:'.bin2hex(random_bytes(32)), app(FieldCipher::class)->encrypt('synthetic-sub-0601', 'identity.citizen_accounts.fayda_sub_enc')],
+    );
+    ifvForce($this->case, ['filer_ref' => $fayda]);
+
+    expect(ifvShow($this->officer))->toBeNull();
+});
+
 it('never shows the filer to an excluded official, even one assigned', function () {
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $this->officer->id]);
 
