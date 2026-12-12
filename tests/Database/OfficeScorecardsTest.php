@@ -161,6 +161,7 @@ it('shows every office to the President\'s Office viewer, by name, with the figu
     $a = oscCases(6, $this->officeA);
     oscCases(4, $this->officeA, ['state' => 'closed']);
     oscCases(5, $this->officeA, ['created_at' => '2026-02-10 09:00:00+03']);
+    oscCases(5, $this->officeA, ['created_at' => '2026-04-10 09:00:00+03']);
     oscCases(7, $this->officeB, ['state' => 'closed']);
     foreach (array_slice($a, 0, 5) as $i => $id) {
         oscClock($id, $i < 4);
@@ -264,6 +265,7 @@ it('counts the corrective actions of each office as they are', function () {
     $today = CarbonImmutable::now('Africa/Addis_Ababa');
     oscAction($this->officeA, $today->addDays(5)->toDateString());
     oscAction($this->officeA, $today->subDay()->toDateString());
+    oscAction($this->officeA, $today->toDateString());
     oscAction($this->officeA, '2026-03-31', 'done', '2026-03-31');
     oscAction($this->officeA, '2026-03-30', 'done', '2026-03-31');
     oscAction($this->officeA, '2026-03-30', 'done', '2026-03-01');
@@ -275,11 +277,11 @@ it('counts the corrective actions of each office as they are', function () {
 
     $result = oscShow($this->viewer);
 
-    expect(oscRow($result, $this->officeA)['actions'])->toBe(['open' => 2, 'overdue' => 1, 'done' => 3, 'done_late' => 1, 'dropped' => 1])
+    expect(oscRow($result, $this->officeA)['actions'])->toBe(['open' => 3, 'overdue' => 1, 'done' => 3, 'done_late' => 1, 'dropped' => 1])
         ->and(oscRow($result, $this->officeB)['actions'])->toBe(['open' => 0, 'overdue' => 0, 'done' => 1, 'done_late' => 0, 'dropped' => 0])
         ->and(oscRow($result, $this->officeC)['actions'])->toBe(['open' => 0, 'overdue' => 0, 'done' => 0, 'done_late' => 0, 'dropped' => 0])
         ->and(oscRow(oscShow($this->viewer, '2026-02-01', '2026-04-30'), $this->officeA)['actions'])
-        ->toBe(['open' => 2, 'overdue' => 1, 'done' => 5, 'done_late' => 3, 'dropped' => 2]);
+        ->toBe(['open' => 3, 'overdue' => 1, 'done' => 5, 'done_late' => 3, 'dropped' => 2]);
 });
 
 it('lets only the President\'s Office viewer or an office head in force read the scorecards', function () {
