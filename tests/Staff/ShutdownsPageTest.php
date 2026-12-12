@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Sla\DeclareShutdown;
+use App\Domain\Sla\ShutdownRefused;
 use App\Filament\Admin\Pages\ShutdownsPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
@@ -146,13 +148,13 @@ it('lets the deputy end the open shutdown with a code', function () {
 
     $this->actingAs($this->deputy);
     Livewire::test(ShutdownsPage::class)
-        ->callTableAction('end', $id, ['ended_at' => null, 'reason' => 'Synthetic: the network is back everywhere.', 'step_up_code' => sdpCode($this->deputy)])
+        ->callTableAction('end', $id, ['ended_at' => $end = sdpAgo(2), 'reason' => 'Synthetic: the network is back everywhere.', 'step_up_code' => sdpCode($this->deputy)])
         ->assertHasNoTableActionErrors();
     $row = sdpShutdowns()[0];
 
     expect(sdpNotices())->toBe(['Saved', 'Saved'])
         ->and([$row->ended_by, $row->end_reason])->toBe([$this->deputy->id, 'Synthetic: the network is back everywhere.'])
-        ->and($row->ended_at)->not->toBeNull();
+        ->and(CarbonImmutable::parse((string) $row->ended_at)->equalTo(CarbonImmutable::parse($end, EthiopianCalendar::timezone())))->toBeTrue();
     Livewire::test(ShutdownsPage::class)
         ->assertActionVisible('declare')
         ->assertTableActionHidden('end', $id)
@@ -179,6 +181,39 @@ it('refuses a start more than 72 hours back, and checks the form', function () {
     Livewire::test(ShutdownsPage::class)
         ->callAction('declare', data: ['kind' => '', 'reason' => 'short', 'step_up_code' => ''])
         ->assertHasActionErrors(['kind' => 'required', 'reason' => 'min', 'step_up_code' => 'required']);
+
+    expect(sdpNotices())->toBe(['Not changed'])
+        ->and(sdpShutdowns())->toBe([]);
+});
+
+it('will not end a shutdown that was ended on another screen', function () {
+    DB::statement('RESET ROLE');
+    $other = sdpStaff('deputy2.sdp@gms.invalid', ['shutdown_deputy']);
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->head);
+    Livewire::test(ShutdownsPage::class)
+        ->callAction('declare', data: ['kind' => 'internet', 'started_at' => sdpAgo(1), 'reason' => SDP_REASON, 'step_up_code' => sdpCode($this->head)]);
+    $id = sdpShutdowns()[0]->id;
+    $page = Livewire::test(ShutdownsPage::class)->mountTableAction('end', $id);
+
+    $this->actingAs($this->deputy);
+    Livewire::test(ShutdownsPage::class)
+        ->callTableAction('end', $id, ['reason' => 'Synthetic: ended on another screen.', 'step_up_code' => sdpCode($this->deputy)]);
+    $this->actingAs($other);
+    $page->setTableActionData(['reason' => 'Synthetic: the network is back everywhere.', 'step_up_code' => sdpCode($other)])
+        ->callMountedTableAction();
+
+    expect(sdpNotices())->toBe(['Saved', 'Saved'])
+        ->and(sdpShutdowns()[0]->end_reason)->toBe('Synthetic: ended on another screen.');
+});
+
+it('says Not changed with the reason when the shutdown functions refuse, and keeps the dialog open', function () {
+    app()->bind(DeclareShutdown::class, fn () => throw new ShutdownRefused('Only the Grievance Office head or a named deputy declares or ends a shutdown.'));
+    $this->actingAs($this->head);
+
+    Livewire::test(ShutdownsPage::class)
+        ->callAction('declare', data: ['kind' => 'internet', 'reason' => SDP_REASON, 'step_up_code' => sdpCode($this->head)])
+        ->assertActionMounted('declare');
 
     expect(sdpNotices())->toBe(['Not changed'])
         ->and(sdpShutdowns())->toBe([]);
