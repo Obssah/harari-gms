@@ -137,6 +137,11 @@ it('checks the form before anything is sent', function () {
     Livewire::test(RootCausesPage::class)
         ->callAction('add', data: ['code' => '', 'kind' => 'law', 'label' => ''])
         ->assertHasActionErrors(['code' => 'required', 'label' => 'required']);
+    foreach (['9late', 'late-service', '_late'] as $code) {
+        Livewire::test(RootCausesPage::class)
+            ->callAction('add', data: ['code' => $code, 'kind' => 'law', 'label' => 'Synthetic: a cause arc'])
+            ->assertHasActionErrors(['code' => 'regex']);
+    }
 
     expect(arcNotices())->toBe([])
         ->and(arcRow('9Bad-code'))->toBeNull();
@@ -152,6 +157,9 @@ it('edits only what changed, retires and brings back, and says when nothing did'
         ->callMountedTableAction()
         ->assertHasNoTableActionErrors();
     Livewire::test(RootCausesPage::class)
+        ->callTableAction('edit', 'arc_late', ['label' => '  Synthetic: a late service arc  '])
+        ->assertHasNoTableActionErrors();
+    Livewire::test(RootCausesPage::class)
         ->callTableAction('edit', 'arc_late', ['kind' => 'conduct', 'active' => false])
         ->assertHasNoTableActionErrors()
         ->assertSeeInOrder(['arc_late', 'Staff conduct', 'Synthetic: a late service arc', 'Retired']);
@@ -164,6 +172,6 @@ it('edits only what changed, retires and brings back, and says when nothing did'
         ->callTableAction('edit', 'arc_old', ['label' => 'ab', 'kind' => ''])
         ->assertHasTableActionErrors(['label' => 'min', 'kind' => 'required']);
 
-    expect(arcNotices())->toBe(['Nothing changed', 'Saved', 'Saved'])
+    expect(arcNotices())->toBe(['Nothing changed', 'Nothing changed', 'Saved', 'Saved'])
         ->and(arcRow('arc_old'))->toBe(['kind' => 'law', 'label' => 'Synthetic: a cause back again arc', 'active' => true]);
 });
