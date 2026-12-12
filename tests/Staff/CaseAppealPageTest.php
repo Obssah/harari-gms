@@ -203,6 +203,9 @@ it('offers nothing on an appeal whose case left review undecided, as when the ci
     Livewire::test(CasePage::class, ['case' => $claimed])
         ->assertSee('Not decided yet')
         ->assertActionHidden('uphold_appeal')->assertActionHidden('dismiss_appeal');
+
+    $this->actingAs($this->head);
+    Livewire::test(CasePage::class, ['case' => $claimed])->assertActionHidden('reassign_appeal');
 });
 
 it('refuses a claim the database does not allow, and keeps the dialog open', function () {
@@ -348,6 +351,14 @@ it('lists the officers an appeal can be handed to, for the Grievance Office head
     DB::insert('INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, ?)', [$this->case, $third->id, 'manual']);
     DB::statement('SET ROLE gms_staff');
     expect($list($head, $this->case))->toBe([$this->appellate2->id => 'Staff appellate2.cap@gms.invalid']);
+
+    $left = capCase('GMS-2019-502007', claimant: $this->appellate);
+    DB::statement('RESET ROLE');
+    DB::select("SELECT set_config('app.in_transition', 'on', true)");
+    DB::update("UPDATE cases.cases SET state = 'closed', closure_reason = 'withdrawn', closed_at = now() WHERE id = ?", [$left]);
+    DB::select("SELECT set_config('app.in_transition', 'off', true)");
+    DB::statement('SET ROLE gms_staff');
+    expect(fn () => $list($head, $left))->toThrow(TransitionNotAllowed::class);
 });
 
 it('refuses an appeal decision without a fresh step-up, and spends none on a refusal', function () {
