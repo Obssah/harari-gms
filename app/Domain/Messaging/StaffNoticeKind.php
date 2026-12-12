@@ -29,4 +29,7 @@ enum StaffNoticeKind: string
 
     /** A supervisor handed me a case another officer held, and I still hold it (issue #234; Q84, Q85). */
     case CaseHandedOver = 'case_handed_over';
+
+    /** A monthly report I own or receive was built and I can read it (C19; issue #317; Q119). Like a translation waiting, it carries no case and no reference. */
+    case ReportReady = 'report_ready';
 }

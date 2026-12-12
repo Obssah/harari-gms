@@ -1977,3 +1977,13 @@ No migration. The files of a scheduled report are drawn in PHP from the run that
 - **`App\Actions\Analytics\DownloadReport`:** the file and its name (`gms-report-<month>-<run>.pdf` or `.docx`), only in a format the schedule asked for, for whoever `ScheduledReports::open` lets read the run. Files are not stored, and fetching one is not audited.
 
 `tests/Database/ReportFilesTest.php` covers it.
+
+### Report ready in the staff notification centre (issue #317)
+Migration `2026_12_10_010200_list_report_ready_items.php` adds `report_ready` items to `messaging.staff_notice_items` (notifications.md §6; staff-console-map.md C19; Q119). Its `down()` puts the function back, byte for byte.
+
+- **Who:** the owner and each recipient of a schedule, for each built run in `analytics.my_reports()`, so only while they can read the report's scope. A skipped run is not an item.
+- **The item:** no case and no reference, like a translation waiting, at the time the run was built. It shows for 30 days, like the other dated items.
+- **Staff alerts:** `messaging.queue_staff_alerts_at` reads the same feed and counts an item with no case as one, so it needs no change.
+- **The action:** `ListStaffNotices` returns it as `StaffNoticeKind::ReportReady`.
+
+`tests/Database/ReportReadyNoticeTest.php` covers it.

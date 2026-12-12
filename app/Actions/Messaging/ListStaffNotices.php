@@ -29,6 +29,10 @@ use Illuminate\Support\Facades\DB;
  * A translation waiting (issue #212; Q74) is an open request in the
  * translator queue for a language the person translates. As Q66 hides
  * the case from translators, it has no case id and no reference.
+ *
+ * A report ready (issue #317; Q119) is a built monthly report the person
+ * owns or receives and can read now. It has no case id and no reference
+ * either.
  */
 final class ListStaffNotices
 {
