@@ -165,5 +165,13 @@ it('lets the staff site read a year, and the citizen site not work out holiday d
 
     expect(array_column($rows, 'id'))->toBe([$genna])
         ->and($this->asRole('gms_citizen', null, fn () => $this->isDenied(fn () => DB::select('SELECT sla.gregorian_of(2019, 1, 1)'))))->toBeTrue()
-        ->and($this->asRole('gms_citizen', null, fn () => $this->isDenied(fn () => DB::select('SELECT sla.local_today()'))))->toBeTrue();
+        ->and(DB::select(
+            "SELECT r.rolname, has_function_privilege(r.rolname, 'sla.gregorian_of(integer, integer, integer)', 'EXECUTE') AS dates,
+                    has_function_privilege(r.rolname, 'sla.local_today()', 'EXECUTE') AS today
+             FROM pg_roles r WHERE r.rolname IN ('gms_staff', 'gms_citizen', 'gms_worker') ORDER BY r.rolname",
+        ))->toEqual([
+            (object) ['rolname' => 'gms_citizen', 'dates' => false, 'today' => false],
+            (object) ['rolname' => 'gms_staff', 'dates' => true, 'today' => true],
+            (object) ['rolname' => 'gms_worker', 'dates' => false, 'today' => false],
+        ]);
 });
