@@ -2118,3 +2118,12 @@ Migration `2026_12_10_011200_list_task_items.php` adds two items to `messaging.s
 - **The action:** `ListStaffNotices` returns them as `StaffNoticeKind::TaskAssigned` and `StaffNoticeKind::TaskDue`.
 
 `tests/Database/TaskNoticesTest.php` covers it.
+
+## The paper intake form (issue #340)
+Screen E05 (FM-004; staff-console-map.md C14; Q83, Q130) needs no migration: it reads what the citizen site already offers.
+
+- **`App\Actions\Intake\PaperIntakeForm`:** `layout(locale)` gives the fixed texts (`paper_form.*`, through `__()`, so an untranslated Harari text falls back as the site does), the `POST /api/v1/cases` key of each field, the active category tree from `citizen.categories`, each active woreda once from `citizen.geography`, and the description languages; `html` and `pdf` draw it on portrait A4 with dompdf and the bundled Noto fonts only (ADR-0026).
+- **The form:** how to be identified (anonymous, or confidential with name, the person filed for and a contact), the category, the date on the Ethiopian calendar, the woreda and the kebele, whether it is urgent, the description on ruled lines and its language, the number of pages handed in, a short privacy note, and an office-use box with no key. There is no PIN on paper: the citizen chooses it at the desk.
+- **`GET /api/v1/paper-form`:** the PDF in the request's language (`?lang=` or `Accept-Language`), public and cacheable for five minutes.
+
+`tests/Database/PaperIntakeFormTest.php` covers it.

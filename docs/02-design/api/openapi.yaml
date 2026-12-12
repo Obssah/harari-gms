@@ -384,6 +384,37 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
+  /paper-form:
+    get:
+      operationId: getPaperForm
+      tags: [filing]
+      summary: The printable paper intake form, as a PDF (screen E05)
+      description: |
+        Issue #340; Q130. A blank A4 form in the answer's language for
+        kebele and woreda offices to print, the shutdown fallback and the
+        paper side of assisted filing. Each field shows its key in
+        fileCase, so a clerk enters it one to one; the categories and
+        woredas are the active ones. There is no PIN on paper: the citizen
+        chooses it at the desk. It holds no personal data, so caches may
+        keep it for five minutes.
+      x-status: live
+      x-action: App\Actions\Intake\PaperIntakeForm::pdf
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The form.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '422':
+          $ref: '#/components/responses/Invalid'
+
   /cases:
     post:
       operationId: fileCase
