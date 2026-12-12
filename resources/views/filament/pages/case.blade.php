@@ -88,6 +88,23 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Root cause')" :description="__('What caused the grievance, from the list of root causes. Newest first: the first is the case\'s root cause, the others the ones it replaced.')">
+        @php($rootCauseTags = $this->rootCauseTags())
+        @if ($rootCauseTags === [])
+            <p class="text-sm">{{ __('The case has no root cause yet.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($rootCauseTags as $tag)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ $tag['cause'] }}</p>
+                        <p>{{ $tag['current'] ? __('The root cause now') : __('Replaced') }}</p>
+                        <p>{{ $tag['by'] }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Hold requests')" :description="__('An officer asks; a supervisor decides. Oldest first.')">
         @php($holdRequests = $this->holdRequests())
         @if ($holdRequests === [])

@@ -264,6 +264,10 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
 - **Result (2026-12-12, #512): the C05 case page, part bb.** Who has had the case, and handing it to another officer, through `HandOverCase` and `ListCaseAssignments` of #232 (Q84):
   - **The "Who has had the case" section** lists the assignments, oldest first: the office with the officer who had the case, or "no officer has accepted it", from when until when, and, for a handover, who handed it over, in which role, and why.
   - **"Hand the case to another officer":** for a supervisor or the independent queue handler, when an officer has the case and someone else may take it. It offers the officers of `cases.handover_candidates` (#512) and takes a reason of up to 1000 characters. The new officer has the case at once; the state, the lead office and the clocks stay as they are.
+- **Result (2026-12-12, #514): the C05 case page, part cc.** The case's root cause on the case page, through `TagRootCause` of #307 (C16; Q114):
+  - **The "Root cause" section** lists the tags, newest first. Each shows the label with its kind, whether it is the root cause now or was replaced, and who gave it, in which role and when.
+  - **"Set the root cause":** for a case officer, independent queue handler, supervisor or office head, once the case has left triage. It offers the active root causes other than the one the case has now.
+  - The kinds' labels (law, regulation, service, staff conduct, other) are new strings. No database change.
 
 ## 5. Screen map: the `admin` panel
 

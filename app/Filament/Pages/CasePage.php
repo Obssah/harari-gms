@@ -48,6 +48,7 @@ use App\Actions\Cases\ShowCaseAppeal;
 use App\Actions\Cases\ShowCaseDescription;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\SplitCase;
+use App\Actions\Cases\TagRootCause;
 use App\Actions\Cases\TransitionCase;
 use App\Actions\Cases\UnlinkCases;
 use App\Actions\Config\ListCategories;
@@ -68,6 +69,8 @@ use App\Domain\Cases\CaseTaskNotFound;
 use App\Domain\Cases\CaseTaskRefused;
 use App\Domain\Cases\ClosureReason;
 use App\Domain\Cases\HoldReason;
+use App\Domain\Cases\QueueNotAllowed;
+use App\Domain\Cases\RootCauseTagRefused;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
 use App\Domain\Evidence\EvidenceAccess;
@@ -310,6 +313,12 @@ final class CasePage extends Page
 
     /** @var ?array<string, string> read once per request and again after a change */
     private ?array $handoverCandidates = null;
+
+    /** @var ?list<array{id: string, code: string, kind: string, label: string, tagged_by: string, tagged_role: string, tagged_at: string, current: bool}> read once per request and again after a change */
+    private ?array $rootCauseTags = null;
+
+    /** The roles that give a case its root cause, as in cases.tag_root_cause. */
+    private const ROOT_CAUSE_TAGGERS = ['case_officer', 'independent_queue_handler', 'supervisor', 'office_head'];
 
     /** Each level's rank, as cases.sensitivity_rank: sea_sh and senior_official side by side. */
     private const SENSITIVITY_RANKS = ['normal' => 0, 'sensitive' => 1, 'sea_sh' => 2, 'senior_official' => 2];
@@ -1683,6 +1692,79 @@ final class CasePage extends Page
     }
 
     /**
+     * The case's root causes, newest first, ready to show: the first is
+     * its root cause now, the others the ones it replaced.
+     *
+     * @return list<array{cause: string, by: string, current: bool}>
+     */
+    public function rootCauseTags(): array
+    {
+        $tags = $this->rootCauseRows();
+        $names = StaffUser::query()->whereIn('id', array_unique(array_column($tags, 'tagged_by')))->pluck('name', 'id')->all();
+
+        return array_map(fn (array $tag): array => [
+            'cause' => self::rootCause($tag['label'], $tag['kind']),
+            'by' => self::taggedBy($names[$tag['tagged_by']] ?? null, $tag['tagged_role'], $tag['tagged_at']),
+            'current' => $tag['current'],
+        ], $tags);
+    }
+
+    /** A root cause's label with its kind. */
+    private static function rootCause(string $label, string $kind): string
+    {
+        return __(':label (:kind)', ['label' => $label, 'kind' => self::rootCauseKinds()[$kind] ?? $kind]);
+    }
+
+    /** Who gave a root cause, as what, and when. */
+    private static function taggedBy(?string $name, string $role, string $at): string
+    {
+        return __(':name, as :role, :at', ['name' => $name ?? __('A staff member'), 'role' => MyWorkPage::state($role), 'at' => MyWorkPage::time($at)]);
+    }
+
+    /**
+     * The kinds of root cause (config.root_causes.kind; F40).
+     *
+     * @return array<string, string>
+     */
+    public static function rootCauseKinds(): array
+    {
+        return [
+            'law' => __('Law'),
+            'regulation' => __('Regulation'),
+            'service' => __('Service'),
+            'conduct' => __('Staff conduct'),
+            'other' => __('Other'),
+        ];
+    }
+
+    /**
+     * The case's root cause tags, newest first, read once per request.
+     *
+     * @return list<array{id: string, code: string, kind: string, label: string, tagged_by: string, tagged_role: string, tagged_at: string, current: bool}>
+     */
+    private function rootCauseRows(): array
+    {
+        return $this->rootCauseTags ??= app(TagRootCause::class)->history($this->user(), $this->case);
+    }
+
+    /**
+     * The active root causes the case can be given, code => label: none
+     * for a person who does not give root causes or a case still in
+     * triage, and never the root cause it has now.
+     *
+     * @return array<string, string>
+     */
+    private function taggableRootCauses(): array
+    {
+        if (! $this->actsAs(self::ROOT_CAUSE_TAGGERS) || in_array($this->overview()['state_key'], ['registered', 'triage'], true)) {
+            return [];
+        }
+        $current = $this->rootCauseRows()[0]['code'] ?? null;
+
+        return array_filter($this->rootCauses(true), fn (string $code): bool => $code !== $current, ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
      * The root causes from the C16 list, code => label.
      *
      * @return array<string, string>
@@ -2244,6 +2326,20 @@ final class CasePage extends Page
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(HandOverCase::class)->handle(
                     $this->user(), $this->case, self::text($data, 'officer'), self::reason($data), StaffAddress::current(),
                 ) !== '')),
+            Action::make('tag_root_cause')
+                ->label(__('Set the root cause'))
+                ->icon('heroicon-o-tag')
+                ->modalDescription(__('The root cause you pick replaces the case\'s root cause; the one it replaces stays in the list. Corrective actions are opened for root causes.'))
+                ->visible(fn (): bool => $this->taggableRootCauses() !== [])
+                ->schema([
+                    Select::make('root_cause')->label(__('Root cause'))->options(fn (): array => $this->taggableRootCauses())->required(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    ConsoleChange::run($action, fn (): bool => app(TagRootCause::class)->handle(
+                        $this->user(), $this->case, self::text($data, 'root_cause'), StaffAddress::current(),
+                    ) !== '', [...self::REFUSALS, QueueNotAllowed::class, RootCauseTagRefused::class]);
+                    $this->rootCauseTags = null;
+                }),
             Action::make('split_case')
                 ->label(__('Split the case'))
                 ->icon('heroicon-o-scissors')
@@ -2573,6 +2669,7 @@ final class CasePage extends Page
         $this->parties = null;
         $this->assignments = null;
         $this->handoverCandidates = null;
+        $this->rootCauseTags = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
