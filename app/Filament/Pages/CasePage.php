@@ -6,11 +6,14 @@ use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Cases\AddInternalNote;
 use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\ListCaseClocks;
+use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
+use App\Actions\Cases\TransitionCase;
 use App\Actions\Sla\EscalateManually;
+use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
@@ -44,7 +47,13 @@ use LogicException;
  * Part c (issue #462): mark the case urgent, remove the flag (SetUrgent,
  * ClearUrgent, #192, Q64) and escalate it by hand (EscalateManually, #194,
  * Q65), each with a reason. The database decides who may; none moves a
- * deadline. Other actions and tabs come later.
+ * deadline.
+ *
+ * Part d (issue #464): the state changes that need nothing more than a
+ * confirmation (T2, T5, T8, T10), each offered only when
+ * ListCaseTransitions lists it for the case's state and the person's
+ * roles, and taken in the role it names. The database still decides.
+ * Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -68,6 +77,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request */
     private ?array $related = null;
+
+    /** @var ?array<string, string> action => role, read once per request and again after a change */
+    private ?array $transitions = null;
 
     public const REFUSALS = [CaseNotFound::class, TransitionRefused::class, TransitionNotAllowed::class];
 
@@ -259,9 +271,61 @@ final class CasePage extends Page
         ];
     }
 
-    protected function getHeaderActions(): array
+    /**
+     * The state changes the person may offer from the case's state, each
+     * with the role they act in.
+     *
+     * @return array<string, string> action => role
+     */
+    public function transitions(): array
+    {
+        if ($this->transitions !== null) {
+            return $this->transitions;
+        }
+
+        try {
+            $rows = app(ListCaseTransitions::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return $this->transitions = array_column($rows, 'role', 'action');
+    }
+
+    /**
+     * The state changes that need only a confirmation: label, icon and
+     * what the confirmation says.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function simpleTransitions(): array
     {
         return [
+            CaseAction::StartTriage->value => [__('Start triage'), 'heroicon-o-inbox-arrow-down', __('The case moves to triage, and you start checking it.')],
+            CaseAction::AcceptCase->value => [__('Accept the case'), 'heroicon-o-hand-raised', __('The case moves to investigation, with you as its officer. Its SLA clocks keep running.')],
+            CaseAction::CancelRequest->value => [__('Cancel the information request'), 'heroicon-o-x-circle', __('The case goes back to investigation, and the citizen is no longer asked.')],
+            CaseAction::ResumeCase->value => [__('Resume the case'), 'heroicon-o-play', __('The hold ends and the case goes back to investigation.')],
+        ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        $simple = [];
+
+        foreach (self::simpleTransitions() as $name => [$label, $icon, $description]) {
+            $simple[] = Action::make($name)
+                ->label($label)
+                ->icon($icon)
+                ->requiresConfirmation()
+                ->modalDescription($description)
+                ->visible(fn (): bool => isset($this->transitions()[$name]))
+                ->action(fn (Action $action) => $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
+                    $this->user(), $this->case, CaseAction::from($name), $this->transitions()[$name] ?? '', sourceIp: StaffAddress::current(),
+                ) !== ''));
+        }
+
+        return [
+            ...$simple,
             Action::make('note')
                 ->label(__('Add an internal note'))
                 ->icon('heroicon-o-pencil-square')
@@ -310,8 +374,8 @@ final class CasePage extends Page
     }
 
     /**
-     * Runs a change to the case and reads the overview again, so the new
-     * flag or level shows at once.
+     * Runs a change to the case and reads the overview and the state
+     * changes again, so the new state, flag or level shows at once.
      *
      * @param  Closure(): (bool|int)  $change
      */
@@ -319,6 +383,7 @@ final class CasePage extends Page
     {
         ConsoleChange::run($action, $change, self::REFUSALS);
         $this->overview = null;
+        $this->transitions = null;
     }
 
     /** @param  array<string, mixed>  $data */
