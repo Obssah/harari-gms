@@ -134,6 +134,7 @@ it('shows and changes only the signed-in account\'s own name', function () {
         anmPut($mine, ['name' => 'Synthetic Filer Name'])->assertOk();
 
         expect(anmGet($other)->json('name'))->toBeNull()
+            ->and(anmGet($mine)->json('name'))->toBe('Synthetic Filer Name')
             ->and(anmStored()->names[1]->display_name_enc)->toBeNull();
     });
 });
