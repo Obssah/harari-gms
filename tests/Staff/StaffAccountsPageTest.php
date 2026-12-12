@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Access\DisableStaff;
+use App\Actions\Access\StaffAccounts;
 use App\Actions\Access\UnlockStaffAccount;
 use App\Domain\Access\RoleChangeNotFound;
 use App\Filament\Admin\Pages\StaffAccountsPage;
@@ -390,6 +391,7 @@ it('shows when each account last signed in, in Addis Ababa time, from the audit 
 
     $this->actingAs($this->admin);
 
+    expect(array_keys(app(StaffAccounts::class)->lastSignIns($this->admin)))->toBe([$this->clerk->id]);
     Livewire::test(StaffAccountsPage::class)
         ->assertTableColumnFormattedStateSet('last_sign_in', $at, $this->clerk->id)
         ->assertTableColumnStateNotSet('last_sign_in', $at, $this->head->id);
