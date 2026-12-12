@@ -87,16 +87,16 @@ function oscAppeal(string $caseId, ?string $decision): void
     DB::statement('SET LOCAL session_replication_role = origin');
 }
 
-/** A corrective action at $office, due $due; closed as $status on $closedOn (Addis Ababa) when given. */
-function oscAction(string $office, string $due, string $status = 'open', ?string $closedOn = null): void
+/** A corrective action at $office, due $due; closed as $status on $closedOn at $closedTime (Addis Ababa) when given. */
+function oscAction(string $office, string $due, string $status = 'open', ?string $closedOn = null, string $closedTime = '12:00'): void
 {
     DB::insert(
         "INSERT INTO cases.corrective_actions (office_id, root_cause_code, title, details, owner_id, due_on, status, outcome, opened_by, closed_by, closed_at)
          VALUES (?, 'osc_cause', 'Synthetic: an action', 'Synthetic: what is to be done.', ?, ?::date, ?,
                  CASE WHEN ? = 'open' THEN NULL ELSE 'Synthetic: the outcome.' END, ?,
                  CASE WHEN ? = 'open' THEN NULL ELSE ?::uuid END,
-                 (?::date + time '12:00') AT TIME ZONE 'Africa/Addis_Ababa')",
-        [$office, test()->granter, $due, $status, $status, test()->granter, $status, test()->granter, $closedOn],
+                 (?::date + ?::time) AT TIME ZONE 'Africa/Addis_Ababa')",
+        [$office, test()->granter, $due, $status, $status, test()->granter, $status, test()->granter, $closedOn, $closedTime],
     );
 }
 
@@ -269,7 +269,7 @@ it('counts the corrective actions of each office as they are', function () {
     oscAction($this->officeA, '2026-03-31', 'done', '2026-03-31');
     oscAction($this->officeA, '2026-03-30', 'done', '2026-03-31');
     oscAction($this->officeA, '2026-03-30', 'done', '2026-03-01');
-    oscAction($this->officeA, '2026-03-30', 'done', '2026-04-01');
+    oscAction($this->officeA, '2026-03-30', 'done', '2026-04-01', '01:00');
     oscAction($this->officeA, '2026-02-01', 'done', '2026-02-28');
     oscAction($this->officeA, '2026-03-30', 'dropped', '2026-03-15');
     oscAction($this->officeA, '2026-03-30', 'dropped', '2026-04-15');
