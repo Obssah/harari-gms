@@ -219,18 +219,24 @@ it('waits while SMS is paused or has no gateway, and claims nothing', function (
 it('sends from the command when SMS is enabled, and only then', function () {
     otsStart();
 
-    otsAs('gms_worker', fn () => $this->artisan('gms:otp-send')
+    otsStart(OTS_OTHER);
+    otsAs('gms_worker', fn () => $this->artisan('gms:otp-send --limit=1')
         ->expectsOutput('sms: claimed 1, sent 1, failed 0, skipped 0.')
+        ->assertSuccessful()
+        ->run());
+    otsStart();
+    otsAs('gms_worker', fn () => $this->artisan('gms:otp-send')
+        ->expectsOutput('sms: claimed 2, sent 2, failed 0, skipped 0.')
         ->assertSuccessful()
         ->run());
 
     config(['gms.notice_channels' => ['email']]);
-    otsStart(OTS_OTHER);
+    otsStart('+251911000203');
     otsAs('gms_worker', fn () => $this->artisan('gms:otp-send')
         ->expectsOutput('SMS is not enabled here; no codes are sent.')
         ->assertSuccessful()
         ->run());
-    expect(otsGateway()->sent)->toHaveCount(1);
+    expect(otsGateway()->sent)->toHaveCount(3);
 });
 
 it('tidies from the command on the worker', function () {
@@ -253,7 +259,7 @@ it('lets D08 hold the OTP text, with :code only', function () {
 });
 
 it('alerts administrators once the day\'s budget of codes is spent', function () {
-    $at = '2027-07-01 10:00:00+03';
+    $at = '2027-07-02 10:00:00+03';
     [$admin, $clerk] = otsAs('owner', function (): array {
         $granter = test()->staff('Granter Ots');
         $approver = test()->staff('Approver Ots');
@@ -284,12 +290,14 @@ it('alerts administrators once the day\'s budget of codes is spent', function ()
         );
     });
 
-    $codes(5, '2027-06-30 23:00:00+03');
-    $codes(1999, '2027-07-01 08:00:00+03');
+    // Yesterday's codes do not count; nor do those after the time asked.
+    $codes(5, '2027-07-01 23:00:00+03');
+    $codes(1999, '2027-07-02 08:00:00+03');
     expect($alerts($admin))->toBe([]);
 
-    $codes(1, '2027-07-01 09:30:00+03');
-    $codes(1, '2027-07-01 10:30:00+03');
-    expect($alerts($admin))->toBe(['otp_budget_spent sms 2000 @ 2027-07-01 09:30:01+03'])
+    $codes(1, '2027-07-02 09:30:00+03');
+    $codes(1, '2027-07-02 09:45:00+03');
+    $codes(1, '2027-07-02 10:30:00+03');
+    expect($alerts($admin))->toBe(['otp_budget_spent sms 2001 @ 2027-07-02 09:30:01+03'])
         ->and($alerts($clerk))->toBe([]);
 });
