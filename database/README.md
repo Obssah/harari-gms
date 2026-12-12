@@ -1693,6 +1693,7 @@ Migration `2026_12_10_008600_create_message_templates.php` (staff-console-map.md
 - **Writes:** `config.save_message_template(template, locale, text, ip)` for a translator or language reviewer for the locale, or a content owner for English; `config.approve_message_template(template, locale, ip)` for a language reviewer for the locale who did not save the draft, retiring the approved version before it. On the audit chain as `config.message_template_saved` and `config.message_template_approved`.
 - **Reading:** `config.approved_message_template(template, locale)` for staff and the worker.
 - **App:** `ManageMessageTemplates` (`save`, `approve`, `versions`) runs the linter of §5.2 (`LintNoticeTemplates::linter`) before saving and approving, and throws `TemplateRefused` with the problems.
+- **Refusals (issue #438):** `ManageMessageTemplates` maps what the functions raise through `TemplateErrors`: 42501 to `TemplateChangeRefused` and 22023 to `InvalidArgumentException`, both in the database's own words, and P0002 to `NoTemplateDraft`; the query exception stays as the previous one. `TemplateDesk` gives the D08 page its rows and the locales the signed-in person may save and approve in.
 
 `tests/Database/MessageTemplatesTest.php` covers it.
 

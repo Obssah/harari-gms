@@ -2,11 +2,14 @@
 
 namespace App\Actions\Messaging;
 
+use App\Domain\Messaging\NoTemplateDraft;
+use App\Domain\Messaging\TemplateChangeRefused;
 use App\Domain\Messaging\TemplateRefused;
 use App\Models\StaffUser;
 use App\Support\Database\StaffContext;
 use App\Support\Messaging\TemplateLinter;
 use App\Support\Messaging\TemplateTexts;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -28,36 +31,46 @@ final class ManageMessageTemplates
      * @return string the draft's id
      *
      * @throws TemplateRefused when the linter finds a problem
+     * @throws TemplateChangeRefused|InvalidArgumentException when the database refuses it
      */
     public function save(StaffUser $staff, string $template, string $locale, string $text, ?string $sourceIp = null): string
     {
         $text = trim($text);
 
-        return StaffContext::run($staff->id, function () use ($template, $locale, $text, $sourceIp): string {
-            $this->check($template, $locale, $text, $locale === 'en' ? $text : $this->english($template));
+        try {
+            return StaffContext::run($staff->id, function () use ($template, $locale, $text, $sourceIp): string {
+                $this->check($template, $locale, $text, $locale === 'en' ? $text : $this->english($template));
 
-            return (string) DB::scalar('SELECT config.save_message_template(?, ?, ?, ?::inet)', [$template, $locale, $text, $sourceIp]);
-        });
+                return (string) DB::scalar('SELECT config.save_message_template(?, ?, ?, ?::inet)', [$template, $locale, $text, $sourceIp]);
+            });
+        } catch (QueryException $e) {
+            throw TemplateErrors::map($e);
+        }
     }
 
     /**
      * @return string the approved version's id
      *
      * @throws TemplateRefused when the draft no longer passes the linter
+     * @throws TemplateChangeRefused|NoTemplateDraft when the database refuses it
      */
     public function approve(StaffUser $reviewer, string $template, string $locale, ?string $sourceIp = null): string
     {
-        return StaffContext::run($reviewer->id, function () use ($template, $locale, $sourceIp): string {
-            $draft = DB::scalar(
-                "SELECT text FROM config.message_templates WHERE template = ? AND locale = ? AND status = 'draft'",
-                [$template, $locale],
-            );
-            if (is_string($draft)) {
-                $this->check($template, $locale, $draft, $locale === 'en' ? $draft : $this->english($template));
-            }
+        try {
+            return StaffContext::run($reviewer->id, function () use ($template, $locale, $sourceIp): string {
+                $draft = DB::scalar(
+                    "SELECT text FROM config.message_templates WHERE template = ? AND locale = ? AND status = 'draft'",
+                    [$template, $locale],
+                );
+                if (is_string($draft)) {
+                    $this->check($template, $locale, $draft, $locale === 'en' ? $draft : $this->english($template));
+                }
 
-            return (string) DB::scalar('SELECT config.approve_message_template(?, ?, ?::inet)', [$template, $locale, $sourceIp]);
-        });
+                return (string) DB::scalar('SELECT config.approve_message_template(?, ?, ?::inet)', [$template, $locale, $sourceIp]);
+            });
+        } catch (QueryException $e) {
+            throw TemplateErrors::map($e);
+        }
     }
 
     /**

@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\Messaging\ManageMessageTemplates;
+use App\Domain\Messaging\NoTemplateDraft;
+use App\Domain\Messaging\TemplateChangeRefused;
 use App\Domain\Messaging\TemplateProblem;
 use App\Domain\Messaging\TemplateRefused;
 use App\Models\StaffUser;
@@ -44,6 +46,14 @@ function mtpThrown(Closure $callback): ?Throwable
     }
 
     return null;
+}
+
+/** The SQLSTATE behind a refusal (the database's, which the action maps), its class otherwise, or '' when there was none. */
+function mtpRefusal(?Throwable $e): string
+{
+    $query = $e instanceof QueryException ? $e : $e?->getPrevious();
+
+    return $query instanceof QueryException ? (string) $query->getCode() : ($e === null ? '' : $e::class);
 }
 
 /** The SQLSTATE of a statement in a savepoint, run as $staff (or the superuser); '' when it passes. */
@@ -95,7 +105,10 @@ it('saves a draft, approves it by a second person, and retires the version befor
         ->and(DB::scalar("SELECT config.approved_message_template('citizen.notice.discreet', 'am')"))->toBeNull();
 
     // The reviewer saved it last, so another reviewer approves.
-    expect(mtpThrown(fn () => mtp()->approve($this->reviewer, 'citizen.notice.discreet', 'am'))?->getCode())->toBe('42501');
+    $own = mtpThrown(fn () => mtp()->approve($this->reviewer, 'citizen.notice.discreet', 'am'));
+    expect(mtpRefusal($own))->toBe('42501')
+        ->and($own)->toBeInstanceOf(TemplateChangeRefused::class)
+        ->and($own?->getMessage())->toBe('A reviewer cannot approve a draft they saved.');
     expect(mtp()->approve($this->secondReviewer, 'citizen.notice.discreet', 'am', '192.0.2.11'))->toBe($first)
         ->and(DB::scalar("SELECT config.approved_message_template('citizen.notice.discreet', 'am')"))->toBe(MTP_AM_TAG);
 
@@ -125,7 +138,7 @@ it('saves a draft, approves it by a second person, and retires the version befor
 });
 
 it('lets only the right people save and approve', function () {
-    $refused = fn (Closure $call): ?string => ($e = mtpThrown($call)) instanceof QueryException ? (string) $e->getCode() : ($e === null ? '' : $e::class);
+    $refused = fn (Closure $call): ?string => mtpRefusal(mtpThrown($call));
     $english = 'Harari Service: you have a new message. Code :tag.';
 
     expect($refused(fn () => mtp()->save($this->officer, 'citizen.notice.discreet', 'am', MTP_AM_TAG)))->toBe('42501')
@@ -135,7 +148,10 @@ it('lets only the right people save and approve', function () {
         ->and($refused(fn () => mtp()->approve($this->contentOwner, 'citizen.notice.discreet', 'en')))->toBe('42501')
         ->and($refused(fn () => mtp()->approve($this->reviewer, 'citizen.notice.discreet', 'en')))->toBe('42501')
         ->and($refused(fn () => mtp()->approve($this->enReviewer, 'citizen.notice.discreet', 'en')))->toBe('')
-        ->and($refused(fn () => mtp()->approve($this->enReviewer, 'citizen.notice.discreet', 'en')))->toBe('P0002');
+        ->and($refused(fn () => mtp()->approve($this->enReviewer, 'citizen.notice.discreet', 'en')))->toBe('P0002')
+        ->and(mtpThrown(fn () => mtp()->approve($this->enReviewer, 'citizen.notice.discreet', 'en')))->toBeInstanceOf(NoTemplateDraft::class)
+        ->and(mtpThrown(fn () => mtp()->save($this->officer, 'citizen.notice.discreet', 'am', MTP_AM_TAG))?->getMessage())
+        ->toBe('Only a translator or language reviewer for am, or a content owner for English, saves its templates.');
 
     mtp()->save($this->translator, 'citizen.notice.discreet', 'am', MTP_AM_TAG);
     expect($refused(fn () => mtp()->approve($this->translator, 'citizen.notice.discreet', 'am')))->toBe('42501')
@@ -293,7 +309,7 @@ it('keeps every row whole, even when written straight to the table', function ()
 });
 
 it('keeps the roles, versions and approvals of each locale apart', function () {
-    $refused = fn (Closure $call): string => ($e = mtpThrown($call)) instanceof QueryException ? (string) $e->getCode() : ($e === null ? '' : $e::class);
+    $refused = fn (Closure $call): string => mtpRefusal(mtpThrown($call));
     $omDiscreet = 'Tajaajila Harari: ergaa haaraa qabda. Koodii :tag.';
 
     expect($refused(fn () => mtp()->save($this->translator, 'citizen.notice.discreet', 'om', $omDiscreet)))->toBe('42501')
