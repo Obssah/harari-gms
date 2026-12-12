@@ -9,20 +9,25 @@ use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
+use App\Actions\Cases\PutOnHold;
+use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\TransitionCase;
 use App\Actions\Sla\EscalateManually;
 use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
+use App\Domain\Cases\HoldReason;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Models\StaffUser;
+use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Pages\Page;
@@ -53,6 +58,10 @@ use LogicException;
  * confirmation (T2, T5, T8, T10), each offered only when
  * ListCaseTransitions lists it for the case's state and the person's
  * roles, and taken in the role it names. The database still decides.
+ *
+ * Part e (issue #466): T7, asking the citizen for information
+ * (RequestInformation, #137), and T9, putting the case on hold (PutOnHold,
+ * #154), each with the message the citizen sees and offered the same way.
  * Other actions and tabs come later.
  */
 final class CasePage extends Page
@@ -326,14 +335,47 @@ final class CasePage extends Page
 
         return [
             ...$simple,
+            Action::make('request_information')
+                ->label(__('Ask the citizen'))
+                ->icon('heroicon-o-question-mark-circle')
+                ->modalDescription(__('The question goes to the citizen in the case thread, and the case waits for the answer. Reminders follow if there is none.'))
+                ->visible(fn (): bool => isset($this->transitions()['request_information']))
+                ->schema([
+                    Textarea::make('question')->label(__('Question to the citizen'))->required()->maxLength(4000)->rows(5),
+                    self::languageField(__('Language of the question')),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(RequestInformation::class)->handle(
+                    $this->user(), $this->case, self::text($data, 'question'), self::text($data, 'language'), StaffAddress::current(),
+                ) !== '')),
+            Action::make('put_on_hold')
+                ->label(__('Put on hold'))
+                ->icon('heroicon-o-pause')
+                ->modalDescription(__('The case waits for a court case or a statutory process. The citizen sees the public reason. Three working days after the review date, the case escalates to L1.'))
+                ->visible(fn (): bool => isset($this->transitions()['put_on_hold']))
+                ->schema([
+                    Select::make('reason')->label(__('Why'))->options(self::holdReasons())->required(),
+                    Textarea::make('public_reason')->label(__('Public reason, for the citizen'))->required()->maxLength(4000)->rows(4),
+                    self::languageField(__('Language of the public reason')),
+                    DatePicker::make('review_on')->label(__('Review date'))->required()->native(false)->format('Y-m-d')
+                        ->minDate(fn (): string => self::today()->addDay()->toDateString())
+                        ->maxDate(fn (): string => self::today()->addDays(30)->toDateString()),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(PutOnHold::class)->handle(
+                    $this->user(),
+                    $this->case,
+                    HoldReason::from(self::text($data, 'reason')),
+                    self::text($data, 'public_reason'),
+                    self::text($data, 'language'),
+                    CarbonImmutable::parse(self::text($data, 'review_on')),
+                    StaffAddress::current(),
+                ) !== '')),
             Action::make('note')
                 ->label(__('Add an internal note'))
                 ->icon('heroicon-o-pencil-square')
                 ->modalDescription(__('Staff only: the citizen never sees internal notes. A note is never changed; a correction is a new note.'))
                 ->schema([
                     Textarea::make('body')->label(__('Note'))->required()->maxLength(4000)->rows(5),
-                    Select::make('language')->label(__('Language of the note'))->options(self::languages())
-                        ->default('en')->required()->selectablePlaceholder(false),
+                    self::languageField(__('Language of the note')),
                 ])
                 ->action(function (array $data, Action $action): void {
                     ConsoleChange::run($action, fn (): bool => app(AddInternalNote::class)->handle(
@@ -389,7 +431,38 @@ final class CasePage extends Page
     /** @param  array<string, mixed>  $data */
     private static function reason(array $data): string
     {
-        return is_string($data['reason'] ?? null) ? $data['reason'] : '';
+        return self::text($data, 'reason');
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private static function text(array $data, string $key): string
+    {
+        return is_string($data[$key] ?? null) ? $data[$key] : '';
+    }
+
+    /**
+     * Why a case goes on hold (cases.put_on_hold).
+     *
+     * @return array<string, string>
+     */
+    public static function holdReasons(): array
+    {
+        return [
+            HoldReason::CourtCase->value => __('A court case'),
+            HoldReason::StatutoryProcess->value => __('A statutory process'),
+        ];
+    }
+
+    /** The language of a text the citizen reads, English unless chosen. */
+    private static function languageField(string $label): Select
+    {
+        return Select::make('language')->label($label)->options(self::languages())->default('en')->required()->selectablePlaceholder(false);
+    }
+
+    /** Today in Addis Ababa, where the review date is counted. */
+    private static function today(): CarbonImmutable
+    {
+        return CarbonImmutable::now('Africa/Addis_Ababa')->startOfDay();
     }
 
     /** Whether a clock runs, is paused, or stopped and met its first due time or not. */
