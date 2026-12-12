@@ -1891,3 +1891,20 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the function.
 
 `tests/Database/MyWorkTest.php` covers it.
+
+### The breach register (issue #305)
+- **`audit.breaches`** (migration `2026_12_10_009700`; DPIA §9; LEG-08 to LEG-10; Q113) holds one personal-data breach. Each entry has:
+  - when the controller became aware of it; the ECA notice is due 72 hours later;
+  - a summary of 10 to 2000 characters;
+  - the kinds of data touched: `case_data`, `identity_contact`, `vault`, `vault_contact`, `evidence`, `backups`;
+  - an estimated count, and whether the data was unintelligible to whoever got it. Case data is never unintelligible (DPIA §9).
+
+  Then, each filled once: the ECA notice time and reference; the data-subject notice time or the exemption relied on (⚠ LQ-07); and who closed it, and when.
+- **Checks:** no notice before awareness; a breach closes only after the ECA and the data subjects are dealt with.
+- **A trigger** keeps the recorded facts, fills each later part once, and refuses any change to a closed entry. Nothing is deleted or truncated.
+- **Reading:** auditors and the DPO read the register (`audit.staff_reviews_audit()`); other staff see no rows.
+- **`audit.record_breach`, `audit.record_breach_notice`, `audit.close_breach`:** for the DPO in force only, and never with an awareness or notice time in the future. On the audit chain as `breach.recorded`, `breach.notice_recorded` (with whether it was late) and `breach.closed`, never with the summary.
+- **PHP:** `App\Actions\Audit\BreachRegister`.
+- Rolling back drops the functions, the table and the trigger function.
+
+`tests/Database/BreachRegisterTest.php` covers it.
