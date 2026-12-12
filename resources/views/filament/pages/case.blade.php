@@ -61,6 +61,33 @@
         </dl>
     </x-filament::section>
 
+    <x-filament::section :heading="__('Resolution proposals')" :description="__('Oldest first. The citizen reads a proposal only once it is approved.')">
+        @php($proposals = $this->proposals())
+        @if ($proposals === [])
+            <p class="text-sm">{{ __('No resolution has been proposed yet.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($proposals as $proposal)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ __(':outcome, proposed by :name, :at', ['outcome' => $proposal['outcome'], 'name' => $proposal['by'], 'at' => $proposal['at']]) }}</p>
+                        <p>{{ $proposal['decision'] }}@if ($proposal['decided_at'] !== null) · {{ __(':name, :at', ['name' => $proposal['decided_by'], 'at' => $proposal['decided_at']]) }}@endif</p>
+                        @if ($proposal['explanation'] === null)
+                            <p>{{ __('The proposal\'s texts were removed with the case\'s.') }}</p>
+                        @else
+                            <p class="font-medium">{{ __('What the citizen is told') }}@if ($proposal['language'] !== null) · {{ $proposal['language'] }}@endif</p>
+                            <p class="whitespace-pre-line">{{ $proposal['explanation'] }}</p>
+                            <p class="font-medium">{{ __('Corrective action') }}</p>
+                            <p class="whitespace-pre-line">{{ $proposal['corrective_action'] }}</p>
+                        @endif
+                        @if ($proposal['root_cause'] !== null)
+                            <p>{{ __('Root cause: :cause', ['cause' => $proposal['root_cause']]) }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
         @php($notes = $this->notes())
         @if ($notes === [])

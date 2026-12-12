@@ -9,11 +9,14 @@ use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
+use App\Actions\Cases\ListResolutionProposals;
+use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\TransitionCase;
+use App\Actions\Config\RootCauseList;
 use App\Actions\Sla\EscalateManually;
 use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
@@ -22,6 +25,7 @@ use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
+use App\Filament\Support\StepUpCode;
 use App\Models\StaffUser;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -62,7 +66,12 @@ use LogicException;
  * Part e (issue #466): T7, asking the citizen for information
  * (RequestInformation, #137), and T9, putting the case on hold (PutOnHold,
  * #154), each with the message the citizen sees and offered the same way.
- * Other actions and tabs come later.
+ *
+ * Part f (issue #468): the resolution (C09): the officer proposes it
+ * (T11, ProposeResolution, #236), and a supervisor who did not propose it
+ * approves it with a step-up (T12) or returns it with a reason (T13). The
+ * proposals and their decisions are listed. Which outcomes and return
+ * reasons are offered is Q164. Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -86,6 +95,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request */
     private ?array $related = null;
+
+    /** @var ?list<array<string, mixed>> read once per request; a change shows on the next render */
+    private ?array $proposals = null;
 
     /** @var ?array<string, string> action => role, read once per request and again after a change */
     private ?array $transitions = null;
@@ -251,6 +263,88 @@ final class CasePage extends Page
     }
 
     /**
+     * The case's resolution proposals, oldest first, ready to show.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function proposals(): array
+    {
+        if ($this->proposals !== null) {
+            return $this->proposals;
+        }
+
+        try {
+            $proposals = app(ListResolutionProposals::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        $causes = $proposals === [] ? [] : $this->rootCauses(false);
+
+        return $this->proposals = array_map(fn (array $proposal): array => [
+            'outcome' => self::outcomes()[$proposal['outcome_code']] ?? $proposal['outcome_code'],
+            'explanation' => $proposal['citizen_explanation'],
+            'language' => $proposal['explanation_locale'] === null ? null : (self::languages()[$proposal['explanation_locale']] ?? $proposal['explanation_locale']),
+            'corrective_action' => $proposal['corrective_action'],
+            'root_cause' => $proposal['root_cause_code'] === null ? null : ($causes[$proposal['root_cause_code']] ?? $proposal['root_cause_code']),
+            'by' => $proposal['proposed_by_name'],
+            'at' => MyWorkPage::time($proposal['proposed_at']),
+            'decision' => match ($proposal['decision']) {
+                'approved' => __('Approved'),
+                'returned' => __('Returned'),
+                default => __('Waiting for a decision'),
+            },
+            'decided_by' => $proposal['decided_by_name'],
+            'decided_at' => $proposal['decided_at'] === null ? null : MyWorkPage::time($proposal['decided_at']),
+        ], $proposals);
+    }
+
+    /**
+     * The root causes from the C16 list, code => label.
+     *
+     * @return array<string, string>
+     */
+    private function rootCauses(bool $activeOnly): array
+    {
+        return array_column(app(RootCauseList::class)->list($this->user(), $activeOnly), 'label', 'code');
+    }
+
+    /** The case's language, which the citizen reads the resolution in. */
+    public function caseLanguage(): string
+    {
+        return self::languages()[self::text($this->overview(), 'locale')] ?? __('Not recorded');
+    }
+
+    /**
+     * How a resolution ends the grievance (Q164).
+     *
+     * @return array<string, string>
+     */
+    public static function outcomes(): array
+    {
+        return [
+            'remedied' => __('Put right'),
+            'partly_remedied' => __('Partly put right'),
+            'not_upheld' => __('Not upheld: no fault found'),
+        ];
+    }
+
+    /**
+     * Why a supervisor returns a proposal (Q164).
+     *
+     * @return array<string, string>
+     */
+    public static function returnReasons(): array
+    {
+        return [
+            'needs_detail' => __('The proposal needs more detail'),
+            'more_investigation' => __('More investigation is needed'),
+            'explanation_unclear' => __('The explanation to the citizen is not clear'),
+            'wrong_outcome' => __('The outcome does not fit the findings'),
+        ];
+    }
+
+    /**
      * The languages a note may be written in (cases.add_internal_note).
      *
      * @return array<string, string>
@@ -368,6 +462,52 @@ final class CasePage extends Page
                     self::text($data, 'language'),
                     CarbonImmutable::parse(self::text($data, 'review_on')),
                     StaffAddress::current(),
+                ) !== '')),
+            Action::make('propose_resolution')
+                ->label(__('Propose a resolution'))
+                ->icon('heroicon-o-check-badge')
+                ->modalDescription(__('A supervisor who did not propose it approves or returns it. Once it is approved, the citizen reads the outcome, the explanation and the corrective action.'))
+                ->visible(fn (): bool => isset($this->transitions()['propose_resolution']))
+                ->schema([
+                    Select::make('outcome')->label(__('Outcome'))->options(self::outcomes())->required(),
+                    Textarea::make('explanation')->label(__('What the citizen is told'))
+                        ->helperText(fn (): string => __('Write it in the case language: :language.', ['language' => $this->caseLanguage()]))
+                        ->required()->maxLength(4000)->rows(5),
+                    Textarea::make('corrective_action')->label(__('Corrective action'))->helperText(__('What will be put right, or "None needed".'))->required()->maxLength(2000)->rows(3),
+                    Select::make('root_cause')->label(__('Root cause'))->options(fn (): array => $this->rootCauses(true))->placeholder(__('Not tagged yet')),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(ProposeResolution::class)->handle(
+                    $this->user(),
+                    $this->case,
+                    $this->transitions()['propose_resolution'] ?? '',
+                    self::text($data, 'outcome'),
+                    self::text($data, 'explanation'),
+                    self::text($data, 'corrective_action'),
+                    self::text($data, 'root_cause') === '' ? null : self::text($data, 'root_cause'),
+                    StaffAddress::current(),
+                ) !== '')),
+            Action::make('approve_resolution')
+                ->label(__('Approve the resolution'))
+                ->icon('heroicon-o-check-circle')
+                ->modalDescription(__('The case is resolved and the citizen is told the outcome. You cannot approve a proposal you made.'))
+                ->visible(fn (): bool => isset($this->transitions()['approve_resolution']))
+                ->schema([StepUpCode::field()])
+                ->action(function (array $data, Action $action): void {
+                    StepUpCode::grant($action, CaseAction::ApproveResolution->stepUpAction(), $this->case, $data);
+                    $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
+                        $this->user(), $this->case, CaseAction::ApproveResolution, $this->transitions()['approve_resolution'] ?? '', sourceIp: StaffAddress::current(),
+                    ) !== '');
+                }),
+            Action::make('return_proposal')
+                ->label(__('Return the proposal'))
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->modalDescription(__('The case goes back to investigation, and the officer makes a new proposal.'))
+                ->visible(fn (): bool => isset($this->transitions()['return_proposal']))
+                ->schema([
+                    Select::make('reason')->label(__('Why'))->options(self::returnReasons())->required(),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
+                    $this->user(), $this->case, CaseAction::ReturnProposal, $this->transitions()['return_proposal'] ?? '', self::text($data, 'reason'), sourceIp: StaffAddress::current(),
                 ) !== '')),
             Action::make('note')
                 ->label(__('Add an internal note'))
