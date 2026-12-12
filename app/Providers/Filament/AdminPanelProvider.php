@@ -9,6 +9,7 @@ use App\Filament\Admin\Pages\FeatureFlagsPage;
 use App\Filament\Admin\Pages\HolidayCalendarPage;
 use App\Filament\Admin\Pages\HotlineNumbers;
 use App\Filament\Admin\Pages\ShutdownsPage;
+use App\Filament\Admin\Pages\SlaPoliciesPage;
 use App\Filament\Admin\Pages\SystemHealth;
 use App\Filament\Auth\Login;
 use App\Filament\Support\InitialsAvatarProvider;
@@ -63,7 +64,7 @@ final class AdminPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class])
+            ->pages([Dashboard::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class])
             ->widgets([AccountWidget::class])
             ->middleware([
                 EncryptCookies::class,
