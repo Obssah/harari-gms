@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\GeographyController;
 use App\Http\Controllers\Api\V1\LetterCheckController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\ReferralController;
+use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
@@ -63,6 +64,8 @@ Route::prefix('api/v1')
         Route::middleware(SetApiLanguage::class)->group(function (): void {
             Route::get('geography', GeographyController::class)->name('api.v1.geography');
             Route::get('referrals', ReferralController::class)->name('api.v1.referrals');
+            // The public statistics of screen A28 (issue #329): counts and shares, k = 5.
+            Route::get('statistics', StatisticsController::class)->name('api.v1.statistics');
 
             // Filing and receipts (issue #110): never cached, rate-limited.
             Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->name('api.v1.cases.file');

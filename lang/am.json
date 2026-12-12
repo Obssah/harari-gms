@@ -16,6 +16,7 @@
     "api.receipt.locked": "በዚህ ደረሰኝ በጣም ብዙ ሙከራዎች ተደርገዋል። ቆይተው እንደገና ይሞክሩ።",
     "api.receipt.mistyped": "ይህ የደረሰኝ ቁጥር ትክክል አይደለም። እያንዳንዱን ቁምፊ አረጋግጠው እንደገና ይሞክሩ።",
     "api.receipt.refused": "የደረሰኝ ቁጥሩ ወይም ፒኑ ትክክል አይደለም።",
+    "api.statistics.invalid": "እነዚህ ስታቲስቲክሶች ከ1 እስከ 24 የተጠናቀቁ ወራትን ይሸፍናሉ። ወራቱን እንደገና ይምረጡ።",
     "brand.system": "የሕዝብ ቅሬታ ማቅረቢያ መድረክ",
     "calendar.datetime": ":date፣ :time",
     "calendar.dual": ":primary (:secondary)",

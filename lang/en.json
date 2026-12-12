@@ -16,6 +16,7 @@
     "api.receipt.locked": "Too many tries with this receipt. Try again later.",
     "api.receipt.mistyped": "This receipt number is not right. Check each character and try again.",
     "api.receipt.refused": "The receipt number or the PIN is not right.",
+    "api.statistics.invalid": "These statistics cover 1 to 24 complete months. Choose the months again.",
     "brand.system": "Public Grievance Portal",
     "calendar.datetime": ":date, :time",
     "calendar.dual": ":primary (:secondary)",

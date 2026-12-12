@@ -16,6 +16,7 @@
     "api.receipt.locked": "Nagahee kanaan yaaliin baay'ee ta'eera. Booda irra deebi'aa yaalaa.",
     "api.receipt.mistyped": "Lakkoofsi nagahee kun sirrii miti. Qubee tokkoon tokkoon mirkaneeffadhaatii irra deebi'aa yaalaa.",
     "api.receipt.refused": "Lakkoofsi nagahee ykn PIN-iin sirrii miti.",
+    "api.statistics.invalid": "Istaatistiksiin kun ji'oota guutuu 1 hanga 24 qofa of keessatti qabata. Ji'oota irra deebi'aa filadhaa.",
     "brand.system": "Waltajjii Komii Uummataa",
     "calendar.datetime": ":date, :time",
     "calendar.dual": ":primary (:secondary)",

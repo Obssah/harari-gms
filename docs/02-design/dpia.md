@@ -188,6 +188,8 @@ Every period below is a **working value** ⚠ needs legal confirmation (LQ-16, Q
 | GitHub | Code and synthetic test data only | No | No personal data ever (ADR-0018) |
 | Telegram | Nothing at launch | — | Off (ADR-0016) |
 
+- **Result (2026-12-12, #329): the public statistics.** The public reads counts and shares by complete month for the region, each woreda, each top-level category or each channel, from the de-identified case facts (screen A28; `database/README.md`, "Public statistics"; Q125). Counts under 5 are hidden, zero included, with one more hidden where a single hidden count could be worked out. A share is shown only when at least 5 cases have the attribute and at least 5 do not, so it never says that every one of a few filers appealed. "You said, we did" summaries come later, after approval ⚠ LQ-14.
+
 ## 7. Data subjects' rights (LEG-13) ⚠ LQ-01 for the scope and deadlines of each right
 
 | Right | Anonymous and confidential filers | Identified filers | Reported officials (DS3) | Staff |

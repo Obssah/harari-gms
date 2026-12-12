@@ -2048,3 +2048,14 @@ Migration `2026_12_10_010700_create_retaliation_checkins.php` adds the check-ins
 - **PHP:** `App\Actions\Citizen\RetaliationCheckins` (`list`, `choose`, `answer`); `GET` and `POST /api/v1/cases/{caseId}/retaliation-checkins` and `POST .../retaliation-checkins/{afterDays}`; `App\Actions\Cases\ShowRetaliationOrigin`; `App\Actions\Cases\AskRetaliationCheckins` and `gms:retaliation-checkins`.
 
 `tests/Database/RetaliationCheckinsTest.php` covers it.
+
+## Public statistics (issue #329)
+Migration `2026_12_10_010800_create_public_statistics.php` adds the numbers of the public transparency page, screen A28 (FM-084; DPIA "The public"; Q125):
+- **`citizen.public_statistics(from, to, by, locales)`:** for `gms_citizen`, over `analytics.case_facts` (no identity, no text, month only; Q91). The citizen role still has no right on the `analytics` schema or its tables.
+  - **Months:** complete months only. A month is complete once the facts were built after it ended, in Addis Ababa. The range is 1 to 24 months; by default the last 12 complete ones (22023 otherwise). Before the first build, no rows.
+  - **Groups (`by`):** `region`; each woreda (inactive ones too); each top-level category, counting a case under the top of its category's tree; or each channel. Woredas and categories also have a `none` group, for cases without one. Every group has a row, with or without cases. Woreda and category names come in the first locale of the chain with an approved, current translation, else in English, with their language.
+  - **Measures:** `filed`; `closed_rate`, `on_time_rate` (over cases with a resolution clock) and `appeal_rate`; `median_days` to close; `mean_rating`; and `built_at`.
+  - **Small numbers:** `filed` under 5 is null, zero included. When only one count in a month is null, the smallest shown one is null too. A share is null unless at least 5 cases have the attribute and at least 5 do not. `median_days` needs 5 closed cases and `mean_rating` needs 5 ratings.
+- **PHP:** `App\Actions\Analytics\PublicStatistics`; `GET /api/v1/statistics?from=YYYY-MM&to=YYYY-MM&by=…`. The answer is public and cacheable for five minutes, one copy per language. A range the statistics do not cover is a 422 with `api.statistics.invalid`.
+
+`tests/Database/PublicStatisticsTest.php` covers it.
