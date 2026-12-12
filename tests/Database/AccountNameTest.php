@@ -148,6 +148,7 @@ it('shows and changes nothing without a live sign-in', function () {
         $get = anmGet($token)->assertUnauthorized()->assertJsonPath('message', __('api.account.signed_out', [], 'en'));
         anmGet(null)->assertUnauthorized();
         anmPut(null, ['name' => 'Synthetic Filer Name'])->assertUnauthorized();
+        anmPut($token, ['name' => str_repeat('a', 101)])->assertUnauthorized();
         anmGet('not-a-token')->assertUnauthorized();
 
         expect($put->headers->get('Cache-Control'))->toContain('no-store')
