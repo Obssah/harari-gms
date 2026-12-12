@@ -32,4 +32,10 @@ enum StaffNoticeKind: string
 
     /** A monthly report I own or receive was built and I can read it (C19; issue #317; Q119). Like a translation waiting, it carries no case and no reference. */
     case ReportReady = 'report_ready';
+
+    /** Someone else gave me a task, hearing or field visit on a case I see, and it is still open (C05e; issue #337; Q129). */
+    case TaskAssigned = 'task_assigned';
+
+    /** The day of an open task, hearing or field visit of mine has come, on a case I see (C05e; issue #337; Q129). It stays while the task is open. */
+    case TaskDue = 'task_due';
 }
