@@ -323,6 +323,31 @@ it('hides a task on a case the person cannot see, or with no such id', function 
     expect(ctkThrown(fn () => app(CaseTasks::class)->complete($this->colleague, $task)))->toBe('CaseTaskNotFound: No task has that id.');
 });
 
+it('keeps the table’s own rules on a row written without the functions', function () {
+    $visit = ctkAdd($this->officer, $this->colleague, ['kind' => 'field_visit', 'place' => 'Plot 17']);
+    $copy = fn (string $kind, string $title, string $place, string $status, string $outcome, string $closed): string => ctkState(
+        "INSERT INTO cases.tasks (case_id, kind, title, assignee_staff_id, due_on, place, status, outcome, created_by, created_role, closed_by, closed_role, closed_at)
+         SELECT case_id, {$kind}, {$title}, assignee_staff_id, due_on, {$place}, {$status}, {$outcome}, created_by, created_role, {$closed} FROM cases.tasks WHERE id = ?",
+        [$visit],
+    );
+    $open = 'NULL, NULL, NULL';
+    $done = "created_by, 'case_officer', now()";
+
+    expect($copy('kind', 'title', 'place', "'open'", 'NULL', $open))->toBe('')
+        ->and($copy("'call'", 'title', 'place', "'open'", 'NULL', $open))->toBe('23514')
+        ->and($copy('kind', "'ab'", 'place', "'open'", 'NULL', $open))->toBe('23514')
+        ->and($copy('kind', 'repeat(\'a\', 201)', 'place', "'open'", 'NULL', $open))->toBe('23514')
+        ->and($copy('kind', 'repeat(\'a\', 200)', 'place', "'open'", 'NULL', $open))->toBe('')
+        ->and($copy('kind', 'title', "'ab'", "'open'", 'NULL', $open))->toBe('23514')
+        ->and($copy('kind', 'title', 'place', "'closed'", "'Went there'", $done))->toBe('23514')
+        ->and($copy('kind', 'title', 'place', "'open'", "'Went there'", $open))->toBe('23514')
+        ->and($copy('kind', 'title', 'place', "'done'", "'ab'", $done))->toBe('23514')
+        ->and($copy('kind', 'title', 'place', "'done'", "'Went there'", $done))->toBe('')
+        ->and($copy('kind', 'title', 'place', "'done'", "'Went there'", $open))->toBe('23514')
+        ->and($copy('kind', 'title', 'place', "'done'", "'Went there'", 'created_by, NULL, now()'))->toBe('23514')
+        ->and($copy('kind', 'title', 'place', "'done'", "'Went there'", "created_by, 'case_officer', NULL"))->toBe('23514');
+});
+
 it('never deletes a task or changes it, except to close it once and to clear its texts at the tombstone', function () {
     $task = ctkAdd($this->officer, $this->colleague, ['kind' => 'field_visit', 'place' => 'Plot 17']);
     $hearing = ctkAdd($this->officer, $this->colleague, ['kind' => 'hearing', 'due' => null, 'starts' => ctkDay(2).' 10:00+03', 'place' => 'Woreda hall']);
