@@ -1,0 +1,230 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Actions\Access\CaseRoleAccess;
+use App\Actions\Cases\CorrectiveActions;
+use App\Actions\Config\RootCauseList;
+use App\Domain\Cases\CorrectiveActionNotFound;
+use App\Domain\Cases\CorrectiveActionRefused;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
+use App\Filament\Support\ConsoleChange;
+use App\Filament\Support\StaffAddress;
+use App\Models\StaffUser;
+use BackedEnum;
+use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
+use LogicException;
+
+/**
+ * C16, corrective actions, part a (staff-console-map.md C16,
+ * TrackCorrectiveAction; FM-082; issue #516; Q115), over
+ * CorrectiveActions (#309). The actions of the offices the person's scope
+ * covers, open ones first, soonest due; the cases each one answers; and,
+ * for a supervisor or office head, opening an action for a root cause
+ * with an owner who works for the office and a due date.
+ */
+final class CorrectiveActionsPage extends Page implements HasTable
+{
+    use FreshTableRows;
+    use InteractsWithTable;
+
+    /** Who opens the page (staff-console-map.md C16). */
+    public const ROLES = ['case_officer', 'supervisor', 'office_head'];
+
+    /** Who opens and manages actions, as cases.corrective_action_manager. */
+    public const MANAGERS = ['supervisor', 'office_head'];
+
+    public const REFUSALS = [CorrectiveActionRefused::class, CorrectiveActionNotFound::class];
+
+    protected string $view = 'filament.pages.corrective-actions';
+
+    protected static ?string $slug = 'corrective-actions';
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-wrench-screwdriver';
+
+    protected static ?int $navigationSort = 3;
+
+    public static function canAccess(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof StaffUser && app(CaseRoleAccess::class)->actsAs($user, self::ROLES);
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Corrective actions');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Corrective actions');
+    }
+
+    /**
+     * The actions, keyed by id, ready to show.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function rows(): array
+    {
+        $actions = app(CorrectiveActions::class)->list($this->user());
+        $names = StaffUser::query()->whereIn('id', array_unique(array_column($actions, 'owner_id')))->pluck('name', 'id')->all();
+
+        $rows = [];
+        foreach ($actions as $action) {
+            $rows[$action['id']] = $action + [
+                'owner_name' => $names[$action['owner_id']] ?? __('A staff member'),
+                'status_text' => self::status($action['status'], $action['overdue']),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** An action's status as staff read it: open, overdue, done or dropped. */
+    public static function status(string $status, bool $overdue): string
+    {
+        return match (true) {
+            $status === 'open' && $overdue => __('Overdue'),
+            $status === 'open' => __('Open'),
+            $status === 'done' => __('Done'),
+            default => __('Dropped'),
+        };
+    }
+
+    /**
+     * The cases an action answers, most recently linked first, ready to show.
+     *
+     * @return list<array{reference: string, url: string, by: string}>
+     */
+    public function cases(string $actionId): array
+    {
+        $links = app(CorrectiveActions::class)->cases($this->user(), $actionId);
+        $names = StaffUser::query()->whereIn('id', array_unique(array_column($links, 'linked_by')))->pluck('name', 'id')->all();
+
+        return array_map(fn (array $link): array => [
+            'reference' => $link['reference'],
+            'url' => CasePage::urlFor($link['case_id']),
+            'by' => __('Linked by :name, :at', ['name' => $names[$link['linked_by']] ?? __('A staff member'), 'at' => MyWorkPage::time($link['linked_at'])]),
+        ], $links);
+    }
+
+    /**
+     * The active offices whose actions the person manages, id => name.
+     *
+     * @return array<string, string>
+     */
+    private function offices(): array
+    {
+        return app(CorrectiveActions::class)->offices($this->user());
+    }
+
+    /**
+     * Who may own an action of the office, id => name; none for an office
+     * the person does not manage.
+     *
+     * @return array<string, string>
+     */
+    private function owners(string $officeId): array
+    {
+        try {
+            return app(CorrectiveActions::class)->owners($this->user(), $officeId);
+        } catch (CorrectiveActionRefused|CorrectiveActionNotFound) {
+            return [];
+        }
+    }
+
+    /**
+     * The active root causes, code => label.
+     *
+     * @return array<string, string>
+     */
+    private function rootCauses(): array
+    {
+        return array_column(app(RootCauseList::class)->list($this->user(), true), 'label', 'code');
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('open_action')
+                ->label(__('Open a corrective action'))
+                ->icon('heroicon-o-plus')
+                ->modalDescription(__('For a root cause found in cases, at an office you manage. The office, the root cause and the texts never change once opened; the owner and the due date can.'))
+                ->visible(fn (): bool => $this->offices() !== [])
+                ->schema([
+                    Select::make('office')->label(__('Office'))->options(fn (): array => $this->offices())->required()->live(),
+                    Select::make('root_cause')->label(__('Root cause'))->options(fn (): array => $this->rootCauses())->required(),
+                    TextInput::make('title')->label(__('Title'))->required()->minLength(5)->maxLength(200),
+                    Textarea::make('details')->label(__('What will be done'))->required()->minLength(10)->maxLength(2000)->rows(4),
+                    Select::make('owner')->label(__('Owner'))->options(fn (Get $get): array => $this->owners(is_string($get('office')) ? $get('office') : ''))->required(),
+                    DatePicker::make('due')->label(__('Due on'))->required()->native(false)->format('Y-m-d')
+                        ->minDate(fn (): string => CarbonImmutable::now('Africa/Addis_Ababa')->toDateString()),
+                ])
+                ->action(fn (array $data, Action $action) => ConsoleChange::run($action, fn (): bool => app(CorrectiveActions::class)->open(
+                    $this->user(), self::text($data, 'office'), self::text($data, 'root_cause'), trim(self::text($data, 'title')),
+                    self::text($data, 'details'), self::text($data, 'owner'), self::text($data, 'due'), StaffAddress::current(),
+                ) !== '', self::REFUSALS)),
+        ];
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->records(fn (): array => $this->rows())
+            ->paginated(false)
+            ->emptyStateHeading(__('No corrective actions yet'))
+            ->columns([
+                TextColumn::make('title')->label(__('Action'))->wrap()
+                    ->description(fn (array $record): string => is_string($record['root_cause_label'] ?? null) ? $record['root_cause_label'] : ''),
+                TextColumn::make('office_name')->label(__('Office')),
+                TextColumn::make('owner_name')->label(__('Owner')),
+                TextColumn::make('due_on')->label(__('Due on')),
+                TextColumn::make('status_text')->label(__('Status')),
+                TextColumn::make('cases')->label(__('Cases')),
+            ])
+            ->recordActions([
+                Action::make('cases')
+                    ->label(__('Cases'))
+                    ->icon('heroicon-o-queue-list')
+                    ->color('gray')
+                    ->modalHeading(fn (array $record): string => is_string($record['title'] ?? null) ? $record['title'] : '')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('Close'))
+                    ->modalContent(fn (array $record) => view('filament.pages.corrective-action-cases', [
+                        'details' => is_string($record['details'] ?? null) ? $record['details'] : '',
+                        'outcome' => is_string($record['outcome'] ?? null) ? $record['outcome'] : null,
+                        'cases' => $this->cases(is_string($record['id'] ?? null) ? $record['id'] : ''),
+                    ])),
+            ]);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private static function text(array $data, string $key): string
+    {
+        return is_string($data[$key] ?? null) ? $data[$key] : '';
+    }
+
+    private function user(): StaffUser
+    {
+        $user = Filament::auth()->user();
+        if (! $user instanceof StaffUser) {
+            throw new LogicException('The corrective actions page needs a signed-in staff user.');
+        }
+
+        return $user;
+    }
+}

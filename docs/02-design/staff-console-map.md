@@ -268,6 +268,11 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **The "Root cause" section** lists the tags, newest first. Each shows the label with its kind, whether it is the root cause now or was replaced, and who gave it, in which role and when.
   - **"Set the root cause":** for a case officer, independent queue handler, supervisor or office head, once the case has left triage. It offers the active root causes other than the one the case has now.
   - The kinds' labels (law, regulation, service, staff conduct, other) are new strings. No database change.
+- **Result (2026-12-12, #516): C16 corrective actions page, part a.** `CorrectiveActionsPage` at `/corrective-actions`, for a case officer, supervisor or office head, over `CorrectiveActions` of #309 (Q115):
+  - **The list** shows the actions of the offices the person's scope covers, through RLS: open ones first, soonest due, then closed ones. Each row shows the title (with the root cause under it), the office, the owner, the due date, the status (Open, Overdue, Done or Dropped) and the number of linked cases.
+  - **"Cases"** on a row shows what the action will do, its outcome once closed, and the cases it answers, most recently linked first. Each case links to its C05 page and shows who linked it and when.
+  - **"Open a corrective action":** for a supervisor or office head of an active office. It asks for the office, an active root cause, a title (5–200 characters), what will be done (10–2,000), an owner and a due date from today in Addis Ababa. The owners offered are those `cases.corrective_action_owners` lists for the office: active staff who work for it, the same rule `cases.open_corrective_action` checks (`database/README.md`, "Who may own a corrective action").
+  - Changing the owner or due date, and closing an action, come in part b; linking a case from the case page comes after.
 
 ## 5. Screen map: the `admin` panel
 

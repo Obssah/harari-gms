@@ -2494,3 +2494,13 @@ Migration `2026_12_10_014200_create_task_assignees.php` (screen-index.md C05e; s
 - **App:** `CaseTasks::assignees`; the C05 page's "Add a task" offers these colleagues.
 
 `tests/Database/CaseTaskAssigneesTest.php` and `tests/Staff/CaseAddTaskPageTest.php` cover it.
+
+## Who may own a corrective action (issue #516)
+
+`cases.corrective_action_owners(p_office uuid)` lists, by name, the staff an action of the office may be given to. These are the staff for whom `cases.corrective_owner_ok` holds, the same check `cases.open_corrective_action` and `cases.change_corrective_action` make. It is for the C16 page's owner picker (Q115).
+
+- It is SECURITY DEFINER, STABLE, and runs for `gms_staff` only (`REVOKE … FROM PUBLIC`).
+- An office that does not exist or is not active raises P0002.
+- A caller who is not a supervisor or office head of that office raises 42501, through `cases.corrective_action_manager`.
+
+`CorrectiveActions::owners` wraps it. `CorrectiveActions::offices` lists the active offices the person manages: they act as a supervisor or office head, and their scope covers the office. `CorrectiveActionOwnersTest` covers the function.

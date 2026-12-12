@@ -103,6 +103,51 @@ final class CorrectiveActions
     }
 
     /**
+     * The active offices whose actions the person manages, id => name, by
+     * name: those their scope covers, when they are a supervisor or office
+     * head in force (cases.corrective_action_manager); none otherwise.
+     *
+     * @return array<string, string>
+     */
+    public function offices(StaffUser $user): array
+    {
+        return StaffContext::run($user->id, function (): array {
+            /** @var list<object{id: string, name: string}> $rows */
+            $rows = DB::select(
+                "SELECT o.id, o.name FROM directory.offices o
+                 WHERE o.active AND sla.staff_acts_as(ARRAY['supervisor', 'office_head']) IS NOT NULL AND cases.staff_covers_office(o.id)
+                 ORDER BY o.name, o.id",
+            );
+
+            return array_column(array_map(fn (object $row): array => (array) $row, $rows), 'name', 'id');
+        });
+    }
+
+    /**
+     * The staff who may own an action of an office, by name, for a
+     * supervisor or office head of it (issue #516): those
+     * cases.corrective_owner_ok accepts.
+     *
+     * @return array<string, string> staff id => name
+     *
+     * @throws CorrectiveActionRefused|CorrectiveActionNotFound
+     */
+    public function owners(StaffUser $manager, string $officeId): array
+    {
+        if (! self::isUuid($officeId)) {
+            throw new CorrectiveActionNotFound('No office has that id.');
+        }
+
+        /** @var list<object{id: string, name: string}> $rows */
+        $rows = $this->call($manager, fn (): array => DB::select(
+            'SELECT staff_user_id AS id, name FROM cases.corrective_action_owners(?::uuid)',
+            [$officeId],
+        ), 'No office has that id.');
+
+        return array_column(array_map(fn (object $row): array => (array) $row, $rows), 'name', 'id');
+    }
+
+    /**
      * @return string the action's id
      *
      * @throws CorrectiveActionRefused|CorrectiveActionNotFound|InvalidArgumentException

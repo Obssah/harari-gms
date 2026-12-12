@@ -12,6 +12,7 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
 use App\Filament\Pages\CasePage;
+use App\Filament\Pages\CorrectiveActionsPage;
 use App\Filament\Pages\MySessions;
 use App\Filament\Pages\MyWorkPage;
 use App\Filament\Pages\QueuesPage;
@@ -73,7 +74,7 @@ final class StaffPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class])
+            ->pages([Dashboard::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class, CorrectiveActionsPage::class])
             ->userMenuItems([
                 Action::make('my-sessions')
                     ->label(fn (): string => __('My sessions'))
