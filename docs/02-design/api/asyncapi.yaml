@@ -1,0 +1,207 @@
+asyncapi: 3.1.0
+info:
+  title: Harari GMS asynchronous messages
+  version: 0.1.0
+  description: |
+    The messages that leave one GMS process for another, or for an outside
+    provider (work plan step 5; ADR-0001; issue #404). Kept sound by
+    `tests/Unit/AsyncApiContractTest.php`.
+
+    - `x-status` on each channel says whether it is built (`live`) or only
+      designed (`planned`).
+    - `x-class` on each message names the PHP class that is the message.
+      Its constructor's parameters are the payload's properties, in order.
+    - `x-senders` on a `send` operation lists every class that makes the
+      message; `x-handler` on a `receive` operation names what handles it.
+
+    Rules every message follows (notifications.md §1; domain-model.md §8):
+    - No case content outside the GMS: no category, office, official,
+      place, state, decision, date or text from a case.
+    - No address, user agent, device identifier or location of a citizen.
+    - A queue carries ids only; the worker reads the rest from the
+      database under its own role.
+
+    Domain events (domain-model.md §8) are not messages on a broker. They
+    are rows written in the same database transaction as the change: the
+    audit chain (`audit.events`) and the notice outbox
+    (`messaging.notification_outbox`). See Q161.
+defaultContentType: application/json
+
+servers:
+  valkey:
+    host: '{host}:6379'
+    protocol: redis
+    description: The Valkey queues (ADR-0004), on the internal network over TLS, one ACL user per process (architecture.md §5).
+    variables:
+      host:
+        description: The Valkey host for the environment.
+  smsAggregator:
+    host: '{aggregator}'
+    protocol: https
+    description: An Ethiopian SMS aggregator, through the `NoticeGateway` port (notifications.md §2). Which ones is a procurement choice.
+    variables:
+      aggregator:
+        description: The aggregator's API host, from the channel settings (D16).
+  mailRelay:
+    host: '{relay}'
+    protocol: smtp
+    description: The in-country mail relay, through the `NoticeGateway` port (notifications.md §2, §6).
+    variables:
+      relay:
+        description: The relay host for the environment.
+  pushService:
+    host: '{service}'
+    protocol: https
+    description: FCM after consent at app set-up, or a self-hosted ntfy (DPIA action 4). Not built; the `channel.push` flag is locked off.
+    variables:
+      service:
+        description: The push service host.
+
+channels:
+  evidenceScan:
+    address: evidence-scan
+    title: Evidence scan queue
+    description: One job per evidence item to scan (ADR-0011 step 3; issue #78). The citizen and staff sites only queue; the worker next to clamd scans.
+    x-status: live
+    servers:
+      - $ref: '#/servers/valkey'
+    messages:
+      scanEvidence:
+        $ref: '#/components/messages/ScanEvidence'
+  outsideNotice:
+    address: 'notice.{channel}'
+    title: Outside notices
+    description: |
+      Citizen notices, sign-in codes, receipt copies and staff alerts, sent
+      by the sender process (architecture.md §3) through the
+      `NoticeGateway` port. The gateway gets one rendered, content-free
+      text and one contact, opened from the vault just to send it.
+    x-status: live
+    parameters:
+      channel:
+        description: The outside channel. Push is a separate channel; Telegram stays off (ADR-0016).
+        enum:
+          - sms
+          - email
+    servers:
+      - $ref: '#/servers/smsAggregator'
+      - $ref: '#/servers/mailRelay'
+    messages:
+      notice:
+        $ref: '#/components/messages/Notice'
+  appSync:
+    address: push
+    title: App sync by push
+    description: Tells the mobile app to fetch its cases' news from /api/v1 (notifications.md §2, rule 10). Waits for device registration and the `channel.push` flag.
+    x-status: planned
+    servers:
+      - $ref: '#/servers/pushService'
+    messages:
+      sync:
+        $ref: '#/components/messages/AppSync'
+
+operations:
+  queueScan:
+    action: send
+    summary: Queue the scan of a stored evidence item, after the upload commits; the sweep queues items still pending after 15 minutes.
+    channel:
+      $ref: '#/channels/evidenceScan'
+    messages:
+      - $ref: '#/channels/evidenceScan/messages/scanEvidence'
+    x-senders:
+      - App\Actions\Citizen\AddEvidence
+      - App\Actions\Evidence\UploadEvidence
+      - App\Actions\Evidence\SweepPendingScans
+  scanEvidence:
+    action: receive
+    summary: Scan the item, keep a safe copy of an image, and record the result.
+    channel:
+      $ref: '#/channels/evidenceScan'
+    messages:
+      - $ref: '#/channels/evidenceScan/messages/scanEvidence'
+    x-handler: App\Actions\Evidence\ScanEvidence
+  sendNotice:
+    action: send
+    summary: Send one rendered notice to one contact. The notice id is the provider's client reference, so a retry never sends twice.
+    channel:
+      $ref: '#/channels/outsideNotice'
+    messages:
+      - $ref: '#/channels/outsideNotice/messages/notice'
+    x-port: App\Ports\NoticeGateway
+    x-senders:
+      - App\Actions\Messaging\SendNotices
+      - App\Actions\Messaging\SendOtpCodes
+      - App\Actions\Messaging\SendReceiptCopies
+      - App\Actions\Messaging\SendStaffAlerts
+  sendAppSync:
+    action: send
+    summary: Wake the app to sync. Planned.
+    channel:
+      $ref: '#/channels/appSync'
+    messages:
+      - $ref: '#/channels/appSync/messages/sync'
+
+components:
+  messages:
+    ScanEvidence:
+      name: scanEvidence
+      title: Scan one evidence item
+      summary: The item's id and nothing else; no file, no name, no case.
+      x-class: App\Jobs\ScanEvidenceJob
+      payload:
+        $ref: '#/components/schemas/ScanEvidencePayload'
+    Notice:
+      name: notice
+      title: One rendered notice
+      summary: The text is content-free by rule and checked by the template linter (Q62); the contact is never kept or logged.
+      x-class: App\Domain\Messaging\NoticeMessage
+      payload:
+        $ref: '#/components/schemas/NoticePayload'
+    AppSync:
+      name: sync
+      title: Sync now
+      summary: Exactly `{"t":"sync"}` (notifications.md rule 10). The app shows the news itself, after the app lock.
+      payload:
+        $ref: '#/components/schemas/AppSyncPayload'
+
+  schemas:
+    ScanEvidencePayload:
+      type: object
+      additionalProperties: false
+      required:
+        - evidenceId
+      properties:
+        evidenceId:
+          type: string
+          format: uuid
+          description: The evidence item (`evidence.evidence_items.id`).
+    NoticePayload:
+      type: object
+      additionalProperties: false
+      required:
+        - reference
+        - to
+        - text
+        - discreet
+      properties:
+        reference:
+          type: string
+          format: uuid
+          description: The notice's id, sent as the provider's client reference.
+        to:
+          type: string
+          description: The phone number (+251…) or email address, opened from the vault for this send only.
+        text:
+          type: string
+          description: The rendered template, in the case's language; no case content.
+        discreet:
+          type: boolean
+          description: Discreet mode (notifications.md §3). The text is already the discreet template; the mail gateway also sends from the neutral name "Harari Service" (Q37).
+    AppSyncPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - t
+      properties:
+        t:
+          const: sync

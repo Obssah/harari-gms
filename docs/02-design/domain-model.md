@@ -402,6 +402,8 @@ These are the events the AsyncAPI spec will describe in Phase 1B. Payloads carry
 | `shutdown.declared`, `shutdown.ended` | M4 | M4 clocks, M5 |
 | `suggestion.created`, `suggestion.decided` | M9 | M8 (AI governance, D15) |
 
+- **Result (2026-12-12, #404): how these events are carried.** Built in Phase 1B: [`api/asyncapi.yaml`](api/asyncapi.yaml) and Q161. There is no broker: each event is an `audit.events` row (and, for the citizen, a notice in the outbox) written in the same transaction as the change; Q161 maps each event above to the audit action that carries it. The AsyncAPI spec describes what crosses a process boundary: the `evidence-scan` queue, outside notices through the `NoticeGateway` port, and app sync by push (planned).
+
 ## 9. Glossary, open points and hand-offs
 
 ### 9.1 Glossary

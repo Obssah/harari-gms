@@ -14,6 +14,7 @@
   - notice preferences for an account (a case's choices are live: issue #144)
   - the SMS webhook: the aggregator's format is not chosen yet
   - the AsyncAPI spec for notices and app sync, which waits for the notification design (#18)
+    - now written: [`asyncapi.yaml`](asyncapi.yaml) (issue #404; see "The asynchronous contract" below)
 
 ## Live operations (issue #108)
 
@@ -60,3 +61,27 @@ Answers with a receipt or a proof are `Cache-Control: no-store`. The PIN is take
 **Fayda sign-in** (issue #388; Q152, Q153). `startFaydaSignIn` answers the eSignet address and a flow sealed with the site's key for 10 minutes; the app keeps the flow, opens the address, and sends the flow back with the `code` and `state` from eSignet's return to `verifyFaydaSignIn`, which answers a session like phone sign-in. The app registers its return link with eSignet as `GMS_FAYDA_REDIRECT_URI`. Until Fayda is set up on the site, both answer 503 and the app offers phone sign-in only.
 
 **Proof-of-work** (issue #390; ADR-0014; Q154). Filing, opening a receipt and asking for a sign-in code are guarded. Their check switches on per operation when the requests this minute go above a threshold, or when the edge flags the client; the deployment can also set it off or always on. While it is on, a request without a good solution answers 428. The app then gets a challenge from `getChallenge`, finds its number (about 25,000 SHA-256 hashes on average), and sends the request again with the solution in `X-Altcha`. A solution works once, until its challenge ends 10 minutes after it was made. There are no cookies and no third-party calls.
+
+## The asynchronous contract (issue #404)
+
+[`asyncapi.yaml`](asyncapi.yaml) is the AsyncAPI 3.1 contract for the messages that leave one GMS process for another, or for an outside provider (work plan step 5; Q161):
+
+| Channel | Status | Message | Made by | Handled by |
+|---|---|---|---|---|
+| `evidence-scan` (Valkey queue) | live | `ScanEvidenceJob`: the evidence item's id only | `AddEvidence`, `UploadEvidence`, `SweepPendingScans` | `ScanEvidence` on the worker next to clamd |
+| `notice.{sms,email}` (SMS aggregator, mail relay) | live | `NoticeMessage`: reference, contact, rendered content-free text, discreet | `SendNotices`, `SendOtpCodes`, `SendReceiptCopies`, `SendStaffAlerts` | the `NoticeGateway` port's adapters |
+| `push` (FCM or ntfy) | planned | `{"t":"sync"}` and nothing else | — | the mobile app |
+
+Domain events are not on it: they are rows in the same transaction as the change (Q161).
+
+**Kept sound by** `tests/Unit/AsyncApiContractTest.php`:
+- every `$ref` resolves, and every operation's messages belong to its channel
+- every channel is `live` or `planned`
+- a live message names its PHP class, and its payload is that class's constructor, property for property, with nothing extra
+- the queue's address is `ScanEvidenceJob::QUEUE`, `ScanEvidenceJob` is the only queued class, and every class that queues it or builds a `NoticeMessage` is listed as a sender
+- the push payload is `{"t":"sync"}` only
+- no field for an address, a user agent, a device or a location
+
+A new queued job, a new sender or a new field on a message fails the test until the spec says so.
+
+**Checked against the standard** with the AsyncAPI parser (`@asyncapi/parser` 3) when it changes, run by hand for now, as for the OpenAPI spec.
