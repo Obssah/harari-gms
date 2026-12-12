@@ -2179,3 +2179,10 @@ Migration `2026_12_10_011700_create_walk_in_points.php` (screen-index.md A29, C1
 - **App:** `App\Actions\Directory\WalkInPoints` (`list`, `add`, `change`) for D01; `CitizenDirectory::walkInPoints`; `GET /api/v1/walk-in-points` (operation `listWalkInPoints`), public and cacheable for five minutes.
 
 `tests/Database/WalkInPointsTest.php` covers it.
+## Hearing reminders (issue #352)
+Migration `2026_12_10_011800_remind_citizen_of_hearings.php` (notifications.md §4; Q134, Q136):
+- **`cases.tasks.citizen_reminded_at`**: when the reminder of a hearing was queued; only a hearing may carry it (`tasks_reminded_hearing`), and only the reminder run sets it.
+- **`messaging.send_hearing_reminders()`**, for `gms_worker`: each open hearing on a case that is not closed, starting within the next 24 hours, set more than a day before it starts and not yet reminded, queues the generic notice (event `hearing_reminder`) through `messaging.queue_notice`, is marked reminded and is audited as `hearing.reminded` (subject `cases.tasks:<id>`). A case with no channel is marked and sends nothing. Returns the number of hearings reminded.
+- **App:** `App\Actions\Messaging\SendHearingReminders`; the `gms:hearing-reminders` command, hourly on the worker (`routes/console.php`).
+
+`tests/Database/HearingRemindersTest.php` covers it.

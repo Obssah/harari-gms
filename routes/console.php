@@ -70,3 +70,7 @@ Schedule::command('gms:retaliation-checkins')->dailyAt('05:10')->onOneServer();
 // Open-data releases (issue #333; Q127): each complete month frozen once,
 // daily on the worker, two hours after the case facts are rebuilt.
 Schedule::command('gms:open-data-release')->dailyAt('05:40')->onOneServer();
+
+// Hearing reminders (issue #352; Q136): the citizen reminded of a hearing
+// within the 24 hours before it, checked every hour on the worker.
+Schedule::command('gms:hearing-reminders')->hourly()->onOneServer();
