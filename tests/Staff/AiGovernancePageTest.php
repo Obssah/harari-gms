@@ -167,6 +167,9 @@ it('takes a period of at most a year, and keeps the period it had', function () 
     Livewire::test(AiGovernancePage::class)
         ->callAction('period', ['from' => null, 'to' => aigDay(0)])
         ->assertHasActionErrors(['from' => 'required']);
+    Livewire::test(AiGovernancePage::class)
+        ->callAction('period', ['from' => aigDay(0), 'to' => null])
+        ->assertHasActionErrors(['to' => 'required']);
 
     expect(aigNotices())->toBe(['Not changed The period is a start before an end, at most a year apart.']);
 });
