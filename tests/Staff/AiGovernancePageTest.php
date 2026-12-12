@@ -139,7 +139,8 @@ it('changes the period, and counts what was made in it', function () {
         ->callMountedAction()
         ->assertHasNoActionErrors()
         ->assertSet('from', aigDay(120))
-        ->assertSet('to', aigDay(95));
+        ->assertSet('to', aigDay(95))
+        ->assertDontSee('75.0%');
     $rows = $page->instance()->rows();
 
     expect($rows['duplicate:am'])->toMatchArray(['suggestions' => 1, 'ignored' => 1])
@@ -156,6 +157,7 @@ it('takes a period of at most a year, and keeps the period it had', function () 
         ->assertSet('from', aigDay(365));
     Livewire::test(AiGovernancePage::class)
         ->callAction('period', ['from' => aigDay(366), 'to' => aigDay(0)])
+        ->assertActionHalted('period')
         ->assertSet('from', aigDay(89))
         ->assertSet('to', aigDay(0));
     Livewire::test(AiGovernancePage::class)
