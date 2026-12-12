@@ -13,6 +13,7 @@ use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\ReceiptCopies;
 use App\Actions\Citizen\RetaliationCheckins;
+use App\Actions\Citizen\SealCaseIdentity;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
@@ -20,6 +21,7 @@ use App\Domain\Cases\TransitionRefused;
 use App\Domain\Evidence\EvidenceKind;
 use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceRefused;
+use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ContactAddress;
 use App\Domain\Intake\Submission;
 use App\Domain\Messaging\MessageLimitReached;
@@ -31,6 +33,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -256,6 +259,38 @@ final class CaseController
             $copies->request($caseId, self::proof($request), $input['receipt'], $input['channel'], $input['contact']);
 
             return NoStore::json(['requested' => true], 202);
+        });
+    }
+
+    /**
+     * POST /api/v1/cases/{caseId}/confidential (operation sealIdentity): an
+     * anonymous case becomes confidential, its name sealed (A23; #400).
+     */
+    public function sealIdentity(Request $request, string $caseId, SealCaseIdentity $seals): SymfonyResponse
+    {
+        /** @var array{name: string, represented_person?: ?string, contact_channel?: ?string, contact?: ?string} $input */
+        $input = $request->validate([
+            'name' => ['required', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
+            'represented_person' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
+            'contact_channel' => ['nullable', Rule::in(ContactAddress::CHANNELS), 'required_with:contact'],
+            'contact' => ['nullable', 'string', 'max:254', 'required_with:contact_channel'],
+        ]);
+
+        try {
+            $identity = new ConfidentialIdentity(
+                name: $input['name'],
+                representedPerson: $input['represented_person'] ?? null,
+                contactChannel: $input['contact_channel'] ?? null,
+                contact: $input['contact'] ?? null,
+            );
+        } catch (InvalidArgumentException) {
+            throw ValidationException::withMessages(['name' => [__('api.filing.identity')]]);
+        }
+
+        return self::guard(function () use ($request, $caseId, $seals, $identity): SymfonyResponse {
+            $seals->seal($caseId, self::proof($request), $identity);
+
+            return self::noContent();
         });
     }
 
