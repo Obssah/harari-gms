@@ -17,7 +17,7 @@ use PragmaRX\Google2FA\Google2FA;
 */
 
 /** A staff member who can sign in, with one role in force in $office. */
-function chdStaff(string $email, string $role, string $office): StaffUser
+function choStaff(string $email, string $role, string $office): StaffUser
 {
     $user = new StaffUser(['name' => 'Staff '.$email, 'email' => $email]);
     $user->password_hash = 'synthetic-password-chd';
@@ -35,7 +35,7 @@ function chdStaff(string $email, string $role, string $office): StaffUser
 }
 
 /** A case under investigation in $office, accepted by $officer. */
-function chdCase(string $reference, string $office, StaffUser $officer): string
+function choCase(string $reference, string $office, StaffUser $officer): string
 {
     $id = test()->case($reference, $office);
     DB::select("SELECT set_config('app.in_transition', 'on', true)");
@@ -51,7 +51,7 @@ function chdCase(string $reference, string $office, StaffUser $officer): string
 }
 
 /** Runs $read as the test superuser and goes back to gms_staff. */
-function chdAsOwner(Closure $read): mixed
+function choAsOwner(Closure $read): mixed
 {
     DB::statement('RESET ROLE');
     try {
@@ -62,7 +62,7 @@ function chdAsOwner(Closure $read): mixed
 }
 
 /** A day counted from today in Addis Ababa, as Y-m-d. */
-function chdDay(int $days): string
+function choDay(int $days): string
 {
     return CarbonImmutable::now('Africa/Addis_Ababa')->startOfDay()->addDays($days)->toDateString();
 }
@@ -71,10 +71,10 @@ beforeEach(function () {
     $this->granter = $this->staff('Granter Chd');
     $this->approver = $this->staff('Approver Chd');
     $this->office = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-CHD-A', 'Synthetic Office Chd') RETURNING id");
-    $this->officer = chdStaff('officer.chd@gms.invalid', 'case_officer', $this->office);
-    $this->supervisor = chdStaff('supervisor.chd@gms.invalid', 'supervisor', $this->office);
+    $this->officer = choStaff('officer.chd@gms.invalid', 'case_officer', $this->office);
+    $this->supervisor = choStaff('supervisor.chd@gms.invalid', 'supervisor', $this->office);
 
-    $this->case = chdCase('GMS-2019-466001', $this->office, $this->officer);
+    $this->case = choCase('GMS-2019-466001', $this->office, $this->officer);
     $this->registered = $this->case('GMS-2019-466002', $this->office);
 
     Filament::setCurrentPanel(Filament::getPanel('staff'));
@@ -115,7 +115,7 @@ it('asks the citizen in their language, and shows the case waiting at once', fun
         ->assertActionHidden('request_information')
         ->assertActionVisible('cancel_request');
 
-    expect(chdAsOwner(fn () => [
+    expect(choAsOwner(fn () => [
         DB::scalar('SELECT state FROM cases.cases WHERE id = ?', [$this->case]),
         DB::select(
             'SELECT m.body, m.language, m.author_role, r.requested_by FROM messaging.information_requests r JOIN messaging.messages m ON m.id = r.message_id WHERE r.case_id = ? AND r.ended_at IS NULL',
@@ -139,7 +139,7 @@ it('asks for the question and a known language', function () {
     $try(['question' => 'Synthetic question?', 'language' => 'fr'])->assertHasActionErrors(['language' => 'in']);
     $try(['question' => 'Synthetic question?', 'language' => null])->assertHasActionErrors(['language' => 'required']);
 
-    expect(chdAsOwner(fn () => DB::scalar('SELECT count(*) FROM messaging.information_requests WHERE case_id = ?', [$this->case])))->toBe(0);
+    expect(choAsOwner(fn () => DB::scalar('SELECT count(*) FROM messaging.information_requests WHERE case_id = ?', [$this->case])))->toBe(0);
 });
 
 it('puts the case on hold with its public reason and review date', function () {
@@ -148,7 +148,7 @@ it('puts the case on hold with its public reason and review date', function () {
     Livewire::test(CasePage::class, ['case' => $this->case])
         ->mountAction('put_on_hold')
         ->assertActionDataSet(['language' => 'en'])
-        ->setActionData(['reason' => 'court_case', 'public_reason' => 'Synthetic: the matter is before the woreda court.', 'review_on' => chdDay(7)])
+        ->setActionData(['reason' => 'court_case', 'public_reason' => 'Synthetic: the matter is before the woreda court.', 'review_on' => choDay(7)])
         ->callMountedAction()
         ->assertHasNoActionErrors()
         ->assertNotified('Saved')
@@ -156,7 +156,7 @@ it('puts the case on hold with its public reason and review date', function () {
         ->assertActionHidden('put_on_hold')
         ->assertActionVisible('resume_case');
 
-    expect(chdAsOwner(fn () => [
+    expect(choAsOwner(fn () => [
         DB::scalar('SELECT state FROM cases.cases WHERE id = ?', [$this->case]),
         DB::select(
             'SELECT h.reason_code, h.review_on::text AS review_on, h.placed_by, m.body, m.language, m.author_role FROM cases.holds h JOIN messaging.messages m ON m.id = h.message_id WHERE h.case_id = ? AND h.ended_at IS NULL',
@@ -164,14 +164,14 @@ it('puts the case on hold with its public reason and review date', function () {
         ),
     ]))->toEqual([
         'on_hold',
-        [(object) ['reason_code' => 'court_case', 'review_on' => chdDay(7), 'placed_by' => $this->supervisor->id, 'body' => 'Synthetic: the matter is before the woreda court.', 'language' => 'en', 'author_role' => 'supervisor']],
+        [(object) ['reason_code' => 'court_case', 'review_on' => choDay(7), 'placed_by' => $this->supervisor->id, 'body' => 'Synthetic: the matter is before the woreda court.', 'language' => 'en', 'author_role' => 'supervisor']],
     ]);
 });
 
 it('asks for the reason, the public reason, and a review date within 30 days', function () {
     $this->actingAs($this->supervisor);
 
-    $hold = ['reason' => 'statutory_process', 'public_reason' => 'Synthetic: waiting for the land survey.', 'language' => 'en', 'review_on' => chdDay(30)];
+    $hold = ['reason' => 'statutory_process', 'public_reason' => 'Synthetic: waiting for the land survey.', 'language' => 'en', 'review_on' => choDay(30)];
     $try = fn (array $data) => Livewire::test(CasePage::class, ['case' => $this->case])->callAction('put_on_hold', data: [...$hold, ...$data]);
 
     $try(['reason' => null])->assertHasActionErrors(['reason' => 'required']);
@@ -179,13 +179,13 @@ it('asks for the reason, the public reason, and a review date within 30 days', f
     $try(['public_reason' => ''])->assertHasActionErrors(['public_reason' => 'required']);
     $try(['public_reason' => str_repeat('a', 4001)])->assertHasActionErrors(['public_reason' => 'max']);
     $try(['review_on' => null])->assertHasActionErrors(['review_on' => 'required']);
-    $try(['review_on' => chdDay(0)])->assertHasActionErrors(['review_on' => 'after_or_equal']);
-    $try(['review_on' => chdDay(31)])->assertHasActionErrors(['review_on' => 'before_or_equal']);
+    $try(['review_on' => choDay(0)])->assertHasActionErrors(['review_on' => 'after_or_equal']);
+    $try(['review_on' => choDay(31)])->assertHasActionErrors(['review_on' => 'before_or_equal']);
     $try(['language' => 'fr'])->assertHasActionErrors(['language' => 'in']);
 
-    expect(chdAsOwner(fn () => DB::scalar('SELECT count(*) FROM cases.holds WHERE case_id = ?', [$this->case])))->toBe(0);
+    expect(choAsOwner(fn () => DB::scalar('SELECT count(*) FROM cases.holds WHERE case_id = ?', [$this->case])))->toBe(0);
 
     $try([])->assertHasNoActionErrors()->assertNotified('Saved');
-    expect(chdAsOwner(fn () => DB::select('SELECT reason_code, review_on::text AS review_on FROM cases.holds WHERE case_id = ?', [$this->case])))
-        ->toEqual([(object) ['reason_code' => 'statutory_process', 'review_on' => chdDay(30)]]);
+    expect(choAsOwner(fn () => DB::select('SELECT reason_code, review_on::text AS review_on FROM cases.holds WHERE case_id = ?', [$this->case])))
+        ->toEqual([(object) ['reason_code' => 'statutory_process', 'review_on' => choDay(30)]]);
 });
