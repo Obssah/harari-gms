@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\LetterCheckController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\StatisticsController;
+use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
@@ -66,6 +67,8 @@ Route::prefix('api/v1')
             Route::get('referrals', ReferralController::class)->name('api.v1.referrals');
             // The public statistics of screen A28 (issue #329): counts and shares, k = 5.
             Route::get('statistics', StatisticsController::class)->name('api.v1.statistics');
+            // "You said, we did" (issue #331): published stories only.
+            Route::get('stories', StoryController::class)->name('api.v1.stories');
 
             // Filing and receipts (issue #110): never cached, rate-limited.
             Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->name('api.v1.cases.file');

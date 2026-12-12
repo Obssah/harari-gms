@@ -2059,3 +2059,24 @@ Migration `2026_12_10_010800_create_public_statistics.php` adds the numbers of t
 - **PHP:** `App\Actions\Analytics\PublicStatistics`; `GET /api/v1/statistics?from=YYYY-MM&to=YYYY-MM&by=…`. The answer is public and cacheable for five minutes, one copy per language. A range the statistics do not cover is a 422 with `api.statistics.invalid`.
 
 `tests/Database/PublicStatisticsTest.php` covers it.
+
+## You said, we did (issue #331)
+Migration `2026_12_10_010900_create_public_stories.php` adds the "You said, we did" stories of screen A28 (FM-084; DPIA "The public"; Q126):
+- **`cases.public_stories`:** one story per corrective action closed as done (`cases.corrective_actions`, Q115).
+  - **Texts:** `you_said` and `we_did`, in English, 10 to 500 characters each. Check `public_stories_names_no_one` refuses a run of 7 or more digits (spaces ignored) and an email address.
+  - **Statuses:** `draft`, then `published` (by someone other than the drafter), then `withdrawn` with a reason.
+  - **Trigger `guard_public_story`:** keeps the action, drafter and draft time fixed, and the texts fixed once published; allows only those steps; refuses deletes (55000).
+  - **Access:** RLS on, no policy and no grant; only the functions below read it.
+- **`cases.draft_public_story(action, you_said, we_did, ip)`:** a supervisor or office head of the action's office (42501; P0002 for an office they do not cover) drafts the story of an action done (55000 otherwise). A second call edits the draft; once it is published, 55000.
+- **`cases.publish_public_story(story, ip)`:** a DPO in force who did not draft it (42501), once (55000).
+- **`cases.withdraw_public_story(story, reason, ip)`:** a DPO, or a supervisor or office head of the office; a published story only (55000); a reason of 10 to 500 characters (22023).
+- **`cases.public_stories_list()`:** for `gms_staff`. A DPO sees every story; anyone else sees the stories of offices their scope covers. Each comes with its action's title and outcome and its linked-case count. Drafts come first, then published, then withdrawn.
+- **`citizen.public_stories(locales)`:** for `gms_citizen`. Published stories, newest first, each with:
+  - the office's name and both texts, in the first locale of the chain with an approved, current translation, else in English, with their language;
+  - the Addis Ababa day the action was done and the day it was published;
+  - the number of linked cases, null under 5.
+- **Translations:** `cases.public_stories` `you_said` and `we_did` join the allow-list of `config.reference_translations`, so `ManageReferenceTranslations` drafts and approves them (D14).
+- **Audit:** `public_story.drafted`, `.published` and `.withdrawn`, with the action's id and no text.
+- **PHP:** `App\Actions\Analytics\PublicStories` (`list`, `draft`, `publish`, `withdraw`, `published`); `GET /api/v1/stories`, public and cacheable for five minutes, one copy per language.
+
+`tests/Database/PublicStoriesTest.php` covers it.

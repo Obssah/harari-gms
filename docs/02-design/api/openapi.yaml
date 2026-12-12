@@ -236,6 +236,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
 
+  /stories:
+    get:
+      operationId: listPublicStories
+      tags: [transparency]
+      summary: Published "You said, we did" stories (screen A28)
+      description: |
+        Issue #331; Q126. One story per corrective action an office
+        finished: what people raised and what changed. A story is drafted
+        by the office and published only after a DPO who did not draft it
+        has checked it for personal data. Newest first. Each text, and the
+        office's name, comes in the answer's language where a translation
+        is approved, else in English, with its own language. `cases` is the
+        number of grievances the action answered, null under 5. Caches may
+        keep the answer for five minutes, one copy per language.
+      x-status: live
+      x-action: App\Actions\Analytics\PublicStories::published
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: Published stories, newest first.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stories]
+                properties:
+                  stories:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PublicStory'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
   /cases:
     post:
       operationId: fileCase
@@ -1305,6 +1342,37 @@ components:
           type: string
         name_lang:
           $ref: '#/components/schemas/NameLanguage'
+
+    PublicStory:
+      type: object
+      required: [id, office_name, office_name_lang, you_said, you_said_lang, we_did, we_did_lang, done_on, published_on, cases]
+      properties:
+        id:
+          type: string
+          format: uuid
+        office_name:
+          type: string
+        office_name_lang:
+          $ref: '#/components/schemas/NameLanguage'
+        you_said:
+          type: string
+          maxLength: 500
+        you_said_lang:
+          $ref: '#/components/schemas/NameLanguage'
+        we_did:
+          type: string
+          maxLength: 500
+        we_did_lang:
+          $ref: '#/components/schemas/NameLanguage'
+        done_on:
+          type: string
+          format: date
+        published_on:
+          type: string
+          format: date
+        cases:
+          type: [integer, 'null']
+          minimum: 5
 
     StatisticsRow:
       type: object
