@@ -2,27 +2,23 @@
 
 namespace App\Filament\Admin\Pages;
 
-use App\Actions\Access\AdminPanelAccess;
 use App\Actions\Config\Hotlines;
 use App\Domain\Config\HotlineChangeRefused;
+use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Support\ConsoleChange;
+use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
-use App\Models\StaffUser;
-use App\Support\Auth\StepUpRequired;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use InvalidArgumentException;
 
 /**
  * Hotline and emergency numbers (screens A01, A02b, B04; next to D16;
@@ -33,6 +29,7 @@ use InvalidArgumentException;
  */
 final class HotlineNumbers extends Page implements HasTable
 {
+    use AdministratorsOnly;
     use InteractsWithTable;
 
     protected string $view = 'filament.admin.pages.hotline-numbers';
@@ -49,13 +46,6 @@ final class HotlineNumbers extends Page implements HasTable
     public function getTitle(): string
     {
         return __('Hotline and emergency numbers');
-    }
-
-    public static function canAccess(): bool
-    {
-        $user = Filament::auth()->user();
-
-        return $user instanceof StaffUser && app(AdminPanelAccess::class)->allows($user);
     }
 
     /**
@@ -125,35 +115,21 @@ final class HotlineNumbers extends Page implements HasTable
                     ->regex('/^[0-9 -]+$/'),
                 Toggle::make('confirmed')->label(__('The client has confirmed this number')),
                 Toggle::make('shown')->label(__('Show it on the citizen sites')),
-                Textarea::make('reason')
-                    ->label(__('Reason'))
-                    ->helperText(__('Kept with the change. 10 to 2000 characters.'))
-                    ->required()
-                    ->minLength(10)
-                    ->maxLength(2000),
+                ReasonField::make(),
                 StepUpCode::field(),
             ])
             ->action(function (array $data, array $record, Action $action): void {
                 StepUpCode::grant($action, Hotlines::STEP_UP, null, $data);
 
-                try {
-                    $changed = app(Hotlines::class)->set(
-                        StepUpCode::user(),
-                        $record['kind'],
-                        is_string($data['number'] ?? null) ? $data['number'] : '',
-                        ($data['confirmed'] ?? false) === true,
-                        ($data['shown'] ?? false) === true,
-                        is_string($data['reason'] ?? null) ? $data['reason'] : '',
-                        StaffAddress::current(),
-                    );
-                } catch (InvalidArgumentException|HotlineChangeRefused|StepUpRequired $e) {
-                    Notification::make()->danger()->title(__('Not changed'))->body($e->getMessage())->send();
-                    $action->halt();
-
-                    return;
-                }
-
-                Notification::make()->success()->title($changed ? __('Saved') : __('Nothing changed'))->send();
+                ConsoleChange::run($action, fn (): bool => app(Hotlines::class)->set(
+                    StepUpCode::user(),
+                    $record['kind'],
+                    is_string($data['number'] ?? null) ? $data['number'] : '',
+                    ($data['confirmed'] ?? false) === true,
+                    ($data['shown'] ?? false) === true,
+                    ReasonField::from($data),
+                    StaffAddress::current(),
+                ), [HotlineChangeRefused::class]);
             });
     }
 }

@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Filament\Admin\Pages;
+
+use App\Actions\Config\ListFeatureSwitches;
+use App\Actions\Config\SetFeatureFlag;
+use App\Domain\Config\FeatureChangeRefused;
+use App\Domain\Config\FeatureLocked;
+use App\Domain\Config\FeatureNotFound;
+use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Support\ConsoleChange;
+use App\Filament\Support\ReasonField;
+use App\Filament\Support\StaffAddress;
+use App\Filament\Support\StepUpCode;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Pages\Page;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
+
+/**
+ * D13 feature flags (staff-console-map.md §5; Q93; issue #410). Every
+ * flag is off at launch. Turning one on takes a reason and a fresh
+ * authenticator code; turning one off takes a reason only. A locked flag
+ * sends data abroad and only a migration turns it on (ADR-0016).
+ */
+final class FeatureFlagsPage extends Page implements HasTable
+{
+    use AdministratorsOnly;
+    use InteractsWithTable;
+
+    public const REFUSALS = [FeatureChangeRefused::class, FeatureLocked::class, FeatureNotFound::class];
+
+    protected string $view = 'filament.admin.pages.feature-flags';
+
+    protected static ?string $slug = 'feature-flags';
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-flag';
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Feature flags');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Feature flags');
+    }
+
+    /**
+     * Keyed by flag key, unlocked flags first.
+     *
+     * @return array<string, array{key: string, enabled: bool, locked: bool, changed_by_name: ?string, changed_at: ?string}>
+     */
+    public function rows(): array
+    {
+        $rows = [];
+        foreach (app(ListFeatureSwitches::class)->handle(StepUpCode::user())['flags'] as $flag) {
+            $rows[$flag['key']] = $flag;
+        }
+
+        return $rows;
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->records(fn (): array => $this->rows())
+            ->paginated(false)
+            ->columns([
+                TextColumn::make('key')->label(__('Flag'))->fontFamily('mono'),
+                IconColumn::make('enabled')->label(__('On'))->boolean(),
+                IconColumn::make('locked')->label(__('Locked: sends data abroad'))->boolean(),
+                TextColumn::make('changed_by_name')->label(__('Last changed by'))->placeholder('—'),
+                TextColumn::make('changed_at')->label(__('Changed at'))->placeholder('—'),
+            ])
+            ->recordActions([
+                Action::make('turnOn')
+                    ->label(__('Turn on'))
+                    ->icon('heroicon-o-play')
+                    ->visible(fn (array $record): bool => ! $record['enabled'] && ! $record['locked'])
+                    ->modalHeading(fn (array $record): string => __('Turn on :flag', ['flag' => $record['key']]))
+                    ->schema([ReasonField::make(), StepUpCode::field()])
+                    ->action(function (array $data, array $record, Action $action): void {
+                        StepUpCode::grant($action, SetFeatureFlag::STEP_UP_ACTION, null, $data);
+                        $this->set($action, $record['key'], true, $data);
+                    }),
+                Action::make('turnOff')
+                    ->label(__('Turn off'))
+                    ->icon('heroicon-o-stop')
+                    ->color('danger')
+                    ->visible(fn (array $record): bool => $record['enabled'])
+                    ->modalHeading(fn (array $record): string => __('Turn off :flag', ['flag' => $record['key']]))
+                    ->schema([ReasonField::make()])
+                    ->action(fn (array $data, array $record, Action $action) => $this->set($action, $record['key'], false, $data)),
+            ]);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function set(Action $action, string $key, bool $enabled, array $data): void
+    {
+        ConsoleChange::run($action, fn (): bool => app(SetFeatureFlag::class)->handle(
+            StepUpCode::user(), $key, $enabled, ReasonField::from($data), StaffAddress::current(),
+        ), self::REFUSALS);
+    }
+}

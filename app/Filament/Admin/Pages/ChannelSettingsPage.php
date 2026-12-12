@@ -2,27 +2,23 @@
 
 namespace App\Filament\Admin\Pages;
 
-use App\Actions\Access\AdminPanelAccess;
 use App\Actions\Config\ChannelSettings;
 use App\Domain\Config\ChannelChangeRefused;
+use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Support\ConsoleChange;
+use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
-use App\Models\StaffUser;
-use App\Support\Auth\StepUpRequired;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
-use InvalidArgumentException;
 
 /**
  * D16 Channels (staff-console-map.md §5; notifications.md §2, §7; Q100;
@@ -33,6 +29,7 @@ use InvalidArgumentException;
  */
 final class ChannelSettingsPage extends Page implements HasTable
 {
+    use AdministratorsOnly;
     use InteractsWithTable;
 
     protected string $view = 'filament.admin.pages.channel-settings';
@@ -49,13 +46,6 @@ final class ChannelSettingsPage extends Page implements HasTable
     public function getTitle(): string
     {
         return __('Outside channels');
-    }
-
-    public static function canAccess(): bool
-    {
-        $user = Filament::auth()->user();
-
-        return $user instanceof StaffUser && app(AdminPanelAccess::class)->allows($user);
     }
 
     /**
@@ -96,9 +86,9 @@ final class ChannelSettingsPage extends Page implements HasTable
             ->visible(fn (array $record): bool => ! $record['paused'])
             ->modalHeading(fn (array $record): string => __('Pause :channel', ['channel' => $record['name']]))
             ->modalDescription(__('Notices on this channel wait until it is resumed. Resuming needs a fresh authenticator code.'))
-            ->schema([self::reasonField()])
+            ->schema([ReasonField::make()])
             ->action(fn (array $data, array $record, Action $action) => $this->change($action, fn (): bool => app(ChannelSettings::class)->pause(
-                StepUpCode::user(), $record['channel'], self::text($data, 'reason'), StaffAddress::current(),
+                StepUpCode::user(), $record['channel'], ReasonField::from($data), StaffAddress::current(),
             )));
     }
 
@@ -109,12 +99,12 @@ final class ChannelSettingsPage extends Page implements HasTable
             ->icon('heroicon-o-play')
             ->visible(fn (array $record): bool => $record['paused'])
             ->modalHeading(fn (array $record): string => __('Resume :channel', ['channel' => $record['name']]))
-            ->schema([self::reasonField(), StepUpCode::field()])
+            ->schema([ReasonField::make(), StepUpCode::field()])
             ->action(function (array $data, array $record, Action $action): void {
                 StepUpCode::grant($action, ChannelSettings::RESUME_STEP_UP, null, $data);
 
                 $this->change($action, fn (): bool => app(ChannelSettings::class)->resume(
-                    StepUpCode::user(), $record['channel'], self::text($data, 'reason'), StaffAddress::current(),
+                    StepUpCode::user(), $record['channel'], ReasonField::from($data), StaffAddress::current(),
                 ));
             });
     }
@@ -140,7 +130,7 @@ final class ChannelSettingsPage extends Page implements HasTable
                     ->helperText(__('3 to 6 digits. Leave empty to clear it.'))
                     ->maxLength(6)
                     ->regex('/^[0-9]*$/'),
-                self::reasonField(),
+                ReasonField::make(),
                 StepUpCode::field(),
             ])
             ->action(function (array $data, Action $action): void {
@@ -150,39 +140,16 @@ final class ChannelSettingsPage extends Page implements HasTable
                     StepUpCode::user(),
                     self::optional($data, 'sender_id'),
                     self::optional($data, 'short_code'),
-                    self::text($data, 'reason'),
+                    ReasonField::from($data),
                     StaffAddress::current(),
                 ));
             });
     }
 
-    /**
-     * Runs one change and says how it went; a refusal keeps the dialog open.
-     *
-     * @param  Closure(): bool  $change
-     */
+    /** @param  Closure(): bool  $change */
     private function change(Action $action, Closure $change): void
     {
-        try {
-            $changed = $change();
-        } catch (InvalidArgumentException|ChannelChangeRefused|StepUpRequired $e) {
-            Notification::make()->danger()->title(__('Not changed'))->body($e->getMessage())->send();
-            $action->halt();
-
-            return;
-        }
-
-        Notification::make()->success()->title($changed ? __('Saved') : __('Nothing changed'))->send();
-    }
-
-    private static function reasonField(): Textarea
-    {
-        return Textarea::make('reason')
-            ->label(__('Reason'))
-            ->helperText(__('Kept with the change. 10 to 2000 characters.'))
-            ->required()
-            ->minLength(10)
-            ->maxLength(2000);
+        ConsoleChange::run($action, $change, [ChannelChangeRefused::class]);
     }
 
     private static function channelName(string $channel): string
