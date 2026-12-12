@@ -23,6 +23,8 @@
     "api.receipt.refused": "የደረሰኝ ቁጥሩ ወይም ፒኑ ትክክል አይደለም።",
     "api.sign_in.code": "ኮዱ 6 አሃዞች ነው።",
     "api.sign_in.code_ended": "ይህን ኮድ ከአሁን በኋላ መጠቀም አይቻልም። አዲስ ኮድ ይጠይቁ።",
+    "api.sign_in.fayda_failed": "በፋይዳ መግባቱ አልተጠናቀቀም። እንደገና ይጀምሩ።",
+    "api.sign_in.fayda_unavailable": "በፋይዳ መግባት ገና አይገኝም። በስልክ ቁጥርዎ ይግቡ።",
     "api.sign_in.limit": "ለዚህ ቁጥር በጣም ብዙ ኮዶች ተጠይቀዋል። ቆይተው እንደገና ይሞክሩ።",
     "api.sign_in.phone": "በ09 ወይም በ07 የሚጀምር የኢትዮጵያ የሞባይል ቁጥር ያስገቡ።",
     "api.sign_in.wrong_code": "ይህ ኮድ ትክክል አይደለም። አረጋግጠው እንደገና ይሞክሩ።",

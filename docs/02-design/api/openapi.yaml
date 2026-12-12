@@ -1697,6 +1697,124 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /sign-in/fayda:
+    post:
+      operationId: startFaydaSignIn
+      tags: [sign-in]
+      summary: Start a sign-in with Fayda (A05)
+      description: |
+        Answers the eSignet address to open and a **sealed flow** that the
+        app keeps until eSignet sends the citizen back (Q152). The flow
+        holds the state, nonce and PKCE verifier, sealed with the site's
+        key, and lasts 10 minutes; nothing is stored on the server. The
+        verified name is asked for only with `use_verified_name` (DPIA
+        §4.2). Answers are `Cache-Control: no-store`.
+      x-status: live
+      x-action: App\Actions\Citizen\FaydaSignIn::start
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [use_verified_name]
+              properties:
+                use_verified_name:
+                  type: boolean
+      responses:
+        '200':
+          description: Open the address; keep the flow.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorization_url, flow, expires_at]
+                properties:
+                  authorization_url:
+                    type: string
+                    format: uri
+                  flow:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+        '422':
+          description: No `use_verified_name`, or not a boolean.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/FaydaUnavailable'
+
+  /sign-in/fayda/verify:
+    post:
+      operationId: verifyFaydaSignIn
+      tags: [sign-in]
+      summary: Finish a sign-in with Fayda (A05)
+      description: |
+        Send the flow from `startFaydaSignIn` with the `code` and `state`
+        from eSignet's return. The site checks the state and eSignet's
+        tokens, finds or makes the account by the pairwise `sub`, and
+        answers a session token **once**, with the phone sign-in rules
+        (Q147). Answers are `Cache-Control: no-store`.
+      x-status: live
+      x-action: App\Actions\Citizen\FaydaSignIn::finish
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [flow, code, state]
+              properties:
+                flow:
+                  type: string
+                  maxLength: 4096
+                code:
+                  type: string
+                  maxLength: 2048
+                state:
+                  type: string
+                  maxLength: 256
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session, expires_at]
+                properties:
+                  session:
+                    type: string
+                    pattern: '^[0-9a-f]{64}$'
+                  expires_at:
+                    type: string
+                    format: date-time
+        '401':
+          description: The sign-in cannot finish (a flow that is not this site's, changed or older than 10 minutes, a state that does not match, or eSignet refusing the code). Start again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: A missing or too long field.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/FaydaUnavailable'
+
   /sign-out:
     post:
       operationId: signOut
@@ -1978,6 +2096,12 @@ components:
         Retry-After:
           schema:
             type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    FaydaUnavailable:
+      description: Sign-in with Fayda is not set up on this site; sign in with a phone number.
       content:
         application/json:
           schema:

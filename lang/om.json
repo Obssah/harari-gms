@@ -23,6 +23,8 @@
     "api.receipt.refused": "Lakkoofsi nagahee ykn PIN-iin sirrii miti.",
     "api.sign_in.code": "",
     "api.sign_in.code_ended": "",
+    "api.sign_in.fayda_failed": "",
+    "api.sign_in.fayda_unavailable": "",
     "api.sign_in.limit": "",
     "api.sign_in.phone": "",
     "api.sign_in.wrong_code": "",

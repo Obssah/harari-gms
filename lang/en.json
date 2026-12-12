@@ -23,6 +23,8 @@
     "api.receipt.refused": "The receipt number or the PIN is not right.",
     "api.sign_in.code": "A code is 6 digits.",
     "api.sign_in.code_ended": "This code can no longer be used. Ask for a new code.",
+    "api.sign_in.fayda_failed": "The Fayda sign-in did not finish. Start again.",
+    "api.sign_in.fayda_unavailable": "Sign-in with Fayda is not available yet. Sign in with your phone number.",
     "api.sign_in.limit": "Too many codes were asked for this number. Wait and try again later.",
     "api.sign_in.phone": "Enter an Ethiopian mobile number, starting 09 or 07.",
     "api.sign_in.wrong_code": "This code is not right. Check it and try again.",

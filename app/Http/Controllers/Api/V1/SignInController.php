@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Citizen\FaydaSignIn;
 use App\Actions\Citizen\PhoneSignIn;
+use App\Domain\Identity\FaydaSignInFailed;
+use App\Domain\Identity\FaydaUnavailable;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Identity\OtpLimitReached;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +18,11 @@ use InvalidArgumentException;
  * and 4; Q145, Q147). Any Ethiopian mobile number may ask for a code, so
  * the answer never says whether an account exists. A right code answers a
  * session token, shown once; the app keeps it in the OS keystore.
+ *
+ * Fayda sign-in (issue #388; DPIA §4.2; Q152, Q153): the app opens the
+ * eSignet address, keeps the sealed flow, and sends it back with the code
+ * and state from eSignet's return. A flow that cannot finish is a 401; a
+ * site without Fayda answers 503.
  */
 final class SignInController
 {
@@ -61,5 +69,52 @@ final class SignInController
             'expires_at' => $session->expiresAt->format(DATE_RFC3339),
             'failed_tries' => $session->failedTries,
         ]);
+    }
+
+    /** POST /api/v1/sign-in/fayda (operation startFaydaSignIn). */
+    public function startFayda(Request $request, FaydaSignIn $signIn): JsonResponse
+    {
+        $request->validate(['use_verified_name' => ['required', 'boolean']]);
+
+        try {
+            $start = $signIn->start($request->boolean('use_verified_name'), app()->getLocale());
+        } catch (FaydaUnavailable) {
+            return self::faydaUnavailable();
+        }
+
+        return NoStore::json([
+            'authorization_url' => $start->authorizationUrl,
+            'flow' => $start->flow,
+            'expires_at' => $start->expiresAt->format(DATE_RFC3339),
+        ]);
+    }
+
+    /** POST /api/v1/sign-in/fayda/verify (operation verifyFaydaSignIn). */
+    public function verifyFayda(Request $request, FaydaSignIn $signIn): JsonResponse
+    {
+        /** @var array{flow: string, code: string, state: string} $input */
+        $input = $request->validate([
+            'flow' => ['required', 'string', 'max:4096'],
+            'code' => ['required', 'string', 'max:2048'],
+            'state' => ['required', 'string', 'max:256'],
+        ]);
+
+        try {
+            $session = $signIn->finish($input['flow'], $input['code'], $input['state']);
+        } catch (FaydaUnavailable) {
+            return self::faydaUnavailable();
+        } catch (FaydaSignInFailed) {
+            return NoStore::json(['message' => __('api.sign_in.fayda_failed')], 401);
+        }
+
+        return NoStore::json([
+            'session' => $session->token,
+            'expires_at' => $session->expiresAt->format(DATE_RFC3339),
+        ]);
+    }
+
+    private static function faydaUnavailable(): JsonResponse
+    {
+        return NoStore::json(['message' => __('api.sign_in.fayda_unavailable')], 503);
     }
 }

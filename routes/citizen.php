@@ -94,6 +94,9 @@ Route::prefix('api/v1')
             Route::middleware('throttle:citizen-sign-in')->group(function (): void {
                 Route::post('sign-in/phone', [SignInController::class, 'start'])->name('api.v1.sign-in.phone');
                 Route::post('sign-in/phone/verify', [SignInController::class, 'verify'])->name('api.v1.sign-in.phone.verify');
+                // Fayda sign-in (issue #388): the eSignet address and a sealed flow, then the code.
+                Route::post('sign-in/fayda', [SignInController::class, 'startFayda'])->name('api.v1.sign-in.fayda');
+                Route::post('sign-in/fayda/verify', [SignInController::class, 'verifyFayda'])->name('api.v1.sign-in.fayda.verify');
                 Route::post('sign-out', [AccountController::class, 'signOut'])->name('api.v1.sign-out');
                 Route::get('account/sign-ins', [AccountController::class, 'signIns'])->name('api.v1.account.sign-ins');
                 Route::delete('account/sign-ins/{signInId}', [AccountController::class, 'endSignIn'])->whereUuid('signInId')->name('api.v1.account.sign-ins.end');
