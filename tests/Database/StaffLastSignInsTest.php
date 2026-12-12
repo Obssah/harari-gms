@@ -67,7 +67,7 @@ it('gives an administrator every account with its newest sign-in, or none, leave
     $never = lsiStaff('Never Lsi');
     $leaver = lsiStaff('Leaver Lsi');
     lsiEvent('staff', $leaver, 'auth.signed_in');
-    DB::update("UPDATE access.staff_users SET status = 'disabled' WHERE id = ?", [$leaver]);
+    DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = now() WHERE id = ?", [$leaver]);
     lsiSignInYesterday($officer);
     lsiEvent('staff', $officer, 'auth.signed_in');
     lsiSignInYesterday($this->admin);
@@ -99,7 +99,7 @@ it('counts only the person\'s own sign-in events', function () {
 it('refuses anyone who is not an active administrator', function () {
     $officer = lsiStaff('Officer Lsi', ['case_officer', 'auditor', 'dpo']);
     $leaver = lsiStaff('Leaver Lsi', ['administrator']);
-    DB::update("UPDATE access.staff_users SET status = 'disabled' WHERE id = ?", [$leaver]);
+    DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = now() WHERE id = ?", [$leaver]);
 
     foreach ([$officer, $leaver, null] as $who) {
         expect(fn () => lsiRead($who))->toThrow(QueryException::class, 'only an administrator sees when staff last signed in');
