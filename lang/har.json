@@ -5,6 +5,7 @@
     "api.case.not_found": "",
     "api.case.not_now": "",
     "api.error.language": "",
+    "api.error.proof_needed": "",
     "api.error.too_many": "",
     "api.evidence.too_large": "",
     "api.evidence.too_many": "",

@@ -5,6 +5,7 @@
     "api.case.not_found": "ምንም ጉዳይ አልተገኘም። ደረሰኝዎን በፒኑ እንደገና ይክፈቱ።",
     "api.case.not_now": "ይህ አሁን በዚህ ጉዳይ ላይ ሊደረግ አይችልም።",
     "api.error.language": "ያልታወቀ ቋንቋ። ከእነዚህ አንዱን ይጠቀሙ፦ :languages።",
+    "api.error.proof_needed": "ማረጋገጫውን ፈትተው እንደገና ይላኩ።",
     "api.error.too_many": "በጣም ብዙ ጥያቄዎች። ጥቂት ይጠብቁና እንደገና ይሞክሩ።",
     "api.evidence.too_large": "ፋይሉ ከ5 ሜጋ ባይት ይበልጣል።",
     "api.evidence.too_many": "ይህ ጉዳይ የተፈቀደውን ከፍተኛ የፋይል ብዛት ይዟል።",

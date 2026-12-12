@@ -5,6 +5,7 @@
     "api.case.not_found": "Dhimmi tokkollee hin argamne. Nagahee keessan PIN isaatiin irra deebi'aa banaa.",
     "api.case.not_now": "Kun amma dhimma kana irratti hojjetamuu hin danda'u.",
     "api.error.language": "Afaan hin beekamne. Isaan kana keessaa tokko fayyadamaa: :languages.",
+    "api.error.proof_needed": "",
     "api.error.too_many": "Gaaffiin baay'ee ta'eera. Xiqqoo eegaatii irra deebi'aa yaalaa.",
     "api.evidence.too_large": "Faayiliin MB 5 ol dha.",
     "api.evidence.too_many": "Dhimmi kun faayilota hangi isaa olaanaan hayyamame qaba.",

@@ -135,6 +135,24 @@ return [
         'letter_check_per_minute' => (int) env('GMS_RATE_LETTER_CHECK_PER_MINUTE', 600),
         // Phone OTP sign-in and the citizen's sign-ins (issue #376); each number has its own limits too.
         'sign_in_per_minute' => (int) env('GMS_RATE_SIGN_IN_PER_MINUTE', 600),
+        // Fresh proof-of-work challenges (issue #390).
+        'challenge_per_minute' => (int) env('GMS_RATE_CHALLENGE_PER_MINUTE', 1200),
+    ],
+
+    /*
+    | Adaptive proof-of-work on the citizen API (issue #390; ADR-0014; Q154).
+    | mode: off, adaptive (on when a route's requests this minute go above
+    | threshold_per_minute, or the edge sends X-Gms-Challenge: required) or
+    | always; any other value acts as always. maxnumber sets the difficulty:
+    | a low-end phone must solve it in under 2 s. A challenge ends after
+    | ttl_minutes and is used once.
+    */
+
+    'proof_of_work' => [
+        'mode' => env('GMS_PROOF_OF_WORK_MODE', 'adaptive'),
+        'threshold_per_minute' => (int) env('GMS_PROOF_OF_WORK_THRESHOLD_PER_MINUTE', 120),
+        'maxnumber' => (int) env('GMS_PROOF_OF_WORK_MAXNUMBER', 50000),
+        'ttl_minutes' => (int) env('GMS_PROOF_OF_WORK_TTL_MINUTES', 10),
     ],
 
     /*

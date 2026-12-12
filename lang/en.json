@@ -5,6 +5,7 @@
     "api.case.not_found": "No case was found. Open your receipt again with its PIN.",
     "api.case.not_now": "This cannot be done on this case now.",
     "api.error.language": "Unknown language. Use one of: :languages.",
+    "api.error.proof_needed": "Solve the check and send again.",
     "api.error.too_many": "Too many requests. Wait a moment and try again.",
     "api.evidence.too_large": "The file is larger than 5 MB.",
     "api.evidence.too_many": "This case already has the most files allowed.",

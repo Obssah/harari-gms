@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AppStringsController;
 use App\Http\Controllers\Api\V1\CaseController;
+use App\Http\Controllers\Api\V1\ChallengeController;
 use App\Http\Controllers\Api\V1\FileCaseController;
 use App\Http\Controllers\Api\V1\GeographyController;
 use App\Http\Controllers\Api\V1\LetterCheckController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
 use App\Http\Middleware\NoIndexOutsideProduction;
+use App\Http\Middleware\RequireProofOfWork;
 use App\Http\Middleware\SetApiLanguage;
 use App\Http\Middleware\SetLocale;
 use App\Support\Locale\Locales;
@@ -87,12 +89,14 @@ Route::prefix('api/v1')
             Route::get('pages/{page}', [PageController::class, 'show'])->name('api.v1.pages.show');
 
             // Filing and receipts (issue #110): never cached, rate-limited.
-            Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->name('api.v1.cases.file');
-            Route::post('receipts/open', OpenReceiptController::class)->middleware('throttle:citizen-receipt')->name('api.v1.receipts.open');
+            // Adaptive proof-of-work (issue #390; ADR-0014): a challenge, then the solution in X-Altcha.
+            Route::get('challenge', ChallengeController::class)->middleware('throttle:citizen-challenge')->name('api.v1.challenge');
+            Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->middleware(RequireProofOfWork::class.':filing')->name('api.v1.cases.file');
+            Route::post('receipts/open', OpenReceiptController::class)->middleware('throttle:citizen-receipt')->middleware(RequireProofOfWork::class.':receipt')->name('api.v1.receipts.open');
 
             // Phone OTP sign-in and the citizen's own sign-ins (issue #376): never cached, rate-limited.
             Route::middleware('throttle:citizen-sign-in')->group(function (): void {
-                Route::post('sign-in/phone', [SignInController::class, 'start'])->name('api.v1.sign-in.phone');
+                Route::post('sign-in/phone', [SignInController::class, 'start'])->middleware(RequireProofOfWork::class.':sign-in')->name('api.v1.sign-in.phone');
                 Route::post('sign-in/phone/verify', [SignInController::class, 'verify'])->name('api.v1.sign-in.phone.verify');
                 // Fayda sign-in (issue #388): the eSignet address and a sealed flow, then the code.
                 Route::post('sign-in/fayda', [SignInController::class, 'startFayda'])->name('api.v1.sign-in.fayda');

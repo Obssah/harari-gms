@@ -32,6 +32,8 @@ info:
     - **Abuse.** Rate limits at the edge and in the application. A
       self-hosted proof-of-work challenge switches on under load (ADR-0014);
       its exchange is specified when it is built.
+      Built in #390: `getChallenge` gives an ALTCHA challenge, and while
+      the check is on, a guarded operation needs the solution in `X-Altcha`.
   license:
     name: Proprietary, Harari Regional State
     identifier: LicenseRef-Harari-GMS
@@ -537,6 +539,34 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
+  /challenge:
+    get:
+      operationId: getChallenge
+      tags: [filing]
+      summary: A fresh proof-of-work challenge (ADR-0014)
+      description: |
+        A self-hosted ALTCHA challenge (#390; Q154). Find the `number`, from
+        0 to `maxnumber`, for which SHA-256 of `salt` followed by the number
+        (in decimal) is `challenge`. Send the solution as base64 of the JSON
+        `{algorithm, challenge, number, salt, signature}` in the `X-Altcha`
+        header of a guarded operation (`fileCase`, `openReceipt`,
+        `startPhoneSignIn`), which answers 428 while its check is on and no
+        good solution came. The check is on per operation under load or
+        when the edge flags the client. A challenge ends at the `expires`
+        time in its salt, and a solution is used once. Nothing is stored
+        until a solution comes back. The answer is `Cache-Control: no-store`.
+      x-status: live
+      x-action: App\Actions\Citizen\ProofOfWork::challenge
+      responses:
+        '200':
+          description: A fresh challenge.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /cases:
     post:
       operationId: fileCase
@@ -563,6 +593,7 @@ paths:
         - session: []
       parameters:
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/Altcha'
       requestBody:
         required: true
         content:
@@ -583,6 +614,8 @@ paths:
           $ref: '#/components/responses/SignedOut'
         '422':
           $ref: '#/components/responses/Invalid'
+        '428':
+          $ref: '#/components/responses/ProofNeeded'
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
@@ -602,6 +635,7 @@ paths:
       x-action: App\Actions\Intake\OpenReceipt
       parameters:
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/Altcha'
       requestBody:
         required: true
         content:
@@ -646,6 +680,8 @@ paths:
                       locked_until:
                         type: string
                         format: date-time
+        '428':
+          $ref: '#/components/responses/ProofNeeded'
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
@@ -1588,6 +1624,7 @@ paths:
       x-action: App\Actions\Citizen\PhoneSignIn::start
       parameters:
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/Altcha'
       requestBody:
         required: true
         content:
@@ -1620,6 +1657,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '428':
+          $ref: '#/components/responses/ProofNeeded'
         '429':
           description: Too many codes for this number or today, or too many requests.
           content:
@@ -2062,6 +2101,17 @@ components:
       schema:
         type: string
         format: uuid
+    Altcha:
+      name: X-Altcha
+      in: header
+      required: false
+      description: |
+        The solved proof-of-work challenge from `getChallenge`: base64 of the
+        JSON `{algorithm, challenge, number, salt, signature}` (ADR-0014).
+        Needed only while the operation's check is on.
+      schema:
+        type: string
+        maxLength: 2048
 
   headers:
     ContentLanguage:
@@ -2106,6 +2156,15 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+    ProofNeeded:
+      description: |
+        The proof-of-work check is on, and `X-Altcha` is missing, does not
+        solve a challenge this site signed, has ended, or was used before.
+        Get a challenge from `getChallenge`, solve it, and send again.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     SignedOut:
       description: |
         No session token, an unknown one, or one that has ended. The three
@@ -2116,6 +2175,24 @@ components:
             $ref: '#/components/schemas/Error'
 
   schemas:
+    Challenge:
+      type: object
+      required: [algorithm, challenge, maxnumber, salt, signature]
+      properties:
+        algorithm:
+          type: string
+          enum: [SHA-256]
+        challenge:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+        maxnumber:
+          type: integer
+          minimum: 1
+        salt:
+          type: string
+          description: Random hex, then `?expires=` and the Unix time the challenge ends.
+        signature:
+          type: string
     Locale:
       type: string
       enum: [har, om, am, en]
