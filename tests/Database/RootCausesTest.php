@@ -122,13 +122,13 @@ it('lets a content owner add root causes, on the audit chain, and staff read the
     rcsAdd($this->owner, 'rude_staff', 'conduct', '  Synthetic: staff were rude  ');
     rcsAdd($this->owner, 'old_law', 'law', 'Synthetic: the law is out of date');
     rcsAdd($this->owner, 'b_other', 'other', 'Synthetic: something else');
-    rcsAdd($this->owner, 'a_service', 'service', 'Synthetic: a service gap');
+    rcsAdd($this->owner, 'a_service', 'service', 'Synthetic: unclear service hours');
 
     expect(rcsList($this->officer))->toBe([
         ['code' => 'old_law', 'kind' => 'law', 'label' => 'Synthetic: the law is out of date', 'active' => true],
         ['code' => 'unclear_rule', 'kind' => 'regulation', 'label' => 'Synthetic: the rule is unclear', 'active' => true],
-        ['code' => 'a_service', 'kind' => 'service', 'label' => 'Synthetic: a service gap', 'active' => true],
         ['code' => 'late_service', 'kind' => 'service', 'label' => 'Synthetic: the service came late', 'active' => true],
+        ['code' => 'a_service', 'kind' => 'service', 'label' => 'Synthetic: unclear service hours', 'active' => true],
         ['code' => 'rude_staff', 'kind' => 'conduct', 'label' => 'Synthetic: staff were rude', 'active' => true],
         ['code' => 'b_other', 'kind' => 'other', 'label' => 'Synthetic: something else', 'active' => true],
     ]);
@@ -227,6 +227,21 @@ it('takes the longest code and the shortest and longest labels', function () {
     rcsAdd($this->owner, 'x', 'other', str_repeat('y', 200));
 
     expect(DB::scalar('SELECT count(*) FROM config.root_causes'))->toBe(4);
+});
+
+it('leaves the touched time out of the changes it records', function () {
+    DB::insert("INSERT INTO config.root_causes (code, kind, label, created_at, updated_at) VALUES ('old_cause', 'other', 'Synthetic: an old cause', now() - interval '1 day', now() - interval '1 day')");
+    rcsChange($this->owner, 'old_cause', ['label' => 'Synthetic: an older cause']);
+
+    expect(json_decode(rcsEvents('config.root_causes:old_cause')[1]->data, true))->toBe(['changes' => [
+        'label' => ['Synthetic: an old cause', 'Synthetic: an older cause'],
+    ]]);
+});
+
+it('refuses an untrimmed label at the table too', function () {
+    $e = rcsThrown(fn () => DB::transaction(fn () => DB::insert("INSERT INTO config.root_causes (code, kind, label) VALUES ('padded', 'other', ' Synthetic: padded ')")));
+
+    expect($e?->getCode())->toBe('23514');
 });
 
 it('refuses a change that would break an entry', function () {
@@ -367,6 +382,17 @@ it('lets each case-handling role tag, and no other', function () {
             ->and($e?->getMessage())->toBe('Root causes are tagged by case-handling staff.');
     }
     expect(DB::scalar('SELECT count(*) FROM cases.root_cause_tags'))->toBe(2);
+});
+
+it('records the officer role first when a person holds several', function () {
+    $both = rcsStaff('Officer Supervisor Rcs', 'supervisor');
+    DB::insert(
+        "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by) VALUES (?, 'case_officer', 'office', ?, ?, ?)",
+        [$both->id, RCS_OFFICE, $this->granter, $this->approver],
+    );
+    rcsTag($both, $this->case, 'late_service');
+
+    expect(DB::scalar('SELECT tagged_role FROM cases.root_cause_tags'))->toBe('case_officer');
 });
 
 it('does not tell a case it cannot see from one that does not exist', function () {
