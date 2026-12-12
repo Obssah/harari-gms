@@ -1951,3 +1951,20 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the function, puts back the earlier `refresh_case_facts` and drops the column.
 
 `tests/Database/OfficeScorecardsTest.php` covers it.
+
+### Scheduled reports (issue #313)
+- **`analytics.scorecard_rows(first, last, offices, today)`** (migration `2026_12_10_010100`; staff-console-map.md C19; Q117): the C18 query without its access check, owner only. `analytics.office_scorecards` now calls it, so the scorecards and the reports count the same way.
+- **`analytics.report_schedules`:** a monthly report for the region (no office) or one office, in one language and PDF, DOCX or both, owned by the person who scheduled it. There is at most one live schedule per owner and scope. The owner and scope never change, and a stopped schedule never changes again.
+- **`analytics.report_recipients`:** the distribution list, staff accounts only.
+- **`analytics.report_runs`:** one run per schedule and month, `built` with a snapshot (`body`: the month, when the facts were built, and one row per office with the C18 figures) or `skipped` when the owner no longer holds a role for the scope. Append-only.
+- The three tables have row-level security and no policy or table right: staff and the worker reach them only through these functions:
+  - `analytics.schedule_report(office, locale, formats, ip)`: the President's Office viewer for the region, or the viewer or an office head of that office for an active office;
+  - `analytics.change_report_schedule` and `analytics.add_report_recipient` / `remove_report_recipient`: the owner, while they hold that role, on a live schedule; a recipient must be able to read the scope themselves;
+  - `analytics.stop_report_schedule`: the owner, even after their role has ended;
+  - `analytics.my_report_schedules()`, `analytics.my_reports()` and `analytics.report_run(run)`: the owner's schedules, and the runs the person reads now (owners see skipped runs too; recipients see built runs only).
+- **`analytics.build_reports()`** (`gms_worker`, `gms:reports-build`, daily at 04:40): builds last month's run of each live schedule that has none, by the Addis Ababa month. `analytics.build_reports_at(at)` is the same as at a chosen time, for tests.
+- **Audit:** `report.scheduled`, `report.schedule_changed` (with the previous values), `report.stopped`, `report.recipient_added`, `report.recipient_removed`, and `report.built` or `report.skipped` from the system. Reading a report is not audited.
+- **PHP:** `App\Actions\Analytics\ScheduledReports` and `BuildScheduledReports`.
+- Rolling back drops the functions and tables and puts back the C18 `office_scorecards`.
+
+`tests/Database/ScheduledReportsTest.php` covers it.

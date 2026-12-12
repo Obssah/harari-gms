@@ -58,3 +58,7 @@ Schedule::command('gms:letters-issue')->everyFiveMinutes()->withoutOverlapping()
 // AI suggestions (issue #301; Q111): undecided ones on closed or old cases
 // counted as ignored, daily on the worker, so D15's rates settle.
 Schedule::command('gms:ai-ignore-unanswered')->dailyAt('04:10')->onOneServer();
+
+// Scheduled reports (issue #313; Q117): last month's runs built daily on
+// the worker, an hour after the case facts are rebuilt.
+Schedule::command('gms:reports-build')->dailyAt('04:40')->onOneServer();
