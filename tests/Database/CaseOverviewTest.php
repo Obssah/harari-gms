@@ -120,6 +120,7 @@ it('shows the officer on the open assignment only', function () {
         'INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at, ended_at) VALUES (?, ?, ?, clock_timestamp(), clock_timestamp())',
         [$this->case, COV_OFFICE_A, $earlier->id],
     );
+    DB::insert('INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at) VALUES (?, ?, ?, clock_timestamp())', [covCase('GMS-2019-003968'), COV_OFFICE_A, $earlier->id]);
     expect(covShow($this->officer))->toMatchArray(['assigned_office_id' => null, 'officer_id' => null, 'officer_name' => null]);
 
     DB::insert('INSERT INTO cases.assignments (case_id, office_id) VALUES (?, ?)', [$this->case, COV_OFFICE_B]);
@@ -146,6 +147,7 @@ it('shows the state and stage as they move, and a closed case merged into anothe
 it('flags a missing consent until it is recorded', function () {
     $represented = covCase('GMS-2019-003963', 'representative');
     expect(covShow($this->officer, $represented))->toMatchArray(['filed_by' => 'representative', 'consent_missing' => true]);
+    expect(covShow($this->officer)['consent_missing'])->toBeFalse();
 
     DB::update(
         "UPDATE identity.representations SET consent_recorded_at = now(), consent_how = 'phone', consent_recorded_by = ?, consent_recorded_role = 'case_officer' WHERE case_id = ?",
@@ -171,12 +173,14 @@ it('flags a duplicate suspicion until it is cleared', function () {
 });
 
 it('shows the flags, counts and channel as they change, and SLA health', function () {
+    $category = (string) DB::scalar("INSERT INTO config.categories (key, name) VALUES ('cov_roads', 'Synthetic roads') RETURNING id");
     DB::select("SELECT set_config('app.in_transition', 'on', true)");
+    DB::update('UPDATE cases.cases SET category_id = ? WHERE id = ?', [$category, $this->case]);
     DB::update("UPDATE cases.cases SET is_urgent = true, sensitivity = 'sensitive', channel = 'sms', identity_mode = 'confidential', locale = 'har', escalation_level = 2, transfer_count = 1, appeal_count = 1 WHERE id = ?", [$this->case]);
     DB::select("SELECT set_config('app.in_transition', 'off', true)");
     expect(covShow($this->officer))->toMatchArray([
         'is_urgent' => true, 'sensitivity' => 'sensitive', 'channel' => 'sms', 'identity_mode' => 'confidential', 'locale' => 'har',
-        'escalation_level' => 2, 'transfer_count' => 1, 'appeal_count' => 1,
+        'escalation_level' => 2, 'transfer_count' => 1, 'appeal_count' => 1, 'category_id' => $category,
     ]);
 
     expect(covShow($this->officer, covCase('GMS-2019-003966', daysAgo: 60))['sla_health'])->toBe('breached');
@@ -211,9 +215,10 @@ it('lists the clocks with the due time, the time used and whether paused', funct
 });
 
 it('shows a stopped clock with its stored due time and no time used', function () {
+    $this->case = covCase('GMS-2019-003969', daysAgo: 10);
     covMove($this->case, 'closed', 'withdrawn');
     $stored = DB::selectOne("SELECT due_at, stopped_at FROM sla.case_clocks WHERE case_id = ? AND kind = 'resolution'", [$this->case]);
-    DB::insert("INSERT INTO sla.clock_pauses (clock_id, cause, from_at) SELECT id, 'on_hold', now() FROM sla.case_clocks WHERE case_id = ?", [$this->case]);
+    DB::insert("INSERT INTO sla.clock_pauses (clock_id, cause, from_at) SELECT id, 'on_hold', now() - interval '3 days' FROM sla.case_clocks WHERE case_id = ?", [$this->case]);
 
     $clock = collect(covClocks($this->officer))->firstWhere('kind', 'resolution');
     expect($stored->stopped_at)->not->toBeNull()
@@ -225,11 +230,16 @@ it('lists the clocks oldest first and no other case\'s', function () {
     $other = covCase('GMS-2019-003965');
     DB::insert(
         "INSERT INTO sla.case_clocks (case_id, kind, generation, policy_version_id, started_at, original_due_at, due_at)
-         SELECT case_id, 'first_response', 1, policy_version_id, started_at + interval '1 hour', due_at, due_at FROM sla.case_clocks WHERE case_id = ?",
+         SELECT case_id, 'first_response', 2, policy_version_id, started_at + interval '1 hour', due_at - interval '1 day', due_at FROM sla.case_clocks WHERE case_id = ?",
         [$this->case],
     );
+    DB::update("UPDATE sla.case_clocks SET extension_days = 3 WHERE case_id = ? AND kind = 'first_response'", [$this->case]);
+    $second = DB::selectOne("SELECT original_due_at FROM sla.case_clocks WHERE case_id = ? AND kind = 'first_response'", [$this->case]);
+    $clocks = covClocks($this->officer);
 
-    expect(array_column(covClocks($this->officer), 'kind'))->toBe(['resolution', 'first_response'])
+    expect(array_column($clocks, 'kind'))->toBe(['resolution', 'first_response'])
+        ->and($clocks[1])->toMatchArray(['generation' => 2, 'extension_days' => 3, 'original_due_at' => $second->original_due_at])
+        ->and($clocks[1]['due_at'])->not->toBe($second->original_due_at)
         ->and(covClocks($this->officer, $other))->toHaveCount(1);
 });
 
