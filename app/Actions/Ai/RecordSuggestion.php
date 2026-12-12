@@ -12,7 +12,7 @@ use InvalidArgumentException;
  * The worker records what an AI capability suggested on a case (D15;
  * issue #301; ADR-0012; Q111). It is refused while that capability is
  * switched off for the case's language (D13), on a closed case, on a case
- * with no language of its own, and for any machine translation or
+ * with no language of its own, and for any AI translation or
  * transcription of Harari. Runs as gms_worker.
  */
 final class RecordSuggestion
