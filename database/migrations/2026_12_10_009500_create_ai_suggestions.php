@@ -157,10 +157,7 @@ return new class extends OwnerMigration
               IF NOT FOUND OR NOT cases.staff_can_see(c) THEN
                 RAISE EXCEPTION 'no such suggestion' USING ERRCODE = 'no_data_found';
               END IF;
-              IF s.decision IS NOT NULL THEN
-                RAISE EXCEPTION 'this suggestion was already decided' USING ERRCODE = 'object_not_in_prerequisite_state';
-              END IF;
-
+              -- A second decision is refused by ai.guard_suggestion (55000).
               UPDATE ai.suggestions SET decision = p_decision, decided_by = actor, decided_at = clock_timestamp() WHERE id = s.id;
 
               PERFORM audit.append('staff', actor, acting, 'suggestion.decided', s.case_id, 'ai.suggestions:' || s.id::text,

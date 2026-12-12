@@ -137,10 +137,9 @@ function aisClose(string $case): void
     DB::select("SELECT set_config('app.in_transition', 'off', true)");
 }
 
-/** Closed and reduced to a tombstone, as the retention job does. */
+/** Reduced to a tombstone. The retention job only does this to a closed case, but the checks do not lean on that. */
 function aisTombstone(string $case): void
 {
-    aisClose($case);
     DB::update("UPDATE cases.cases SET filer_ref = NULL, description = NULL, description_language = NULL, incident_date = NULL,
         woreda_id = NULL, kebele_id = NULL, map_point = NULL, notice_tag = NULL, flags = '{}', tombstoned_at = now() WHERE id = ?", [$case]);
 }
@@ -204,7 +203,7 @@ it('takes the language from the case and never guesses it', function () {
         ->and($onOm?->getMessage())->toBe('ERROR:  the category capability is switched off for om')
         ->and(DB::scalar('SELECT locale FROM ai.suggestions WHERE id = ?', [aisRecord($om)]))->toBe('om')
         ->and(DB::scalar('SELECT locale FROM ai.suggestions WHERE id = ?', [$har]))->toBe('har')
-        ->and(aisThrown(fn () => aisRecord($und)))->toBeInstanceOf(SuggestionRefused::class)
+        ->and(aisThrown(fn () => aisRecord($und))?->getMessage())->toBe('ERROR:  the case has no language of its own; nothing is guessed')
         ->and(aisThrown(fn () => aisRecord($none))?->getMessage())->toContain('no language of its own');
 });
 
@@ -217,8 +216,13 @@ it('never translates or transcribes Harari by machine', function () {
         ->and(DB::scalar('SELECT count(*) FROM ai.suggestions'))->toBe(0);
 });
 
-it('refuses a suggestion it cannot record', function (Closure $call, string $class) {
-    expect(aisThrown(fn () => $call->call($this)))->toBeInstanceOf($class)
+it('refuses a suggestion it cannot record', function (Closure $call, string $class, ?string $message = null) {
+    $thrown = aisThrown(fn () => $call->call($this));
+    if ($message !== null) {
+        expect($thrown?->getMessage())->toBe($message);
+    }
+
+    expect($thrown)->toBeInstanceOf($class)
         ->and(DB::scalar('SELECT count(*) FROM ai.suggestions'))->toBe(0)
         ->and(DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'suggestion.created'"))->toBe(0);
 })->with([
@@ -228,12 +232,12 @@ it('refuses a suggestion it cannot record', function (Closure $call, string $cla
         aisClose($this->case);
 
         return aisRecord($this->case);
-    }, SuggestionRefused::class],
+    }, SuggestionRefused::class, 'ERROR:  the case is closed'],
     'a tombstoned case' => [function () {
         aisTombstone($this->case);
 
         return aisRecord($this->case);
-    }, SuggestionRefused::class],
+    }, SuggestionRefused::class, 'ERROR:  the case is closed'],
     'no such case' => [fn () => aisRecord('019b0000-0000-7000-8000-000000000000'), SuggestionNotFound::class],
     'not a case id' => [fn () => aisRecord('HR-2026-AIS01'), InvalidArgumentException::class],
     'a short hash' => [fn () => aisRecord($this->case, 'category', [], 'abc'), InvalidArgumentException::class],
@@ -321,12 +325,14 @@ it('keeps a suggestion as recorded and decided once', function () {
         ->and(aisState("UPDATE ai.suggestions SET decision = 'ignored', decided_at = now() WHERE id = ?", [aisRecord($this->case, 'duplicate')]))->toBe('')
         ->and(aisState("UPDATE ai.suggestions SET input_hash = repeat('b', 64) WHERE id = ?", [aisRecord($this->case)]))->toBe('55000')
         ->and(aisState("UPDATE ai.suggestions SET decision = 'accepted', decided_at = now() WHERE id = ?", [aisRecord($this->case)]))->toBe('23514')
-        ->and(aisState("UPDATE ai.suggestions SET decision = 'ignored', decided_at = now(), decided_by = ? WHERE id = ?", [$this->officer->id, aisRecord($this->case)]))->toBe('23514');
+        ->and(aisState("UPDATE ai.suggestions SET decision = 'ignored', decided_at = now(), decided_by = ? WHERE id = ?", [$this->officer->id, aisRecord($this->case)]))->toBe('23514')
+        ->and(aisState("UPDATE ai.suggestions SET decision = 'ignored' WHERE id = ?", [aisRecord($this->case)]))->toBe('23514')
+        ->and(aisState('UPDATE ai.suggestions SET decided_at = now() WHERE id = ?', [aisRecord($this->case)]))->toBe('23514');
 });
 
 it('counts undecided suggestions on closed or old cases as ignored', function () {
-    $recent = aisOld($this->case, '13 days');
-    $old = aisOld($this->case, '15 days');
+    $recent = aisOld($this->case, '13 days 22 hours');
+    $old = aisOld($this->case, '14 days 2 hours');
     $decided = aisOld($this->case, '20 days');
     aisDecide($this->officer, $decided);
     $closedCase = aisCase('HR-2026-AIS07');
@@ -383,8 +389,13 @@ it('gives an administrator or the DPO the counts per capability and language', f
         ->and($rates['category/am'])->toBe([
             'capability' => 'category', 'locale' => 'am', 'suggestions' => 4, 'accepted' => 2, 'rejected' => 1, 'ignored' => 0, 'open' => 1, 'acceptance_rate' => 0.6667,
         ])
-        ->and($rates['duplicate/am'])->toMatchArray(['suggestions' => 1, 'open' => 1, 'acceptance_rate' => null])
-        ->and($rates['category/om'])->toMatchArray(['suggestions' => 0, 'acceptance_rate' => null])
+        ->and(array_slice(array_keys($rates), 0, 5))->toBe(['category/har', 'category/om', 'category/am', 'category/en', 'office/har'])
+        ->and($rates['duplicate/am'])->toMatchArray(['suggestions' => 1, 'open' => 1])
+        ->and($rates['duplicate/am']['acceptance_rate'])->toBeNull()
+        ->and($rates['category/om']['suggestions'])->toBe(0)
+        ->and($rates['category/om']['acceptance_rate'])->toBeNull()
+        ->and(aisRates($this->admin, '-30 days', '-2 days')['duplicate/am'])->toMatchArray(['suggestions' => 1, 'open' => 1])
+        ->and(aisRates($this->admin, '-30 days', '-2 days')['category/am']['suggestions'])->toBe(1)
         ->and($wide['category/am'])->toMatchArray(['suggestions' => 5, 'ignored' => 1])
         ->and($wide['duplicate/am'])->toMatchArray(['suggestions' => 2, 'open' => 2])
         ->and(DB::scalar('SELECT decision FROM ai.suggestions WHERE id = ?', [$ignored]))->toBe('ignored');
