@@ -2187,3 +2187,10 @@ Migration `2026_12_10_011800_remind_citizen_of_hearings.php` (notifications.md Â
 - **App:** `App\Actions\Messaging\SendHearingReminders`; the `gms:hearing-reminders` command, hourly on the worker (`routes/console.php`).
 
 `tests/Database/HearingRemindersTest.php` covers it.
+
+## Walk-in closed days (issue #354)
+Migration `2026_12_10_011900_list_walk_in_closed_days.php` (screen-index.md A29; Q135, Q137):
+- **`citizen.walk_in_closed_days()`**, for `gms_citizen`: the confirmed public holidays from today to 30 days ahead (Addis Ababa days), from `sla.holiday_dates`, soonest first.
+- **App:** `App\Actions\Directory\CitizenDirectory::walkInClosedDays`; `GET /api/v1/walk-in-points` (operation `listWalkInPoints`) adds `closed_on`, a list of dates, under the same five-minute cache.
+
+`tests/Database/WalkInPointsTest.php` covers it.

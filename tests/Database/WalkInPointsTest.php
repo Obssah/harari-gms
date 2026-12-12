@@ -256,3 +256,43 @@ it('lets caches keep the list for five minutes, one copy per language', function
         ->and($response->headers->get('Vary'))->toContain('Accept-Language')
         ->and($response->json('points'))->toBe([]);
 });
+
+/** The Addis Ababa day $days from today, Y-m-d. */
+function wlkDay(int $days): string
+{
+    return (string) DB::scalar("SELECT ((now() AT TIME ZONE 'Africa/Addis_Ababa')::date + ?::integer)::text", [$days]);
+}
+
+/** A movable holiday $days from today, confirmed unless $confirmed is false, removed when $removed. */
+function wlkHoliday(int $days, string $key, bool $confirmed = true, bool $removed = false): void
+{
+    DB::insert(
+        'INSERT INTO sla.holidays (name_key, gregorian_date, eth_year, entered_by, confirmed_by, confirmed_at, removed_by, removed_at)
+         VALUES (?, ?::date, 2019, ?, ?, CASE WHEN ? THEN now() END, ?, CASE WHEN ? THEN now() END)',
+        [$key, wlkDay($days), test()->granter, $confirmed ? test()->approver : null, $confirmed,
+            $removed ? test()->approver : null, $removed],
+    );
+}
+
+it('gives the citizen the confirmed public holidays from today to 30 days ahead, soonest first', function () {
+    wlkHoliday(30, 'sla.holiday.wlk_last');
+    wlkHoliday(4, 'sla.holiday.wlk_soon');
+    wlkHoliday(0, 'sla.holiday.wlk_today');
+    wlkHoliday(31, 'sla.holiday.wlk_too_far');
+    wlkHoliday(-1, 'sla.holiday.wlk_yesterday');
+    wlkHoliday(6, 'sla.holiday.wlk_unconfirmed', confirmed: false);
+    wlkHoliday(8, 'sla.holiday.wlk_removed', removed: true);
+    wlkHoliday(4, 'sla.holiday.wlk_same_day');
+
+    expect(wlkGet('/api/v1/walk-in-points')->assertOk()->json('closed_on'))->toBe([wlkDay(0), wlkDay(4), wlkDay(30)]);
+});
+
+it('gives the citizen no closed day when no holiday is near', function () {
+    wlkHoliday(45, 'sla.holiday.wlk_later');
+
+    expect(wlkGet('/api/v1/walk-in-points')->assertOk()->json('closed_on'))->toBe([]);
+});
+
+it('keeps the closed days to the citizen site', function (string $role) {
+    expect(test()->asRole($role, null, fn () => wlkState('SELECT citizen.walk_in_closed_days()')))->toBe('42501');
+})->with(['gms_staff', 'gms_worker']);

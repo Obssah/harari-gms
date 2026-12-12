@@ -9,7 +9,9 @@ use Illuminate\Http\JsonResponse;
  * GET /api/v1/walk-in-points (operation listWalkInPoints; issue #350;
  * Q135): where a citizen can file in person with staff help (screen A29),
  * in the answer's language, each name with its own language, the days of
- * the week (1 Monday to 7 Sunday) and the opening times in Addis Ababa.
+ * the week (1 Monday to 7 Sunday) and the opening times in Addis Ababa;
+ * and the public holidays of the next 30 days, when every desk is shut
+ * (issue #354; Q137).
  */
 final class WalkInController
 {
@@ -30,6 +32,6 @@ final class WalkInController
             'closes' => $row->closes,
         ], $directory->walkInPoints(app()->getLocale()));
 
-        return ReferenceResponse::json(['points' => $points]);
+        return ReferenceResponse::json(['points' => $points, 'closed_on' => $directory->walkInClosedDays()]);
     }
 }

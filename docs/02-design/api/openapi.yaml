@@ -165,6 +165,8 @@ paths:
         of the answer's fallback chain with an approved translation, with
         the language it is in. Days run from 1 (Monday) to 7 (Sunday); the
         opening times are Addis Ababa wall-clock times. No free text.
+        `closed_on` (issue #354; Q137) gives the confirmed public holidays
+        from today to 30 days ahead, soonest first, when every desk is shut.
       x-status: live
       x-action: App\Actions\Directory\CitizenDirectory::walkInPoints
       parameters:
@@ -185,6 +187,12 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/WalkInPoint'
+                  closed_on:
+                    type: array
+                    description: Public holidays, Addis Ababa dates, when every desk is shut.
+                    items:
+                      type: string
+                      format: date
         '422':
           $ref: '#/components/responses/Invalid'
 

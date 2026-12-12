@@ -57,6 +57,21 @@ final class CitizenDirectory
     }
 
     /**
+     * The confirmed public holidays from today to 30 days ahead, as
+     * Y-m-d, soonest first, on which the walk-in desks are shut (A29;
+     * issue #354; Q137).
+     *
+     * @return list<string>
+     */
+    public function walkInClosedDays(): array
+    {
+        /** @var list<object{d: string}> $rows */
+        $rows = DB::select('SELECT d::text AS d FROM citizen.walk_in_closed_days() d');
+
+        return array_column($rows, 'd');
+    }
+
+    /**
      * The active category tree for the category step (A07; issue #254), in
      * tree order: a category shows only when it and every one above it are
      * active.
