@@ -164,4 +164,6 @@ it('links the case, lists the link, and no longer offers that action', function 
             'Hold requests',
         ]);
     expect(array_column($page->instance()->correctiveActions(), 'office'))->toBe(['Synthetic Office Ccl', 'Synthetic Office Ccl']);
+    expect(app(CorrectiveActions::class)->forCase($this->supervisor, 'not-a-uuid'))->toBe([])
+        ->and(array_column(app(CorrectiveActions::class)->forCase($this->supervisor, $this->case), 'id'))->toBe([$this->managed, $this->owned]);
 });
