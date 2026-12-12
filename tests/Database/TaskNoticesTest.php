@@ -89,8 +89,9 @@ beforeEach(function () {
 
 it('tells the assignee of a task someone else gave them, and nobody else', function () {
     tknTask($this->case, $this->colleague, $this->officer);
+    tknTask($this->otherCase, $this->colleague, $this->officer, 0);
 
-    expect(tknItems($this->colleague))->toBe(['task_assigned HR-2026-TKN01'])
+    expect(tknItems($this->colleague))->toBe(['task_due HR-2026-TKN02', 'task_assigned HR-2026-TKN01', 'task_assigned HR-2026-TKN02'])
         ->and(tknItems($this->officer))->toBe([])
         ->and(tknItems($this->supervisor))->toBe([]);
 });
@@ -113,9 +114,9 @@ it('lists a task due on its Addis Ababa day and while it is overdue, and not bef
 it('keeps a given task for 30 days, and a due one while it stays open', function () {
     tknTask($this->case, $this->colleague, $this->officer, 5, 29);
     tknTask($this->otherCase, $this->colleague, $this->officer, 5, 31);
-    tknTask($this->otherCase, $this->colleague, $this->officer, -1, 31);
+    tknTask($this->otherCase, $this->colleague, $this->officer, -40, 50);
 
-    expect(tknItems($this->colleague))->toBe(['task_assigned HR-2026-TKN01', 'task_due HR-2026-TKN02']);
+    expect(tknItems($this->colleague))->toBe(['task_due HR-2026-TKN02', 'task_assigned HR-2026-TKN01']);
 });
 
 it('drops a task once it is done or cancelled', function () {
@@ -128,9 +129,11 @@ it('drops a task once it is done or cancelled', function () {
 
 it('says nothing of a task on a case the assignee can no longer see', function () {
     tknTask($this->case, $this->colleague, $this->officer, 0);
-    DB::update("UPDATE access.role_assignments SET valid_to = now() - interval '1 minute' WHERE staff_user_id = ?", [$this->colleague->id]);
+    tknTask($this->otherCase, $this->colleague, $this->officer, 0);
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $this->colleague->id]);
 
-    expect(tknItems($this->colleague))->toBe([]);
+    expect(tknItems($this->colleague))->toBe(['task_due HR-2026-TKN02', 'task_assigned HR-2026-TKN02'])
+        ->and(tknQueue($this->colleague, 'daily', tknTomorrowMorning()))->toBe('queued 1');
 });
 
 it('shows them in the centre with the case and its reference, the due one at the start of its day', function () {
