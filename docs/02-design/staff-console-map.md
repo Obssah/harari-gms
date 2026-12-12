@@ -273,6 +273,10 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **"Cases"** on a row shows what the action will do, its outcome once closed, and the cases it answers, most recently linked first. Each case links to its C05 page and shows who linked it and when.
   - **"Open a corrective action":** for a supervisor or office head of an active office. It asks for the office, an active root cause, a title (5–200 characters), what will be done (10–2,000), an owner and a due date from today in Addis Ababa. The owners offered are those `cases.corrective_action_owners` lists for the office: active staff who work for it, the same rule `cases.open_corrective_action` checks (`database/README.md`, "Who may own a corrective action").
   - Changing the owner or due date, and closing an action, come in part b; linking a case from the case page comes after.
+- **Result (2026-12-12, #518): C16 corrective actions page, part b.** On each open action of an office the person manages as a supervisor or office head, through `CorrectiveActions` of #309 (Q115):
+  - **"Change the owner or due date"** opens with the current owner and due date filled in. It offers the owners `cases.corrective_action_owners` lists for the action's office, and due dates from today in Addis Ababa. It sends only what changed; with no change, it says "Nothing changed" and writes nothing.
+  - **"Close the action"** closes it as done or dropped, with an outcome of 10–2,000 characters. Closing is final; the action stays in the list with its outcome.
+  - Neither action is shown on a closed action or to staff who do not manage its office. No database change.
 
 ## 5. Screen map: the `admin` panel
 

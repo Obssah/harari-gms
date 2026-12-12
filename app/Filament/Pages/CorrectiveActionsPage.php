@@ -33,7 +33,9 @@ use LogicException;
  * CorrectiveActions (#309). The actions of the offices the person's scope
  * covers, open ones first, soonest due; the cases each one answers; and,
  * for a supervisor or office head, opening an action for a root cause
- * with an owner who works for the office and a due date.
+ * with an owner who works for the office and a due date. Part b (issue
+ * #518): the manager of an open action changes its owner or due date, or
+ * closes it as done or dropped with an outcome.
  */
 final class CorrectiveActionsPage extends Page implements HasTable
 {
@@ -49,6 +51,9 @@ final class CorrectiveActionsPage extends Page implements HasTable
     public const REFUSALS = [CorrectiveActionRefused::class, CorrectiveActionNotFound::class];
 
     protected string $view = 'filament.pages.corrective-actions';
+
+    /** @var array<string, string>|null the offices the person manages, for this request */
+    private ?array $managed = null;
 
     protected static ?string $slug = 'corrective-actions';
 
@@ -94,6 +99,16 @@ final class CorrectiveActionsPage extends Page implements HasTable
         return $rows;
     }
 
+    /**
+     * How an action closes (CorrectiveActions::CLOSED_AS), as staff read it.
+     *
+     * @return array<string, string>
+     */
+    public static function closedAs(): array
+    {
+        return ['done' => __('Done'), 'dropped' => __('Dropped')];
+    }
+
     /** An action's status as staff read it: open, overdue, done or dropped. */
     public static function status(string $status, bool $overdue): string
     {
@@ -129,7 +144,20 @@ final class CorrectiveActionsPage extends Page implements HasTable
      */
     private function offices(): array
     {
-        return app(CorrectiveActions::class)->offices($this->user());
+        return $this->managed ??= app(CorrectiveActions::class)->offices($this->user());
+    }
+
+    /**
+     * Whether the person manages the row's action while it is open: a
+     * supervisor or office head of its office.
+     *
+     * @param  array<string, mixed>  $record
+     */
+    private function manages(array $record): bool
+    {
+        return ($record['status'] ?? null) === 'open'
+            && is_string($record['office_id'] ?? null)
+            && array_key_exists($record['office_id'], $this->offices());
     }
 
     /**
@@ -197,6 +225,41 @@ final class CorrectiveActionsPage extends Page implements HasTable
                 TextColumn::make('cases')->label(__('Cases')),
             ])
             ->recordActions([
+                Action::make('change_action')
+                    ->label(__('Change the owner or due date'))
+                    ->icon('heroicon-o-pencil-square')
+                    ->visible(fn (array $record): bool => $this->manages($record))
+                    ->fillForm(fn (array $record): array => ['owner' => $record['owner_id'] ?? null, 'due' => $record['due_on'] ?? null])
+                    ->schema(fn (array $record): array => [
+                        Select::make('owner')->label(__('Owner'))->options($this->owners(self::text($record, 'office_id')))->required(),
+                        DatePicker::make('due')->label(__('Due on'))->required()->native(false)->format('Y-m-d')
+                            ->minDate(fn (): string => CarbonImmutable::now('Africa/Addis_Ababa')->toDateString()),
+                    ])
+                    ->action(fn (array $data, array $record, Action $action) => ConsoleChange::run($action, function () use ($data, $record): bool {
+                        $owner = self::text($data, 'owner') === self::text($record, 'owner_id') ? null : self::text($data, 'owner');
+                        $due = self::text($data, 'due') === self::text($record, 'due_on') ? null : self::text($data, 'due');
+                        if ($owner === null && $due === null) {
+                            return false;
+                        }
+                        app(CorrectiveActions::class)->change($this->user(), self::text($record, 'id'), $owner, $due, StaffAddress::current());
+
+                        return true;
+                    }, self::REFUSALS)),
+                Action::make('close_action')
+                    ->label(__('Close the action'))
+                    ->icon('heroicon-o-check-circle')
+                    ->color('danger')
+                    ->visible(fn (array $record): bool => $this->manages($record))
+                    ->modalDescription(__('Closing is final. The action stays in the list with its outcome, and no case can be linked to it any more.'))
+                    ->schema([
+                        Select::make('closed_as')->label(__('Closed as'))->options(self::closedAs())->required(),
+                        Textarea::make('outcome')->label(__('Outcome'))->required()->minLength(10)->maxLength(2000)->rows(4),
+                    ])
+                    ->action(fn (array $data, array $record, Action $action) => ConsoleChange::run($action, function () use ($data, $record): bool {
+                        app(CorrectiveActions::class)->close($this->user(), self::text($record, 'id'), self::text($data, 'closed_as'), self::text($data, 'outcome'), StaffAddress::current());
+
+                        return true;
+                    }, self::REFUSALS)),
                 Action::make('cases')
                     ->label(__('Cases'))
                     ->icon('heroicon-o-queue-list')
