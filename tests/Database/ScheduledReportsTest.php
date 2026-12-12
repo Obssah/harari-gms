@@ -297,6 +297,8 @@ it('builds last month\'s report of each live schedule once, as a snapshot of the
     expect(scrBuild('2027-04-01 00:30:00+03'))->toBe(2)
         ->and(scrBuild('2027-04-20 00:30:00+03'))->toBe(0);
 
+    expect(DB::scalar("SELECT bool_and(built_at = '2027-04-01 00:30:00+03') FROM analytics.report_runs"))->toBeTrue();
+
     /** @var list<object{schedule_id: string, month: string, status: string, body: string, built_at: string}> $runs */
     $runs = DB::select('SELECT schedule_id, month::text AS month, status, body::text AS body, built_at FROM analytics.report_runs ORDER BY schedule_id = ? DESC', [$region]);
     $regionBody = json_decode($runs[0]->body, true);
