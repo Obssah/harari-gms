@@ -11,6 +11,7 @@ use App\Domain\Config\CategoryChangeRefused;
 use App\Domain\Config\CategoryKeyTaken;
 use App\Domain\Config\CategoryNotFound;
 use App\Filament\Admin\Pages\Concerns\ContentOwnersOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StepUpCode;
 use BackedEnum;
@@ -36,6 +37,7 @@ use Filament\Tables\Table;
 final class CategoriesPage extends Page implements HasTable
 {
     use ContentOwnersOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     public const REFUSALS = [CategoryChangeRefused::class, CategoryKeyTaken::class, CategoryNotFound::class];
