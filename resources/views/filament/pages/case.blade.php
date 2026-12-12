@@ -111,6 +111,25 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('No-response requests')" :description="__('An officer asks to close for no response; a supervisor decides. Oldest first.')">
+        @php($noResponseRequests = $this->noResponseRequests())
+        @if ($noResponseRequests === [])
+            <p class="text-sm">{{ __('No one has asked to close this case for no response.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($noResponseRequests as $request)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ __('Asked by :name, :at', ['name' => $request['by'], 'at' => $request['at']]) }}</p>
+                        <p>{{ $request['decision'] }}@if ($request['decided_at'] !== null) · {{ __(':name, :at', ['name' => $request['decided_by'], 'at' => $request['decided_at']]) }}@endif</p>
+                        @if ($request['decline_reason'] !== null)
+                            <p>{{ __('Why it was declined: :reason', ['reason' => $request['decline_reason']]) }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
         @php($notes = $this->notes())
         @if ($notes === [])

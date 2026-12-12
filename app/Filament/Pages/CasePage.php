@@ -7,16 +7,19 @@ use App\Actions\Cases\AddInternalNote;
 use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\CloseEarly;
 use App\Actions\Cases\DecideHoldRequest;
+use App\Actions\Cases\DecideNoResponseRequest;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListHoldRequests;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
+use App\Actions\Cases\ListNoResponseRequests;
 use App\Actions\Cases\ListResolutionProposals;
 use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\RequestHold;
 use App\Actions\Cases\RequestInformation;
+use App\Actions\Cases\RequestNoResponseClosure;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\TransitionCase;
@@ -94,7 +97,14 @@ use LogicException;
  * may not hold a case, asks a supervisor to; a supervisor approves the
  * waiting request, keeping its review date or setting a new one, or
  * declines it with a reason the citizen never sees. The requests are
- * listed. Other actions and tabs come later.
+ * listed.
+ *
+ * Part j (issue #476): T20, closing a case for no response (#366, Q143).
+ * The case officer asks a supervisor once the no-reply period and the
+ * reminders have passed; a supervisor, never the one who asked, approves
+ * the waiting request or declines it with a reason, or closes the case
+ * directly when no request waits. The requests are listed. Other actions
+ * and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -124,6 +134,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request and again after a change */
     private ?array $holdRequests = null;
+
+    /** @var ?list<array<string, mixed>> read once per request and again after a change */
+    private ?array $noResponseRequests = null;
 
     /** @var ?array<string, string> action => role, read once per request and again after a change */
     private ?array $transitions = null;
@@ -367,6 +380,53 @@ final class CasePage extends Page
     private function waitingHoldRequest(): ?string
     {
         foreach ($this->holdRequests() as $request) {
+            if ($request['waiting'] === true) {
+                return is_string($request['id']) ? $request['id'] : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The officers' requests to close the case for no response, oldest
+     * first, each with its decision (T20; Q143).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function noResponseRequests(): array
+    {
+        if ($this->noResponseRequests !== null) {
+            return $this->noResponseRequests;
+        }
+
+        try {
+            $requests = app(ListNoResponseRequests::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return $this->noResponseRequests = array_map(fn (array $request): array => [
+            'id' => $request['id'],
+            'waiting' => $request['decision'] === null,
+            'by' => $request['requested_by_name'],
+            'at' => MyWorkPage::time($request['requested_at']),
+            'decision' => match ($request['decision']) {
+                'approved' => __('Approved: the case was closed for no response'),
+                'declined' => __('Declined'),
+                'lapsed' => __('Lapsed: the citizen answered or the request was cancelled first'),
+                default => __('Waiting for a decision'),
+            },
+            'decided_by' => $request['decided_by_name'],
+            'decided_at' => $request['decided_at'] === null ? null : MyWorkPage::time($request['decided_at']),
+            'decline_reason' => $request['decline_reason'],
+        ], $requests);
+    }
+
+    /** The no-response request waiting for a decision, if any. */
+    private function waitingNoResponseRequest(): ?string
+    {
+        foreach ($this->noResponseRequests() as $request) {
             if ($request['waiting'] === true) {
                 return is_string($request['id']) ? $request['id'] : null;
             }
@@ -637,6 +697,47 @@ final class CasePage extends Page
                         return true;
                     });
                 }),
+            Action::make('request_no_response')
+                ->label(__('Ask a supervisor to close for no response'))
+                ->icon('heroicon-o-clock')
+                ->requiresConfirmation()
+                ->modalDescription(__('Once the no-reply period and the reminders have passed, a supervisor approves or declines the request. Until then the case keeps waiting for the citizen.'))
+                ->visible(fn (): bool => isset($this->transitions()['cancel_request']) && ! isset($this->transitions()['close_no_response']) && $this->waitingNoResponseRequest() === null)
+                ->action(fn (Action $action) => $this->change($action, fn (): bool => app(RequestNoResponseClosure::class)->handle(
+                    $this->user(), $this->case, StaffAddress::current(),
+                ) !== '')),
+            Action::make('approve_no_response')
+                ->label(__('Approve the closure request'))
+                ->icon('heroicon-o-check')
+                ->requiresConfirmation()
+                ->modalDescription(__('The case closes for no response. You cannot approve your own request.'))
+                ->visible(fn (): bool => $this->waitingNoResponseRequest() !== null && isset($this->transitions()['close_no_response']))
+                ->action(function (Action $action): void {
+                    $this->change($action, function (): bool {
+                        app(DecideNoResponseRequest::class)->approve($this->user(), $this->waitingNoResponseRequest() ?? '', StaffAddress::current());
+
+                        return true;
+                    });
+                }),
+            $this->reasoned('decline_no_response', __('Decline the closure request'), 'heroicon-o-x-mark', __('The case keeps waiting for the citizen. The officer sees your reason; the citizen never does.'))
+                ->visible(fn (): bool => $this->waitingNoResponseRequest() !== null && isset($this->transitions()['close_no_response']))
+                ->action(function (array $data, Action $action): void {
+                    $this->change($action, function () use ($data): bool {
+                        app(DecideNoResponseRequest::class)->decline($this->user(), $this->waitingNoResponseRequest() ?? '', self::reason($data), StaffAddress::current());
+
+                        return true;
+                    });
+                }),
+            Action::make('close_no_response')
+                ->label(__('Close for no response'))
+                ->icon('heroicon-o-lock-closed')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->modalDescription(__('The citizen did not answer within the no-reply period, after the reminders. The case closes, with no response as the reason.'))
+                ->visible(fn (): bool => isset($this->transitions()['close_no_response']) && $this->waitingNoResponseRequest() === null)
+                ->action(fn (Action $action) => $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
+                    $this->user(), $this->case, CaseAction::CloseNoResponse, $this->transitions()['close_no_response'] ?? '', sourceIp: StaffAddress::current(),
+                ) !== '')),
             Action::make('propose_resolution')
                 ->label(__('Propose a resolution'))
                 ->icon('heroicon-o-check-badge')
@@ -803,6 +904,7 @@ final class CasePage extends Page
         $this->overview = null;
         $this->transitions = null;
         $this->holdRequests = null;
+        $this->noResponseRequests = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
