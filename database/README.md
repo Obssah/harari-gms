@@ -2407,3 +2407,10 @@ Migration `2026_12_10_013600_create_identity_upgrade.php` (screen A23; domain-mo
 - **App:** `App\Actions\Citizen\AddIdentity`; on /api/v1, `POST /account/cases/{caseId}/identity` (operation `addIdentity`), with the session as the bearer token and the case proof in the body.
 
 `tests/Database/AddIdentityTest.php` covers it.
+
+## Adding your identity to an anonymous case, part b: confidential (issue #400)
+Migration `2026_12_10_013700_create_identity_seal.php` (screen A23; domain-model.md §4.1, §4.2; Q159):
+- **`citizen.seal_identity(case, proof, sealed values)`**, for `gms_citizen`: the holder of the proof for an anonymous case that is not closed seals a name (and the represented person, when a representative filed the case) under vault-kek and, optionally, a contact under contact-kek, with the same checks as a confidential filing (#74). The case becomes confidential; its filer is a new random (v4) vault pointer, which `cases.guard_identity` (#398) lets an anonymous case take once. No sign-in is needed. A wrong proof or a tombstoned case gets `P0002`; a case that is not anonymous, or is closed, gets `55000`; missing or malformed sealed values, or a representative's case without the represented person, get `22023`. Audited as `case.identity_sealed`, recording only whether a contact was given.
+- **App:** `App\Actions\Citizen\SealCaseIdentity`, which seals the values with `SealIdentity` before they leave the process; on /api/v1, `POST /cases/{caseId}/confidential` (operation `sealIdentity`), with the case proof as the bearer token.
+
+`tests/Database/SealIdentityTest.php` covers it.

@@ -140,6 +140,8 @@ Route::prefix('api/v1')
                     Route::post('retaliation-checkins/{afterDays}', [CaseController::class, 'answerRetaliationCheckin'])
                         ->whereIn('afterDays', ['30', '90', '180'])->name('api.v1.cases.retaliation-checkins.answer');
                     Route::post('receipt-copy', [CaseController::class, 'receiptCopy'])->name('api.v1.cases.receipt-copy');
+                    // Sealing a name on an anonymous case (issue #400): one-way.
+                    Route::post('confidential', [CaseController::class, 'sealIdentity'])->name('api.v1.cases.confidential');
                 });
             });
         });

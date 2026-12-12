@@ -1533,6 +1533,59 @@ paths:
           $ref: '#/components/responses/Invalid'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /cases/{caseId}/confidential:
+    post:
+      operationId: sealIdentity
+      tags: [case]
+      summary: Make an anonymous case confidential, with a sealed name (screen A23)
+      description: |
+        Issue #400; domain-model.md §4.1; Q159. The holder of the case's
+        proof gives a name (and the represented person, when a
+        representative filed the case) and, optionally, a contact. They are
+        sealed in the vault at once, as for a confidential filing, and the
+        case becomes confidential. One-way: never back to anonymous. Only an
+        anonymous case that is not closed: any other is a 409. A
+        representative's case without the represented person is a 422. No
+        sign-in is needed.
+      x-status: live
+      x-action: App\Actions\Citizen\SealCaseIdentity::seal
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 200
+                represented_person:
+                  type: [string, 'null']
+                  maxLength: 200
+                contact_channel:
+                  type: [string, 'null']
+                  enum: [sms, email, null]
+                contact:
+                  type: [string, 'null']
+                  maxLength: 254
+                  description: An Ethiopian mobile number for sms, an email address for email.
+      responses:
+        '204':
+          description: Sealed; the case is confidential.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /cases/{caseId}/letters/{letterId}/pdf:
     get:
