@@ -264,6 +264,7 @@ it('lists the actions of the offices the person covers, open ones first, soonest
     $overdue = craOpen($this->supervisor, title: 'Synthetic: overdue action', due: craToday(5));
     DB::update('UPDATE cases.corrective_actions SET due_on = ?::date WHERE id = ?', [craToday(-3), $overdue]);
     $closedFirst = craOpen($this->supervisor, title: 'Synthetic: closed first');
+    DB::update('UPDATE cases.corrective_actions SET due_on = ?::date WHERE id = ?', [craToday(-3), $closedFirst]);
     craClose($this->supervisor, $closedFirst);
     $closedSecond = craOpen($this->supervisor, title: 'Synthetic: closed second');
     craClose($this->supervisor, $closedSecond, 'dropped');
@@ -349,6 +350,13 @@ it('lets the owner or a manager link the cases with the action\'s root cause', f
         ->and(craCases($this->colleague, 'not-a-uuid'))->toBe([]);
 });
 
+it('records a manager who owns the action as the manager when linking', function () {
+    $id = craOpen($this->head, owner: $this->supervisor->id);
+    craLink($this->supervisor, $id, $this->case);
+
+    expect(craEvents($id)[1]->actor_role)->toBe('supervisor');
+});
+
 it('links only a case whose current root cause is the action\'s, once', function () {
     $id = craOpen($this->supervisor);
     $other = craCase('HR-2026-CRA03', $this->officeA, 'unclear_rule');
@@ -417,6 +425,13 @@ it('lets a manager close an action as done or dropped, with an outcome and wheth
         ->and(json_decode(craEvents($dropped)[1]->data, true))->toBe(['late' => true, 'status' => 'dropped']);
 });
 
+it('does not call an action closed on its due date late', function () {
+    $id = craOpen($this->supervisor, due: craToday());
+    craClose($this->supervisor, $id);
+
+    expect(json_decode(craEvents($id)[1]->data, true))->toBe(['late' => false, 'status' => 'done']);
+});
+
 it('closes an action only once, by a manager, with a real outcome', function () {
     $id = craOpen($this->supervisor);
 
@@ -468,6 +483,16 @@ it('keeps what an action was opened with, and a closed action whole', function (
         ->and($truncate?->getMessage())->toContain('append-only');
 });
 
+it('refuses an untrimmed title at the table too', function () {
+    $e = craThrown(fn () => DB::transaction(fn () => DB::insert(
+        "INSERT INTO cases.corrective_actions (office_id, root_cause_code, title, details, owner_id, due_on, opened_by)
+         VALUES (?, 'late_service', ' Synthetic: padded title ', ?, ?, current_date, ?)",
+        [$this->officeA, CRA_DETAILS, $this->owner->id, $this->supervisor->id],
+    )));
+
+    expect($e?->getCode())->toBe('23514');
+});
+
 it('refuses deleting an open action', function () {
     $id = craOpen($this->supervisor);
     $e = craThrown(fn () => DB::transaction(fn () => DB::delete('DELETE FROM cases.corrective_actions WHERE id = ?', [$id])));
@@ -485,7 +510,9 @@ it('checks a closed action is whole at the table', function (string $set) {
     'closed without a person' => ["status = 'done', outcome = 'Synthetic: an outcome', closed_at = now()"],
     'closed without an outcome' => ["status = 'done', closed_by = opened_by, closed_at = now()"],
     'open with a close time' => ['closed_at = now()'],
-    'an unknown status' => ["status = 'paused'"],
+    'an unknown status' => ["status = 'paused', outcome = 'Synthetic: an outcome', closed_by = opened_by, closed_at = now()"],
+    'closed with nothing else' => ["status = 'done'"],
+    'open with all the closing parts' => ["outcome = 'Synthetic: an outcome', closed_by = opened_by, closed_at = now()"],
 ]);
 
 it('keeps the links append-only and shows them only with both sides visible', function () {
@@ -504,6 +531,20 @@ it('keeps the links append-only and shows them only with both sides visible', fu
         ->and(craCases($this->supervisor, $id))->toHaveCount(1)
         ->and(craCases($excluded, $id))->toBe([])
         ->and(craCases($this->otherSupervisor, $id))->toBe([]);
+
+    // the link rows themselves, read directly under RLS
+    $links = fn (StaffUser $who): int => (int) craAsStaff(function () use ($who): mixed {
+        DB::select("SELECT set_config('app.staff_id', ?, false)", [$who->id]);
+
+        return DB::scalar('SELECT count(*) FROM cases.corrective_action_cases');
+    });
+    $elsewhere = craOpen($this->regional, office: $this->officeB, owner: $this->regional->id);
+    craLink($this->regional, $elsewhere, craCase('HR-2026-CRA09', $this->officeA));
+
+    expect($links($this->regional))->toBe(2)
+        ->and($links($this->supervisor))->toBe(1)
+        ->and($links($excluded))->toBe(0)
+        ->and($links($this->otherSupervisor))->toBe(0);
 });
 
 it('grants the functions to staff only, and the helpers to no one', function () {
