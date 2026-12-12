@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Cases\AddInternalNote;
 use App\Actions\Cases\ClearUrgent;
+use App\Actions\Cases\CloseEarly;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListInternalNotes;
@@ -17,9 +18,11 @@ use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\TransitionCase;
 use App\Actions\Config\RootCauseList;
+use App\Actions\Directory\ReferralDestinations;
 use App\Actions\Sla\EscalateManually;
 use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
+use App\Domain\Cases\ClosureReason;
 use App\Domain\Cases\HoldReason;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
@@ -71,7 +74,13 @@ use LogicException;
  * (T11, ProposeResolution, #236), and a supervisor who did not propose it
  * approves it with a step-up (T12) or returns it with a reason (T13). The
  * proposals and their decisions are listed. Which outcomes and return
- * reasons are offered is Q164. Other actions and tabs come later.
+ * reasons are offered is Q164.
+ *
+ * Part g (issue #470): T4, closing a case early (CloseEarly, #270): the
+ * triage officer redirects the citizen to a body in the referral
+ * directory, or does not accept the grievance and tells the citizen why,
+ * in the case language. The reasons offered are Q165. Other actions and
+ * tabs come later.
  */
 final class CasePage extends Page
 {
@@ -345,6 +354,47 @@ final class CasePage extends Page
     }
 
     /**
+     * Why a case is redirected to another body (T4; Q165).
+     *
+     * @return array<string, string>
+     */
+    public static function redirectReasons(): array
+    {
+        return [
+            'another_body' => __('Another public body handles this'),
+            'court_matter' => __('A matter for the courts'),
+            'police_matter' => __('A matter for the police'),
+        ];
+    }
+
+    /**
+     * Why a grievance is not accepted (T4; Q165).
+     *
+     * @return array<string, string>
+     */
+    public static function notAcceptedReasons(): array
+    {
+        return [
+            'outside_mandate' => __('Outside the office\'s mandate'),
+            'no_grievance' => __('No grievance is described'),
+            'already_decided' => __('Already decided, with nothing new'),
+            'abusive' => __('Abusive, or not a real grievance'),
+        ];
+    }
+
+    /**
+     * The active referral destinations (D09), code => name.
+     *
+     * @return array<string, string>
+     */
+    private function referrals(): array
+    {
+        $active = array_filter(app(ReferralDestinations::class)->list($this->user()), fn (array $destination): bool => $destination['active']);
+
+        return array_column($active, 'name', 'code');
+    }
+
+    /**
      * The languages a note may be written in (cases.add_internal_note).
      *
      * @return array<string, string>
@@ -483,7 +533,7 @@ final class CasePage extends Page
                     self::text($data, 'outcome'),
                     self::text($data, 'explanation'),
                     self::text($data, 'corrective_action'),
-                    self::text($data, 'root_cause') === '' ? null : self::text($data, 'root_cause'),
+                    self::optional($data, 'root_cause'),
                     StaffAddress::current(),
                 ) !== '')),
             Action::make('approve_resolution')
@@ -508,6 +558,44 @@ final class CasePage extends Page
                 ])
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
                     $this->user(), $this->case, CaseAction::ReturnProposal, $this->transitions()['return_proposal'] ?? '', self::text($data, 'reason'), sourceIp: StaffAddress::current(),
+                ) !== '')),
+            Action::make('redirect')
+                ->label(__('Redirect the citizen'))
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->modalDescription(__('The case closes, and the citizen is told where to go instead. They may appeal.'))
+                ->visible(fn (): bool => isset($this->transitions()['close_early']))
+                ->schema([
+                    Select::make('referral')->label(__('Where the citizen should go'))->options(fn (): array => $this->referrals())->required(),
+                    Select::make('reason')->label(__('Why'))->options(self::redirectReasons())->required(),
+                    $this->closureExplanation()->label(__('Anything more the citizen is told')),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(CloseEarly::class)->handle(
+                    $this->user(),
+                    $this->case,
+                    $this->transitions()['close_early'] ?? '',
+                    ClosureReason::Redirected,
+                    self::text($data, 'reason'),
+                    self::text($data, 'referral'),
+                    self::optional($data, 'explanation'),
+                    StaffAddress::current(),
+                ) !== '')),
+            Action::make('not_accept')
+                ->label(__('Do not accept'))
+                ->icon('heroicon-o-no-symbol')
+                ->modalDescription(__('The case closes, and the citizen reads why. They may appeal.'))
+                ->visible(fn (): bool => isset($this->transitions()['close_early']))
+                ->schema([
+                    Select::make('reason')->label(__('Why'))->options(self::notAcceptedReasons())->required(),
+                    $this->closureExplanation()->label(__('What the citizen is told'))->required(),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(CloseEarly::class)->handle(
+                    $this->user(),
+                    $this->case,
+                    $this->transitions()['close_early'] ?? '',
+                    ClosureReason::NotAccepted,
+                    self::text($data, 'reason'),
+                    explanation: self::text($data, 'explanation'),
+                    sourceIp: StaffAddress::current(),
                 ) !== '')),
             Action::make('note')
                 ->label(__('Add an internal note'))
@@ -578,6 +666,27 @@ final class CasePage extends Page
     private static function text(array $data, string $key): string
     {
         return is_string($data[$key] ?? null) ? $data[$key] : '';
+    }
+
+    /**
+     * A text that may be left out: null when empty.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function optional(array $data, string $key): ?string
+    {
+        $text = self::text($data, $key);
+
+        return $text === '' ? null : $text;
+    }
+
+    /** What the citizen reads about an early closure, in the case language. */
+    private function closureExplanation(): Textarea
+    {
+        return Textarea::make('explanation')
+            ->helperText(fn (): string => __('Write it in the case language: :language.', ['language' => $this->caseLanguage()]))
+            ->maxLength(4000)
+            ->rows(4);
     }
 
     /**
