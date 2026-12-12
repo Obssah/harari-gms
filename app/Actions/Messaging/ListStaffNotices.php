@@ -33,6 +33,10 @@ use Illuminate\Support\Facades\DB;
  * A report ready (issue #317; Q119) is a built monthly report the person
  * owns or receives and can read now. It has no case id and no reference
  * either.
+ *
+ * A task given (issue #337; Q129) is an open task, hearing or field visit
+ * someone else gave the person; a task due is one of theirs whose day has
+ * come, kept while it is open. Neither says what the task is.
  */
 final class ListStaffNotices
 {

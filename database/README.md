@@ -2107,3 +2107,14 @@ Migration `2026_12_10_011100_create_case_tasks.php` adds screen C05e, part a (da
 - **PHP:** `App\Actions\Cases\CaseTasks` (`forCase`, `mine`, `add`, `complete`, `cancel`).
 
 `tests/Database/CaseTasksTest.php` covers it.
+
+### Case tasks in the staff notification centre (issue #337)
+Migration `2026_12_10_011200_list_task_items.php` adds two items to `messaging.staff_notice_items` for the assignee of an open task, hearing or field visit on a case they can see (notifications.md §6; screen-index.md C05e; Q129). Its `down()` puts both functions back, byte for byte.
+
+- **`task_assigned`:** someone else gave them the task, at the time it was added. It shows for 30 days, like the other dated items.
+- **`task_due`:** the task's Addis Ababa day has come, at the start of that day. It stays while the task is open, like a due hold review.
+- **Not an item:** a task someone added for themselves, until it is due; a task done or cancelled. No item names the task's kind, title or place.
+- **Staff alerts:** `messaging.queue_staff_alerts_at` counts a case with a task due in a daily digest, as it does a due hold review; an immediate alert counts a newly given task's case once.
+- **The action:** `ListStaffNotices` returns them as `StaffNoticeKind::TaskAssigned` and `StaffNoticeKind::TaskDue`.
+
+`tests/Database/TaskNoticesTest.php` covers it.
