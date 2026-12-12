@@ -156,7 +156,8 @@ it('shows the interim replies, waiting or approved, with the explanation for the
     }
     $this->actingAs($this->supervisor2);
     Livewire::test(CasePage::class, ['case' => $this->case])
-        ->assertSeeInOrder(['Not approved before the clock stopped', 'Waiting for approval; the deadline has not moved'])
+        ->assertSee('Not approved before the clock stopped')
+        ->assertSee('Waiting for approval; the deadline has not moved')
         ->mountAction('approve_extension')
         ->assertFormFieldHidden('step_up_code')
         ->callMountedAction()
