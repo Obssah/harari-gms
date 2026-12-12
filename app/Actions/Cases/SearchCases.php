@@ -15,23 +15,28 @@ use InvalidArgumentException;
  * compared with its homophone letters folded; Harari is not (Q19). It
  * runs in the staff RLS context, so it finds only cases the person sees:
  * an excluded person gets no hit and no count. It returns no case text.
+ * Each hit names its lead office, for the C04 page (issue #456), in the
+ * function's own order.
  */
 final class SearchCases
 {
     public const MAX_RESULTS = 100;
 
     /**
-     * @return list<array{id: string, reference: string, state: string, lead_office_id: ?string, created_at: string, matched: string, rank: float}>
+     * @return list<array{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, created_at: string, matched: string, rank: float}>
      *
      * @throws InvalidArgumentException
      */
     public function handle(StaffUser $user, string $query, ?string $state = null, ?string $officeId = null, int $limit = 25): array
     {
         try {
-            /** @var list<object{id: string, reference: string, state: string, lead_office_id: ?string, created_at: string, matched: string, rank: float}> $rows */
+            /** @var list<object{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, created_at: string, matched: string, rank: float}> $rows */
             $rows = StaffContext::run($user->id, fn (): array => DB::select(
-                'SELECT id, reference, state, lead_office_id, created_at, matched, rank
-                 FROM cases.search_cases(?, ?, ?::uuid, ?::integer)',
+                'SELECT f.id, f.reference, f.state, f.lead_office_id, o.name AS lead_office_name, f.created_at, f.matched, f.rank
+                 FROM cases.search_cases(?, ?, ?::uuid, ?::integer)
+                   WITH ORDINALITY AS f (id, reference, state, lead_office_id, created_at, matched, rank, n)
+                 LEFT JOIN directory.offices o ON o.id = f.lead_office_id
+                 ORDER BY f.n',
                 [$query, $state, $officeId, $limit],
             ));
         } catch (QueryException $e) {
@@ -47,6 +52,7 @@ final class SearchCases
             'reference' => $row->reference,
             'state' => $row->state,
             'lead_office_id' => $row->lead_office_id,
+            'lead_office_name' => $row->lead_office_name,
             'created_at' => $row->created_at,
             'matched' => $row->matched,
             'rank' => (float) $row->rank,

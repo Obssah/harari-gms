@@ -74,9 +74,10 @@ it('finds a case by its reference, typed in any case, ahead of any text match', 
         ->and($rows[0]['matched'])->toBe('reference')
         ->and($rows[1]['matched'])->toBe('description')
         ->and($rows[0]['rank'])->toBeGreaterThan($rows[1]['rank'])
-        ->and(array_keys($rows[0]))->toBe(['id', 'reference', 'state', 'lead_office_id', 'created_at', 'matched', 'rank'])
+        ->and(array_keys($rows[0]))->toBe(['id', 'reference', 'state', 'lead_office_id', 'lead_office_name', 'created_at', 'matched', 'rank'])
         ->and($rows[0]['id'])->toBe($this->power)
         ->and($rows[0]['lead_office_id'])->toBe($this->office)
+        ->and($rows[0]['lead_office_name'])->toBe('Synthetic office A')
         ->and($rows[0]['state'])->toBe('registered');
 });
 

@@ -1,0 +1,192 @@
+<?php
+
+use App\Domain\Cases\CaseState;
+use App\Filament\Pages\SearchPage;
+use App\Models\StaffUser;
+use App\Support\Auth\StaffSession;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use PragmaRX\Google2FA\Google2FA;
+
+/*
+| The C04 search page (issue #456), over SearchCases (#242). Fixtures by
+| the test superuser; the site itself as gms_staff, so RLS and the
+| exclusion set apply. Synthetic staff, offices, cases and descriptions.
+*/
+
+/** A staff member who can sign in, with one role in force in $office, or for the region. */
+function srpStaff(string $email, string $role, ?string $office): StaffUser
+{
+    $user = new StaffUser(['name' => 'Staff '.$email, 'email' => $email]);
+    $user->password_hash = 'synthetic-password-srp';
+    $user->app_authentication_secret_enc = (new Google2FA)->generateSecretKey();
+    $user->mfa_confirmed_at = now();
+    $user->save();
+
+    DB::insert(
+        'INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by) VALUES (?, ?, ?, ?, ?, ?)',
+        [$user->id, $role, $office === null ? 'region' : 'office', $office, test()->granter, test()->approver],
+    );
+    DB::insert('INSERT INTO access.staff_scopes (staff_user_id, office_id) VALUES (?, ?)', [$user->id, $office]);
+
+    return $user->refresh();
+}
+
+/** A case of $office, or of none yet, with an English description, in $state. */
+function srpCase(string $reference, string $description, ?string $office, string $state = 'registered'): string
+{
+    $id = test()->case($reference, $office);
+    DB::update("UPDATE cases.cases SET description = ?, description_language = 'en' WHERE id = ?", [$description, $id]);
+    if ($state !== 'registered') {
+        DB::select("SELECT set_config('app.in_transition', 'on', true)");
+        DB::update('UPDATE cases.cases SET state = ? WHERE id = ?', [$state, $id]);
+        DB::select("SELECT set_config('app.in_transition', 'off', true)");
+    }
+
+    return $id;
+}
+
+beforeEach(function () {
+    $this->granter = $this->staff('Granter Srp');
+    $this->approver = $this->staff('Approver Srp');
+    $this->office = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-SRP-A', 'Synthetic Office Srp') RETURNING id");
+    $this->otherOffice = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-SRP-B', 'Synthetic Office Srp B') RETURNING id");
+    $this->officer = srpStaff('officer.srp@gms.invalid', 'case_officer', $this->office);
+    $this->auditor = srpStaff('auditor.srp@gms.invalid', 'auditor', $this->office);
+
+    $this->water = srpCase('HR-2026-SRP01', 'The water supply in our kebele has been cut for three weeks.', $this->office);
+    $this->power = srpCase('HR-2026-SRP02', 'No electricity at the health post since the storm.', $this->office);
+    $this->mention = srpCase('HR-2026-SRP03', 'Someone wrote hr-2026-srp02 in this description.', $this->office);
+    $this->triaged = srpCase('HR-2026-SRP04', 'The water pipes at the school are broken.', $this->office, 'triage');
+    srpCase('HR-2026-SRP09', 'The water tank of another office leaks.', $this->otherOffice);
+    $this->filed = (string) DB::scalar(
+        "SELECT to_char(created_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') FROM cases.cases WHERE id = ?",
+        [$this->power],
+    );
+
+    Filament::setCurrentPanel(Filament::getPanel('staff'));
+    DB::statement('SET ROLE gms_staff');
+});
+
+afterEach(function () {
+    DB::statement('RESET ROLE');
+});
+
+it('is for every case role, not for an auditor', function () {
+    $who = fn (StaffUser $user): bool => (function () use ($user): bool {
+        $this->actingAs($user);
+
+        return SearchPage::canAccess();
+    })->call($this);
+
+    expect([$who($this->officer), $who($this->auditor)])->toBe([true, false]);
+});
+
+it('serves the page to an officer', function () {
+    StaffSession::start(session()->driver());
+
+    $this->actingAs($this->officer)->get('/search')->assertOk()->assertSee('Search cases');
+});
+
+it('refuses the page over HTTP to an auditor', function () {
+    StaffSession::start(session()->driver());
+
+    $this->actingAs($this->auditor)->get('/search')->assertForbidden();
+});
+
+it('finds a case by its reference ahead of a text match, with what matched, its office and when it was filed', function () {
+    $this->actingAs($this->officer);
+
+    Livewire::test(SearchPage::class)
+        ->searchTable('  hr-2026-srp02 ')
+        ->assertSeeInOrder(['HR-2026-SRP02', 'HR-2026-SRP03'])
+        ->assertDontSee('HR-2026-SRP01')
+        ->assertTableColumnFormattedStateSet('reference', 'HR-2026-SRP02', $this->power)
+        ->assertTableColumnFormattedStateSet('matched', 'Reference', $this->power)
+        ->assertTableColumnFormattedStateSet('matched', 'Description', $this->mention)
+        ->assertTableColumnFormattedStateSet('state', 'Registered', $this->power)
+        ->assertTableColumnFormattedStateSet('lead_office_name', 'Synthetic Office Srp', $this->power)
+        ->assertTableColumnFormattedStateSet('created_at', $this->filed, $this->power)
+        ->assertDontSee('No electricity');
+});
+
+it('finds words from the description, only in the cases the person may see', function () {
+    $this->actingAs($this->officer);
+
+    Livewire::test(SearchPage::class)
+        ->searchTable('water')
+        ->assertSee('HR-2026-SRP01')
+        ->assertSee('HR-2026-SRP04')
+        ->assertDontSee('HR-2026-SRP09')
+        ->assertDontSee('HR-2026-SRP02')
+        ->assertTableColumnFormattedStateSet('state', 'Triage', $this->triaged);
+});
+
+it('shows a regional searcher a case with no lead office yet, and every hit up to the limit', function () {
+    (function () {
+        DB::statement('RESET ROLE');
+        $this->regional = srpStaff('regional.srp@gms.invalid', 'supervisor', null);
+        srpCase('HR-2026-SRP05', 'Water was promised at the new kebele office.', null);
+        DB::statement('SET ROLE gms_staff');
+    })->call($this);
+    $this->actingAs($this->regional);
+
+    $page = Livewire::test(SearchPage::class)
+        ->searchTable('water')
+        ->assertSee('HR-2026-SRP01')
+        ->assertSee('HR-2026-SRP04')
+        ->assertSee('HR-2026-SRP05')
+        ->assertSee('HR-2026-SRP09')
+        ->assertSee('No lead office yet');
+
+    expect($page->instance()->getTable()->isSearchable())->toBeTrue()
+        ->and($page->instance()->getTable()->getColumn('lead_office_name')?->getPlaceholder())->toBe('No lead office yet');
+});
+
+it('narrows the hits to one state', function () {
+    $this->actingAs($this->officer);
+
+    $page = Livewire::test(SearchPage::class)
+        ->searchTable('water')
+        ->filterTable('state', 'triage')
+        ->assertSee('HR-2026-SRP04')
+        ->assertDontSee('HR-2026-SRP01');
+
+    expect($page->instance()->getTable()->getFilter('state')?->getOptions())->toBe([
+        'registered' => 'Registered', 'triage' => 'Triage', 'assigned' => 'Assigned', 'investigation' => 'Investigation',
+        'awaiting_citizen' => 'Awaiting citizen', 'on_hold' => 'On hold', 'pending_approval' => 'Pending approval',
+        'resolved' => 'Resolved', 'appeal' => 'Appeal', 'closed' => 'Closed',
+    ]);
+});
+
+it('says what to type, and when nothing matches', function () {
+    $this->actingAs($this->officer);
+
+    Livewire::test(SearchPage::class)
+        ->assertSee('Type a reference, or at least 2 characters of the description.')
+        ->searchTable('w')
+        ->assertSee('Type a reference, or at least 2 characters of the description.')
+        ->assertDontSee('HR-2026-SRP01')
+        ->searchTable(str_repeat('water ', 34))
+        ->assertSee('A search is at most 200 characters.')
+        ->assertDontSee('HR-2026-SRP01')
+        ->searchTable('zzqqxxyy')
+        ->assertSee('No case you may see matches.');
+});
+
+it('takes a search of 2 to 200 characters, trimmed, and a filter state only when it is a state', function () {
+    expect([SearchPage::query(null), SearchPage::query(' a '), SearchPage::query(' ab '), SearchPage::query(str_repeat('a', 200)), SearchPage::query(str_repeat('a', 201))])
+        ->toBe([null, null, 'ab', str_repeat('a', 200), null])
+        ->and(SearchPage::query(str_repeat('ሀ', 200)))->toBe(str_repeat('ሀ', 200))
+        ->and(SearchPage::emptyHeading(' a '))->toBe('Type a reference, or at least 2 characters of the description.')
+        ->and(SearchPage::emptyHeading('ab'))->toBe('No case you may see matches.')
+        ->and(SearchPage::emptyHeading(str_repeat('a', 200)))->toBe('No case you may see matches.')
+        ->and(SearchPage::emptyHeading(str_repeat('a', 201)))->toBe('A search is at most 200 characters.')
+        ->and(SearchPage::state(['state' => ['value' => 'triage']]))->toBe('triage')
+        ->and(SearchPage::state(['state' => ['value' => 'nonsense']]))->toBeNull()
+        ->and(SearchPage::state(['state' => 'triage']))->toBeNull()
+        ->and(SearchPage::state(null))->toBeNull()
+        ->and(array_keys(SearchPage::states()))->toBe(array_map(fn (CaseState $s): string => $s->value, CaseState::cases()))
+        ->and(SearchPage::matches())->toBe(['reference' => 'Reference', 'description' => 'Description']);
+});
