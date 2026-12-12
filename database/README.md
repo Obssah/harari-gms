@@ -1939,3 +1939,15 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the functions, both tables and the trigger function.
 
 `tests/Database/CorrectiveActionsTest.php` covers it.
+
+### Office scorecards (issue #311)
+- **`analytics.case_facts.appeal_upheld`** (migration `2026_12_10_010000`; staff-console-map.md C18; Q116): whether an appeal on the case was upheld, so the office's resolution was overturned. It is only true for an appealed case. `analytics.refresh_case_facts` fills it nightly.
+- **`analytics.office_scorecards(from, to)`:** for the President's Office viewer (every office) and an office head (their offices), over 1 to 12 months. It gives one row per office, inactive ones included, with:
+  - cases filed and still open, the on-time rate, mean rating and appeal rate;
+  - the overturn rate: upheld appeals over appealed cases;
+  - the office's corrective actions: open and overdue now, and done (with how many late) or dropped in the period, by the Addis Ababa date.
+- **Small numbers:** the C17 rules (Q91). A count under 5 is hidden, zero included. When only one office's count would be hidden, the smallest shown one is hidden too. A rate is shown only over 5 cases, and the overturn rate only over 5 appeals. Corrective-action counts are about offices, not people, and are shown as they are.
+- **PHP:** `App\Actions\Analytics\ShowOfficeScorecards`.
+- Rolling back drops the function, puts back the earlier `refresh_case_facts` and drops the column.
+
+`tests/Database/OfficeScorecardsTest.php` covers it.

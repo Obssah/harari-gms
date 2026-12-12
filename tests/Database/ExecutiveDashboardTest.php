@@ -126,10 +126,10 @@ it('keeps one fact per case, with no text, no identity and only the month', func
 
     expect($built)->toBe(2)
         ->and(array_column($columns, 'column_name'))->toBe(['case_key', 'month', 'woreda_id', 'office_id', 'category_id', 'channel', 'state',
-            'closed', 'days_to_close', 'on_time', 'appealed', 'rating', 'at_l3'])
+            'closed', 'days_to_close', 'on_time', 'appealed', 'rating', 'at_l3', 'appeal_upheld'])
         ->and((array) $facts[0])->toEqual(['case_key' => $key, 'month' => '2026-03-01', 'woreda_id' => $this->woreda, 'office_id' => $this->officeA,
             'category_id' => null, 'channel' => 'web', 'state' => 'registered', 'closed' => false, 'days_to_close' => null, 'on_time' => null,
-            'appealed' => false, 'rating' => null, 'at_l3' => true])
+            'appealed' => false, 'rating' => null, 'at_l3' => true, 'appeal_upheld' => false])
         ->and($facts[1]->month)->toBe('2026-04-01')
         ->and($facts[1]->closed)->toBeTrue()
         ->and($facts[1]->days_to_close)->toBe(19)
