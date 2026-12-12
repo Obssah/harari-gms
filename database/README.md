@@ -2383,3 +2383,11 @@ Migration `2026_12_10_013300_create_representations.php` (domain model §4.1; da
 - **App:** `App\Actions\Cases\RecordRepresentationConsent` and `ShowRepresentation`.
 
 `tests/Database/RepresentationConsentTest.php` covers it.
+
+## The case audit trail and case views (issue #394)
+Migration `2026_12_10_013400_create_case_audit_trail.php` (screen C05g; FM-094; Q156):
+- **`audit.record_case_view(case, ip)`**, for `gms_staff`: appends `case.viewed` each time a person opens the workspace of a case they can see. The role is the first of the case roles they hold (case officer, supervisor, office head, triage officer, independent queue handler, appellate officer, grievance office head, intake clerk, translator, auditor, DPO, President's Office viewer), or none. The event has the case as its subject, no data, and the source address the staff console passes. A tombstoned case, or one the person cannot see, gets `P0002` and no event.
+- **`audit.case_trail(case, before, limit)`**, for `gms_staff`, on a case they can see: its events newest first, 1 to 200 to a page (`22023` otherwise), the next page asking for ids below the last one. Each row has the id, the time, the actor's kind, reference and role, the staff member's name for a staff actor, and the action. Not the event's data, subject or source address: those stay on the auditor's page (C20, Q88).
+- **App:** `App\Actions\Audit\RecordCaseView` and `ListCaseAuditTrail`.
+
+`tests/Database/CaseAuditTrailTest.php` covers it.
