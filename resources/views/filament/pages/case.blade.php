@@ -1,0 +1,97 @@
+<x-filament-panels::page>
+    @php($case = $this->overview())
+
+    <x-filament::section :heading="__('Where the case is')">
+        <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <div><dt class="font-medium">{{ __('State') }}</dt><dd>{{ $case['state'] }}</dd></div>
+            <div><dt class="font-medium">{{ __('What the citizen sees') }}</dt><dd>{{ $case['public_stage'] }}</dd></div>
+            <div><dt class="font-medium">{{ __('In this state since') }}</dt><dd>{{ $case['since'] }}</dd></div>
+            @if ($case['closure_reason'] !== null)
+                <div><dt class="font-medium">{{ __('Closed because') }}</dt><dd>{{ $case['closure_reason'] }}</dd></div>
+            @endif
+            @if ($case['merged_into'] !== null)
+                <div><dt class="font-medium">{{ __('Merged into') }}</dt><dd><a class="underline" href="{{ \App\Filament\Pages\CasePage::urlFor($case['merged_into']) }}">{{ __('Open the case it was merged into') }}</a></dd></div>
+            @endif
+        </dl>
+    </x-filament::section>
+
+    <x-filament::section :heading="__('What to see first')">
+        <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <div>
+                <dt class="font-medium">{{ __('Deadlines') }}</dt>
+                <dd>
+                    @if ($case['health'] === null)
+                        {{ __('No deadline is running.') }}
+                    @else
+                        <x-filament::badge :color="match ($case['health_key']) { 'breached' => 'danger', 'at_risk' => 'warning', default => 'success' }">{{ $case['health'] }}</x-filament::badge>
+                    @endif
+                </dd>
+            </div>
+            <div><dt class="font-medium">{{ __('Urgent') }}</dt><dd>{{ $case['urgent'] ? __('Yes') : __('No') }}</dd></div>
+            <div><dt class="font-medium">{{ __('Escalation level') }}</dt><dd>{{ $case['level'] }}</dd></div>
+            <div><dt class="font-medium">{{ __('Sensitivity') }}</dt><dd>{{ $case['sensitivity'] }}</dd></div>
+            <div><dt class="font-medium">{{ __('Transfers') }}</dt><dd>{{ $case['transfers'] }}</dd></div>
+            <div><dt class="font-medium">{{ __('Appeals') }}</dt><dd>{{ $case['appeals'] }}</dd></div>
+            @if ($case['consent_missing'])
+                <div><dt class="font-medium">{{ __('Consent') }}</dt><dd>{{ __('The represented person\'s consent is not recorded yet.') }}</dd></div>
+            @endif
+            @if ($case['duplicate_suspected'])
+                <div><dt class="font-medium">{{ __('Duplicate') }}</dt><dd>{{ __('This case may be a duplicate of another.') }}</dd></div>
+            @endif
+        </dl>
+    </x-filament::section>
+
+    <x-filament::section :heading="__('Who has it')">
+        <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <div><dt class="font-medium">{{ __('Lead office') }}</dt><dd>{{ $case['lead_office'] ?? __('No lead office yet') }}</dd></div>
+            <div><dt class="font-medium">{{ __('Officer') }}</dt><dd>{{ $case['officer'] ?? __('Not accepted yet') }}</dd></div>
+            @if ($case['accepted_at'] !== null)
+                <div><dt class="font-medium">{{ __('Accepted') }}</dt><dd>{{ $case['accepted_at'] }}</dd></div>
+            @endif
+        </dl>
+    </x-filament::section>
+
+    <x-filament::section :heading="__('How it was filed')">
+        <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <div><dt class="font-medium">{{ __('Filed') }}</dt><dd>{{ $case['filed_at'] }}</dd></div>
+            <div><dt class="font-medium">{{ __('Channel') }}</dt><dd>{{ $case['channel'] ?? __('Not recorded') }}</dd></div>
+            <div><dt class="font-medium">{{ __('Filed by') }}</dt><dd>{{ $case['filed_by'] }}</dd></div>
+            <div><dt class="font-medium">{{ __('Identity') }}</dt><dd>{{ $case['identity_mode'] ?? __('Not recorded') }}</dd></div>
+            <div><dt class="font-medium">{{ __('Language') }}</dt><dd>{{ $case['locale'] ?? __('Not recorded') }}</dd></div>
+        </dl>
+    </x-filament::section>
+
+    <x-filament::section :heading="__('SLA clocks')" :description="__('In Addis Ababa time. A running clock\'s due time counts pauses, holidays and extensions.')">
+        @php($clocks = $this->clocks())
+        @if ($clocks === [])
+            <p class="text-sm">{{ __('No clock has started on this case.') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead>
+                    <tr>
+                        <th class="text-start">{{ __('Deadline') }}</th>
+                        <th class="text-start">{{ __('Started') }}</th>
+                        <th class="text-start">{{ __('First due') }}</th>
+                        <th class="text-start">{{ __('Due now') }}</th>
+                        <th class="text-start">{{ __('Extension days') }}</th>
+                        <th class="text-start">{{ __('Used') }}</th>
+                        <th class="text-start">{{ __('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($clocks as $clock)
+                        <tr>
+                            <td>{{ $clock['kind'] }}</td>
+                            <td>{{ $clock['started'] }}</td>
+                            <td>{{ $clock['first_due'] }}</td>
+                            <td>{{ $clock['due'] }}</td>
+                            <td>{{ $clock['extension_days'] }}</td>
+                            <td>{{ $clock['used'] ?? '—' }}</td>
+                            <td>{{ $clock['status'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </x-filament::section>
+</x-filament-panels::page>

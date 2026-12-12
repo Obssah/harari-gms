@@ -20,7 +20,7 @@ use LogicException;
  * queue tab they may open, and the cases escalated to them. Everything is
  * read in the person's RLS context, so a case they cannot see, or are
  * excluded from, never appears. Times are in Addis Ababa. Read once per
- * request.
+ * request. Each case reference opens the case (C05, #458).
  */
 final class MyWorkPage extends Page
 {
@@ -71,6 +71,7 @@ final class MyWorkPage extends Page
         $work = app(ShowMyWork::class)->handle($this->user());
         $clock = fn (array $row): array => [
             'reference' => $row['reference'],
+            'url' => CasePage::urlFor($row['case_id']),
             'state' => self::state($row['state']),
             'clock' => self::clocks()[$row['clock']] ?? $row['clock'],
             'due' => self::time($row['due_at']),
@@ -91,6 +92,7 @@ final class MyWorkPage extends Page
             'queues' => $queues,
             'escalations' => array_map(fn (array $row): array => [
                 'reference' => $row['reference'],
+                'url' => CasePage::urlFor($row['id']),
                 'state' => self::state($row['state']),
                 'level' => 'L'.$row['escalation_level'],
                 'since' => self::time($row['since']),

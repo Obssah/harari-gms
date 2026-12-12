@@ -23,6 +23,7 @@ use LogicException;
  * holds the words typed, a part of a word or a near spelling, the best
  * first. The database decides what the person may find, so a case they
  * cannot see, or are excluded from, gives no hit. No case text is shown.
+ * A hit opens the case (C05, #458).
  */
 final class SearchPage extends Page implements HasTable
 {
@@ -99,6 +100,7 @@ final class SearchPage extends Page implements HasTable
                 TextColumn::make('created_at')->label(__('Filed'))
                     ->dateTime('Y-m-d H:i', EthiopianCalendar::timezone()),
             ])
+            ->recordUrl(fn (array $record): string => CasePage::urlFor($record['id']))
             ->emptyStateHeading(fn (): string => self::emptyHeading($this->getTableSearch()));
     }
 

@@ -28,7 +28,7 @@
                 <tbody>
                     @foreach ($work['interim'] as $row)
                         <tr>
-                            <td>{{ $row['reference'] }}</td>
+                            <td><a class="underline" href="{{ $row['url'] }}">{{ $row['reference'] }}</a></td>
                             <td>{{ $row['due'] }}</td>
                             <td>{{ $row['health'] }}</td>
                         </tr>
@@ -56,7 +56,7 @@
                 <tbody>
                     @foreach ($work['clocks'] as $row)
                         <tr>
-                            <td>{{ $row['reference'] }}</td>
+                            <td><a class="underline" href="{{ $row['url'] }}">{{ $row['reference'] }}</a></td>
                             <td>{{ $row['state'] }}</td>
                             <td>{{ $row['clock'] }}</td>
                             <td>{{ $row['due'] }}</td>
@@ -89,7 +89,7 @@
                 <tbody>
                     @foreach ($work['escalations'] as $row)
                         <tr>
-                            <td>{{ $row['reference'] }}</td>
+                            <td><a class="underline" href="{{ $row['url'] }}">{{ $row['reference'] }}</a></td>
                             <td>{{ $row['state'] }}</td>
                             <td>{{ $row['level'] }}</td>
                             <td>{{ $row['since'] }}</td>

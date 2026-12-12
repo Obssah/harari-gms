@@ -25,7 +25,7 @@ use LogicException;
  * the lead office, the escalation level and since when, in Addis Ababa
  * time. Everything is read in the person's RLS context, so a case they
  * cannot see, or are excluded from, never appears. No bulk actions (§6);
- * opening a case comes with the C05 page.
+ * a row opens the case (C05, #458).
  */
 final class QueuesPage extends Page implements HasTable
 {
@@ -131,6 +131,7 @@ final class QueuesPage extends Page implements HasTable
                 TextColumn::make('since')->label(__('In this state since'))
                     ->dateTime('Y-m-d H:i', EthiopianCalendar::timezone()),
             ])
+            ->recordUrl(fn (array $record): string => CasePage::urlFor($record['id']))
             ->emptyStateHeading(__('No case is in this queue.'));
     }
 
