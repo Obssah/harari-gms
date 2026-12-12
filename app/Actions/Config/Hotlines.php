@@ -75,7 +75,7 @@ final class Hotlines
             '42501' => str_contains($message, 'step-up required')
                 ? new StepUpRequired(self::STEP_UP, null)
                 : new HotlineChangeRefused('Only an administrator sets a hotline number.', previous: $e),
-            '22023', '23514', '23502' => new InvalidArgumentException(
+            '23514', '23502' => new InvalidArgumentException(
                 'A number has 3 to 10 digits, and a change needs a reason of 10 to 2000 characters.',
                 previous: $e,
             ),

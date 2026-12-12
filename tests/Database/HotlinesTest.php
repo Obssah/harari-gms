@@ -142,7 +142,7 @@ it('lets an administrator add the GMS hotline, confirm a number and hide one, ea
 
 it('shows only the shown numbers on the citizen API, with the GMS hotline last', function () {
     htlAs($this->admin, true, function () {
-        htl()->set($this->admin, 'gms', '6060', false, true, HTL_REASON);
+        htl()->set($this->admin, 'gms', '6060', true, true, HTL_REASON);
         htlSet($this->admin, 'ambulance', '907', true, false);
         // Back to the test's own role for the API call; the changes are still rolled back at the end.
         DB::statement('RESET ROLE');
@@ -150,7 +150,7 @@ it('shows only the shown numbers on the citizen API, with the GMS hotline last',
         $lines = test()->getJson('/api/v1/hotlines?lang=en')->assertOk()->json('hotlines');
 
         expect(array_column($lines, 'kind'))->toBe(['police', 'fire', 'gms'])
-            ->and($lines[2])->toBe(['kind' => 'gms', 'label' => 'Grievance hotline', 'number' => '6060', 'emergency' => false, 'confirmed' => false]);
+            ->and($lines[2])->toBe(['kind' => 'gms', 'label' => 'Grievance hotline', 'number' => '6060', 'emergency' => false, 'confirmed' => true]);
     });
 });
 
@@ -158,9 +158,39 @@ it('needs a fresh step-up for every change, and an administrator', function () {
     $noStepUp = htlAs($this->admin, false, fn () => htlThrown(fn () => htl()->set($this->admin, 'police', '991', true, true, HTL_REASON)));
     $officer = htlAs($this->officer, true, fn () => htlThrown(fn () => htl()->set($this->officer, 'police', '991', true, true, HTL_REASON)));
 
+    $unknownKind = htlAs($this->admin, false, fn () => htlThrown(fn () => htl()->set($this->admin, 'coastguard', '992', true, true, HTL_REASON)));
+
     expect($noStepUp)->toBeInstanceOf(StepUpRequired::class)
+        ->and($unknownKind)->toBeInstanceOf(InvalidArgumentException::class)
         ->and($officer)->toBeInstanceOf(HotlineChangeRefused::class)
         ->and(htlRows()['police']['confirmed'])->toBeFalse();
+});
+
+it('does not take a spent step-up, or one for another action, for a second change', function () {
+    [$first, $again, $other] = htlAs($this->admin, true, function () {
+        $first = htl()->set($this->admin, 'police', '991', true, true, HTL_REASON);
+        $again = htlThrown(fn () => htl()->set($this->admin, 'fire', '939', true, true, HTL_REASON));
+        DB::select('SELECT access.record_step_up(?, NULL)', ['config.channel']);
+        $other = htlThrown(fn () => htl()->set($this->admin, 'fire', '939', true, true, HTL_REASON));
+
+        return [$first, $again, $other];
+    });
+
+    expect($first)->toBeTrue()
+        ->and($again)->toBeInstanceOf(StepUpRequired::class)
+        ->and($other)->toBeInstanceOf(StepUpRequired::class);
+});
+
+it('changes the number alone, and keeps the reason without the spaces around it', function () {
+    [$changed, $row, $reason] = htlAs($this->admin, true, function () {
+        $changed = htl()->set($this->admin, 'police', '992', false, true, '  '.HTL_REASON.'  ');
+
+        return [$changed, htlRows()['police'], DB::scalar('SELECT reason FROM config.hotline_changes')];
+    });
+
+    expect($changed)->toBeTrue()
+        ->and($row)->toBe(['number' => '992', 'confirmed' => false, 'shown' => true])
+        ->and($reason)->toBe(HTL_REASON);
 });
 
 it('changes nothing, and spends no step-up, when nothing is new', function () {
@@ -182,6 +212,7 @@ it('refuses a number or a reason that does not fit, and a kind it does not know'
     'letters' => ['police', '99A', HTL_REASON],
     'an empty number' => ['police', '', HTL_REASON],
     'a short reason' => ['police', '992', 'Too short'],
+    'a reason over 2000 characters' => ['police', '992', str_repeat('a', 2001)],
     'an unknown kind' => ['coastguard', '992', HTL_REASON],
 ]);
 
@@ -191,10 +222,15 @@ it('keeps the kinds to the fixed set in the database too', function () {
         "SELECT config.set_hotline('police', '991', NULL, true, ?, NULL)",
         [HTL_REASON],
     ))));
+    $nullShown = htlAs($this->admin, true, fn () => htlThrown(fn () => DB::transaction(fn () => DB::select(
+        "SELECT config.set_hotline('police', '991', true, NULL, ?, NULL)",
+        [HTL_REASON],
+    ))));
 
     expect($thrown)->toBeInstanceOf(QueryException::class)
         ->and($thrown?->getCode())->toBe('23514')
-        ->and($nulls?->getCode())->toBe('22023');
+        ->and($nulls?->getCode())->toBe('22023')
+        ->and($nullShown?->getCode())->toBe('22023');
 });
 
 it('lets staff read the numbers but not write them, administrators read the changes, and the citizen only the shown list', function () {
