@@ -116,7 +116,7 @@ it('lists new and triage cases for triage officers, longest-waiting first', func
     $rows = $this->asRole('gms_staff', null, fn () => (new ListQueue)->handle($this->triage, CaseQueue::Triage));
 
     expect(array_column($rows, 'reference'))->toBe(['GMS-2019-000702', 'GMS-2019-000701'])
-        ->and(array_keys($rows[0]))->toBe(['id', 'reference', 'state', 'lead_office_id', 'escalation_level', 'since'])
+        ->and(array_keys($rows[0]))->toBe(['id', 'reference', 'state', 'lead_office_id', 'lead_office_name', 'escalation_level', 'since'])
         ->and($rows[0])->toMatchArray(['state' => 'registered', 'lead_office_id' => null, 'escalation_level' => 0]);
 });
 

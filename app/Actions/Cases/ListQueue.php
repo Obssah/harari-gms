@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  * RLS already limits normal cases to the person's scope (a regional scope,
  * or one covering the lead office), so "my unit" needs no filter of its
  * own. "Me" is the signed-in person of the RLS context
- * (access.current_staff_id()).
+ * (access.current_staff_id()). Each row names its lead office, for the
+ * C03 page (issue #454).
  */
 final class ListQueue
 {
@@ -28,7 +29,7 @@ final class ListQueue
 
     /**
      * @param  DateTimeInterface|null  $today  the local date for review dates; today in Addis Ababa by default
-     * @return list<array{id: string, reference: string, state: string, lead_office_id: ?string, escalation_level: int, since: string}>
+     * @return list<array{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, escalation_level: int, since: string}>
      *
      * @throws QueueNotAllowed
      */
@@ -41,10 +42,11 @@ final class ListQueue
                 throw new QueueNotAllowed("The {$queue->value} queue is not for this person.");
             }
 
-            /** @var list<object{id: string, reference: string, state: string, lead_office_id: ?string, escalation_level: int, since: string}> $rows */
+            /** @var list<object{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, escalation_level: int, since: string}> $rows */
             $rows = DB::select(
-                'SELECT c.id, c.reference, c.state, c.lead_office_id, c.escalation_level, c.state_changed_at AS since
+                'SELECT c.id, c.reference, c.state, c.lead_office_id, o.name AS lead_office_name, c.escalation_level, c.state_changed_at AS since
                  FROM cases.cases c
+                 LEFT JOIN directory.offices o ON o.id = c.lead_office_id
                  WHERE ('.self::filter($queue).')
                  ORDER BY c.state_changed_at, c.id',
                 $queue === CaseQueue::OnHoldReviewDue ? [$day] : [],
@@ -55,6 +57,7 @@ final class ListQueue
                 'reference' => $row->reference,
                 'state' => $row->state,
                 'lead_office_id' => $row->lead_office_id,
+                'lead_office_name' => $row->lead_office_name,
                 'escalation_level' => $row->escalation_level,
                 'since' => $row->since,
             ], $rows);

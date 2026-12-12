@@ -27,7 +27,7 @@ final class ShowMyWork
      *     clocks: list<array{case_id: string, reference: string, state: string, clock: string, due_at: string, used_pct: float, health: string, interim_reply_due: bool}>,
      *     interim_replies_due: list<array{case_id: string, reference: string, state: string, clock: string, due_at: string, used_pct: float, health: string, interim_reply_due: bool}>,
      *     queues: array<string, int>,
-     *     escalations: list<array{id: string, reference: string, state: string, lead_office_id: ?string, escalation_level: int, since: string}>,
+     *     escalations: list<array{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, escalation_level: int, since: string}>,
      * }
      *
      * @throws QueueNotAllowed

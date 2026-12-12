@@ -13,6 +13,7 @@ use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
 use App\Filament\Pages\MySessions;
 use App\Filament\Pages\MyWorkPage;
+use App\Filament\Pages\QueuesPage;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\AuthenticateStaff;
 use App\Http\Middleware\NoStore;
@@ -70,7 +71,7 @@ final class StaffPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, MySessions::class, MyWorkPage::class])
+            ->pages([Dashboard::class, MySessions::class, MyWorkPage::class, QueuesPage::class])
             ->userMenuItems([
                 Action::make('my-sessions')
                     ->label(fn (): string => __('My sessions'))
