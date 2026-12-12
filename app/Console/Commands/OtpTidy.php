@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\Messaging\TidyOtpCodes;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Hourly, on the worker (issue #372; Q145): wipes what spent phone OTP
@@ -15,10 +15,9 @@ final class OtpTidy extends Command
 
     protected $description = 'Wipe spent phone OTP codes and delete those older than 2 days.';
 
-    public function handle(): int
+    public function handle(TidyOtpCodes $tidy): int
     {
-        $gone = (int) DB::transaction(fn (): mixed => DB::scalar('SELECT identity.tidy_otp_challenges()'));
-        $this->info("Deleted {$gone} codes older than 2 days.");
+        $this->info('Deleted '.$tidy().' codes older than 2 days.');
 
         return self::SUCCESS;
     }
