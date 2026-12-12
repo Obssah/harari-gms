@@ -243,3 +243,137 @@ it('unlocks a locked account, and shows a refusal', function () {
     expect(sapNotices())->toBe(['Not changed'])
         ->and(sapAccount($this->clerk->id)->locked_at)->not->toBeNull();
 });
+
+/**
+ * Officials for the D01 part c tests (issue #432): Free and Taken on an
+ * active position, Gone not active, and Taken linked to the head; Idle,
+ * Shut and Far active, in a position, unit or office that is not.
+ *
+ * @return array<string, string>
+ */
+function sapOfficials(): array
+{
+    return sapOwner(function (): array {
+        $unit = (string) DB::scalar("INSERT INTO directory.units (office_id, code, name) VALUES (?, 'UNIT-SAP', 'Synthetic unit Sap') RETURNING id", [test()->office]);
+        $position = (string) DB::scalar("INSERT INTO directory.positions (unit_id, code, title, rank) VALUES (?, 'POS-SAP', 'Synthetic head Sap', 2) RETURNING id", [$unit]);
+        $official = fn (string $name, bool $active): string => (string) DB::scalar(
+            'INSERT INTO directory.officials (position_id, display_name, active) VALUES (?, ?, ?) RETURNING id',
+            [$position, $name, $active],
+        );
+        $ids = ['free' => $official('Free Sap', true), 'taken' => $official('Taken Sap', true), 'gone' => $official('Gone Sap', false)];
+        $closedOffice = (string) DB::scalar("INSERT INTO directory.offices (code, name, active) VALUES ('OFF-SAP-X', 'Closed office Sap', false) RETURNING id");
+        $closedUnit = (string) DB::scalar("INSERT INTO directory.units (office_id, code, name, active) VALUES (?, 'UNIT-SAP-X', 'Closed unit Sap', false) RETURNING id", [test()->office]);
+        $openUnit = (string) DB::scalar("INSERT INTO directory.units (office_id, code, name) VALUES (?, 'UNIT-SAP-Y', 'Open unit Sap') RETURNING id", [$closedOffice]);
+        foreach (['idle' => [$unit, false], 'shut' => [$closedUnit, true], 'far' => [$openUnit, true]] as $key => [$in, $active]) {
+            $at = (string) DB::scalar("INSERT INTO directory.positions (unit_id, code, title, rank, active) VALUES (?, ?, 'Synthetic post Sap', 3, ?) RETURNING id", [$in, 'POS-SAP-'.strtoupper($key), $active]);
+            $ids[$key] = (string) DB::scalar('INSERT INTO directory.officials (position_id, display_name) VALUES (?, ?) RETURNING id', [$at, ucfirst($key).' Sap']);
+        }
+        DB::update('UPDATE directory.officials SET staff_user_id = ? WHERE id = ?', [test()->head->id, $ids['taken']]);
+
+        return $ids;
+    });
+}
+
+/** The id of the official linked to $staffId, or null. */
+function sapLinked(string $staffId): ?string
+{
+    return sapOwner(fn (): ?string => DB::scalar('SELECT id FROM directory.officials WHERE staff_user_id = ?', [$staffId]));
+}
+
+it('shows the official each account is linked to', function () {
+    StaffSession::start(session()->driver());
+    sapOfficials();
+
+    $this->actingAs($this->admin)->get('/admin/staff-accounts')->assertOk()
+        ->assertSee('Taken Sap · OFF-SAP / UNIT-SAP / POS-SAP');
+});
+
+it('links an active account to an official no one is linked to, and unlinks it', function () {
+    $ids = sapOfficials();
+    $this->actingAs($this->admin);
+
+    Livewire::test(StaffAccountsPage::class)
+        ->callTableAction('linkOfficial', $this->clerk->id, ['official_id' => $ids['free']])
+        ->assertHasNoTableActionErrors();
+    $linked = sapLinked($this->clerk->id);
+    Livewire::test(StaffAccountsPage::class)
+        ->assertTableColumnStateSet('official', 'Free Sap · OFF-SAP / UNIT-SAP / POS-SAP', $this->clerk->id)
+        ->assertTableActionHidden('linkOfficial', $this->clerk->id)
+        ->callTableAction('unlinkOfficial', $this->clerk->id);
+    $audited = sapOwner(fn (): string => (string) DB::scalar(
+        "SELECT string_agg(actor_role, ',' ORDER BY id) FROM audit.events WHERE action = 'directory.official_linked' AND actor_ref = ?",
+        [$this->admin->id],
+    ));
+
+    expect(sapNotices())->toBe(['Saved', 'Saved'])
+        ->and($linked)->toBe($ids['free'])
+        ->and(sapLinked($this->clerk->id))->toBeNull()
+        ->and($audited)->toBe('administrator,administrator');
+});
+
+it('offers only active officials no one is linked to', function () {
+    $ids = sapOfficials();
+    $this->actingAs($this->admin);
+
+    Livewire::test(StaffAccountsPage::class)
+        ->callTableAction('linkOfficial', $this->clerk->id, ['official_id' => $ids['taken']])
+        ->assertHasTableActionErrors(['official_id' => 'in']);
+    Livewire::test(StaffAccountsPage::class)
+        ->callTableAction('linkOfficial', $this->clerk->id, ['official_id' => $ids['gone']])
+        ->assertHasTableActionErrors(['official_id' => 'in']);
+    foreach (['idle', 'shut', 'far'] as $key) {
+        Livewire::test(StaffAccountsPage::class)
+            ->callTableAction('linkOfficial', $this->clerk->id, ['official_id' => $ids[$key]])
+            ->assertHasTableActionErrors(['official_id' => 'in']);
+    }
+    Livewire::test(StaffAccountsPage::class)
+        ->callTableAction('linkOfficial', $this->clerk->id, ['official_id' => null])
+        ->assertHasTableActionErrors(['official_id' => 'required']);
+
+    expect(sapNotices())->toBe([])
+        ->and(sapLinked($this->clerk->id))->toBeNull()
+        ->and(sapLinked($this->head->id))->toBe($ids['taken']);
+});
+
+it('offers no link on one\'s own account or a disabled one, and Unlink only on a linked one', function () {
+    $ids = sapOfficials();
+    sapOwner(fn () => DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = now() WHERE id = ?", [$this->granter]));
+    $this->actingAs($this->admin);
+
+    Livewire::test(StaffAccountsPage::class)
+        ->assertTableActionHidden('linkOfficial', $this->admin->id)
+        ->assertTableActionHidden('unlinkOfficial', $this->admin->id)
+        ->assertTableActionHidden('linkOfficial', $this->granter)
+        ->assertTableActionVisible('linkOfficial', $this->clerk->id)
+        ->assertTableActionHidden('unlinkOfficial', $this->clerk->id)
+        ->assertTableActionHidden('linkOfficial', $this->head->id)
+        ->assertTableActionVisible('unlinkOfficial', $this->head->id);
+
+    sapOwner(fn () => DB::update('UPDATE directory.officials SET staff_user_id = ? WHERE id = ?', [$this->admin->id, $ids['free']]));
+    Livewire::test(StaffAccountsPage::class)->assertTableActionHidden('unlinkOfficial', $this->admin->id);
+});
+
+it('shows the database refusing a link or an unlink', function () {
+    $ids = sapOfficials();
+    sapOwner(function (): void {
+        DB::unprepared(<<<'SQL'
+            CREATE FUNCTION public.sap_refuse_link() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              RAISE EXCEPTION 'synthetic refusal' USING ERRCODE = '42501';
+            END
+            $$;
+            CREATE TRIGGER sap_refuse_link BEFORE UPDATE OF staff_user_id ON directory.officials
+              FOR EACH ROW EXECUTE FUNCTION public.sap_refuse_link();
+            SQL);
+    });
+    $this->actingAs($this->admin);
+
+    Livewire::test(StaffAccountsPage::class)
+        ->callTableAction('linkOfficial', $this->clerk->id, ['official_id' => $ids['free']]);
+    Livewire::test(StaffAccountsPage::class)
+        ->callTableAction('unlinkOfficial', $this->head->id);
+
+    expect(sapNotices())->toBe(['Not changed', 'Not changed'])
+        ->and(sapLinked($this->clerk->id))->toBeNull()
+        ->and(sapLinked($this->head->id))->toBe($ids['taken']);
+});

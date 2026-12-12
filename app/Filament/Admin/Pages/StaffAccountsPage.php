@@ -10,6 +10,8 @@ use App\Actions\Directory\OrgDirectory;
 use App\Domain\Access\RoleChangeNotAllowed;
 use App\Domain\Access\RoleChangeNotFound;
 use App\Domain\Access\RoleChangeRefused;
+use App\Domain\Directory\DirectoryChangeRefused;
+use App\Domain\Directory\DirectoryEntryNotFound;
 use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
@@ -30,6 +32,9 @@ use Filament\Tables\Table;
  * Q109; issue #422): every staff account with its roles in force, over
  * StaffAccounts. End role and Disable take a reason and a fresh
  * authenticator code; Unlock is for another administrator. No case data.
+ * D01 part c (issue #432): the official each account is linked to, and
+ * Link to an official and Unlink over OrgDirectory::linkOfficial, never on
+ * one's own account.
  */
 final class StaffAccountsPage extends Page implements HasTable
 {
@@ -38,14 +43,22 @@ final class StaffAccountsPage extends Page implements HasTable
 
     public const REFUSALS = [RoleChangeRefused::class, RoleChangeNotFound::class, RoleChangeNotAllowed::class];
 
+    public const LINK_REFUSALS = [DirectoryChangeRefused::class, DirectoryEntryNotFound::class];
+
     protected string $view = 'filament.admin.pages.staff-accounts';
 
     protected static ?string $slug = 'staff-accounts';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
-    /** @var ?array<string, string> office and unit labels by id, read once per request */
-    private ?array $places = null;
+    /**
+     * Read once per request from OrgDirectory::tree: office and unit labels
+     * by id, the official linked to each staff account, and the active
+     * officials not linked to anyone.
+     *
+     * @var ?array{places: array<string, string>, linked: array<string, array{id: string, label: string}>, free: array<string, string>}
+     */
+    private ?array $directory = null;
 
     public static function getNavigationLabel(): string
     {
@@ -60,7 +73,7 @@ final class StaffAccountsPage extends Page implements HasTable
     /**
      * Keyed by account id, by name.
      *
-     * @return array<string, array{id: string, name: string, email: string, status: string, mfa: bool, locked: bool, roles: list<array{assignment_id: string, role: string, scope_kind: string, scope_id: ?string, scope_locale: ?string, valid_from: string}>, role_labels: array<string, string>}>
+     * @return array<string, array{id: string, name: string, email: string, status: string, mfa: bool, locked: bool, roles: list<array{assignment_id: string, role: string, scope_kind: string, scope_id: ?string, scope_locale: ?string, valid_from: string}>, role_labels: array<string, string>, official_id: ?string, official: ?string}>
      */
     public function rows(): array
     {
@@ -70,7 +83,8 @@ final class StaffAccountsPage extends Page implements HasTable
             foreach ($account['roles'] as $role) {
                 $labels[$role['assignment_id']] = $role['role'].' · '.$this->scope($role['scope_kind'], $role['scope_id'], $role['scope_locale']);
             }
-            $rows[$account['id']] = $account + ['role_labels' => $labels];
+            $official = $this->directory()['linked'][$account['id']] ?? null;
+            $rows[$account['id']] = $account + ['role_labels' => $labels, 'official_id' => $official['id'] ?? null, 'official' => $official['label'] ?? null];
         }
 
         return $rows;
@@ -93,6 +107,7 @@ final class StaffAccountsPage extends Page implements HasTable
                     ->state(fn (array $record): string => ($record['locked'] ?? false) ? __('Locked') : __('Open'))
                     ->color(fn (string $state): string => $state === __('Locked') ? 'danger' : 'gray'),
                 TextColumn::make('role_labels')->label(__('Roles in force'))->listWithLineBreaks()->placeholder('—'),
+                TextColumn::make('official')->label(__('Official'))->wrap()->placeholder('—'),
             ])
             ->recordActions([
                 Action::make('endRole')
@@ -147,6 +162,33 @@ final class StaffAccountsPage extends Page implements HasTable
 
                         return true;
                     }, self::REFUSALS)),
+                Action::make('linkOfficial')
+                    ->label(__('Link to an official'))
+                    ->icon('heroicon-o-link')
+                    ->visible(fn (array $record): bool => ! $this->own($record) && ($record['status'] ?? null) === 'active' && ($record['official_id'] ?? null) === null)
+                    ->modalDescription(__('Open cases that name this official, or an official in a position they manage, are then kept from this person at once.'))
+                    ->schema([
+                        Select::make('official_id')->label(__('Official'))->required()->searchable()
+                            ->options(fn (): array => $this->directory()['free'])
+                            ->helperText(__('Active officials not yet linked to a staff account.')),
+                    ])
+                    ->action(fn (array $data, array $record, Action $action) => ConsoleChange::run($action, function () use ($data, $record): bool {
+                        app(OrgDirectory::class)->linkOfficial(StepUpCode::user(), self::text($data, 'official_id'), self::text($record, 'id'), StaffAddress::current());
+
+                        return true;
+                    }, self::LINK_REFUSALS)),
+                Action::make('unlinkOfficial')
+                    ->label(__('Unlink the official'))
+                    ->icon('heroicon-o-link-slash')
+                    ->color('warning')
+                    ->visible(fn (array $record): bool => ! $this->own($record) && ($record['official_id'] ?? null) !== null)
+                    ->requiresConfirmation()
+                    ->modalDescription(__('The official stays in the directory with no staff account, and who may see open cases is worked out again at once.'))
+                    ->action(fn (array $record, Action $action) => ConsoleChange::run($action, function () use ($record): bool {
+                        app(OrgDirectory::class)->linkOfficial(StepUpCode::user(), self::text($record, 'official_id'), null, StaffAddress::current());
+
+                        return true;
+                    }, self::LINK_REFUSALS)),
             ]);
     }
 
@@ -158,22 +200,41 @@ final class StaffAccountsPage extends Page implements HasTable
 
     private function scope(string $kind, ?string $id, ?string $locale): string
     {
-        if ($this->places === null) {
-            $this->places = [];
-            foreach (app(OrgDirectory::class)->tree(StepUpCode::user()) as $office) {
-                $this->places[$office['id']] = $office['code'];
-                foreach ($office['units'] as $unit) {
-                    $this->places[$unit['id']] = $office['code'].' / '.$unit['code'];
-                }
-            }
-        }
-
         return match ($kind) {
             'region' => __('Region'),
             'independent_queue' => __('Independent queue'),
             'locale' => (string) $locale,
-            default => $this->places[$id ?? ''] ?? (string) $id,
+            default => $this->directory()['places'][$id ?? ''] ?? (string) $id,
         };
+    }
+
+    /** @return array{places: array<string, string>, linked: array<string, array{id: string, label: string}>, free: array<string, string>} */
+    private function directory(): array
+    {
+        if ($this->directory !== null) {
+            return $this->directory;
+        }
+        $places = [];
+        $linked = [];
+        $free = [];
+        foreach (app(OrgDirectory::class)->tree(StepUpCode::user()) as $office) {
+            $places[$office['id']] = $office['code'];
+            foreach ($office['units'] as $unit) {
+                $places[$unit['id']] = $office['code'].' / '.$unit['code'];
+                foreach ($unit['positions'] as $position) {
+                    foreach ($position['officials'] as $official) {
+                        $label = $official['display_name'].' · '.$office['code'].' / '.$unit['code'].' / '.$position['code'];
+                        if ($official['staff_user_id'] !== null) {
+                            $linked[$official['staff_user_id']] = ['id' => $official['id'], 'label' => $label];
+                        } elseif ($official['active'] && $position['active'] && $unit['active'] && $office['active']) {
+                            $free[$official['id']] = $label;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $this->directory = ['places' => $places, 'linked' => $linked, 'free' => $free];
     }
 
     /** @param  array<string, mixed>  $data */
