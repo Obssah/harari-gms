@@ -1,11 +1,12 @@
 <?php
 
 use App\Actions\Access\UnlockStaffAccount;
+use App\Domain\Access\RoleChangeNotFound;
+use App\Domain\Access\RoleChangeRefused;
 use App\Filament\Auth\Login;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -194,7 +195,7 @@ it('lets another administrator unlock an account, and audits it', function () {
     guardAsSuperuser(fn () => DB::update('UPDATE access.staff_users SET failed_sign_ins = 10, locked_at = now() WHERE id = ?', [$user->id]));
     DB::statement('SET ROLE gms_staff');
 
-    app(UnlockStaffAccount::class)->handle($admin, $user->refresh());
+    app(UnlockStaffAccount::class)->handle($admin, $user->id);
 
     expect(guardRow($user->id)->locked_at)->toBeNull()
         ->and(guardRow($user->id)->failed_sign_ins)->toBe(0)
@@ -207,11 +208,23 @@ it('refuses an unlock by the person themselves or by someone who is not an admin
     guardAsSuperuser(fn () => DB::update('UPDATE access.staff_users SET locked_at = now() WHERE id IN (?, ?)', [$admin->id, $other->id]));
     DB::statement('SET ROLE gms_staff');
 
-    expect(fn () => app(UnlockStaffAccount::class)->handle($admin->refresh(), $admin))
-        ->toThrow(QueryException::class, 'only another administrator')
-        ->and(fn () => app(UnlockStaffAccount::class)->handle($other->refresh(), $admin))
-        ->toThrow(QueryException::class, 'only another administrator')
+    expect(fn () => app(UnlockStaffAccount::class)->handle($admin->refresh(), $admin->id))
+        ->toThrow(RoleChangeRefused::class, 'Only another administrator can unlock a staff account.')
+        ->and(fn () => app(UnlockStaffAccount::class)->handle($other->refresh(), $admin->id))
+        ->toThrow(RoleChangeRefused::class, 'Only another administrator can unlock a staff account.')
         ->and(guardRow($admin->id)->locked_at)->not->toBeNull();
+});
+
+it('says when the account to unlock is not locked, or does not exist', function () {
+    $admin = guardAdministrator('admin8@gms.invalid');
+    $other = guardStaff('lock8@gms.invalid', $this->secret);
+    DB::statement('SET ROLE gms_staff');
+
+    expect(fn () => app(UnlockStaffAccount::class)->handle($admin, $other->id))
+        ->toThrow(RoleChangeNotFound::class, 'That account is not locked.')
+        ->and(fn () => app(UnlockStaffAccount::class)->handle($admin, 'not-a-uuid'))
+        ->toThrow(RoleChangeNotFound::class, 'That account is not locked.')
+        ->and(array_column(guardEvents($other->id), 'action'))->toBe([]);
 });
 
 it('keeps an active session going and ends it after 15 idle minutes', function () {
