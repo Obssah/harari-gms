@@ -11,6 +11,7 @@ use App\Filament\Admin\Pages\GeographyPage;
 use App\Filament\Admin\Pages\HolidayCalendarPage;
 use App\Filament\Admin\Pages\HotlineNumbers;
 use App\Filament\Admin\Pages\OrgDirectoryPage;
+use App\Filament\Admin\Pages\QuestionnairesPage;
 use App\Filament\Admin\Pages\ReferralDirectoryPage;
 use App\Filament\Admin\Pages\RoleRequestsPage;
 use App\Filament\Admin\Pages\ShutdownsPage;
@@ -71,7 +72,7 @@ final class AdminPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, CategoriesPage::class])
+            ->pages([Dashboard::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, CategoriesPage::class, QuestionnairesPage::class])
             ->widgets([AccountWidget::class])
             ->middleware([
                 EncryptCookies::class,
