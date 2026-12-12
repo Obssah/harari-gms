@@ -52,22 +52,19 @@ final class OpenData
         }
 
         try {
-            /** @var ?object{released_at: string, facts_built_at: string} $release */
+            // P0002 when the month has no release; once it answers, the release exists.
+            /** @var list<object{breakdown: string, group_key: string, name: ?string, filed: ?int, closed_rate: ?string, on_time_rate: ?string, median_days: ?string, appeal_rate: ?string, mean_rating: ?string}> $rows */
+            $rows = DB::select('SELECT * FROM citizen.open_data_release(?::date)', [$month.'-01']);
+            /** @var object{released_at: string, facts_built_at: string} $release */
             $release = DB::selectOne(
                 'SELECT released_at, facts_built_at FROM citizen.open_data_releases() WHERE month = ?::date',
                 [$month.'-01'],
             );
-            /** @var list<object{breakdown: string, group_key: string, name: ?string, filed: ?int, closed_rate: ?string, on_time_rate: ?string, median_days: ?string, appeal_rate: ?string, mean_rating: ?string}> $rows */
-            $rows = DB::select('SELECT * FROM citizen.open_data_release(?::date)', [$month.'-01']);
         } catch (QueryException $e) {
             throw match ($e->getCode()) {
                 'P0002' => new OpenDataReleaseNotFound('No open-data release covers that month.', previous: $e),
                 default => $e,
             };
-        }
-
-        if ($release === null) {
-            throw new OpenDataReleaseNotFound('No open-data release covers that month.');
         }
 
         $number = static fn (?string $value): ?float => $value === null ? null : (float) $value;
@@ -111,7 +108,6 @@ final class OpenData
         $cell = static function (mixed $value): string {
             $text = match (true) {
                 $value === null => '',
-                is_float($value) => rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.'),
                 is_scalar($value) => (string) $value,
                 default => '',
             };

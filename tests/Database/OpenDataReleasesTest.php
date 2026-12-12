@@ -136,10 +136,17 @@ it('releases each complete month from the first case on, once, and on the audit 
         ->and($events[0]->actor_ref)->toBeNull()
         ->and(json_decode($events[0]->data, true)['month'])->toBe('2026-01');
 
+    // Each release holds its own month's rows only.
+    expect(odrRelease1('2026-01')['rows'][0])->toMatchArray(['grouping' => 'region', 'filed' => 6])
+        ->and(odrRelease1('2026-02')['rows'][0])->toMatchArray(['grouping' => 'region', 'filed' => null])
+        ->and(count(odrRelease1('2026-01')['rows']))->toBe(count(odrRelease1('2026-02')['rows']))
+        ->and(array_count_values(array_column(odrRelease1('2026-01')['rows'], 'grouping'))['region'])->toBe(1);
+
     // Built in May: April is complete now and released; the others are kept.
     odrBuilt('2026-05-02 06:00:00+03');
     expect(odrRelease())->toBe(1)
-        ->and(odrMonths())->toBe(['2026-04', '2026-03', '2026-02', '2026-01']);
+        ->and(odrMonths())->toBe(['2026-04', '2026-03', '2026-02', '2026-01'])
+        ->and(odrRelease1('2026-04')['rows'][0])->toMatchArray(['grouping' => 'region', 'filed' => 7]);
 });
 
 it('uses the Addis Ababa day of the last build, whatever the session time zone', function () {
@@ -201,6 +208,13 @@ it('freezes a month as the public statistics gave it, for every grouping', funct
 
 it('keeps the names as they were at release, in English', function () {
     odrFacts(5, '2026-03-01', ['woreda_id' => '00000000-0000-7000-8000-000000000002']);
+    $translator = $this->staff('Translator Odr');
+    $reviewer = $this->staff('Reviewer Odr');
+    DB::insert(
+        "INSERT INTO config.reference_translations (entity_table, entity_id, field, locale, text, source_text, status, translated_by, approved_by, approved_at)
+         VALUES ('directory.woredas', ?, 'name', 'om', 'Aanaa fakkeenyaa A', 'Synthetic woreda A', 'approved', ?, ?, now())",
+        [$this->woredaA, $translator, $reviewer],
+    );
     odrRelease();
     DB::update("UPDATE directory.woredas SET name = 'Renamed woreda' WHERE id = ?", [$this->woredaA]);
 
