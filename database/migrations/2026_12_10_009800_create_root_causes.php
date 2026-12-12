@@ -114,6 +114,7 @@ return new class extends OwnerMigration
             'CREATE TRIGGER append_only BEFORE UPDATE OR DELETE ON cases.root_cause_tags FOR EACH ROW EXECUTE FUNCTION audit.refuse_change()',
             'CREATE TRIGGER no_truncate BEFORE TRUNCATE ON cases.root_cause_tags FOR EACH STATEMENT EXECUTE FUNCTION audit.refuse_change()',
             'ALTER TABLE cases.root_cause_tags ENABLE ROW LEVEL SECURITY',
+            'ALTER TABLE cases.root_cause_tags FORCE ROW LEVEL SECURITY',
             'CREATE POLICY case_visible ON cases.root_cause_tags FOR SELECT TO gms_staff USING (EXISTS (SELECT 1 FROM cases.cases c WHERE c.id = case_id))',
             'GRANT SELECT ON cases.root_cause_tags TO gms_staff',
 
