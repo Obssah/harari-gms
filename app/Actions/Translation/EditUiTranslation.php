@@ -2,9 +2,13 @@
 
 namespace App\Actions\Translation;
 
+use App\Domain\Translation\TranslationAccessRefused;
+use App\Domain\Translation\TranslationNotFound;
 use App\Models\StaffUser;
 use App\Support\Database\StaffContext;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * A translator or language reviewer for the locale saves a UI string
@@ -15,12 +19,20 @@ use Illuminate\Support\Facades\DB;
  */
 final class EditUiTranslation
 {
-    /** @return string the translation's id */
+    /**
+     * @return string the translation's id
+     *
+     * @throws TranslationAccessRefused|TranslationNotFound|InvalidArgumentException
+     */
     public function handle(StaffUser $staff, string $key, string $locale, string $text, ?string $sourceIp): string
     {
-        return StaffContext::run($staff->id, fn (): string => (string) DB::scalar(
-            'SELECT config.edit_ui_translation(?, ?, ?, ?::inet)',
-            [$key, $locale, $text, $sourceIp],
-        ));
+        try {
+            return StaffContext::run($staff->id, fn (): string => (string) DB::scalar(
+                'SELECT config.edit_ui_translation(?, ?, ?, ?::inet)',
+                [$key, $locale, $text, $sourceIp],
+            ));
+        } catch (QueryException $e) {
+            throw TranslationErrors::map($e);
+        }
     }
 }

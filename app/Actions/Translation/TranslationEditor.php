@@ -22,6 +22,8 @@ use InvalidArgumentException;
  *   for citizens when every key of that set is approved and not stale
  *   (i18n.md §4.4). Any staff member in force may see it.
  *
+ * - abilities(): the locales the person may edit and approve strings in.
+ *
  * Retired keys are left out. Human translators only: there is no other
  * source of text (tests/Architecture/HumanTranslatorsOnlyTest.php).
  */
@@ -37,7 +39,7 @@ final class TranslationEditor
     private const STATE_SQL = "CASE WHEN t.id IS NULL THEN 'missing' WHEN t.source_text <> s.text THEN 'stale' ELSE t.status END";
 
     /**
-     * @return list<array{key: string, english: string, text: ?string, state: string, translated_by_name: ?string, approved_by_name: ?string, updated_at: ?string}>
+     * @return list<array{key: string, english: string, text: ?string, state: string, translated_by_name: ?string, approved_by_name: ?string, updated_at: ?string, mine: bool}>
      *
      * @throws TranslationAccessRefused|InvalidArgumentException
      */
@@ -61,11 +63,12 @@ final class TranslationEditor
                 throw new TranslationAccessRefused('Only a translator or language reviewer for this language works on its strings.');
             }
 
-            /** @var list<object{key: string, english: string, text: ?string, state: string, translated_by_name: ?string, approved_by_name: ?string, updated_at: ?string}> $rows */
+            /** @var list<object{key: string, english: string, text: ?string, state: string, translated_by_name: ?string, approved_by_name: ?string, updated_at: ?string, mine: bool}> $rows */
             $rows = DB::select(
                 'SELECT * FROM (
                    SELECT s.key, s.text AS english, t.text, '.self::STATE_SQL.' AS state,
-                          tb.name AS translated_by_name, ab.name AS approved_by_name, t.updated_at
+                          tb.name AS translated_by_name, ab.name AS approved_by_name, t.updated_at,
+                          coalesce(t.translated_by = access.current_staff_id(), false) AS mine
                    FROM config.ui_source_strings s
                    LEFT JOIN config.ui_translations t ON t.key = s.key AND t.locale = ?
                    LEFT JOIN access.staff_users tb ON tb.id = t.translated_by
@@ -88,7 +91,37 @@ final class TranslationEditor
                 'translated_by_name' => $r->translated_by_name,
                 'approved_by_name' => $r->approved_by_name,
                 'updated_at' => $r->updated_at,
+                'mine' => $r->mine,
             ], $rows);
+        });
+    }
+
+    /**
+     * The locales the person may edit strings in (a translator or language
+     * reviewer for it) and approve them in (a language reviewer for it).
+     *
+     * @return array{edit: list<string>, approve: list<string>}
+     */
+    public function abilities(StaffUser $user): array
+    {
+        return StaffContext::run($user->id, function (): array {
+            $edit = [];
+            $approve = [];
+            foreach (self::LOCALES as $locale) {
+                /** @var object{translator: bool, reviewer: bool} $row */
+                $row = DB::selectOne(
+                    "SELECT config.staff_acts_for_locale('translator', ?) AS translator, config.staff_acts_for_locale('language_reviewer', ?) AS reviewer",
+                    [$locale, $locale],
+                );
+                if ($row->translator || $row->reviewer) {
+                    $edit[] = $locale;
+                }
+                if ($row->reviewer) {
+                    $approve[] = $locale;
+                }
+            }
+
+            return ['edit' => $edit, 'approve' => $approve];
         });
     }
 

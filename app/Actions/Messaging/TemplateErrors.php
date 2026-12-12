@@ -4,6 +4,7 @@ namespace App\Actions\Messaging;
 
 use App\Domain\Messaging\NoTemplateDraft;
 use App\Domain\Messaging\TemplateChangeRefused;
+use App\Support\Database\DatabaseWords;
 use Illuminate\Database\QueryException;
 use InvalidArgumentException;
 use Throwable;
@@ -18,7 +19,7 @@ final class TemplateErrors
 {
     public static function map(QueryException $e): Throwable
     {
-        $words = self::words($e);
+        $words = DatabaseWords::of($e);
 
         return match ($e->getCode()) {
             '42501' => new TemplateChangeRefused($words ?? 'You may not change this template.', previous: $e),
@@ -26,15 +27,5 @@ final class TemplateErrors
             '22023' => new InvalidArgumentException($words ?? 'The template text does not fit.', previous: $e),
             default => $e,
         };
-    }
-
-    /** The database's own message, as a sentence, or null. */
-    private static function words(QueryException $e): ?string
-    {
-        if (preg_match('/ERROR:\s+(.+?)(?: \(Connection: |\n|$)/', $e->getMessage(), $m) !== 1) {
-            return null;
-        }
-
-        return ucfirst(rtrim(trim($m[1]), '.')).'.';
     }
 }

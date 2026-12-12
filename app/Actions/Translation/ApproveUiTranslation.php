@@ -2,9 +2,13 @@
 
 namespace App\Actions\Translation;
 
+use App\Domain\Translation\TranslationAccessRefused;
+use App\Domain\Translation\TranslationNotFound;
 use App\Models\StaffUser;
 use App\Support\Database\StaffContext;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * A language reviewer for the locale approves another person's draft
@@ -13,12 +17,20 @@ use Illuminate\Support\Facades\DB;
  */
 final class ApproveUiTranslation
 {
-    /** @return string the translation's id */
+    /**
+     * @return string the translation's id
+     *
+     * @throws TranslationAccessRefused|TranslationNotFound|InvalidArgumentException
+     */
     public function handle(StaffUser $reviewer, string $key, string $locale, ?string $sourceIp): string
     {
-        return StaffContext::run($reviewer->id, fn (): string => (string) DB::scalar(
-            'SELECT config.approve_ui_translation(?, ?, ?::inet)',
-            [$key, $locale, $sourceIp],
-        ));
+        try {
+            return StaffContext::run($reviewer->id, fn (): string => (string) DB::scalar(
+                'SELECT config.approve_ui_translation(?, ?, ?::inet)',
+                [$key, $locale, $sourceIp],
+            ));
+        } catch (QueryException $e) {
+            throw TranslationErrors::map($e);
+        }
     }
 }
