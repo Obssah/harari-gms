@@ -2442,3 +2442,12 @@ Migration `2026_12_10_014000_grant_holiday_calendar_reads.php`.
 - **App:** the D07 page, `App\Filament\Admin\Pages\HolidayCalendarPage`, at `/admin/holidays` for content owners.
 
 `tests/Database/HolidayCalendarTest.php` and `tests/Staff/HolidayPageTest.php` cover it.
+
+## Staff last sign-in (issue #448)
+
+Migration `2026_12_10_014100_create_staff_last_sign_ins.php` (staff-console-map.md §5, D11; Q163):
+- **`audit.events_sign_in_idx`**: a partial index on `audit.events (actor_ref, occurred_at DESC)` for the `auth.signed_in` events, so each account's newest sign-in is one index step.
+- **`access.staff_last_sign_ins()`**, for `gms_staff`: every staff account with the time of its newest `auth.signed_in` staff event, or NULL when it never signed in. Only an active administrator may call it; anyone else gets `insufficient_privilege`. It returns no source address, no factor and no other event, and runs as SECURITY DEFINER because `audit.events` lets an administrator read only their own events.
+- **App:** `StaffAccounts::lastSignIns`; the D11 page, `StaffAccountsPage`, shows it in Addis Ababa time, or "Never".
+
+`tests/Database/StaffLastSignInsTest.php` and `tests/Staff/StaffAccountsPageTest.php` cover it.

@@ -379,3 +379,22 @@ it('shows the database refusing a link or an unlink', function () {
         ->and(sapLinked($this->clerk->id))->toBeNull()
         ->and(sapLinked($this->head->id))->toBe($ids['taken']);
 });
+
+it('shows when each account last signed in, in Addis Ababa time, from the audit log', function () {
+    StaffSession::start(session()->driver());
+    $at = sapOwner(function (): string {
+        DB::select("SELECT audit.append('staff', ?::uuid, NULL, 'auth.signed_in', NULL, NULL, '{}'::jsonb, NULL)", [$this->clerk->id]);
+
+        return (string) DB::scalar("SELECT to_char(now() AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI')");
+    });
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(StaffAccountsPage::class)
+        ->assertTableColumnFormattedStateSet('last_sign_in', $at, $this->clerk->id)
+        ->assertTableColumnStateNotSet('last_sign_in', $at, $this->head->id);
+    $this->get('/admin/staff-accounts')->assertOk()
+        ->assertSee('Last sign-in')
+        ->assertSee($at)
+        ->assertSee('Never');
+});

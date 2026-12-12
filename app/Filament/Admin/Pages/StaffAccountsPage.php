@@ -18,6 +18,7 @@ use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
+use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -35,7 +36,8 @@ use Filament\Tables\Table;
  * authenticator code; Unlock is for another administrator. No case data.
  * D01 part c (issue #432): the official each account is linked to, and
  * Link to an official and Unlink over OrgDirectory::linkOfficial, never on
- * one's own account.
+ * one's own account. Issue #448: when each account last signed in, from
+ * the audit log (StaffAccounts::lastSignIns), in Addis Ababa time.
  */
 final class StaffAccountsPage extends Page implements HasTable
 {
@@ -75,18 +77,19 @@ final class StaffAccountsPage extends Page implements HasTable
     /**
      * Keyed by account id, by name.
      *
-     * @return array<string, array{id: string, name: string, email: string, status: string, mfa: bool, locked: bool, roles: list<array{assignment_id: string, role: string, scope_kind: string, scope_id: ?string, scope_locale: ?string, valid_from: string}>, role_labels: array<string, string>, official_id: ?string, official: ?string}>
+     * @return array<string, array{id: string, name: string, email: string, status: string, mfa: bool, locked: bool, roles: list<array{assignment_id: string, role: string, scope_kind: string, scope_id: ?string, scope_locale: ?string, valid_from: string}>, role_labels: array<string, string>, official_id: ?string, official: ?string, last_sign_in: ?string}>
      */
     public function rows(): array
     {
         $rows = [];
+        $signIns = app(StaffAccounts::class)->lastSignIns(StepUpCode::user());
         foreach (app(StaffAccounts::class)->list(StepUpCode::user()) as $account) {
             $labels = [];
             foreach ($account['roles'] as $role) {
                 $labels[$role['assignment_id']] = $role['role'].' · '.$this->scope($role['scope_kind'], $role['scope_id'], $role['scope_locale']);
             }
             $official = $this->directory()['linked'][$account['id']] ?? null;
-            $rows[$account['id']] = $account + ['role_labels' => $labels, 'official_id' => $official['id'] ?? null, 'official' => $official['label'] ?? null];
+            $rows[$account['id']] = $account + ['role_labels' => $labels, 'official_id' => $official['id'] ?? null, 'official' => $official['label'] ?? null, 'last_sign_in' => $signIns[$account['id']] ?? null];
         }
 
         return $rows;
@@ -108,6 +111,7 @@ final class StaffAccountsPage extends Page implements HasTable
                 TextColumn::make('locked')->label(__('Sign-in'))->badge()
                     ->state(fn (array $record): string => ($record['locked'] ?? false) ? __('Locked') : __('Open'))
                     ->color(fn (string $state): string => $state === __('Locked') ? 'danger' : 'gray'),
+                TextColumn::make('last_sign_in')->label(__('Last sign-in'))->dateTime('Y-m-d H:i', EthiopianCalendar::timezone())->placeholder(__('Never')),
                 TextColumn::make('role_labels')->label(__('Roles in force'))->listWithLineBreaks()->placeholder('—'),
                 TextColumn::make('official')->label(__('Official'))->wrap()->placeholder('—'),
             ])

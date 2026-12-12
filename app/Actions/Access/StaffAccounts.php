@@ -11,7 +11,8 @@ use JsonException;
  * The staff accounts and the role catalogue behind screen D11 (issue #420;
  * staff-console-map.md §5): each account with its status, whether its
  * authenticator is set up, and its roles in force. It holds no case data,
- * and no password or authenticator secret.
+ * and no password or authenticator secret. lastSignIns() adds when each
+ * account last signed in (issue #448).
  */
 final class StaffAccounts
 {
@@ -45,6 +46,29 @@ final class StaffAccounts
                 'mfa' => $r->mfa, 'locked' => $r->locked, 'roles' => $roles,
             ];
         }, $rows);
+    }
+
+    /**
+     * When each staff account last signed in, from the audit log's
+     * auth.signed_in events (issue #448; Q163), keyed by account id; an
+     * account that never signed in is left out. Administrators only: the
+     * database refuses anyone else.
+     *
+     * @return array<string, string>
+     */
+    public function lastSignIns(StaffUser $user): array
+    {
+        /** @var list<object{staff_user_id: string, signed_in_at: string}> $rows */
+        $rows = StaffContext::run($user->id, fn (): array => DB::select(
+            'SELECT staff_user_id, signed_in_at FROM access.staff_last_sign_ins() WHERE signed_in_at IS NOT NULL',
+        ));
+
+        $times = [];
+        foreach ($rows as $row) {
+            $times[$row->staff_user_id] = $row->signed_in_at;
+        }
+
+        return $times;
     }
 
     /**
