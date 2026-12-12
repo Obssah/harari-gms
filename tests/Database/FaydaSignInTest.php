@@ -118,6 +118,10 @@ it('keeps the verified name only when the citizen asks to use it', function () {
             ->and($stored->events[1]->data)->toBe('{"source": "fayda"}')
             ->and($stored->all)->not->toContain('Synthetic Fayda Person');
 
+        // Another person's sign-in with their name leaves this name as it is.
+        fsiFinish(fsiStart(withName: true), 'synthetic-person-2');
+        expect(fsiStored()->accounts[0]->display_name_enc)->toBe($stored->accounts[0]->display_name_enc);
+
         // Signing in again without the choice leaves the name as it is.
         fsiFinish(fsiStart());
         expect(fsiStored()->accounts[0]->display_name_enc)->toBe($stored->accounts[0]->display_name_enc);
@@ -181,6 +185,9 @@ it('finishes no sign-in with a wrong state, a changed or ended flow, or a refuse
             'a wrong state' => fn () => $signIn->finish($start->flow, 'fake:synthetic-person-1', 'not-the-state'),
             'a flow not from this site' => fn () => $signIn->finish('not-a-flow', 'fake:synthetic-person-1', fsiState($start)),
             'a flow sealed with other fields' => fn () => $signIn->finish(Crypt::encryptString('{"state": "x"}'), 'fake:synthetic-person-1', 'x'),
+            'a flow whose end is not a time' => fn () => $signIn->finish(Crypt::encryptString(json_encode([
+                'state' => 'x', 'nonce' => 'n', 'verifier' => 'v', 'with_name' => false, 'locale' => 'om', 'expires' => '9999999999',
+            ], JSON_THROW_ON_ERROR)), 'fake:synthetic-person-1', 'x'),
             'a code eSignet refuses' => fn () => $signIn->finish($start->flow, 'not-a-fake-code', fsiState($start)),
             'a flow past 10 minutes' => function () use ($start) {
                 $this->travel(10)->minutes();
@@ -192,7 +199,7 @@ it('finishes no sign-in with a wrong state, a changed or ended flow, or a refuse
         expect($finish)->toThrow(FaydaSignInFailed::class)
             ->and(fsiStored()->accounts)->toBe([]);
     });
-})->with(['a wrong state', 'a flow not from this site', 'a flow sealed with other fields', 'a code eSignet refuses', 'a flow past 10 minutes']);
+})->with(['a wrong state', 'a flow not from this site', 'a flow sealed with other fields', 'a flow whose end is not a time', 'a code eSignet refuses', 'a flow past 10 minutes']);
 
 it('finishes a sign-in just inside its 10 minutes', function () {
     fsiAsCitizen(function () {
