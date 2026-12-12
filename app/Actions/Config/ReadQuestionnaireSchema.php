@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The schema a D04 edit starts from (issue #436): the questionnaire's
- * draft, or else its published version, or else its newest version.
- * Any member of staff reads questionnaires (#256).
+ * newest version, which is its draft when it has one and else its
+ * published version (a draft always takes the next number, and publishing
+ * retires the versions before). Any member of staff reads questionnaires
+ * (#256).
  */
 final class ReadQuestionnaireSchema
 {
@@ -21,10 +23,10 @@ final class ReadQuestionnaireSchema
         }
 
         $schema = StaffContext::run($user->id, fn (): mixed => DB::scalar(
-            "SELECT schema::text FROM config.questionnaire_versions
+            'SELECT schema::text FROM config.questionnaire_versions
               WHERE questionnaire_id = ?::uuid
-              ORDER BY status = 'draft' DESC, status = 'published' DESC, version DESC
-              LIMIT 1",
+              ORDER BY version DESC
+              LIMIT 1',
             [$questionnaireId],
         ));
         if (! is_string($schema)) {

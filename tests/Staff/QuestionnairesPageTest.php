@@ -161,6 +161,8 @@ it('makes a questionnaire with its first draft, and shows it at once', function 
                 'options' => [['key' => 'north', 'label' => ' North '], ['key' => 'south', 'label' => 'South']], 'show_if_field' => 'damaged', 'show_if_equals' => 'yes'],
             ['key' => 'other', 'type' => 'text', 'label' => 'Anything else?', 'options' => [['key' => 'x', 'label' => 'X']], 'show_if_field' => 'road', 'show_if_equals' => 'south'],
             ['key' => 'fine', 'type' => 'text', 'label' => 'Why not?', 'show_if_field' => 'damaged', 'show_if_equals' => 'no'],
+            ['key' => 'sure', 'type' => 'choice', 'label' => 'Are you sure?', 'options' => [['key' => 'yes', 'label' => 'Yes'], ['key' => 'maybe', 'label' => 'Maybe']]],
+            ['key' => 'why', 'type' => 'text', 'label' => 'Why?', 'show_if_field' => 'sure', 'show_if_equals' => 'yes'],
         ]])
         ->assertHasNoActionErrors()
         ->assertSee(['qnp_roads', 'v1 draft']);
@@ -171,6 +173,8 @@ it('makes a questionnaire with its first draft, and shows it at once', function 
             ['key' => 'road', 'type' => 'choice', 'label' => 'Which road?', 'help' => 'Pick the nearest.', 'options' => [['key' => 'north', 'label' => 'North'], ['key' => 'south', 'label' => 'South']], 'show_if' => ['field' => 'damaged', 'equals' => true]],
             ['key' => 'other', 'type' => 'text', 'label' => 'Anything else?', 'show_if' => ['field' => 'road', 'equals' => 'south']],
             ['key' => 'fine', 'type' => 'text', 'label' => 'Why not?', 'show_if' => ['field' => 'damaged', 'equals' => false]],
+            ['key' => 'sure', 'type' => 'choice', 'label' => 'Are you sure?', 'options' => [['key' => 'yes', 'label' => 'Yes'], ['key' => 'maybe', 'label' => 'Maybe']]],
+            ['key' => 'why', 'type' => 'text', 'label' => 'Why?', 'show_if' => ['field' => 'sure', 'equals' => 'yes']],
         ]])])
         ->and(qnpOwner(fn (): mixed => DB::scalar("SELECT name FROM config.questionnaires WHERE key = 'qnp_roads'")))->toBe('Synthetic road questions');
 });
@@ -309,7 +313,7 @@ it('shows the database refusing to publish', function () {
     expect(qnpNotices())->toBe(['Not changed There is no draft to publish.']);
 });
 
-it('reads the draft, else the published version, else the newest one', function () {
+it('reads the newest version: the draft, else the published one', function () {
     $empty = qnpOwner(fn (): string => (string) DB::scalar("INSERT INTO config.questionnaires (key, name, created_by) VALUES ('qnp_empty', 'Synthetic empty', ?) RETURNING id", [$this->owner->id]));
     $retired = qnpOwner(function (): string {
         $id = (string) DB::scalar("INSERT INTO config.questionnaires (key, name, created_by) VALUES ('qnp_old', 'Synthetic old', ?) RETURNING id", [$this->owner->id]);

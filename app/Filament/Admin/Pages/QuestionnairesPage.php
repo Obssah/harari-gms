@@ -76,12 +76,13 @@ final class QuestionnairesPage extends Page implements HasTable
         $rows = [];
         foreach (app(ListQuestionnaires::class)->handle(StepUpCode::user()) as $questionnaire) {
             $versions = [];
-            $draft = false;
             foreach (array_reverse($questionnaire['versions']) as $version) {
                 $versions[] = 'v'.$version['version'].' '.(self::statuses()[$version['status']] ?? $version['status']);
-                $draft = $draft || $version['status'] === 'draft';
             }
-            $rows[$questionnaire['id']] = $questionnaire + ['version_line' => implode(' · ', $versions), 'has_draft' => $draft];
+            $rows[$questionnaire['id']] = $questionnaire + [
+                'version_line' => implode(' · ', $versions),
+                'has_draft' => in_array('draft', array_column($questionnaire['versions'], 'status'), true),
+            ];
         }
 
         return $rows;
