@@ -118,6 +118,9 @@ it('lets the filer choose check-ins within 30 days of closure, once, due 30, 90 
     rckClose($this->case, 3);
     rckApi('POST')->assertCreated()->assertExactJson(['due_on' => [rckDay(27), rckDay(87), rckDay(177)]]);
     rckApi('POST')->assertStatus(409);
+    expect(rckAs('gms_citizen', fn () => rckCode(fn () => DB::select(
+        'SELECT citizen.choose_retaliation_checkins(?::uuid, ?)', [$this->case, $this->proof],
+    ))))->toBe('55000');
 
     expect(rckApi('GET')->assertOk()->json('checkins'))->toBe([
         ['after_days' => 30, 'due_on' => rckDay(27), 'open' => false, 'answered_at' => null, 'answer' => null, 'follow_up' => null],
@@ -154,9 +157,14 @@ it('takes a no to a due check-in once, and nothing before it is due', function (
     rckClose($this->case, 30);
     rckApi('POST')->assertCreated();
 
+    // Due today: open from the start of the day.
+    expect(rckApi('GET')->json('checkins.0'))->toMatchArray(['due_on' => rckDay(0), 'open' => true]);
     rckApi('POST', 'retaliation-checkins/90', ['answer' => 'no'])->assertStatus(409);
     rckApi('POST', 'retaliation-checkins/30', ['answer' => 'no'])->assertOk()->assertExactJson(['follow_up_case_id' => null]);
     rckApi('POST', 'retaliation-checkins/30', ['answer' => 'no'])->assertStatus(409);
+    expect(fn () => rckAs('gms_citizen', fn () => DB::transaction(fn () => DB::select(
+        'SELECT citizen.answer_retaliation_checkin(?::uuid, ?, 30, ?, NULL, NULL)', [$this->case, $this->proof, 'no'],
+    ))))->toThrow(QueryException::class, 'this check-in is not open');
     rckApi('POST', 'retaliation-checkins/30', ['answer' => 'yes', 'description' => RCK_REPORT, 'description_language' => 'en'])->assertStatus(409);
 
     $checkins = rckApi('GET')->json('checkins');
@@ -175,6 +183,7 @@ it('opens a protected follow-up case on a yes, with the filer\'s text and the or
     rckClose($this->case, 100);
     rckDue(90, 10);
     rckApi('PUT', 'notices', ['channels' => ['push']])->assertOk();
+    DB::update("UPDATE cases.cases SET filed_by = 'representative' WHERE id = ?", [$this->case]);
     $excluded = $this->staff('Excluded Rck');
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $excluded]);
 
@@ -193,7 +202,7 @@ it('opens a protected follow-up case on a yes, with the filer\'s text and the or
         ->and($case->description_language)->toBe('am')
         ->and($case->category_id)->toBe($original->category_id)
         ->and($case->identity_mode)->toBe($original->identity_mode)
-        ->and($case->filed_by)->toBe($original->filed_by)
+        ->and($case->filed_by)->toBe('representative')
         ->and($case->locale)->toBe($original->locale)
         ->and($case->reference)->not->toBe($original->reference)
         ->and($case->notice_tag)->not->toBe($original->notice_tag)
@@ -307,7 +316,7 @@ it('checks the answer in the action and in the database too', function () {
 it('asks each due check-in once, with a content-free notice, on the worker', function () {
     rckClose($this->case, 200);
     rckApi('PUT', 'notices', ['channels' => ['push']])->assertOk();
-    rckDue(30, 170);
+    rckDue(30);
     rckDue(90, 110);
     DB::insert(
         'INSERT INTO cases.retaliation_checkins (case_id, after_days, due_on, chosen_at) VALUES (?, 180, sla.local_day(now()) + 1, now())',
@@ -354,7 +363,8 @@ it('keeps each check-in as asked and answered, and out of the runtime roles\' re
         ->and(rckCode(fn () => DB::update('UPDATE cases.retaliation_checkins SET asked_at = now() + interval \'1 day\' WHERE after_days = 90')))->toBe('55000')
         ->and(rckCode(fn () => DB::update('UPDATE cases.retaliation_checkins SET due_on = due_on + 1 WHERE after_days = 90')))->toBe('55000')
         ->and(rckCode(fn () => DB::update('UPDATE cases.retaliation_checkins SET chosen_at = now() - interval \'1 day\' WHERE after_days = 90')))->toBe('55000')
-        ->and(rckCode(fn () => DB::delete('DELETE FROM cases.retaliation_checkins WHERE after_days = 90')))->toBe('55000')
+        ->and(fn () => DB::transaction(fn () => DB::delete('DELETE FROM cases.retaliation_checkins WHERE after_days = 90')))
+        ->toThrow(QueryException::class, 'a check-in is never deleted')
         ->and(rckCode(fn () => DB::update("UPDATE cases.retaliation_checkins SET answered_at = now(), answer = 'no' WHERE after_days = 90")))->toBe('');
 
     foreach (['gms_citizen', 'gms_staff', 'gms_worker'] as $role) {

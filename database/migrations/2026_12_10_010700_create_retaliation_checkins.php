@@ -222,9 +222,7 @@ return new class extends OwnerMigration
             SET search_path = pg_catalog, pg_temp
             AS $$
             BEGIN
-              IF access.current_staff_id() IS NULL THEN
-                RAISE EXCEPTION 'no such case' USING ERRCODE = 'no_data_found';
-              END IF;
+              -- P0002 for a case the person cannot see, and for no person at all.
               PERFORM sla.visible_case(p_case_id);
 
               RETURN QUERY
