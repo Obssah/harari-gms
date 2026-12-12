@@ -1908,3 +1908,18 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the functions, the table and the trigger function.
 
 `tests/Database/BreachRegisterTest.php` covers it.
+
+### Root causes (issue #307)
+- **`config.root_causes`** (migration `2026_12_10_009800`; staff-console-map.md C16; FM-082; F40; Q114) is the list of root causes. Each entry has:
+  - a code: lowercase letters, digits and underscores, starting with a letter, at most 64 characters, the same pattern as a resolution proposal's code. It never changes;
+  - a kind: `law`, `regulation`, `service`, `conduct` or `other`;
+  - an English label for staff, 3 to 200 characters;
+  - whether it is active.
+- **Changes:** a content owner in force adds entries and changes their kind, label and active flag (RLS and column grants). Each insert or real change is on the audit chain as `config.root_cause_created` or `config.root_cause_updated`. Nothing is deleted or truncated. All staff read the list.
+- **`cases.root_cause_tags`** holds the confirmed root cause of a case. It is append-only: the newest tag is the case's root cause and the older ones are its history. A tag is a code with no free text, so it stays when the case is tombstoned. Staff read the tags of the cases they see.
+- **`cases.tag_root_cause`:** for a case officer, independent queue handler, supervisor or office head in force who sees the case, once it has left triage, with an active code. The same code as the current tag is refused. On the audit chain as `case.root_cause_tagged`, with the code and the one it replaces.
+- **Not checked:** the code in a resolution proposal (T11) stays the officer's suggestion (Q114).
+- **PHP:** `App\Actions\Config\RootCauseList`, `App\Actions\Cases\TagRootCause`.
+- Rolling back drops the function, both tables and the audit trigger function.
+
+`tests/Database/RootCausesTest.php` covers it.
