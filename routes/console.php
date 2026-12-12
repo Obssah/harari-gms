@@ -54,3 +54,7 @@ Schedule::command('gms:analytics-refresh')->dailyAt('03:40')->onOneServer();
 // Letters (issue #274; Q103): the due letters composed and issued every
 // five minutes, on the worker.
 Schedule::command('gms:letters-issue')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
+// AI suggestions (issue #301; Q111): undecided ones on closed or old cases
+// counted as ignored, daily on the worker, so D15's rates settle.
+Schedule::command('gms:ai-ignore-unanswered')->dailyAt('04:10')->onOneServer();

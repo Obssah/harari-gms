@@ -1862,3 +1862,19 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Retired keys are left out of both.
 
 `tests/Database/TranslationEditorTest.php` covers it.
+
+### AI suggestions (issue #301)
+- **`ai.suggestions`** (migration `2026_12_10_009500`; ADR-0012; Q111) holds one suggestion of one capability on one case. Each row has:
+  - the model, its version, the SHA-256 of its input and its output (an object);
+  - `locale`: the case's own language;
+  - the decision (`accepted`, `rejected` or `ignored`), who made it (staff only, never for `ignored`) and when.
+
+  A check refuses machine translation or transcription of Harari. A trigger keeps the row as recorded and lets it be decided once; nothing is deleted. Staff read the suggestions of the cases they see.
+- **`ai.record_suggestion(case, capability, model, model_version, input_hash, output)`** (worker): only on an open case with a language of its own, and only while `ai.capability_enabled(capability, language)`. On the audit chain as `suggestion.created`, without the output.
+- **`ai.decide_suggestion(suggestion, decision, source_ip)`** (staff with a case role who see the case): `accepted` or `rejected`, once. On the audit chain as `suggestion.decided`.
+- **`ai.ignore_unanswered_suggestions(older_than)`** (worker, at least a day): marks undecided suggestions on closed or tombstoned cases, or older than that, as `ignored`. `gms:ai-ignore-unanswered` runs it daily with 14 days.
+- **`ai.acceptance_rates(from, to)`** (administrator or DPO, at most a year): for every capability and language (Harari translation and transcription left out), the suggestions made in the period and how many were accepted, rejected, ignored or still open.
+- **PHP:** `RecordSuggestion`, `DecideSuggestion`, `ListCaseSuggestions`, `IgnoreUnansweredSuggestions` and `AiGovernance` (`App\Actions\Ai`).
+- Rolling back drops the functions, the trigger function and the table.
+
+`tests/Database/AiSuggestionsTest.php` covers it.
