@@ -101,6 +101,10 @@ beforeEach(function () {
         [$this->questionnaire, json_encode(['fields' => [['key' => 'plot', 'type' => 'text', 'label' => 'Which plot?']]], JSON_THROW_ON_ERROR), $this->owner->id, $this->owner->id],
     );
     $this->draftQuestionnaire = (string) DB::scalar("INSERT INTO config.questionnaires (key, name, created_by) VALUES ('ctp_d', 'Synthetic draft questions', ?) RETURNING id", [$this->owner->id]);
+    DB::insert(
+        "INSERT INTO config.questionnaire_versions (questionnaire_id, version, schema, status, saved_by) VALUES (?, 1, ?::jsonb, 'draft', ?)",
+        [$this->draftQuestionnaire, json_encode(['fields' => [['key' => 'well', 'type' => 'text', 'label' => 'Which well?']]], JSON_THROW_ON_ERROR), $this->owner->id],
+    );
     DB::update('UPDATE config.categories SET questionnaire_id = ? WHERE id = ?', [$this->questionnaire, $this->land]);
     DB::insert(
         "INSERT INTO config.reference_translations (entity_table, entity_id, field, locale, text, source_text, status, translated_by, approved_by, approved_at)
@@ -215,7 +219,10 @@ it('edits only what changed, and says when nothing did', function () {
         ->assertHasNoTableActionErrors()
         ->assertSee('Synthetic drinking water');
     Livewire::test(CategoriesPage::class)
-        ->callTableAction('edit', $this->land, ['questionnaire_id' => null])
+        ->mountTableAction('edit', $this->land)
+        ->assertTableActionDataSet(['questionnaire_id' => $this->questionnaire])
+        ->setTableActionData(['questionnaire_id' => null])
+        ->callMountedTableAction()
         ->assertHasNoTableActionErrors();
 
     expect(ctpNotices())->toBe(['Nothing changed', 'Saved', 'Saved', 'Saved'])
