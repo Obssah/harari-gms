@@ -2179,6 +2179,7 @@ Migration `2026_12_10_011700_create_walk_in_points.php` (screen-index.md A29, C1
 - **App:** `App\Actions\Directory\WalkInPoints` (`list`, `add`, `change`) for D01; `CitizenDirectory::walkInPoints`; `GET /api/v1/walk-in-points` (operation `listWalkInPoints`), public and cacheable for five minutes.
 
 `tests/Database/WalkInPointsTest.php` covers it.
+
 ## Hearing reminders (issue #352)
 Migration `2026_12_10_011800_remind_citizen_of_hearings.php` (notifications.md §4; Q134, Q136):
 - **`cases.tasks.citizen_reminded_at`**: when the reminder of a hearing was queued; only a hearing may carry it (`tasks_reminded_hearing`), and only the reminder run sets it.
