@@ -2216,5 +2216,6 @@ A queue tab of the staff console (C03; staff-console-map.md §4; feature-screen-
 - `CaseQueue::SuspectedSpam`, for triage officers: cases still `registered` or in `triage` with an `ai.suggestions` row of capability `spam` that nobody rejected (undecided, or accepted while the case waits to be closed). Longest-waiting first, inside RLS and the exclusion set, like the other tabs.
 - The AI only suggests (ADR-0012). The Triage tab still lists every new case. A triage officer rejects the suggestion (`ai.decide_suggestion`), or accepts it and closes the case as `not_accepted` (T4, `CloseEarly`). A suggestion the worker marks as ignored leaves the tab.
 - The tab stays empty until the spam capability is switched on for a language (D13).
+- "My work" (C02) counts it for triage officers, like their other tab.
 
 `tests/Database/StaffQueuesTest.php` covers it.

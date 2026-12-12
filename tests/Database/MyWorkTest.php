@@ -241,7 +241,7 @@ it('is open to triage officers and office heads, with their own tabs', function 
     $head = mywStaff('Head Myw', 'office_head');
     $handler = mywStaff('Handler Myw', 'independent_queue_handler', null);
 
-    expect(array_keys(mywShow($triage)['queues']))->toBe(['triage'])
+    expect(array_keys(mywShow($triage)['queues']))->toBe(['triage', 'suspected_spam'])
         ->and(array_keys(mywShow($head)['queues']))->toBe(['at_risk_or_breached', 'escalated_to_me', 'approvals'])
         ->and(array_keys(mywShow($handler)['queues']))->toBe(['my_cases', 'independent_queue']);
 });
