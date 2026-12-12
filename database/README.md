@@ -2334,3 +2334,16 @@ Migration `2026_12_10_012800_create_citizen_sessions.php` (threat model §5.3 pa
   - `gms:account-sessions-tidy`, daily on the worker.
 
 `tests/Database/AccountSessionsTest.php` covers it.
+
+## Identified filing and My grievances, part d (issue #378)
+Migration `2026_12_10_012900_create_identified_filing.php` (A25; Q148):
+- **`citizen.register_identified_case(session hash, submission, receipt lookup, PIN hash)`**, for `gms_citizen`: T1 for the account of a live sign-in, on the web or app channel. The case is `identified` and `filer_ref` is the account. It still gets a receipt and PIN. No live sign-in is refused (`28000`); any other mode is refused (`22023`).
+- **`intake.create_case`** takes an identified filing only with an existing account (`22023` otherwise); an identified map point is refused (`0A000`) until it is taken. `citizen.register_case` and `intake.register_assisted_case` still refuse identified filing (`0A000`).
+- **Account proofs:** `identity.make_account_proof(account, case, expiry)` makes `a.` proofs, an HMAC of `a|account|case|expiry` under `identity.proof_secrets`. `identity.check_proof` now takes `r.` and `a.` proofs; an account proof opens a case only while the case is identified and points at that account, so every `citizen.*` case function takes either. `citizen.request_receipt_copy` still needs the case's own receipt.
+- **`citizen.account_cases(session hash)`**, for `gms_citizen`: the account's identified cases, newest first, each with a 15-minute account proof; no rows without a live sign-in.
+- **Index:** `cases_identified_filer_idx` on `cases.cases (filer_ref)` for identified cases.
+- **App:**
+  - `App\Actions\Intake\RegisterCase::handleIdentified(submission, PIN, session token)`; `App\Domain\Identity\NotSignedIn` for no live sign-in.
+  - `App\Actions\Citizen\MyCases::list(token)` returns `App\Domain\Identity\MyCase` values.
+
+`tests/Database/IdentifiedFilingTest.php` covers it.

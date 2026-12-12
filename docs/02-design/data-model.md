@@ -321,6 +321,7 @@ CREATE POLICY staff_read ON cases.cases FOR SELECT TO gms_staff USING (cases.sta
 - A compromised citizen site can therefore act only on cases whose receipt and PIN it has, and only through these functions.
 - It can never select internal notes, the vault, staff data or the audit log, because the role has no grant on them.
 - **Result (2026-12-12, #374): account sessions.** Built in Phase 1B: `database/README.md`, "Citizen account sessions, part c". A right phone OTP code starts a session; the database keeps only the SHA-256 of its token. 7 days unused or 30 days in all, 5 live per account; the citizen sees and ends their sessions. Account proofs for cases come with identified filing (Q147).
+- **Result (2026-12-12, #378): identified filing and My grievances.** Built in Phase 1B: `database/README.md`, "Identified filing and My grievances, part d". A signed-in citizen files an identified case that points at their account and still gets a receipt and PIN; account proofs open the account's identified cases, and My grievances lists them, newest first (Q148).
 
 ### 5.4 The vault path
 - `identity.unseal_read(request_id)` is the **only** function that returns vault plaintext material, as wrapped data keys and ciphertext. It checks that:
