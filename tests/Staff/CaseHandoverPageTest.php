@@ -36,7 +36,7 @@ function chvStaff(string $email, string $role, string $office): StaffUser
     return $user->refresh();
 }
 
-/** A case under investigation in $office, accepted by $officer. */
+/** A case under investigation in $office, accepted by $officer two days ago. */
 function chvCase(string $reference, string $office, StaffUser $officer): string
 {
     $id = test()->case($reference, $office);
@@ -45,7 +45,7 @@ function chvCase(string $reference, string $office, StaffUser $officer): string
     DB::select("SELECT set_config('app.in_transition', 'off', true)");
     DB::update('UPDATE cases.assignments SET ended_at = clock_timestamp() WHERE case_id = ? AND ended_at IS NULL', [$id]);
     DB::insert(
-        'INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at) VALUES (?, ?, ?, clock_timestamp())',
+        "INSERT INTO cases.assignments (case_id, office_id, officer_id, assigned_at, accepted_at) VALUES (?, ?, ?, now() - interval '2 days', now() - interval '2 days')",
         [$id, $office, $officer->id],
     );
 
@@ -95,6 +95,7 @@ it('shows who has the case, and offers the handover only to a supervisor when th
     Livewire::test(CasePage::class, ['case' => $this->case])
         ->assertSeeInOrder(['Who has had the case', 'Synthetic Office Chv: Staff officer.chv@gms.invalid', 'From '.MyWorkPage::time($first['assigned_at']).', and has it now', 'Who the case is about'])
         ->assertDontSee('Handed over by')
+        ->assertDontSee('Why:')
         ->assertActionHidden('hand_over_case');
 
     $this->actingAs($this->officer);

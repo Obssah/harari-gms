@@ -664,16 +664,12 @@ final class CasePage extends Page
     /**
      * The officers the case can be handed to, id => name: none when the
      * person is not a supervisor or the independent queue handler, or no
-     * officer has accepted the case.
+     * officer has accepted the case (cases.handover_candidates refuses).
      *
      * @return array<string, string>
      */
     private function handoverCandidates(): array
     {
-        if (! $this->actsAs(['supervisor', 'independent_queue_handler'])) {
-            return [];
-        }
-
         try {
             return $this->handoverCandidates ??= app(ListHandoverCandidates::class)->handle($this->user(), $this->case);
         } catch (CaseNotFound|TransitionNotAllowed|TransitionRefused) {
