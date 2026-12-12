@@ -444,14 +444,15 @@ it('caps transfers: after two, only a supervisor transfers, once (A28)', functio
 it('merges into another open case, and a reopen clears the pointer', function () {
     $primary = $this->case('GMS-2019-000503', null);
 
-    expect(smAct($this->supervisor, $this->case, 'merge_case', 'supervisor', ['primary' => $this->case]))->toBe('error:22023')
-        ->and(smAct($this->supervisor, $this->case, 'merge_case', 'supervisor'))->toBe('error:22023')
-        ->and(smAct($this->supervisor, $this->case, 'merge_case', 'supervisor', ['primary' => $primary]))->toBe('T21')
+    expect(smAct($this->supervisor, $this->case, 'merge_case', 'supervisor', ['primary' => $primary]))->toBe('error:42501')
+        ->and(smAct($this->supervisor, $this->case, 'merge_case', 'supervisor', ['primary' => $this->case, 'step_up' => true]))->toBe('error:22023')
+        ->and(smAct($this->supervisor, $this->case, 'merge_case', 'supervisor', ['step_up' => true]))->toBe('error:22023')
+        ->and(smAct($this->supervisor, $this->case, 'merge_case', 'supervisor', ['primary' => $primary, 'step_up' => true]))->toBe('T21')
         ->and(smCase($this->case)->closure_reason)->toBe('merged')
         ->and(smCase($this->case)->primary_case_id)->toBe($primary);
 
     $third = $this->case('GMS-2019-000504', null);
-    expect(smAct($this->supervisor, $third, 'merge_case', 'supervisor', ['primary' => $this->case]))->toBe('error:22023');
+    expect(smAct($this->supervisor, $third, 'merge_case', 'supervisor', ['primary' => $this->case, 'step_up' => true]))->toBe('error:22023');
 
     expect(smAct($this->supervisor, $this->case, 'reopen_case', 'supervisor', ['reason' => 'merged_in_error', 'step_up' => true]))->toBe('T22')
         ->and(smCase($this->case)->primary_case_id)->toBeNull()

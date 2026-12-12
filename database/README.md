@@ -2005,3 +2005,13 @@ Migration `2026_12_10_010300_create_subject_requests.php` adds the register of d
 - **PHP:** `App\Actions\Audit\SubjectRequests` (`list` with the effective due date and a late flag, `record`, `extend`, `close`).
 
 `tests/Database/SubjectRequestsTest.php` covers it.
+
+## Merging cases (issue #321)
+Migration `2026_12_10_010400_guard_case_merges.php` tightens T21, the merge on screen C08 (domain-model.md §3.3; Q121):
+- **Step-up:** `cases.transition_rules.needs_step_up` is true for T21, so a merge spends a `case.merge_case` grant on the case being merged (ADR-0023). `CaseAction::needsStepUp()` says the same.
+- **A visible primary:** `cases.staff_transition` refuses a merge into a case the person cannot see with the same 22023 as a missing or closed primary.
+- **No chains:** it refuses to merge a case that other cases are merged into (55000). The citizen views follow `primary_case_id` one step only. Merge the other case into this one instead, or reopen the merged cases first.
+- Both checks come before `cases.apply_transition`, so a refused merge does not spend the grant.
+- **PHP:** `App\Actions\Cases\ListMergedCases` gives the case a case was merged into (null if hidden from the person) and the cases merged into it that the person can see, oldest merge first.
+
+`tests/Database/CaseMergesTest.php` covers it.
