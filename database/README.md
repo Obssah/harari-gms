@@ -2137,3 +2137,17 @@ Migration `2026_12_10_011300_create_citizen_pages.php` (screen-index.md A27, A29
 - **App:** `App\Actions\Config\CitizenPages` (`save`, `approve`, `versions` for the staff site, with `current` false for a translation behind the English; `list` and `show` for the citizen site). `GET /api/v1/pages` and `GET /api/v1/pages/{page}` serve them, public and cacheable for five minutes; a page with no approved English is a 404.
 
 `tests/Database/CitizenPagesTest.php` covers it.
+
+## Help from another office (issue #344)
+Migration `2026_12_10_011400_create_help_requests.php` (feature-matrix FM-042; domain-model.md §5 rule 2; Q132):
+- **`cases.help_requests`:** the lead office asks another office one question about a case, due on an Addis Ababa day. The row keeps the office that asked (`from_office_id`, the lead office then) and the office asked (`to_office_id`, never the same: `help_requests_other_office`).
+  - Status `open`, then `answered` (the answer), `declined` or `withdrawn` (the reason), as `reply`, with who closed it, in which role and when. At most one open request per case and office (`help_requests_one_open`).
+  - **Trigger `guard_help_request`:** never deleted (55000; TRUNCATE 42501); the case, offices, due day and asker never change; a request closes once; the question and reply go only at the tombstone (`help_requests_tombstone`).
+  - **Access:** RLS forced; `gms_staff` reads the requests of the cases it can see (policy `case_visible`). The office asked does not see the case, so it reads nothing here.
+- **`cases.ask_office_help(case, office, question, due_on, ip)`:** the staff who add tasks (Q128), on a case they see (P0002 otherwise; 42501 for other roles), while it is being worked on and not a senior-official case (55000), of another active office (22023), with a question of 10 to 2000 characters, due today or later (22023), and no open request to that office on the case (55000).
+- **`cases.answer_help_request(request, answer, ip)`:** a case officer, supervisor or office head scoped to the office asked and not excluded from the case (`cases.helps_with`; P0002 for anyone else); an answer of 3 to 2000 characters. **`cases.decline_help_request(request, reason, ip)`:** the same, as a supervisor or office head (42501 for a case officer). **`cases.withdraw_help_request(request, reason, ip)`:** whoever asked, or a supervisor, office head or independent queue handler who sees the case. Only an open request (55000).
+- **`cases.help_inbox()`:** for the office asked: the question, the office that asked, the due day, the status and the reply, open first by due day, then the latest closed; never the case id or reference.
+- **Audit:** `help.asked` (office, due day), `help.answered`, `help.declined` and `help.withdrawn` (office), with no text.
+- **PHP:** `App\Actions\Cases\OfficeHelp` (`forCase`, `inbox`, `ask`, `answer`, `decline`, `withdraw`).
+
+`tests/Database/OfficeHelpTest.php` covers it.
