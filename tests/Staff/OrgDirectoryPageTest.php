@@ -169,7 +169,8 @@ it('edits an office, sending only what changed', function () {
         ->assertSee('Not active')
         ->assertSee('am: none')
         ->assertActionHidden('back')
-        ->assertActionHidden('addUnit');
+        ->assertActionHidden('addUnit')
+        ->assertTableActionHidden('positions', $this->office);
 });
 
 it('opens an office\'s units, adds and edits one there, and goes back', function () {
@@ -209,4 +210,149 @@ it('never lets the browser choose the office, and ignores one that does not exis
         ->call('openOffice', '00000000-0000-7000-8000-000000000000')
         ->assertSet('office', null)
         ->assertSee('OFF-ODP');
+});
+
+/** @return ?array<string, mixed> the position with $code in the synthetic unit, as stored */
+function odpPosition(string $code): ?array
+{
+    DB::statement('RESET ROLE');
+    try {
+        $row = DB::selectOne('SELECT code, title, rank, parent_position_id, active FROM directory.positions WHERE unit_id = ? AND code = ?', [test()->unit, $code]);
+    } finally {
+        DB::statement('SET ROLE gms_staff');
+    }
+
+    return $row === null ? null : (array) $row;
+}
+
+/** @return list<array<string, mixed>> the officials named like $like, as stored */
+function odpOfficials(string $like): array
+{
+    DB::statement('RESET ROLE');
+    try {
+        return array_map(fn (object $r): array => (array) $r, DB::select(
+            'SELECT display_name, position_id, active FROM directory.officials WHERE display_name LIKE ? ORDER BY display_name',
+            [$like],
+        ));
+    } finally {
+        DB::statement('SET ROLE gms_staff');
+    }
+}
+
+/** The page, on the synthetic unit's positions. */
+function odpPositions(): mixed
+{
+    return Livewire::test(OrgDirectoryPage::class)
+        ->call('openOffice', test()->office)
+        ->call('openUnit', test()->unit);
+}
+
+it('opens a unit\'s positions with their line manager and officials, and goes back to the units', function () {
+    $this->actingAs($this->owner);
+    $head = (string) DB::scalar("SELECT id FROM directory.positions WHERE code = 'P-ODP'");
+    DB::statement('RESET ROLE');
+    $deputy = (string) DB::scalar("INSERT INTO directory.positions (unit_id, code, title, rank, parent_position_id) VALUES (?, 'P-ODP-D', 'Synthetic deputy', 2, ?) RETURNING id", [$this->unit, $head]);
+    DB::insert("INSERT INTO directory.officials (position_id, display_name, staff_user_id) VALUES (?, 'Synthetic Ato Odp', ?)", [$head, $this->owner->id]);
+    DB::insert("INSERT INTO directory.officials (position_id, display_name, active) VALUES (?, 'Synthetic W/ro Odp', false)", [$head]);
+    DB::statement('SET ROLE gms_staff');
+
+    Livewire::test(OrgDirectoryPage::class)
+        ->callTableAction('units', $this->office)
+        ->callTableAction('positions', $this->unit)
+        ->assertSet('unit', $this->unit)
+        ->assertSee('Positions of OFF-ODP / U-ODP-1 · Synthetic unit one')
+        ->assertSee('Synthetic deputy')
+        ->assertTableColumnStateSet('line_manager', 'OFF-ODP / U-ODP-1 / P-ODP · Synthetic officer', $deputy)
+        ->assertSee('Synthetic Ato Odp → Staff owner.odp@gms.invalid')
+        ->assertSee('Synthetic W/ro Odp (not active)')
+        ->assertSee('har: none')
+        ->assertActionHidden('addUnit')
+        ->assertActionVisible('addPosition')
+        ->assertTableActionHidden('edit', $head)
+        ->assertTableActionHidden('positions', $head)
+        ->assertTableActionHidden('editOfficial', $deputy)
+        ->assertTableActionVisible('editOfficial', $head)
+        ->callAction('back')
+        ->assertSet('unit', null)
+        ->assertSet('office', $this->office)
+        ->assertSee('U-ODP-2')
+        ->assertTableColumnStateSet('positions', 2, $this->unit);
+});
+
+it('adds a position under a line manager, and edits it, sending only what changed', function () {
+    $this->actingAs($this->owner);
+    $head = (string) DB::scalar("SELECT id FROM directory.positions WHERE code = 'P-ODP'");
+
+    odpPositions()
+        ->callAction('addPosition', data: ['code' => 'P-ODP-2', 'title' => ' Synthetic clerk ', 'rank' => '1', 'parent_position_id' => $head])
+        ->assertHasNoActionErrors();
+    $clerk = (string) DB::scalar("SELECT id FROM directory.positions WHERE code = 'P-ODP-2'");
+    odpPositions()
+        ->mountTableAction('editPosition', $clerk)
+        ->assertTableActionDataSet(['title' => 'Synthetic clerk', 'rank' => 1, 'parent_position_id' => $head, 'active' => true])
+        ->callMountedTableAction();
+    odpPositions()
+        ->callTableAction('editPosition', $clerk, ['rank' => 4, 'parent_position_id' => null])
+        ->assertHasNoTableActionErrors();
+    odpPositions()
+        ->callTableAction('editPosition', $head, ['parent_position_id' => $head])
+        ->assertHasTableActionErrors(['parent_position_id' => 'in']);
+    odpPositions()
+        ->callAction('addPosition', data: ['code' => 'P-ODP-3', 'title' => 'Synthetic other', 'rank' => 21])
+        ->assertHasActionErrors(['rank' => 'max']);
+
+    expect(odpNotices())->toBe(['Saved', 'Nothing changed', 'Saved'])
+        ->and(odpPosition('P-ODP-2'))->toBe(['code' => 'P-ODP-2', 'title' => 'Synthetic clerk', 'rank' => 4, 'parent_position_id' => null, 'active' => true])
+        ->and(odpPosition('P-ODP')['parent_position_id'])->toBeNull()
+        ->and(odpPosition('P-ODP-3'))->toBeNull();
+});
+
+it('adds an official, and edits, moves and retires one', function () {
+    $this->actingAs($this->owner);
+    $head = (string) DB::scalar("SELECT id FROM directory.positions WHERE code = 'P-ODP'");
+    DB::statement('RESET ROLE');
+    $other = (string) DB::scalar("INSERT INTO directory.positions (unit_id, code, title, rank) VALUES (?, 'P-ODP-B', 'Synthetic other post', 2) RETURNING id", [$this->unit]);
+    $closed = (string) DB::scalar("INSERT INTO directory.positions (unit_id, code, title, rank, active) VALUES (?, 'P-ODP-X', 'Synthetic closed post', 2, false) RETURNING id", [$this->unit]);
+    DB::statement('SET ROLE gms_staff');
+
+    odpPositions()
+        ->callTableAction('addOfficial', $head, ['display_name' => '  Synthetic Ato Kebede '])
+        ->assertHasNoTableActionErrors();
+    $official = (string) DB::scalar("SELECT id FROM directory.officials WHERE display_name = 'Synthetic Ato Kebede'");
+    odpPositions()
+        ->mountTableAction('editOfficial', $head)
+        ->setTableActionData(['official_id' => $official])
+        ->assertTableActionDataSet(['display_name' => 'Synthetic Ato Kebede', 'position_id' => $head, 'active' => true])
+        ->callMountedTableAction();
+    odpPositions()
+        ->callTableAction('editOfficial', $head, ['official_id' => $official, 'display_name' => 'Synthetic Ato Kebede', 'position_id' => $closed, 'active' => true])
+        ->assertHasTableActionErrors(['position_id' => 'in']);
+    odpPositions()
+        ->callTableAction('editOfficial', $head, ['official_id' => $official, 'display_name' => 'Synthetic Dr Kebede', 'position_id' => $other, 'active' => false])
+        ->assertHasNoTableActionErrors();
+
+    expect(odpNotices())->toBe(['Saved', 'Nothing changed', 'Saved'])
+        ->and(odpOfficials('Synthetic%Kebede'))->toBe([['display_name' => 'Synthetic Dr Kebede', 'position_id' => $other, 'active' => false]]);
+    odpPositions()->assertTableActionHidden('editOfficial', $head)->assertTableActionVisible('editOfficial', $other);
+});
+
+it('never lets the browser choose the unit, and ignores a unit of another office', function () {
+    $this->actingAs($this->owner);
+    $bureauUnit = (string) DB::scalar("SELECT id FROM directory.units WHERE code = 'U-REG-ODP'");
+
+    expect(fn () => Livewire::test(OrgDirectoryPage::class)->set('unit', $this->unit))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+    Livewire::test(OrgDirectoryPage::class)
+        ->call('openUnit', $this->unit)
+        ->assertSet('unit', null);
+    Livewire::test(OrgDirectoryPage::class)
+        ->call('openOffice', $this->office)
+        ->call('openUnit', $bureauUnit)
+        ->assertSet('unit', null)
+        ->assertSee('U-ODP-1');
+    odpPositions()
+        ->assertSet('unit', $this->unit)
+        ->call('openOffice', $this->office)
+        ->assertSet('unit', null)
+        ->assertSee('U-ODP-2');
 });
