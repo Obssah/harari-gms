@@ -324,6 +324,7 @@ CREATE POLICY staff_read ON cases.cases FOR SELECT TO gms_staff USING (cases.sta
 - **Result (2026-12-12, #378): identified filing and My grievances.** Built in Phase 1B: `database/README.md`, "Identified filing and My grievances, part d". A signed-in citizen files an identified case that points at their account and still gets a receipt and PIN; account proofs open the account's identified cases, and My grievances lists them, newest first (Q148).
 - **Result (2026-12-12, #382): the identified filer for the assigned officer.** Built in Phase 1B: `database/README.md`, "Identified filer for the assigned officer, part f". Only the officer on the open assignment sees an identified filer's number and name, never an excluded official; each view is audited without them (Q150).
 - **Result (2026-12-12, #384): the name on a citizen account.** Built in Phase 1B: `database/README.md`, "The name on a citizen account, part g". The citizen sets or clears `display_name_enc` themselves, sealed in the app; each change is audited without the name (Q151).
+- **Result (2026-12-12, #386): sign-in with Fayda.** Built in Phase 1B: `database/README.md`, "Sign-in with Fayda, part h". A Fayda sign-in finds or makes a `fayda` account by the pairwise `sub`'s blind index, keeps the verified name only on request, and starts a session (Q152).
 
 ### 5.4 The vault path
 - `identity.unseal_read(request_id)` is the **only** function that returns vault plaintext material, as wrapped data keys and ciphertext. It checks that:

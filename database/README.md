@@ -2364,3 +2364,12 @@ Migration `2026_12_10_013100_create_account_name.php` (data model §3; DPIA §4.
 - **App:** `App\Actions\Citizen\AccountName` seals and opens the name (`identity.citizen_accounts.display_name_enc`); `NotSignedIn` without a live sign-in. `GET` and `PUT /api/v1/account/name` (`AccountController::name`, `setName`) answer no-store.
 
 `tests/Database/AccountNameTest.php` covers it.
+
+## Sign-in with Fayda, part h (issue #386)
+Migration `2026_12_10_013200_create_fayda_sign_in.php` (port list §7; domain model §4.1; DPIA §4.2; Q152):
+- **`citizen.sign_in_fayda(sub lookup, sealed sub, sealed name or NULL, language, session)`**, for `gms_citizen`: finds the account by the pairwise `sub`'s blind index (`fayda_sub_lookup`), or makes a `fayda` account, and starts a session through `identity.start_citizen_sign_in` (Q147). A session that is not a SHA-256, or no `sub`, gets `22023`.
+- **The name:** kept only when the site passes one, that is when the citizen asked to use their verified name; otherwise the account's name is left as it is.
+- **Audit:** `fayda.verified` for every sign-in, `citizen_account.created` (`{"kind": "fayda"}`) for a new account, `citizen_account.name_set` (`{"source": "fayda"}`) when the name is kept. Never the `sub` or the name.
+- **App:** `App\Actions\Citizen\FaydaSignIn`. `start()` gives the eSignet address and a flow sealed with the app key for 10 minutes; `finish()` opens it, checks the state, exchanges the code through `App\Ports\FaydaClient`, and signs in. `FaydaSignInFailed` for a bad, changed or ended flow, a wrong state or a refused code; `FaydaUnavailable` until Fayda and `GMS_FAYDA_REDIRECT_URI` are set.
+
+`tests/Database/FaydaSignInTest.php` covers it.

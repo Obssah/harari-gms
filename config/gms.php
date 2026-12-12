@@ -57,6 +57,8 @@ return [
         'client_id' => env('GMS_FAYDA_CLIENT_ID'),
         'private_key_path' => env('GMS_FAYDA_PRIVATE_KEY_PATH'),
         'acr_values' => env('GMS_FAYDA_ACR_VALUES', 'mosip:idp:acr:generated-code'),
+        // Where eSignet sends the citizen back: the app's sign-in link (issue #386).
+        'redirect_uri' => env('GMS_FAYDA_REDIRECT_URI'),
     ],
 
     /*
