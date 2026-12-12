@@ -265,6 +265,29 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Help from other offices')" :description="__('Questions to other offices (FM-042). Open ones first, soonest due; then closed ones, most recently closed first. The office asked never sees the case.')">
+        @php($helpRequests = $this->helpRequests())
+        @if ($helpRequests === [])
+            <p class="text-sm">{{ __('No other office has been asked for help.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($helpRequests as $help)
+                    <li class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                        <p class="font-medium">{{ __(':office, due :due · :status', ['office' => $help['office'], 'due' => $help['due'], 'status' => $help['status']]) }}</p>
+                        <p class="whitespace-pre-line">{{ $help['question'] ?? __('Text removed with the case\'s') }}</p>
+                        <p>{{ $help['asked'] }}</p>
+                        @if ($help['reply_label'] !== null)
+                            <p class="font-medium">{{ $help['reply_label'] }}@if ($help['closed'] !== null) · {{ $help['closed'] }}@endif</p>
+                            @if ($help['reply'] !== null)
+                                <p class="whitespace-pre-line">{{ $help['reply'] }}</p>
+                            @endif
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
         @php($notes = $this->notes())
         @if ($notes === [])

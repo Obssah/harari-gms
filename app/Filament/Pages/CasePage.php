@@ -35,6 +35,7 @@ use App\Actions\Cases\ListNoResponseRequests;
 use App\Actions\Cases\ListReportedParties;
 use App\Actions\Cases\ListResolutionProposals;
 use App\Actions\Cases\ListSensitivityChanges;
+use App\Actions\Cases\OfficeHelp;
 use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\ReassignAppeal;
@@ -73,6 +74,8 @@ use App\Domain\Cases\CaseTaskRefused;
 use App\Domain\Cases\ClosureReason;
 use App\Domain\Cases\CorrectiveActionNotFound;
 use App\Domain\Cases\CorrectiveActionRefused;
+use App\Domain\Cases\HelpRequestNotFound;
+use App\Domain\Cases\HelpRequestRefused;
 use App\Domain\Cases\HoldReason;
 use App\Domain\Cases\QueueNotAllowed;
 use App\Domain\Cases\RootCauseTagRefused;
@@ -283,6 +286,13 @@ final class CasePage extends Page
     /** @var ?list<array<string, mixed>> read once per request and again after a change */
     private ?array $tasks = null;
 
+    /**
+     * The case's help requests to other offices, read once per request.
+     *
+     * @var list<array{id: string, to_office_id: string, to_office_name: string, question: ?string, due_on: string, overdue: bool, status: string, reply: ?string, asked_by: string, asked_at: string, closed_by: ?string, closed_at: ?string}>|null
+     */
+    private ?array $helpRequests = null;
+
     /** @var ?array<string, string> read once per request */
     private ?array $assignees = null;
 
@@ -477,6 +487,7 @@ final class CasePage extends Page
             'locale' => $case['locale'],
             'filed_at' => MyWorkPage::time($case['created_at']),
             'lead_office' => $case['lead_office_name'],
+            'lead_office_id' => $case['lead_office_id'],
             'officer' => $case['officer_name'],
             'accepted_at' => $case['accepted_at'] === null ? null : MyWorkPage::time($case['accepted_at']),
             'health' => $case['sla_health'] === null ? null : (MyWorkPage::healths()[$case['sla_health']] ?? $case['sla_health']),
@@ -1288,6 +1299,124 @@ final class CasePage extends Page
             return true;
         }, [CaseTaskNotFound::class, CaseTaskRefused::class]);
         $this->tasks = null;
+    }
+
+    /**
+     * The case's help requests to other offices (FM-042), open ones first,
+     * soonest due, then closed ones, most recently closed first, ready to
+     * show.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function helpRequests(): array
+    {
+        $requests = $this->helpRequestRows();
+        $names = StaffUser::query()
+            ->whereIn('id', array_unique([...array_column($requests, 'asked_by'), ...array_filter(array_column($requests, 'closed_by'))]))
+            ->pluck('name', 'id')->all();
+
+        return array_map(fn (array $request): array => [
+            'office' => $request['to_office_name'],
+            'question' => $request['question'],
+            'due' => $request['due_on'],
+            'status' => match ($request['status']) {
+                'open' => $request['overdue'] ? __('Overdue') : __('Open'),
+                'answered' => __('Answered'),
+                'declined' => __('Declined'),
+                default => __('Withdrawn'),
+            },
+            'asked' => __('Asked by :name, :at', ['name' => $names[$request['asked_by']] ?? __('A staff member'), 'at' => MyWorkPage::time($request['asked_at'])]),
+            'reply_label' => match ($request['status']) {
+                'answered' => __('Answer'),
+                'declined' => __('Why it was declined'),
+                'withdrawn' => __('Why it was withdrawn'),
+                default => null,
+            },
+            'reply' => $request['reply'],
+            'closed' => $request['closed_at'] === null ? null : __(':name, :at', [
+                'name' => $names[$request['closed_by'] ?? ''] ?? __('A staff member'),
+                'at' => MyWorkPage::time($request['closed_at']),
+            ]),
+        ], $requests);
+    }
+
+    /**
+     * The case's help requests as read, once per request.
+     *
+     * @return list<array{id: string, to_office_id: string, to_office_name: string, question: ?string, due_on: string, overdue: bool, status: string, reply: ?string, asked_by: string, asked_at: string, closed_by: ?string, closed_at: ?string}>
+     */
+    private function helpRequestRows(): array
+    {
+        try {
+            return $this->helpRequests ??= app(OfficeHelp::class)->forCase($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /**
+     * Whether the person asks another office for help on the case: they
+     * handle cases, and the case is being worked on and is not a
+     * senior-official case (cases.ask_office_help).
+     */
+    private function asksForHelp(): bool
+    {
+        return in_array($this->overview()['state_key'], self::TASK_STATES, true)
+            && $this->overview()['sensitivity_key'] !== 'senior_official'
+            && $this->actsAs(['case_officer', 'supervisor', 'office_head', 'independent_queue_handler', 'appellate_officer']);
+    }
+
+    /**
+     * The offices help may be asked of, id => name: the active offices but
+     * the case's lead office and those with an open request on the case.
+     *
+     * @return array<string, string>
+     */
+    private function helpOffices(): array
+    {
+        $taken = [$this->overview()['lead_office_id']];
+        foreach ($this->helpRequestRows() as $request) {
+            if ($request['status'] === 'open') {
+                $taken[] = $request['to_office_id'];
+            }
+        }
+
+        $offices = array_diff_key($this->offices(), array_flip(array_filter($taken)));
+        asort($offices, SORT_STRING);
+
+        return $offices;
+    }
+
+    /**
+     * The open requests the person may withdraw, id => ":office, due :due":
+     * their own while they handle cases, and anyone's for a supervisor, an
+     * office head or the queue handler (cases.withdraw_help_request).
+     *
+     * @return array<string, string>
+     */
+    private function withdrawableHelpRequests(): array
+    {
+        $overseer = $this->actsAs(['supervisor', 'office_head', 'independent_queue_handler']);
+        $handler = $this->actsAs(['case_officer', 'supervisor', 'office_head', 'independent_queue_handler', 'appellate_officer']);
+        $open = [];
+        foreach ($this->helpRequestRows() as $request) {
+            if ($request['status'] === 'open' && ($overseer || ($handler && $request['asked_by'] === $this->user()->id))) {
+                $open[$request['id']] = __(':office, due :due', ['office' => $request['to_office_name'], 'due' => $request['due_on']]);
+            }
+        }
+
+        return $open;
+    }
+
+    /** Runs a change to a help request; a refusal is told, not thrown. */
+    private function changeHelp(Action $action, Closure $change): void
+    {
+        ConsoleChange::run($action, function () use ($change): bool {
+            $change();
+
+            return true;
+        }, [CaseNotFound::class, HelpRequestNotFound::class, HelpRequestRefused::class]);
+        $this->helpRequests = null;
     }
 
     /**
@@ -2760,6 +2889,32 @@ final class CasePage extends Page
                 ])
                 ->action(fn (array $data, Action $action) => $this->changeTask($action, fn () => app(CaseTasks::class)->cancel(
                     $this->user(), self::text($data, 'task'), self::reason($data), StaffAddress::current(),
+                ))),
+            Action::make('ask_office_help')
+                ->label(__('Ask another office for help'))
+                ->icon('heroicon-o-building-office-2')
+                ->visible(fn (): bool => $this->asksForHelp() && $this->helpOffices() !== [])
+                ->modalDescription(__('One question to another office, answered by the day it is due. The office asked reads the question, your office and the due day, never the case.'))
+                ->schema([
+                    Select::make('office')->label(__('Office'))->options(fn (): array => $this->helpOffices())->required()->searchable(),
+                    Textarea::make('question')->label(__('Question'))->required()->minLength(10)->maxLength(2000)->rows(4),
+                    DatePicker::make('due')->label(__('Answer due on'))->native(false)->format('Y-m-d')->required()
+                        ->minDate(fn (): string => self::today()->toDateString()),
+                ])
+                ->action(fn (array $data, Action $action) => $this->changeHelp($action, fn () => app(OfficeHelp::class)->ask(
+                    $this->user(), $this->case, self::text($data, 'office'), self::text($data, 'question'), self::text($data, 'due'), StaffAddress::current(),
+                ))),
+            Action::make('withdraw_help_request')
+                ->label(__('Withdraw a help request'))
+                ->icon('heroicon-o-x-circle')
+                ->visible(fn (): bool => $this->withdrawableHelpRequests() !== [])
+                ->modalDescription(__('Whoever asked, a supervisor or an office head withdraws an open request, with a reason the office asked reads.'))
+                ->schema([
+                    Select::make('request')->label(__('Request'))->options(fn (): array => $this->withdrawableHelpRequests())->required(),
+                    Textarea::make('reason')->label(__('Reason'))->required()->minLength(3)->maxLength(2000)->rows(4),
+                ])
+                ->action(fn (array $data, Action $action) => $this->changeHelp($action, fn () => app(OfficeHelp::class)->withdraw(
+                    $this->user(), self::text($data, 'request'), self::reason($data), StaffAddress::current(),
                 ))),
             Action::make('note')
                 ->label(__('Add an internal note'))
