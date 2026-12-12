@@ -312,9 +312,17 @@ it('lets whoever asked, a supervisor or an office head withdraw a request', func
         ->and(hlpThrown(fn () => hlp()->withdraw($this->helperHead, $mine, 'Not needed.')))->toBe('HelpRequestNotFound: No help request has that id.')
         ->and(hlpThrown(fn () => hlp()->withdraw($this->officer, $mine, 'no')))->toBe('InvalidArgumentException: A declined or withdrawn request gives a reason of 3 to 2000 characters.');
 
+    // Nobody withdraws a request once its case is tombstoned.
+    $gone = $this->case('HR-2026-HLP08', $this->office);
+    hlpMove($gone, 'investigation');
+    $lost = hlpAsk($this->officer, ['case' => $gone]);
+    hlpMove($gone, 'closed');
+    DB::update('UPDATE cases.cases SET tombstoned_at = now() WHERE id = ?', [$gone]);
+    expect(hlpThrown(fn () => hlp()->withdraw($this->supervisor, $lost, 'Case is gone.')))->toBe('HelpRequestNotFound: No help request has that id.');
+
     hlp()->withdraw($this->officer, $mine, 'Found it ourselves.');
     hlp()->withdraw($this->supervisor, $theirs, 'Not needed now.');
-    expect(DB::select('SELECT status, reply, closed_by, closed_role FROM cases.help_requests ORDER BY asked_at'))->toEqual([
+    expect(DB::select('SELECT status, reply, closed_by, closed_role FROM cases.help_requests WHERE id IN (?, ?) ORDER BY asked_at', [$mine, $theirs]))->toEqual([
         (object) ['status' => 'withdrawn', 'reply' => 'Found it ourselves.', 'closed_by' => $this->officer->id, 'closed_role' => 'case_officer'],
         (object) ['status' => 'withdrawn', 'reply' => 'Not needed now.', 'closed_by' => $this->supervisor->id, 'closed_role' => 'supervisor'],
     ])
@@ -365,7 +373,9 @@ it('never deletes a request or changes it, except to close it once and to clear 
     $id = hlpAsk($this->officer);
     $change = fn (string $set, array $bindings = []): string => hlpState("UPDATE cases.help_requests SET {$set} WHERE id = ?", [...$bindings, $id]);
 
-    expect(hlpState('DELETE FROM cases.help_requests WHERE id = ?', [$id]))->toBe('55000')
+    expect(hlpThrown(fn () => DB::transaction(fn () => DB::delete('DELETE FROM cases.help_requests WHERE id = ?', [$id]))))
+        ->toContain('help requests are never deleted')
+        ->and(hlpState('DELETE FROM cases.help_requests WHERE id = ?', [$id]))->toBe('55000')
         ->and(hlpState('TRUNCATE cases.help_requests'))->toBe('42501')
         ->and($change('case_id = ?', [$this->case('HR-2026-HLP07', $this->office)]))->toBe('55000')
         ->and($change('from_office_id = ?', [$this->thirdOffice]))->toBe('55000')
@@ -421,7 +431,8 @@ it('keeps the table to its rules on a row written without the functions', functi
         ->and($insert(array_replace($closed, ['closed_role' => null])))->toBe('23514')
         ->and($insert(array_replace($closed, ['closed_at' => null])))->toBe('23514')
         ->and($insert(array_replace($closed, ['status' => 'open'])))->toBe('23514')
-        ->and($insert(['closed_by' => test()->helper->id]))->toBe('23514');
+        ->and($insert(['closed_by' => test()->helper->id]))->toBe('23514')
+        ->and($insert(['status' => 'answered', 'reply' => 'Yes.']))->toBe('23514');
 
     hlpAsk($this->officer);
     expect($insert([]))->toBe('23505')

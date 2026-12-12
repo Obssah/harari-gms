@@ -344,7 +344,7 @@ return new class extends OwnerMigration
               JOIN directory.offices f ON f.id = h.from_office_id
               JOIN directory.offices t ON t.id = h.to_office_id
               WHERE cases.helps_with(h, {$helpers}) IS NOT NULL
-              ORDER BY h.status <> 'open', CASE WHEN h.status = 'open' THEN h.due_on END,
+              ORDER BY CASE WHEN h.status = 'open' THEN h.due_on END,
                        h.closed_at DESC, h.asked_at, h.id
             \$\$
             SQL,
