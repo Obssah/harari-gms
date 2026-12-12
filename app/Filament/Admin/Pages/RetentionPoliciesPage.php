@@ -70,6 +70,9 @@ final class RetentionPoliciesPage extends Page implements HasTable
                 'keep_for_text' => self::periodText($years, $months),
                 'in_force_text' => self::periodText($inForceYears, $inForceMonths),
                 'then_do_text' => $policy['then_do'] === 'anonymise' ? __('Becomes a tombstone') : $policy['then_do'],
+                'default_note' => $policy['is_default'] ? __('The default for new cases') : null,
+                'full_effect_note' => $policy['full_effect_at'] === null ? null
+                    : __('The shorter period applies in full from :date', ['date' => $policy['full_effect_at']]),
                 'last_change' => $policy['changed_at'] === null ? null
                     : $policy['changed_at'].' · '.($policy['changed_by_name'] ?? '—').' · '.($policy['change_reason'] ?? ''),
             ];
@@ -112,11 +115,10 @@ final class RetentionPoliciesPage extends Page implements HasTable
             ->paginated(false)
             ->columns([
                 TextColumn::make('retention_class')->label(__('Class'))->fontFamily('mono')
-                    ->description(fn (array $record): ?string => ($record['is_default'] ?? false) === true ? __('The default for new cases') : null),
+                    ->description(fn (array $record): ?string => is_string($record['default_note'] ?? null) ? $record['default_note'] : null),
                 TextColumn::make('keep_for_text')->label(__('Keeps a closed case for')),
                 TextColumn::make('in_force_text')->label(__('In force now'))
-                    ->description(fn (array $record): ?string => is_string($record['full_effect_at'] ?? null)
-                        ? __('The shorter period applies in full from :date', ['date' => $record['full_effect_at']]) : null),
+                    ->description(fn (array $record): ?string => is_string($record['full_effect_note'] ?? null) ? $record['full_effect_note'] : null),
                 TextColumn::make('then_do_text')->label(__('Then')),
                 TextColumn::make('last_change')->label(__('Last change'))->wrap()->placeholder(__('As installed')),
             ])
