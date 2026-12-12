@@ -33,6 +33,7 @@ use App\Actions\Config\RootCauseList;
 use App\Actions\Directory\OrgDirectory;
 use App\Actions\Directory\ReferralDestinations;
 use App\Actions\Evidence\ListCaseEvidence;
+use App\Actions\Evidence\OpenEvidence;
 use App\Actions\Messaging\CaseThread;
 use App\Actions\Sla\EscalateManually;
 use App\Domain\Cases\CaseAction;
@@ -41,24 +42,33 @@ use App\Domain\Cases\ClosureReason;
 use App\Domain\Cases\HoldReason;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
+use App\Domain\Evidence\EvidenceAccess;
+use App\Domain\Evidence\EvidenceAccessRefused;
+use App\Domain\Evidence\EvidenceNotFound;
+use App\Domain\Evidence\EvidenceNotReady;
+use App\Domain\Evidence\EvidenceTampered;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
 use App\Models\StaffUser;
+use App\Support\Auth\StepUpRequired;
 use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
+use Filament\Schemas\Components\Utilities\Get;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use LogicException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * C05 the case workspace, part a: the Overview tab (staff-console-map.md
@@ -139,8 +149,13 @@ use LogicException;
  * Part p (issue #488): the evidence on the case (C05d; #216), in upload
  * order: kind, type, size, SHA-256, scan result, whether a safe copy
  * exists, and who added it. Never the file name, which is opened only
- * with the file (staff-console-map.md §6). Opening an item comes later,
- * as do other actions and tabs.
+ * with the file (staff-console-map.md §6).
+ *
+ * Part q (issue #490): opening a clean item (C05d; ADR-0011, Q76): its
+ * safe copy without metadata, or the original with a step-up, each
+ * recorded in the item's custody and the audit log. Only the assigned
+ * officer, a supervisor or the appellate officer holding the appeal
+ * opens evidence; the database decides. Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -360,6 +375,8 @@ final class CasePage extends Page
         }
 
         return array_map(fn (array $item): array => [
+            'id' => $item['id'],
+            'openable' => $item['scan_status'] === 'clean' && ! $item['shredded'],
             'kind' => self::evidenceKinds()[$item['kind']] ?? $item['kind'],
             'type' => $item['mime_type'],
             'size' => self::size($item['size_bytes']),
@@ -378,6 +395,53 @@ final class CasePage extends Page
             },
             'at' => MyWorkPage::time($item['created_at']),
         ], $items);
+    }
+
+    /**
+     * The items that can be opened, clean and not shredded: id => what
+     * the list shows for it.
+     *
+     * @return array<string, string>
+     */
+    private function openableEvidence(): array
+    {
+        $items = [];
+        foreach ($this->evidence() as $item) {
+            if ($item['openable'] === true && is_string($item['id'])) {
+                $items[$item['id']] = __(':kind, :type, :size, added :at', ['kind' => $item['kind'], 'type' => $item['type'], 'size' => $item['size'], 'at' => $item['at']]);
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Opens the item $data names and gives it to the browser, or says why
+     * not and keeps the dialog open. A download first spends a step-up.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function openEvidence(Action $action, array $data): ?StreamedResponse
+    {
+        $access = self::text($data, 'copy') === 'original' ? EvidenceAccess::Download : EvidenceAccess::View;
+        if ($access === EvidenceAccess::Download) {
+            StepUpCode::grant($action, EvidenceAccess::STEP_UP_ACTION, $this->case, $data);
+        }
+
+        try {
+            $opened = app(OpenEvidence::class)->handle($this->user(), self::text($data, 'item'), $access, sourceIp: StaffAddress::current());
+        } catch (EvidenceNotFound|EvidenceAccessRefused|EvidenceNotReady|EvidenceTampered|StepUpRequired $e) {
+            Notification::make()->danger()->title(__('Not opened'))->body($e->getMessage())->send();
+            $action->halt();
+
+            return null;
+        }
+
+        $bytes = $opened->bytes;
+
+        return response()->streamDownload(function () use ($bytes): void {
+            echo $bytes;
+        }, $opened->filename, ['Content-Type' => $opened->mimeType]);
     }
 
     /** @return array<string, string> */
@@ -1242,6 +1306,20 @@ final class CasePage extends Page
                 ->action(function (Action $action): void {
                     $this->change($action, fn (): int => app(CaseThread::class)->markRead($this->user(), $this->case));
                 }),
+            Action::make('open_evidence')
+                ->label(__('Open evidence'))
+                ->icon('heroicon-o-paper-clip')
+                ->visible(fn (): bool => $this->openableEvidence() !== [])
+                ->modalDescription(__('Only the assigned officer, a supervisor or the appellate officer opens evidence. Each opening is recorded in the item\'s custody and the audit log.'))
+                ->schema([
+                    Select::make('item')->label(__('Item'))->options(fn (): array => $this->openableEvidence())->required(),
+                    Radio::make('copy')->label(__('Which copy'))->required()->live()->default('safe')->options([
+                        'safe' => __('The safe copy, without metadata'),
+                        'original' => __('The original as it was sent, which needs a code'),
+                    ]),
+                    StepUpCode::field()->visible(fn (Get $get): bool => $get('copy') === 'original'),
+                ])
+                ->action(fn (array $data, Action $action): ?StreamedResponse => $this->openEvidence($action, $data)),
             Action::make('note')
                 ->label(__('Add an internal note'))
                 ->icon('heroicon-o-pencil-square')
