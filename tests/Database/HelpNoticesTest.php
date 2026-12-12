@@ -135,11 +135,12 @@ it('says nothing to a helper excluded from the case, or once the case is tombsto
     expect(hniItems($this->helperHead))->toBe(['help_waiting -']);
 });
 
-it('tells whoever asked and whoever holds the case of an answer or a refusal, for 30 days', function () {
+it('tells whoever asked and whoever holds the case now of an answer or a refusal, for 30 days', function () {
     hniRequest('answered', 5, 2);
     hniRequest('declined', 5, 1, $this->otherCase);
     hniRequest('answered', 40, 31, $this->otherCase, $this->thirdOffice);
-    DB::insert('INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at) VALUES (?, ?, ?, now())', [$this->case, $this->office, $this->holder->id]);
+    DB::insert('INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at) VALUES (?, ?, ?, clock_timestamp())', [$this->case, $this->office, $this->holder->id]);
+    DB::insert('INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at, ended_at) VALUES (?, ?, ?, clock_timestamp(), clock_timestamp())', [$this->otherCase, $this->office, $this->holder->id]);
 
     expect(hniItems($this->officer))->toBe(['help_replied HR-2026-HNI01', 'help_replied HR-2026-HNI02'])
         ->and(hniItems($this->holder))->toBe(['help_replied HR-2026-HNI01'])
@@ -148,12 +149,13 @@ it('tells whoever asked and whoever holds the case of an answer or a refusal, fo
         ->and(hniItems($this->helperHead))->toBe([]);
 });
 
-it('says nothing of a withdrawn request, nor to an asker who can no longer see the case', function () {
+it('says nothing of a withdrawn request, nor to an asker who can no longer see the case, in the centre or an alert', function () {
     hniRequest('withdrawn', 5, 1);
     hniRequest('answered', 5, 1, $this->otherCase);
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->otherCase, $this->officer->id]);
 
-    expect(hniItems($this->officer))->toBe([]);
+    expect(hniItems($this->officer))->toBe([])
+        ->and(hniQueue($this->officer, 'immediate', "now() + interval '1 minute'"))->toBe('none');
 });
 
 it('shows a waiting request with no case or reference, and a reply with both, at the time each happened', function () {
@@ -193,7 +195,7 @@ it('counts each request waiting in the daily digest even once seen, and a seen r
 it('alerts at once of a new request or reply, and not again within the hour', function () {
     hniRequest();
     hniRequest('declined', 3, 0, $this->otherCase);
-    DB::insert("INSERT INTO access.staff_notice_reads (staff_user_id, seen_until) VALUES (?, now() - interval '1 day'), (?, now() - interval '1 hour')", [$this->helper->id, $this->officer->id]);
+    DB::insert("INSERT INTO access.staff_notice_reads (staff_user_id, seen_until) VALUES (?, now() - interval '2 days'), (?, now() - interval '1 hour')", [$this->helper->id, $this->officer->id]);
 
     expect(hniQueue($this->helper, 'immediate', "now() + interval '1 minute'"))->toBe('queued 1')
         ->and(hniQueue($this->officer, 'immediate', "now() + interval '1 minute'"))->toBe('queued 1')
