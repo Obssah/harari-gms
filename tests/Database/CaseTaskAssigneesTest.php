@@ -84,12 +84,13 @@ it('lists by name exactly the colleagues a task may be given, and leaves the cal
         ->and(array_keys(ctaList($this->officer)))->toBe(array_keys($expected))
         ->and(ctaList($supervisor))->toBe($expected);
 
-    // The caller's own identity is back in place after the list.
-    expect($this->asRole('gms_staff', $this->officer->id, function () {
+    // The caller's own identity is back in place after the list, though
+    // the caller is not the last one asked.
+    expect($this->asRole('gms_staff', $supervisor->id, function () {
         expect(DB::select('SELECT * FROM cases.task_assignees(?::uuid)', [$this->case]))->toHaveCount(5);
 
         return DB::scalar("SELECT current_setting('app.staff_id', true)");
-    }))->toBe($this->officer->id);
+    }))->toBe($supervisor->id);
 
     // Every one listed is taken by cases.add_case_task, and no one else is.
     DB::select("SELECT set_config('app.in_transition', 'on', true)");
