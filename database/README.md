@@ -2373,3 +2373,13 @@ Migration `2026_12_10_013200_create_fayda_sign_in.php` (port list §7; domain mo
 - **App:** `App\Actions\Citizen\FaydaSignIn`. `start()` gives the eSignet address and a flow sealed with the app key for 10 minutes; `finish()` opens it, checks the state, exchanges the code through `App\Ports\FaydaClient`, and signs in. `FaydaSignInFailed` for a bad, changed or ended flow, a wrong state or a refused code; `FaydaUnavailable` until Fayda and `GMS_FAYDA_REDIRECT_URI` are set.
 
 `tests/Database/FaydaSignInTest.php` covers it.
+
+## The represented person's consent (issue #392)
+Migration `2026_12_10_013300_create_representations.php` (domain model §4.1; data model §3; screen A06; Q155):
+- **`identity.representations`:** one row per case filed by a representative (`filed_by = 'representative'`). A trigger on `cases.cases` makes it when the case is filed, from any channel; cases filed before are backfilled. The representative is the case's filer, so the row does not copy them; the represented person's name stays in the vault.
+- **Consent:** not recorded at first. Once recorded, the row holds when, how (`in_person`, `phone` or `letter`), by whom and in which role, all or nothing, and never changes. A row is never deleted. Row-level security is forced, and no role reads the table directly.
+- **`cases.record_representation_consent(case, how, ip)`**, for `gms_staff`: the staff who write internal notes (Q63), on a case they can see. A case not filed by a representative, or one whose consent is already recorded, gets `55000`. Audited as `representation.consent_recorded`, with only `{"how": …}`.
+- **`cases.case_representation(case)`**, for `gms_staff`: the consent of a case they can see, or no row when the case was not filed by a representative.
+- **App:** `App\Actions\Cases\RecordRepresentationConsent` and `ShowRepresentation`.
+
+`tests/Database/RepresentationConsentTest.php` covers it.
