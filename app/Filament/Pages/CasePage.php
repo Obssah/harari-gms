@@ -25,8 +25,10 @@ use App\Actions\Cases\RequestNoResponseClosure;
 use App\Actions\Cases\SearchCases;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
+use App\Actions\Cases\SplitCase;
 use App\Actions\Cases\TransitionCase;
 use App\Actions\Cases\UnlinkCases;
+use App\Actions\Config\ListCategories;
 use App\Actions\Config\RootCauseList;
 use App\Actions\Directory\OrgDirectory;
 use App\Actions\Directory\ReferralDestinations;
@@ -121,8 +123,11 @@ use LogicException;
  * sees, with a step-up. The cases merged into this one are listed.
  *
  * Part m (issue #482): a supervisor links a related case, named the same
- * way, or removes a link, each with a reason (C08; #220, Q78). Other
- * actions and tabs come later.
+ * way, or removes a link, each with a reason (C08; #220, Q78).
+ *
+ * Part n (issue #484): a supervisor or the queue handler splits a case
+ * with several issues before it is routed, one new case per category
+ * picked (SplitCase; #323, Q122). Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -162,8 +167,8 @@ final class CasePage extends Page
     /** @var ?array<string, string> action => role, read once per request and again after a change */
     private ?array $transitions = null;
 
-    /** Whether the person is a supervisor in force, read once per request. */
-    private ?bool $supervises = null;
+    /** @var array<string, bool> roles => whether the person acts in one of them, read once per request */
+    private array $actsAs = [];
 
     public const REFUSALS = [CaseNotFound::class, TransitionRefused::class, TransitionNotAllowed::class];
 
@@ -219,6 +224,7 @@ final class CasePage extends Page
         return $this->overview = [
             'reference' => $case['reference'],
             'state' => MyWorkPage::state($case['state']),
+            'state_key' => $case['state'],
             'public_stage' => MyWorkPage::state($case['public_stage']),
             'since' => MyWorkPage::time($case['state_changed_at']),
             'closure_reason' => $case['closure_reason'] === null ? null : MyWorkPage::state($case['closure_reason']),
@@ -370,10 +376,40 @@ final class CasePage extends Page
         return $links;
     }
 
+    /**
+     * Whether the person holds one of $roles in force.
+     *
+     * @param  non-empty-list<string>  $roles
+     */
+    private function actsAs(array $roles): bool
+    {
+        return $this->actsAs[implode(',', $roles)] ??= app(CaseRoleAccess::class)->actsAs($this->user(), $roles);
+    }
+
     /** Whether the person is a supervisor in force, who links cases. */
     private function supervises(): bool
     {
-        return $this->supervises ??= app(CaseRoleAccess::class)->actsAs($this->user(), ['supervisor']);
+        return $this->actsAs(['supervisor']);
+    }
+
+    /**
+     * The active categories a new case may take, id => name, the leaves of
+     * the D03 tree only, in tree order.
+     *
+     * @return array<string, string>
+     */
+    private function leafCategories(): array
+    {
+        $categories = app(ListCategories::class)->handle($this->user());
+        $parents = array_flip(array_filter(array_column($categories, 'parent_id')));
+        $leaves = [];
+        foreach ($categories as $category) {
+            if ($category['active'] && ! isset($parents[$category['id']])) {
+                $leaves[$category['id']] = $category['name'];
+            }
+        }
+
+        return $leaves;
     }
 
     /** Stops $action when the reference typed finds no other case the person sees. */
@@ -930,6 +966,18 @@ final class CasePage extends Page
                         return true;
                     });
                 }),
+            Action::make('split_case')
+                ->label(__('Split the case'))
+                ->icon('heroicon-o-scissors')
+                ->modalDescription(__('For a filing with several issues, before it is routed. Each category you pick becomes a new case with a copy of the filing, linked back to this one; this case keeps its first issue. A confidential filing is not split.'))
+                ->visible(fn (): bool => in_array($this->overview()['state_key'], ['registered', 'triage'], true) && $this->actsAs(['supervisor', 'independent_queue_handler']))
+                ->schema([
+                    Select::make('categories')->label(__('A new case for each of these categories'))->multiple()->options(fn (): array => $this->leafCategories())->required()->maxItems(9),
+                    Textarea::make('reason')->label(__('Why the case is split'))->required()->maxLength(1000)->rows(3),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(SplitCase::class)->handle(
+                    $this->user(), $this->case, self::list($data, 'categories'), self::reason($data), StaffAddress::current(),
+                ) !== [])),
             Action::make('propose_resolution')
                 ->label(__('Propose a resolution'))
                 ->icon('heroicon-o-check-badge')
@@ -1116,6 +1164,19 @@ final class CasePage extends Page
     private static function text(array $data, string $key): string
     {
         return is_string($data[$key] ?? null) ? $data[$key] : '';
+    }
+
+    /**
+     * The strings chosen in a multiple select, in the order chosen.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    private static function list(array $data, string $key): array
+    {
+        $values = $data[$key] ?? [];
+
+        return is_array($values) ? array_values(array_filter($values, 'is_string')) : [];
     }
 
     /**
