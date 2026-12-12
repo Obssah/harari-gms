@@ -314,6 +314,16 @@ final class OrgDirectoryPage extends Page implements HasTable
             ]);
     }
 
+    /**
+     * Filament reads the rows again after an action, in the same request:
+     * the directory is read again too, so a change shows at once.
+     */
+    public function flushCachedTableRecords(): void
+    {
+        $this->tree = null;
+        $this->cachedTableRecords = null;
+    }
+
     /** @return list<array<string, mixed>> */
     private function tree(): array
     {

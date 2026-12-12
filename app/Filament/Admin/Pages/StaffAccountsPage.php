@@ -192,6 +192,16 @@ final class StaffAccountsPage extends Page implements HasTable
             ]);
     }
 
+    /**
+     * Filament reads the rows again after an action, in the same request:
+     * the directory is read again too, so a new link shows at once.
+     */
+    public function flushCachedTableRecords(): void
+    {
+        $this->directory = null;
+        $this->cachedTableRecords = null;
+    }
+
     /** @param  array<string, mixed>  $record */
     private function own(array $record): bool
     {

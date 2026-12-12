@@ -294,12 +294,14 @@ it('links an active account to an official no one is linked to, and unlinks it',
 
     Livewire::test(StaffAccountsPage::class)
         ->callTableAction('linkOfficial', $this->clerk->id, ['official_id' => $ids['free']])
-        ->assertHasNoTableActionErrors();
+        ->assertHasNoTableActionErrors()
+        ->assertSee('Free Sap · OFF-SAP / UNIT-SAP / POS-SAP');
     $linked = sapLinked($this->clerk->id);
     Livewire::test(StaffAccountsPage::class)
         ->assertTableColumnStateSet('official', 'Free Sap · OFF-SAP / UNIT-SAP / POS-SAP', $this->clerk->id)
         ->assertTableActionHidden('linkOfficial', $this->clerk->id)
-        ->callTableAction('unlinkOfficial', $this->clerk->id);
+        ->callTableAction('unlinkOfficial', $this->clerk->id)
+        ->assertDontSee('Free Sap · OFF-SAP / UNIT-SAP / POS-SAP');
     $audited = sapOwner(fn (): string => (string) DB::scalar(
         "SELECT string_agg(actor_role, ',' ORDER BY id) FROM audit.events WHERE action = 'directory.official_linked' AND actor_ref = ?",
         [$this->admin->id],

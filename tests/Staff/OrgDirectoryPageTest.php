@@ -124,7 +124,8 @@ it('adds a woreda office and a regional one, offering only active woredas', func
 
     Livewire::test(OrgDirectoryPage::class)
         ->callAction('addOffice', data: ['code' => 'OFF-ODP-B', 'name' => '  Synthetic second office ', 'woreda_id' => $this->woreda])
-        ->assertHasNoActionErrors();
+        ->assertHasNoActionErrors()
+        ->assertSee('OFF-ODP-B');
     Livewire::test(OrgDirectoryPage::class)
         ->callAction('addOffice', data: ['code' => 'REG-ODP-B', 'name' => 'Synthetic second bureau', 'woreda_id' => null])
         ->assertHasNoActionErrors();
