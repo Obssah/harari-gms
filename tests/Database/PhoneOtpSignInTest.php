@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Citizen\PhoneSignIn;
+use App\Domain\Identity\AccountSession;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Identity\OtpLimitReached;
 use App\Ports\KeyManager;
@@ -67,10 +68,10 @@ function otpPast(string $lookup, int $count, string $ago): void
 it('signs a citizen in with the right code, making the account once', function () {
     otpAsCitizen(function () {
         $first = otpSignIn()->start('0911 000 101', 'om');
-        $account = otpSignIn()->verify($first, otpCode($first));
+        $account = otpSignIn()->verify($first, otpCode($first))?->accountId;
 
         $second = otpSignIn()->start(OTP_PHONE, 'en');
-        $again = otpSignIn()->verify($second, otpCode($second));
+        $again = otpSignIn()->verify($second, otpCode($second))?->accountId;
 
         DB::statement('SET LOCAL ROLE NONE');
         $row = DB::selectOne('SELECT * FROM identity.citizen_accounts WHERE id = ?', [$account]);
@@ -188,7 +189,7 @@ it('binds the code to its challenge, and uses it once', function () {
         if ($code !== otpCode($second)) {
             expect(otpSignIn()->verify($second, $code))->toBeNull();
         }
-        expect(otpSignIn()->verify($first, $code))->toBeString()
+        expect(otpSignIn()->verify($first, $code))->toBeInstanceOf(AccountSession::class)
             ->and(fn () => otpSignIn()->verify($first, $code))->toThrow(OtpCodeEnded::class);
     });
 });
@@ -313,7 +314,7 @@ it('keeps what was asked and refuses early deletes', function () {
         DB::rollBack();
     }
 
-    $account = otpAsCitizenKeep(fn () => otpSignIn()->verify($challenge, $code));
+    $account = otpAsCitizenKeep(fn () => otpSignIn()->verify($challenge, $code)?->accountId);
     DB::statement('RESET ROLE');
     DB::insert("INSERT INTO identity.citizen_accounts (kind, phone_lookup, phone_enc, preferred_locale) VALUES ('phone', 'hmac:lonely', 'p2v1.synthetic', 'en')");
     foreach ([

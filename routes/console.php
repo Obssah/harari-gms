@@ -88,3 +88,5 @@ Schedule::command('gms:receipt-copies-send')->everyMinute()->withoutOverlapping(
 // worker.
 Schedule::command('gms:otp-send')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('gms:otp-tidy')->hourly()->onOneServer();
+// Citizen account sessions go 30 days after they end (issue #374; Q147).
+Schedule::command('gms:account-sessions-tidy')->dailyAt('02:55')->onOneServer();

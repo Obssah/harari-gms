@@ -2317,3 +2317,20 @@ Migration `2026_12_10_012700_create_otp_sender.php` (notifications.md §5.3, §9
 - The gateway gets a fresh reference for each code, never the challenge. Nothing logs the number, the code or the text.
 
 `tests/Database/OtpSenderTest.php` covers it.
+
+## Citizen account sessions, part c (issue #374)
+Migration `2026_12_10_012800_create_citizen_sessions.php` (threat model §5.3 pathway 4, TM-3.3; ASVS V7; Q147):
+- **`identity.citizen_sessions`**: only the SHA-256 of each 256-bit token, which the citizen site makes and shows once. 7 days unused or 30 days in all; at most 5 live per account. RLS is enabled and forced. A guard keeps the account, token and times, keeps an ended session as it ended, never moves the last use back, and allows a delete only 30 days after the end.
+- **`citizen.sign_in_phone_otp(challenge, code hash, session hash)`**, for `gms_citizen`: `citizen.verify_phone_otp`, then a session for a right code, with the count of wrong codes on the number since the last sign-in (TM-3.3). A wrong code returns no row. A hash that is not one is refused (`22023`) before the code counts. `gms_citizen` loses EXECUTE on `citizen.verify_phone_otp`.
+- **A sixth session** ends the least recently used one (`limit`).
+- **`citizen.account_session(session hash)`**: the account and session, or no row; the last use is noted at most once a minute.
+- **`citizen.end_account_session(session hash, session or NULL)`**: signs out (`signed_out`), or ends another session of the same account (`ended`); false otherwise.
+- **`citizen.list_account_sessions(session hash)`**: the live sessions, most recently used first, marking the current one (ASVS V7.5).
+- **`identity.tidy_citizen_sessions()`**, for `gms_worker`: deletes sessions 30 days after they end, by sign-out, expiry or 7 days unused.
+- **Audit:** `citizen_session.started` (with the account) and `citizen_session.ended` (with why). Never the token.
+- **App:**
+  - `PhoneSignIn::verify` now returns an `App\Domain\Identity\AccountSession`.
+  - `App\Actions\Citizen\AccountSessions`: check, sign out, end and list.
+  - `gms:account-sessions-tidy`, daily on the worker.
+
+`tests/Database/AccountSessionsTest.php` covers it.

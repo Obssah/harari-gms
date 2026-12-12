@@ -2,12 +2,14 @@
 
 namespace App\Actions\Citizen;
 
+use App\Domain\Identity\AccountSession;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Identity\OtpLimitReached;
 use App\Domain\Intake\ContactAddress;
 use App\Ports\KeyManager;
 use App\Support\Crypto\FieldCipher;
 use App\Support\Crypto\VaultCipher;
+use DateTimeImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,8 +22,9 @@ use InvalidArgumentException;
  * - start() makes a 6-digit code, keeps only its keyed hash, bound to a
  *   new challenge, and seals the number and the code with contact-kek for
  *   the sender. The number also goes P2-encrypted, for the account.
- * - verify() checks a code against its challenge: an account id when it
- *   is right, null when it is wrong (the try counts).
+ * - verify() checks a code against its challenge. A right code finds or
+ *   makes the account and starts a session (#374); a wrong one returns null
+ *   (the try counts).
  *
  * Keyed hashes use blind-index, with a prefix per use so a number's index
  * and a code's hash never meet. Nothing here logs the number or the code.
@@ -76,23 +79,24 @@ final class PhoneSignIn
     }
 
     /**
-     * @return string|null the account, or null for a wrong code
+     * @return AccountSession|null a new session, or null for a wrong code
      *
      * @throws InvalidArgumentException for a code that is not 6 digits (not counted as a try)
      * @throws OtpCodeEnded for an unknown challenge or a code that can no longer be used
      */
-    public function verify(string $challengeId, #[\SensitiveParameter] string $code): ?string
+    public function verify(string $challengeId, #[\SensitiveParameter] string $code): ?AccountSession
     {
         $code = (string) preg_replace('/\s+/', '', $code);
         if (preg_match('/^\d{6}$/', $code) !== 1 || ! Str::isUuid($challengeId)) {
             throw new InvalidArgumentException('A code is 6 digits.');
         }
 
+        $token = AccountSessions::newToken();
         try {
-            /** @var list<object{account: string|null}> $rows */
+            /** @var list<object{account_id: string, session_id: string, expires_at: string, failed_tries: int}> $rows */
             $rows = DB::transaction(fn () => DB::select(
-                'SELECT citizen.verify_phone_otp(?::uuid, ?) AS account',
-                [$challengeId, $this->codeHash($challengeId, $code)],
+                'SELECT * FROM citizen.sign_in_phone_otp(?::uuid, ?, ?)',
+                [$challengeId, $this->codeHash($challengeId, $code), AccountSessions::hash($token)],
             ));
         } catch (QueryException $e) {
             throw in_array($e->errorInfo[0] ?? null, ['P0002', '55000'], true)
@@ -100,7 +104,13 @@ final class PhoneSignIn
                 : $e;
         }
 
-        return $rows[0]->account;
+        return $rows === [] ? null : new AccountSession(
+            $rows[0]->account_id,
+            $rows[0]->session_id,
+            $token,
+            new DateTimeImmutable($rows[0]->expires_at),
+            $rows[0]->failed_tries,
+        );
     }
 
     private function codeHash(string $challengeId, #[\SensitiveParameter] string $code): string
