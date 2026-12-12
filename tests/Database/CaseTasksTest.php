@@ -400,8 +400,9 @@ it('never deletes a task or changes it, except to close it once and to clear its
 
 it('lists a case’s tasks, open ones soonest first (a timed hearing before the day’s other tasks), and each person’s own open tasks', function () {
     $later = ctkAdd($this->officer, $this->colleague, ['due' => ctkDay(9), 'title' => 'Later task']);
-    $hearing = ctkAdd($this->officer, $this->colleague, ['kind' => 'hearing', 'title' => 'Hearing', 'due' => null, 'starts' => ctkDay(2).' 14:00+03', 'place' => 'Woreda hall']);
     $soon = ctkAdd($this->officer, $this->colleague, ['due' => ctkDay(2), 'title' => 'Soon task']);
+    $hearing = ctkAdd($this->officer, $this->colleague, ['kind' => 'hearing', 'title' => 'Hearing', 'due' => null, 'starts' => ctkDay(2).' 14:00+03', 'place' => 'Woreda hall']);
+    $today = ctkAdd($this->officer, $this->colleague, ['due' => ctkDay(), 'title' => 'Today task']);
     $done = ctkAdd($this->officer, $this->officer, ['title' => 'Done task']);
     $cancelled = ctkAdd($this->officer, $this->colleague, ['title' => 'Cancelled task']);
     app(CaseTasks::class)->complete($this->officer, $done);
@@ -410,7 +411,7 @@ it('lists a case’s tasks, open ones soonest first (a timed hearing before the 
     // Past the guard: the cancellation a minute after the completion, and a task already late.
     DB::statement('SET LOCAL session_replication_role = replica');
     DB::update("UPDATE cases.tasks SET closed_at = closed_at + interval '1 minute' WHERE id = ?", [$cancelled]);
-    DB::update('UPDATE cases.tasks SET due_on = due_on - 5 WHERE id = ?', [$overdue]);
+    DB::update('UPDATE cases.tasks SET due_on = due_on - 5 WHERE id IN (?, ?)', [$overdue, $done]);
     DB::statement('SET LOCAL session_replication_role = origin');
 
     $other = $this->case('HR-2026-CTK02', $this->otherOffice);
@@ -419,13 +420,14 @@ it('lists a case’s tasks, open ones soonest first (a timed hearing before the 
     ctkAdd($elsewhere, $elsewhere, ['case' => $other, 'title' => 'Other office task']);
 
     $list = ctkList($this->supervisor);
-    expect(array_column($list, 'title'))->toBe(['Overdue task', 'Hearing', 'Soon task', 'Later task', 'Cancelled task', 'Done task'])
-        ->and(array_column($list, 'overdue'))->toBe([true, false, false, false, false, false])
-        ->and($list[1])->toMatchArray(['id' => $hearing, 'kind' => 'hearing', 'assignee_id' => $this->colleague->id,
+    expect(array_column($list, 'title'))->toBe(['Overdue task', 'Today task', 'Hearing', 'Soon task', 'Later task', 'Cancelled task', 'Done task'])
+        ->and(array_column($list, 'overdue'))->toBe([true, false, false, false, false, false, false])
+        ->and($list[2])->toMatchArray(['id' => $hearing, 'kind' => 'hearing', 'assignee_id' => $this->colleague->id,
             'assignee_name' => 'Colleague Ctk', 'due_on' => ctkDay(2), 'place' => 'Woreda hall', 'status' => 'open', 'created_by' => $this->officer->id])
-        ->and($list[4])->toMatchArray(['status' => 'cancelled', 'outcome' => 'Not needed now.', 'closed_by' => $this->officer->id])
-        ->and(DB::scalar('SELECT ?::timestamptz = ?::timestamptz', [$list[1]['starts_at'], ctkDay(2).' 14:00+03']))->toBeTrue()
-        ->and(array_column(ctkMine($this->colleague), 'title'))->toBe(['Overdue task', 'Hearing', 'Soon task', 'Later task'])
+        ->and($list[5])->toMatchArray(['status' => 'cancelled', 'outcome' => 'Not needed now.', 'closed_by' => $this->officer->id])
+        ->and(DB::scalar('SELECT ?::timestamptz = ?::timestamptz', [$list[2]['starts_at'], ctkDay(2).' 14:00+03']))->toBeTrue()
+        ->and(array_column(ctkMine($this->colleague), 'title'))->toBe(['Overdue task', 'Today task', 'Hearing', 'Soon task', 'Later task'])
+        ->and(array_column(ctkMine($this->colleague), 'overdue'))->toBe([true, false, false, false, false])
         ->and(ctkMine($this->colleague)[0])->toMatchArray(['case_id' => $this->case, 'reference' => 'HR-2026-CTK01', 'overdue' => true])
         ->and(ctkMine($this->officer))->toBe([])
         ->and(array_column(ctkMine($elsewhere), 'title'))->toBe(['Other office task'])
@@ -433,5 +435,41 @@ it('lists a case’s tasks, open ones soonest first (a timed hearing before the 
         ->and(fn () => ctkList($this->officer, 'not-a-uuid'))->toThrow(CaseNotFound::class)
         ->and(test()->asRole('gms_staff', $elsewhere->id, fn () => DB::scalar('SELECT count(*) FROM cases.tasks')))->toBe(1);
 
-    expect([$later, $soon])->each->toBeString();
+    expect([$later, $soon, $today])->each->toBeString();
+});
+
+it('says in plain words what was wrong with a task', function (array $args, string $message) {
+    $args = array_map(fn (mixed $v): mixed => is_string($v) ? str_replace(['{yesterday}', '{in2}'], [ctkDay(-1), ctkDay(2)], $v) : $v, $args);
+
+    expect(ctkThrown(fn () => ctkAdd($this->officer, $this->colleague, $args)))->toBe("InvalidArgumentException: {$message}");
+})->with([
+    'kind' => [['kind' => 'call'], 'A task is a task, a hearing or a field visit, with a valid date.'],
+    'title' => [['title' => 'ab'], 'A task has a title of 3 to 200 characters.'],
+    'due' => [['due' => '{yesterday}'], 'A task is due today or later; a hearing is due on the day it starts.'],
+    'start time' => [['starts' => '{in2} 10:00+03'], 'A hearing has a start time and a place; a field visit has a place; places have 3 to 200 characters.'],
+    'place' => [['kind' => 'field_visit'], 'A hearing has a start time and a place; a field visit has a place; places have 3 to 200 characters.'],
+]);
+
+it('takes today from Addis Ababa, whatever the session’s time zone', function () {
+    $zone = (string) DB::scalar("SELECT current_setting('TimeZone')");
+    try {
+        // Twelve hours behind UTC, the local day can still be yesterday in Addis Ababa: yesterday stays refused.
+        DB::statement("SET LOCAL TIME ZONE 'Etc/GMT+12'");
+        $late = ctkThrown(fn () => ctkAdd($this->officer, $this->colleague, ['due' => ctkDay(-1)]));
+        // Fourteen hours ahead, the local day can already be tomorrow: today stays allowed.
+        DB::statement("SET LOCAL TIME ZONE 'Etc/GMT-14'");
+        $today = ctkThrown(fn () => ctkAdd($this->officer, $this->colleague, ['due' => ctkDay()]));
+    } finally {
+        DB::statement('SELECT set_config(?, ?, true)', ['TimeZone', $zone]);
+    }
+
+    expect($late)->toBe('InvalidArgumentException: A task is due today or later; a hearing is due on the day it starts.')
+        ->and($today)->toBe('');
+});
+
+it('leaves the caller as the staff member once it has checked the assignee', function () {
+    DB::select("SELECT set_config('app.staff_id', ?, true)", [$this->officer->id]);
+    DB::select('SELECT cases.add_case_task(?::uuid, ?, ?, ?::uuid, ?::date, NULL, NULL, NULL)', [$this->case, 'task', 'Ask the kebele', $this->colleague->id, ctkDay(1)]);
+
+    expect(DB::scalar("SELECT current_setting('app.staff_id')"))->toBe($this->officer->id);
 });

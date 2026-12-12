@@ -132,7 +132,7 @@ final class CaseTasks
                             FROM cases.tasks t
                             JOIN access.staff_users u ON u.id = t.assignee_staff_id";
 
-    private const ORDER = " ORDER BY t.status <> 'open', CASE WHEN t.status = 'open' THEN t.due_on END,
+    private const ORDER = " ORDER BY CASE WHEN t.status = 'open' THEN t.due_on END,
                                      CASE WHEN t.status = 'open' THEN t.starts_at END, t.closed_at DESC, t.id";
 
     /**
