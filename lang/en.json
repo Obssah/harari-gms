@@ -14,6 +14,7 @@
     "api.letter.not_found": "No letter has this code. Check the code printed on the letter.",
     "api.message.too_many": "You have sent the most messages allowed for one day. Try again tomorrow.",
     "api.open_data.not_found": "No open-data release covers this month. Choose a month from the list.",
+    "api.pages.not_found": "This page is not available yet. Choose a page from the list.",
     "api.receipt.locked": "Too many tries with this receipt. Try again later.",
     "api.receipt.mistyped": "This receipt number is not right. Check each character and try again.",
     "api.receipt.refused": "The receipt number or the PIN is not right.",

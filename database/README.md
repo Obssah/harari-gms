@@ -2127,3 +2127,13 @@ Screen E05 (FM-004; staff-console-map.md C14; Q83, Q130) needs no migration: it 
 - **`GET /api/v1/paper-form`:** the PDF in the request's language (`?lang=` or `Accept-Language`), public and cacheable for five minutes.
 
 `tests/Database/PaperIntakeFormTest.php` covers it.
+
+## The citizen site's own pages (issue #342)
+Migration `2026_12_10_011300_create_citizen_pages.php` (screen-index.md A27, A29; i18n.md §3; Q131).
+
+- **`config.citizen_pages`:** one title and body per page (`config.citizen_page_keys()`: `rights`, `what_counts`, `whistleblower`, `privacy`, `help`, `accessibility`), locale (`en`, `am`, `om`, `har`) and version, `draft`, `approved` or `retired`. The title is one line of up to 120 characters; the body is plain text of up to 20,000 characters with `\n` line ends, a blank line between paragraphs, and is never shown as HTML. At most one draft and one approved version per page and locale (`citizen_pages_one_draft`, `citizen_pages_one_approved`); a second person approves (`citizen_pages_second_person`). A translation keeps `english_version`, the approved English it was made from (`citizen_pages_made_from_english`). Trigger `keep_citizen_page` keeps an approved or retired text as it is; an approved one only turns retired. Staff read it; nobody writes it directly. RLS is forced.
+- **Writes:** `config.save_citizen_page(page, locale, title, body, ip)` for a translator or language reviewer for the locale, or a content owner for English; a translation needs an approved English (`55000`). `config.approve_citizen_page(page, locale, ip)` for a language reviewer for the locale who did not save the draft; a translation made from an older English is refused (`55000`) until it is saved again. On the audit chain as `config.citizen_page_saved` and `config.citizen_page_approved`, without the texts.
+- **Reading, for `gms_citizen`:** `citizen.page(page, locales)` gives the approved text in the first locale of the chain whose translation was made from the current English, else the English, with the day it was approved (Addis Ababa time); no row before the English is approved. `citizen.pages(locales)` lists the pages that have one, in the site's order.
+- **App:** `App\Actions\Config\CitizenPages` (`save`, `approve`, `versions` for the staff site, with `current` false for a translation behind the English; `list` and `show` for the citizen site). `GET /api/v1/pages` and `GET /api/v1/pages/{page}` serve them, public and cacheable for five minutes; a page with no approved English is a 404.
+
+`tests/Database/CitizenPagesTest.php` covers it.

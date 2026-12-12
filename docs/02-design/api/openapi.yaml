@@ -415,6 +415,82 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
+  /pages:
+    get:
+      operationId: listCitizenPages
+      tags: [reference]
+      summary: The site's own pages that have an approved text (screens A27, A29)
+      description: |
+        Issue #342; Q131. Your rights, what counts as a grievance,
+        whistleblower protection, privacy, help and accessibility, in the
+        site's order, once a language reviewer has approved the English.
+        Each title comes in the answer's language where an approved
+        translation of the current English exists, else in English, with
+        its own language. Caches may keep the answer for five minutes, one
+        copy per language.
+      x-status: live
+      x-action: App\Actions\Config\CitizenPages::list
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The pages, in the site's order.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pages]
+                properties:
+                  pages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CitizenPageEntry'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /pages/{page}:
+    get:
+      operationId: getCitizenPage
+      tags: [reference]
+      summary: One of the site's own pages (screens A27, A29)
+      description: |
+        Issue #342; Q131. The approved title and body, chosen as in
+        listCitizenPages. The body is plain text: a blank line starts a
+        new paragraph, and the app shows it as text, never as HTML.
+        `approved_on` is the day this text was approved (Addis Ababa
+        time). Caches may keep the answer for five minutes, one copy per
+        language.
+      x-status: live
+      x-action: App\Actions\Config\CitizenPages::show
+      parameters:
+        - name: page
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CitizenPageKey'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The page.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitizenPage'
+        '404':
+          description: No such page, or none of its text is approved yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
   /cases:
     post:
       operationId: fileCase
@@ -1515,6 +1591,43 @@ components:
         cases:
           type: [integer, 'null']
           minimum: 5
+
+    CitizenPageKey:
+      type: string
+      enum: [rights, what_counts, whistleblower, privacy, help, accessibility]
+
+    CitizenPageEntry:
+      type: object
+      required: [page, title, lang, approved_on]
+      properties:
+        page:
+          $ref: '#/components/schemas/CitizenPageKey'
+        title:
+          type: string
+          maxLength: 120
+        lang:
+          $ref: '#/components/schemas/NameLanguage'
+        approved_on:
+          type: string
+          format: date
+
+    CitizenPage:
+      type: object
+      required: [page, title, body, lang, approved_on]
+      properties:
+        page:
+          $ref: '#/components/schemas/CitizenPageKey'
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+          maxLength: 20000
+        lang:
+          $ref: '#/components/schemas/NameLanguage'
+        approved_on:
+          type: string
+          format: date
 
     OpenDataRow:
       type: object
