@@ -347,6 +347,28 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Conflict declarations')" :description="__('Whoever declares no longer sees the case until a supervisor clears it. Newest first.')">
+        @php($conflicts = $this->conflicts())
+        @if ($conflicts === null)
+            <p class="text-sm">{{ __('Only a supervisor sees the declarations on a case.') }}</p>
+        @elseif ($conflicts === [])
+            <p class="text-sm">{{ __('No one has declared a conflict of interest on this case.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($conflicts as $conflict)
+                    <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
+                        <p class="font-medium">{{ $conflict['declared'] }}</p>
+                        <p class="whitespace-pre-line">{{ $conflict['reason'] }}</p>
+                        <p>{{ $conflict['status'] }}</p>
+                        @if ($conflict['clear_reason'] !== null)
+                            <p>{{ __('Why it was cleared: :reason', ['reason' => $conflict['clear_reason']]) }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Audit trail')" :description="__('Everything done on the case, newest first, in Addis Ababa time. The details stay on the audit log page.')">
         @php($audit = $this->auditTrail())
         <table class="w-full text-sm">

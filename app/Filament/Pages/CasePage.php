@@ -8,16 +8,19 @@ use App\Actions\Audit\RecordCaseView;
 use App\Actions\Cases\AddInternalNote;
 use App\Actions\Cases\CaseTasks;
 use App\Actions\Cases\ClaimAppeal;
+use App\Actions\Cases\ClearConflict;
 use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\CloseEarly;
 use App\Actions\Cases\DecideAppeal;
 use App\Actions\Cases\DecideHoldRequest;
 use App\Actions\Cases\DecideNoResponseRequest;
+use App\Actions\Cases\DeclareConflict;
 use App\Actions\Cases\LinkCases;
 use App\Actions\Cases\ListAppellateCandidates;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListCaseTranslations;
+use App\Actions\Cases\ListConflictDeclarations;
 use App\Actions\Cases\ListHoldRequests;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
@@ -216,6 +219,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Part x (issue #504): upholding and dismissing need a step-up, as the
  * map says; the Grievance Office head hands a claimed appeal to another
  * eligible appellate officer, picked from cases.appellate_candidates.
+ *
+ * Part y (issue #506): the conflict declarations on the case (C11).
+ * Anyone who sees the case declares one, and the case is hidden from
+ * them at once; a supervisor clears one with a reason and a step-up.
  * Other actions and tabs come later.
  */
 final class CasePage extends Page
@@ -259,6 +266,9 @@ final class CasePage extends Page
 
     /** @var array{id: string, lodged_at: string, grounds_code: string, grounds: ?string, grounds_language: ?string, officer_id: ?string, officer_name: ?string, decision: ?string, decision_reasons: ?string, decision_language: ?string, decided_at: ?string}|false|null read once per request and again after a change; false when there is no appeal */
     private array|false|null $appeal = null;
+
+    /** @var ?list<array{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}> read once per request and again after a change */
+    private ?array $conflicts = null;
 
     /** @var ?list<array{request_id: string, source_kind: string, source_id: string, source_language: string, target_locale: string, requested_at: string, done_at: ?string, translation_id: ?string, text: ?string, translated_by: ?string}> read once per request and again after a change */
     private ?array $translations = null;
@@ -501,6 +511,36 @@ final class CasePage extends Page
     }
 
     /**
+     * The conflict declarations on the case, newest first, ready to
+     * show to a supervisor (C11; issue #506), or null for anyone else:
+     * through RLS, others read only their own, and whoever declared no
+     * longer sees the case.
+     *
+     * @return ?list<array<string, ?string>>
+     */
+    public function conflicts(): ?array
+    {
+        if (! $this->supervises()) {
+            return null;
+        }
+
+        $rows = $this->conflictRows();
+        $names = [];
+        foreach (StaffUser::query()->whereIn('id', array_values(array_filter(array_column($rows, 'cleared_by'))))->get(['id', 'name']) as $staff) {
+            $names[$staff->id] = $staff->name;
+        }
+
+        return array_map(fn (array $row): array => [
+            'declared' => __('Declared by :name, :at', ['name' => $row['staff_name'], 'at' => MyWorkPage::time($row['declared_at'])]),
+            'reason' => $row['reason'],
+            'status' => $row['cleared_at'] === null
+                ? __('Open: the case is hidden from them')
+                : __('Cleared by :name, :at', ['name' => $names[$row['cleared_by'] ?? ''] ?? '', 'at' => MyWorkPage::time($row['cleared_at'])]),
+            'clear_reason' => $row['clear_reason'],
+        ], $rows);
+    }
+
+    /**
      * The citizen's grounds for an appeal (CitizenCaseActions::APPEAL_GROUNDS).
      *
      * @return array<string, string>
@@ -554,6 +594,37 @@ final class CasePage extends Page
     {
         return $this->overview()['state_key'] === 'appeal'
             && ($this->appealRow()['officer_id'] ?? null) === $this->user()->id;
+    }
+
+    /**
+     * The declarations on the case, read once per request.
+     *
+     * @return list<array{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}>
+     */
+    private function conflictRows(): array
+    {
+        return $this->conflicts ??= app(ListConflictDeclarations::class)->handle($this->user(), $this->case);
+    }
+
+    /**
+     * The open declarations a supervisor may clear, id => who and when.
+     *
+     * @return array<string, string>
+     */
+    private function clearableConflicts(): array
+    {
+        if (! $this->supervises()) {
+            return [];
+        }
+
+        $open = [];
+        foreach ($this->conflictRows() as $row) {
+            if ($row['cleared_at'] === null) {
+                $open[$row['id']] = __(':name, declared :at', ['name' => $row['staff_name'], 'at' => MyWorkPage::time($row['declared_at'])]);
+            }
+        }
+
+        return $open;
     }
 
     /** The Grievance Office head may hand a claimed appeal under review to another officer; the database decides who is eligible. */
@@ -1805,6 +1876,34 @@ final class CasePage extends Page
                         return true;
                     });
                 }),
+            Action::make('declare_conflict')
+                ->label(__('Declare a conflict of interest'))
+                ->icon('heroicon-o-hand-raised')
+                ->modalDescription(__('The case is hidden from you at once, and stays hidden until a supervisor clears your declaration. A supervisor reads your reason; the citizen never does.'))
+                ->schema([
+                    Textarea::make('reason')->label(__('Why you have a conflict of interest'))->required()->maxLength(1000)->rows(3),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(DeclareConflict::class)->handle(
+                    $this->user(), $this->case, self::reason($data), StaffAddress::current(),
+                ) !== '')),
+            Action::make('clear_conflict')
+                ->label(__('Clear a conflict declaration'))
+                ->icon('heroicon-o-shield-check')
+                ->modalDescription(__('The person who declared sees the case again. The declaration, and why it was cleared, are kept.'))
+                ->visible(fn (): bool => $this->clearableConflicts() !== [])
+                ->schema([
+                    Select::make('declaration')->label(__('Declaration'))->options(fn (): array => $this->clearableConflicts())->required(),
+                    Textarea::make('reason')->label(__('Why it is cleared'))->required()->maxLength(1000)->rows(3),
+                    StepUpCode::field(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    StepUpCode::grant($action, ClearConflict::STEP_UP_ACTION, $this->case, $data);
+                    $this->change($action, function () use ($data): bool {
+                        app(ClearConflict::class)->handle($this->user(), self::text($data, 'declaration'), self::reason($data), StaffAddress::current());
+
+                        return true;
+                    });
+                }),
             Action::make('split_case')
                 ->label(__('Split the case'))
                 ->icon('heroicon-o-scissors')
@@ -2130,6 +2229,7 @@ final class CasePage extends Page
         $this->replies = null;
         $this->clocks = null;
         $this->appeal = null;
+        $this->conflicts = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
