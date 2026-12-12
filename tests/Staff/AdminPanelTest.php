@@ -4,6 +4,9 @@ use App\Filament\Admin\Pages\HotlineNumbers;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
@@ -59,6 +62,22 @@ function adpEvents(StaffUser $user): array
     DB::statement('SET ROLE gms_staff');
 
     return $actions;
+}
+
+/**
+ * The titles of every notification sent so far, in order, pulled the way
+ * Filament's assertNotified pulls them, so one check sees them all.
+ *
+ * @return list<string>
+ */
+function adpNotices(): array
+{
+    app(NotificationMailbox::class)->flush();
+    $centre = new Notifications;
+    $centre->mount();
+    $centre->pullNotifications();
+
+    return $centre->notifications->map(fn (Notification $n): string => (string) $n->getTitle())->values()->all();
 }
 
 beforeEach(function () {
@@ -126,10 +145,10 @@ it('changes a number with a reason and a fresh code, audited as a step-up and a 
             'number' => '6060', 'confirmed' => true, 'shown' => true,
             'reason' => ADP_REASON, 'step_up_code' => adpCode($this->admin),
         ])
-        ->assertHasNoTableActionErrors()
-        ->assertNotified('Saved');
+        ->assertHasNoTableActionErrors();
 
-    expect(adpRows()['gms'])->toBe(['number' => '6060', 'confirmed' => true, 'shown' => true])
+    expect(adpNotices())->toBe(['Saved'])
+        ->and(adpRows()['gms'])->toBe(['number' => '6060', 'confirmed' => true, 'shown' => true])
         ->and(adpEvents($this->admin))->toContain('auth.step_up')->toContain('config.hotline_changed');
 });
 
@@ -141,10 +160,10 @@ it('refuses a wrong code: nothing changes and the failure is audited', function 
         ->callTableAction('change', 'police', [
             'number' => '112', 'confirmed' => true, 'shown' => true,
             'reason' => ADP_REASON, 'step_up_code' => $wrong,
-        ])
-        ->assertNotified('That code is not right. Try the newest code.');
+        ]);
 
-    expect(adpRows()['police'])->toBe(['number' => '991', 'confirmed' => false, 'shown' => true])
+    expect(adpNotices())->toBe(['That code is not right. Try the newest code.'])
+        ->and(adpRows()['police'])->toBe(['number' => '991', 'confirmed' => false, 'shown' => true])
         ->and(adpEvents($this->admin))->toBe(['auth.step_up_failed']);
 });
 
@@ -173,10 +192,10 @@ it('shows the database refusal of a number it will not keep, and changes nothing
         ->callTableAction('change', 'fire', [
             'number' => '12', 'confirmed' => true, 'shown' => true,
             'reason' => ADP_REASON, 'step_up_code' => adpCode($this->admin),
-        ])
-        ->assertNotified('Not changed');
+        ]);
 
-    expect(adpRows()['fire'])->toBe(['number' => '939', 'confirmed' => false, 'shown' => true])
+    expect(adpNotices())->toBe(['Not changed'])
+        ->and(adpRows()['fire'])->toBe(['number' => '939', 'confirmed' => false, 'shown' => true])
         ->and(adpEvents($this->admin))->not->toContain('config.hotline_changed');
 });
 
@@ -187,8 +206,8 @@ it('says so when the change would leave the line as it is', function () {
         ->callTableAction('change', 'ambulance', [
             'number' => '907', 'confirmed' => false, 'shown' => true,
             'reason' => ADP_REASON, 'step_up_code' => adpCode($this->admin),
-        ])
-        ->assertNotified('Nothing changed');
+        ]);
 
-    expect(adpRows()['ambulance'])->toBe(['number' => '907', 'confirmed' => false, 'shown' => true]);
+    expect(adpNotices())->toBe(['Nothing changed'])
+        ->and(adpRows()['ambulance'])->toBe(['number' => '907', 'confirmed' => false, 'shown' => true]);
 });
