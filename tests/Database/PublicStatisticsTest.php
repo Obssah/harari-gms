@@ -161,8 +161,9 @@ it('defaults to the last 12 complete months, and covers 1 to 24', function () {
 
 it('hides the smallest shown count when only one in a month is hidden', function () {
     DB::statement('DELETE FROM directory.woredas');
-    $big = (string) DB::scalar("INSERT INTO directory.woredas (code, name, kind) VALUES ('W-PST1', 'Synthetic woreda one', 'urban') RETURNING id");
-    $small = (string) DB::scalar("INSERT INTO directory.woredas (code, name, kind) VALUES ('W-PST2', 'Synthetic woreda two', 'rural') RETURNING id");
+    // Named so that name order and id order differ: rows come in name order, "none" last.
+    $big = (string) DB::scalar("INSERT INTO directory.woredas (id, code, name, kind) VALUES ('00000000-0000-7000-8000-000000000001', 'W-PST1', 'Synthetic woreda B', 'urban') RETURNING id");
+    $small = (string) DB::scalar("INSERT INTO directory.woredas (id, code, name, kind) VALUES ('00000000-0000-7000-8000-000000000002', 'W-PST2', 'Synthetic woreda A', 'rural') RETURNING id");
     pstFacts(9, ['woreda_id' => $big]);
     pstFacts(6, ['woreda_id' => $small]);
     pstFacts(3);
@@ -174,11 +175,11 @@ it('hides the smallest shown count when only one in a month is hidden', function
     $rows = pstStats('2026-02', '2026-03', 'woreda')['rows'];
 
     expect(array_map(fn (array $row): array => [$row['month'], $row['group'], $row['name'], $row['filed']], $rows))->toBe([
-        ['2026-02', $big, 'Synthetic woreda one', 9],
-        ['2026-02', $small, 'Synthetic woreda two', 6],
+        ['2026-02', $small, 'Synthetic woreda A', 6],
+        ['2026-02', $big, 'Synthetic woreda B', 9],
         ['2026-02', 'none', null, 5],
-        ['2026-03', $big, 'Synthetic woreda one', 9],
-        ['2026-03', $small, 'Synthetic woreda two', null],
+        ['2026-03', $small, 'Synthetic woreda A', null],
+        ['2026-03', $big, 'Synthetic woreda B', 9],
         ['2026-03', 'none', null, null],
     ]);
 });
@@ -282,6 +283,23 @@ it('answers GET /api/v1/statistics for anyone, and lets caches keep it', functio
         ->and($response->headers->get('Vary'))->toContain('Accept-Language')
         ->and($response->headers->getCookies())->toBe([])
         ->and(pstGet('/api/v1/statistics?by=channel')->assertOk()->json('rows'))->toHaveCount(72);
+});
+
+it('names woredas in the language of the answer', function () {
+    $woreda = (string) DB::scalar("INSERT INTO directory.woredas (code, name, kind) VALUES ('W-PST3', 'Synthetic woreda C', 'urban') RETURNING id");
+    DB::insert(
+        "INSERT INTO config.reference_translations (entity_table, entity_id, field, locale, text, source_text, status, translated_by, approved_by, approved_at)
+         VALUES ('directory.woredas', ?, 'name', 'om', 'Aanaa fakkeenyaa C', 'Synthetic woreda C', 'approved', ?, ?, now())",
+        [$woreda, $this->staff('Translator Pst'), $this->staff('Reviewer Pst')],
+    );
+    pstFacts(6, ['woreda_id' => $woreda]);
+    pstFacts(5);
+
+    $name = fn (string $lang): array => collect(pstGet("/api/v1/statistics?by=woreda&from=2026-03&to=2026-03&lang={$lang}")->assertOk()->json('rows'))
+        ->firstWhere('group', $woreda);
+
+    expect($name('om'))->toMatchArray(['name' => 'Aanaa fakkeenyaa C', 'name_lang' => 'om', 'filed' => 6])
+        ->and($name('en'))->toMatchArray(['name' => 'Synthetic woreda C', 'name_lang' => 'en']);
 });
 
 it('refuses a bad month or grouping with 422', function (string $query, ?string $field) {
