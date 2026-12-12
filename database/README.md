@@ -1987,3 +1987,21 @@ Migration `2026_12_10_010200_list_report_ready_items.php` adds `report_ready` it
 - **The action:** `ListStaffNotices` returns it as `StaffNoticeKind::ReportReady`.
 
 `tests/Database/ReportReadyNoticeTest.php` covers it.
+
+## Data-subject requests (issue #319)
+Migration `2026_12_10_010300_create_subject_requests.php` adds the register of data-subject requests, the DPO queue on screen C21 (DPIA §7; FM-068; LEG-13; Q120):
+- **`audit.data_subject_requests`:** each request has:
+  - when it was received, and the channel;
+  - who asked (`case_filer`, `staff_member`, `reported_official`, `other`), and the case or staff account concerned;
+  - the rights asked for, and a summary;
+  - `due_on`, 30 days after the Addis Ababa date of receipt (⚠ LQ-01);
+  - one extension, of at most 30 more days, with a reason;
+  - the outcome when closed (`fulfilled`, `partly_fulfilled`, `refused`, `withdrawn`), with a note.
+
+  A trigger keeps the recorded facts, and the extension once made, unchanged, and nothing changes once a request is closed. Nothing is deleted.
+- **`audit.record_subject_request`, `audit.extend_subject_request`, `audit.close_subject_request`:** the DPO in force only. A request for erasure of a case under a legal hold (`audit.case_on_hold`) is never closed as `fulfilled`.
+- **Audit:** `subject_request.recorded`, `subject_request.extended` (with both dates), `subject_request.closed` (with the outcome). The audit events carry no summary, reason or note, and no case id.
+- **Who reads:** the DPO and auditors (`audit.staff_reviews_audit`). `audit.subject_request_case_reference` gives them the reference of a case a request names.
+- **PHP:** `App\Actions\Audit\SubjectRequests` (`list` with the effective due date and a late flag, `record`, `extend`, `close`).
+
+`tests/Database/SubjectRequestsTest.php` covers it.

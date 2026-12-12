@@ -202,6 +202,8 @@ Every period below is a **working value** ⚠ needs legal confirmation (LQ-16, Q
 
 The DPO queue (FM-068) records each request, its deadline and its outcome. An anonymous filer proves control with the receipt and PIN; the GMS never asks them for identity to exercise a right.
 
+- **Result (2026-12-12, #319): the DPO queue.** Built in Phase 1B: `database/README.md`, "Data-subject requests". Each request is due 30 days after receipt ⚠ LQ-01, may be extended once by 30 days, and erasure of a case under a legal hold is never fulfilled (Q120).
+
 ## 8. Risks to people, and measures
 Likelihood (L) and severity (S) are rated 1–3. Residual is after the measures. The threat IDs are in the [threat model](threat-model.md).
 
