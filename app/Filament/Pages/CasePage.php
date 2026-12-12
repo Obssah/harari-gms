@@ -2669,7 +2669,6 @@ final class CasePage extends Page
         $this->parties = null;
         $this->assignments = null;
         $this->handoverCandidates = null;
-        $this->rootCauseTags = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
