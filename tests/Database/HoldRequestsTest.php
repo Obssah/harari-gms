@@ -289,6 +289,7 @@ it('is decided once, by a supervisor who sees the case and did not ask', functio
 
     expect(fn () => $decide->approve($this->officer, $request))->toThrow(TransitionRefused::class)
         ->and(fn () => $decide->approve($head, $request))->toThrow(TransitionRefused::class)
+        ->and(fn () => $decide->decline($head, $request, HRQ_DECLINE))->toThrow(TransitionRefused::class)
         ->and(fn () => $decide->approve($outsider, $request))->toThrow(CaseNotFound::class)
         ->and(fn () => $decide->approve($this->supervisor, '00000000-0000-7000-8000-000000000999'))->toThrow(CaseNotFound::class)
         ->and(hrqCode($head, 'SELECT cases.decide_hold_request(?::uuid, true, NULL, NULL, NULL)', [$request]))->toBe('42501')
