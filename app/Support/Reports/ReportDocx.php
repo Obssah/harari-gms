@@ -24,14 +24,11 @@ final class ReportDocx
      */
     public function render(array $layout): string
     {
-        $path = tempnam(sys_get_temp_dir(), 'gms-report-');
-        if ($path === false) {
-            throw new RuntimeException('No temporary file for the report.');
-        }
+        $path = sys_get_temp_dir().'/gms-report-'.bin2hex(random_bytes(16)).'.docx';
 
         try {
             $zip = new ZipArchive;
-            if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
+            if ($zip->open($path, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
                 throw new RuntimeException('The report could not be written.');
             }
             $zip->addFromString('[Content_Types].xml', self::contentTypes());

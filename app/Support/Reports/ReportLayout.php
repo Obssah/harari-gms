@@ -43,7 +43,7 @@ final class ReportLayout
     {
         $locale = $report['locale'];
         $first = CarbonImmutable::parse($report['month'], EthiopianCalendar::timezone())->startOfMonth();
-        $last = $first->endOfMonth()->startOfDay();
+        $last = $first->endOfMonth();
         $built = $report['body']['facts_built_at'] ?? null;
 
         $columns = [self::text('report.col.office', [], $locale)];

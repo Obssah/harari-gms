@@ -49,7 +49,7 @@ function rflLayout(array $report): array
 /** The DOCX's parts, by name. @return array<string, string> */
 function rflDocxParts(string $bytes): array
 {
-    $path = tempnam(sys_get_temp_dir(), 'rfl-');
+    $path = sys_get_temp_dir().'/rfl-'.bin2hex(random_bytes(8)).'.docx';
     file_put_contents($path, $bytes);
     $zip = new ZipArchive;
     expect($zip->open($path))->toBeTrue();
@@ -234,7 +234,17 @@ it('asks for Noto Sans in a Latin-script DOCX and leaves out a missing build tim
     expect($doc)->toContain('w:ascii="Noto Sans"')
         ->and($doc)->not->toContain('Noto Sans Ethiopic')
         ->and($doc)->toContain('<w:lang w:val="om" w:bidi="om"/>')
-        ->and(substr_count($doc, '<w:p>'))->toBe(4 + 36 + 2);
+        ->and(substr_count($doc, '<w:p>'))->toBe(4 + 36 + 2)
+        // the heading lines, the office column and the notes on the left; the figures on the right
+        ->and(substr_count($doc, '<w:jc w:val="left"/>'))->toBe(4 + 3 + 2)
+        ->and(substr_count($doc, '<w:jc w:val="right"/>'))->toBe(3 * 11);
+});
+
+it('asks for Noto Sans Ethiopic in a Harari DOCX', function () {
+    $doc = app(ReportDocx::class)->document(rflLayout(rflReport('har')));
+
+    expect($doc)->toContain('w:ascii="Noto Sans Ethiopic"')
+        ->and($doc)->toContain('<w:lang w:val="har" w:bidi="har"/>');
 });
 
 describe('downloads', function () {
