@@ -2432,3 +2432,12 @@ Migration `2026_12_10_013900_create_staff_admin_roles.php` (ADR-0022; staff-cons
 - **App:** `App\Actions\Access\AdminPanelAccess` (`roles`, `allows`, `hasAny`). `StaffUser::canAccessPanel('admin')` admits anyone with an admin-panel role. Each page then checks its own roles: `AdministratorsOnly` (hotlines, channels, feature flags, AI switches, system health) or `AuditReviewersOnly` (audit integrity).
 
 `tests/Database/StaffAdminRolesTest.php` and `tests/Staff/AdminRolesPagesTest.php` cover it.
+
+## Holiday dates for the staff site (issue #414)
+
+Migration `2026_12_10_014000_grant_holiday_calendar_reads.php`.
+
+- **`sla.gregorian_of(integer, integer, integer)`** and **`sla.local_today()`** are now granted to `gms_staff`. `HolidayCalendar::year` (#287) uses them to put each fixed holiday on its date in the year asked and to mark past dates read-only; without them the year view failed for staff. Both are plain date arithmetic over no table, and stay out of reach of `gms_citizen` and `gms_worker`.
+- **App:** the D07 page, `App\Filament\Admin\Pages\HolidayCalendarPage`, at `/admin/holidays` for content owners.
+
+`tests/Database/HolidayCalendarTest.php` and `tests/Staff/HolidayPageTest.php` cover it.

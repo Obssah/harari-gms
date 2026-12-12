@@ -156,3 +156,14 @@ it('refuses to move a holiday into the past', function () {
         ->and(hclThrown(fn () => $this->calendar->move($this->owner, $eid, hclToday()->subDay()->toDateString()))?->getMessage())
         ->toBe('Past dates are read-only.');
 });
+
+it('lets the staff site read a year, and the citizen site not work out holiday dates (issue #414)', function () {
+    $genna = $this->calendar->enterFixed($this->owner, 'sla.holiday.genna', 4, 29);
+    $year = hclYear(hclToday());
+
+    $rows = $this->asRole('gms_staff', $this->officer->id, fn () => $this->calendar->year($this->officer, $year));
+
+    expect(array_column($rows, 'id'))->toBe([$genna])
+        ->and($this->asRole('gms_citizen', null, fn () => $this->isDenied(fn () => DB::select('SELECT sla.gregorian_of(2019, 1, 1)'))))->toBeTrue()
+        ->and($this->asRole('gms_citizen', null, fn () => $this->isDenied(fn () => DB::select('SELECT sla.local_today()'))))->toBeTrue();
+});
