@@ -2347,3 +2347,11 @@ Migration `2026_12_10_012900_create_identified_filing.php` (A25; Q148):
   - `App\Actions\Citizen\MyCases::list(token)` returns `App\Domain\Identity\MyCase` values.
 
 `tests/Database/IdentifiedFilingTest.php` covers it.
+
+## Identified filer for the assigned officer, part f (issue #382)
+Migration `2026_12_10_013000_create_identified_filer_view.php` (domain model §4.1; Q150):
+- **`cases.identified_filer(case, source IP)`**, for `gms_staff`: the account's sealed phone number and name, only for the officer on the case's open assignment, acting as case officer or independent-queue handler, who sees the case. Anyone else gets `42501`, and a case the caller cannot see (an excluded official included) gets `P0002`. A case that is not identified gives no row.
+- **Audit:** `identified_filer.viewed` for each view, with the case and the officer's role, never the number or name.
+- **App:** `App\Actions\Cases\ShowIdentifiedFiler` opens the fields (`IdentifiedFiler`, the name null until the citizen gives one); `FilerContactNotAllowed` for anyone but the assigned officer.
+
+`tests/Database/IdentifiedFilerViewTest.php` covers it.
