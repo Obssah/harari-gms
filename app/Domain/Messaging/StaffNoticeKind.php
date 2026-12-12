@@ -38,4 +38,10 @@ enum StaffNoticeKind: string
 
     /** The day of an open task, hearing or field visit of mine has come, on a case I see (C05e; issue #337; Q129). It stays while the task is open. */
     case TaskDue = 'task_due';
+
+    /** Another office asked an office I handle cases in for help, and the request is open (FM-042; issue #346; Q133). Like the help inbox, it carries no case and no reference. It stays while the request is open. */
+    case HelpWaiting = 'help_waiting';
+
+    /** A request for help on a case I see, which I asked or whose case I hold, was answered or declined (FM-042; issue #346; Q133). */
+    case HelpReplied = 'help_replied';
 }

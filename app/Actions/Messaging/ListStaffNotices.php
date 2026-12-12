@@ -37,6 +37,12 @@ use Illuminate\Support\Facades\DB;
  * A task given (issue #337; Q129) is an open task, hearing or field visit
  * someone else gave the person; a task due is one of theirs whose day has
  * come, kept while it is open. Neither says what the task is.
+ *
+ * Help waiting (issue #346; Q133) is an open request from another office
+ * to an office the person handles cases in, kept while it is open; like
+ * the help inbox it has no case id and no reference. Help replied is a
+ * request answered or declined on a case the person sees, for whoever
+ * asked it and whoever holds the case. Neither says what was asked.
  */
 final class ListStaffNotices
 {

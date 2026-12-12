@@ -2151,3 +2151,14 @@ Migration `2026_12_10_011400_create_help_requests.php` (feature-matrix FM-042; d
 - **PHP:** `App\Actions\Cases\OfficeHelp` (`forCase`, `inbox`, `ask`, `answer`, `decline`, `withdraw`).
 
 `tests/Database/OfficeHelpTest.php` covers it.
+
+### Help requests in the staff notification centre (issue #346)
+Migration `2026_12_10_011500_list_help_items.php` adds two items to `messaging.staff_notice_items` (notifications.md §6; FM-042; Q133). Its `down()` puts both functions back as `2026_12_10_011200` left them.
+
+- **`help_waiting`:** an open request to an office the person handles cases in, from `cases.help_inbox()` (a case officer, supervisor or office head scoped to it, not excluded from the case), at the time it was asked. Like the inbox it has no case and no reference. It stays while the request is open, like a waiting approval.
+- **`help_replied`:** a request answered or declined on a case the person can see, for whoever asked it and whoever holds the case now, at the time it was closed. It shows for 30 days.
+- **Not an item:** a withdrawn request. No item says what was asked or answered.
+- **Staff alerts:** `messaging.queue_staff_alerts_at` counts each request waiting in a daily digest, even once seen; an immediate alert counts a new request or a reply once.
+- **The action:** `ListStaffNotices` returns them as `StaffNoticeKind::HelpWaiting` and `StaffNoticeKind::HelpReplied`.
+
+`tests/Database/HelpNoticesTest.php` covers it.
