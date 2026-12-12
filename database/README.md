@@ -2092,3 +2092,18 @@ Migration `2026_12_10_011000_create_open_data_releases.php` freezes each complet
 - **PHP:** `App\Actions\Analytics\OpenData` (`releases`, `release`, `releaseDue`, `csv`); `GET /api/v1/open-data` and `GET /api/v1/open-data/{month}` (JSON, or CSV with `format=csv`), public and cacheable for five minutes.
 
 `tests/Database/OpenDataReleasesTest.php` covers it.
+
+## Case tasks, hearings and field visits (issue #335)
+Migration `2026_12_10_011100_create_case_tasks.php` adds screen C05e, part a (data-model.md §3.1; Q128):
+- **`cases.tasks`:** a task, a hearing or a field visit on a case, for one person, due on an Addis Ababa day.
+  - A hearing has a start time (check `tasks_hearing_day`: on its due day in Addis Ababa) and a place; a field visit has a place.
+  - Status `open`, then `done` (with an outcome, required for a hearing or a field visit) or `cancelled` (with the reason as outcome), with who closed it, in which role and when.
+  - **Trigger `guard_task`:** never deleted (55000; TRUNCATE 42501); the case, kind, assignee, dates and creator never change; a task closes once; the title, place and outcome go only at the tombstone (`tasks_tombstone`).
+  - **Access:** RLS forced; `gms_staff` reads the tasks of the cases it can see (policy `case_visible`).
+- **`cases.add_case_task(case, kind, title, assignee, due_on, starts_at, place, ip)`:** staff who handle cases (case officer, supervisor, office head, independent queue, appellate officer) and see the case (P0002 otherwise; 42501 for other roles), while it is `assigned`, `investigation`, `awaiting_citizen`, `on_hold`, `pending_approval` or `appeal` (55000 otherwise). The assignee is active, holds one of those roles and sees the case; the due day is today or later (22023 otherwise).
+- **`cases.complete_case_task(task, outcome, ip)`:** the assignee, or a supervisor, office head or independent queue handler who sees the case (42501); an open task only (55000).
+- **`cases.cancel_case_task(task, reason, ip)`:** whoever added it, or a supervisor, office head or independent queue handler who sees the case; a reason of 3 to 2000 characters.
+- **Audit:** `task.added` (kind, assignee, due day), `task.done` and `task.cancelled` (kind), with no text.
+- **PHP:** `App\Actions\Cases\CaseTasks` (`forCase`, `mine`, `add`, `complete`, `cancel`).
+
+`tests/Database/CaseTasksTest.php` covers it.
