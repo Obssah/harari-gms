@@ -1968,3 +1968,12 @@ No table or function changes; the PDF is drawn from what `citizen.case_letters` 
 - Rolling back drops the functions and tables and puts back the C18 `office_scorecards`.
 
 `tests/Database/ScheduledReportsTest.php` covers it.
+
+### Report files (issue #315)
+No migration. The files of a scheduled report are drawn in PHP from the run that `analytics.report_run` returns (Q118):
+- **`App\Support\Reports\ReportLayout`:** the text both files print, in the schedule's language through the fallback translator: title, scope, period, when the case figures were built, one row per office and two notes. A hidden figure prints as `–`.
+- **`ReportPdf`:** dompdf with the letters' options (bundled Noto fonts only, no remote files, PHP or JavaScript; ADR-0026), landscape A4.
+- **`ReportDocx`:** `[Content_Types].xml`, `_rels/.rels` and `word/document.xml` in a zip, landscape A4, with `w:lang` set to the schedule's language.
+- **`App\Actions\Analytics\DownloadReport`:** the file and its name (`gms-report-<month>-<run>.pdf` or `.docx`), only in a format the schedule asked for, for whoever `ScheduledReports::open` lets read the run. Files are not stored, and fetching one is not audited.
+
+`tests/Database/ReportFilesTest.php` covers it.
