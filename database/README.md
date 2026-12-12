@@ -2355,3 +2355,12 @@ Migration `2026_12_10_013000_create_identified_filer_view.php` (domain model §4
 - **App:** `App\Actions\Cases\ShowIdentifiedFiler` opens the fields (`IdentifiedFiler`, the name null until the citizen gives one); `FilerContactNotAllowed` for anyone but the assigned officer.
 
 `tests/Database/IdentifiedFilerViewTest.php` covers it.
+
+## The name on a citizen account, part g (issue #384)
+Migration `2026_12_10_013100_create_account_name.php` (data model §3; DPIA §4.2; Q151):
+- **`citizen.account_name(session)`**, for `gms_citizen`: the signed-in account's own sealed name, or no row without a live sign-in.
+- **`citizen.set_account_name(session, sealed name or NULL)`**, for `gms_citizen`: sets or clears the name; `false` without a live sign-in, and nothing changes.
+- **Audit:** `citizen_account.name_set` or `citizen_account.name_cleared`, with the account as the subject, never the name.
+- **App:** `App\Actions\Citizen\AccountName` seals and opens the name (`identity.citizen_accounts.display_name_enc`); `NotSignedIn` without a live sign-in. `GET` and `PUT /api/v1/account/name` (`AccountController::name`, `setName`) answer no-store.
+
+`tests/Database/AccountNameTest.php` covers it.

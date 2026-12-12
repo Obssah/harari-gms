@@ -2,6 +2,7 @@
 
 use App\Actions\Citizen\AccountName;
 use App\Domain\Identity\NotSignedIn;
+use App\Support\Crypto\FieldCipher;
 use App\Support\Crypto\VaultCipher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -72,6 +73,7 @@ it('keeps the name the citizen gives, sealed, and audits the change without it',
             ->and($got->headers->get('Cache-Control'))->toContain('no-store')
             ->and($stored->names[0]->display_name_enc)->not->toBeNull()
             ->and($stored->names[0]->display_name_enc)->not->toContain('Synthetic')
+            ->and(app(FieldCipher::class)->decrypt($stored->names[0]->display_name_enc, 'identity.citizen_accounts.display_name_enc'))->toBe('Synthetic Filer Name')
             ->and(array_column($stored->events, 'action'))->toBe(['citizen_account.name_set'])
             ->and($stored->events[0]->actor_kind)->toBe('citizen')
             ->and($stored->events[0]->subject)->toStartWith('identity.citizen_accounts:')
