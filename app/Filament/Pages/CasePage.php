@@ -4,16 +4,20 @@ namespace App\Filament\Pages;
 
 use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Cases\AddInternalNote;
+use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
+use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
+use App\Actions\Sla\EscalateManually;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Models\StaffUser;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
@@ -35,7 +39,12 @@ use LogicException;
  * Part b (issue #460): the internal notes, oldest first, with a header
  * action to add one (AddInternalNote, #190, Q63), and the related cases
  * (ListLinkedCases, #220, #323), each opening its own case page. The
- * database decides who writes a note. Other actions and tabs come later.
+ * database decides who writes a note.
+ *
+ * Part c (issue #462): mark the case urgent, remove the flag (SetUrgent,
+ * ClearUrgent, #192, Q64) and escalate it by hand (EscalateManually, #194,
+ * Q65), each with a reason. The database decides who may; none moves a
+ * deadline. Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -271,7 +280,51 @@ final class CasePage extends Page
                         StaffAddress::current(),
                     ) !== '', self::REFUSALS);
                 }),
+            $this->reasoned('urgent', __('Mark urgent'), 'heroicon-o-bolt', __('Any breach on an urgent case goes to L3. The deadline does not move until a supervisor confirms a clock change.'))
+                ->visible(fn (): bool => $this->overview()['urgent'] === false)
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(SetUrgent::class)->handle(
+                    $this->user(), $this->case, self::reason($data), StaffAddress::current(),
+                ) !== '')),
+            $this->reasoned('not_urgent', __('Remove the urgent flag'), 'heroicon-o-bolt-slash', __('Only a supervisor or someone above them removes the flag. The deadline does not move until a supervisor confirms a clock change.'))
+                ->visible(fn (): bool => $this->overview()['urgent'] === true)
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(ClearUrgent::class)->handle(
+                    $this->user(), $this->case, self::reason($data), StaffAddress::current(),
+                ) !== '')),
+            $this->reasoned('escalate', __('Escalate'), 'heroicon-o-arrow-trending-up', __('The case goes one level above both its own level and yours, and the people at that level are alerted.'))
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): int => app(EscalateManually::class)->handle(
+                    $this->user(), $this->case, self::reason($data), StaffAddress::current(),
+                ))),
         ];
+    }
+
+    /** A header action whose only field is the reason the database keeps (10 to 2000 characters). */
+    private function reasoned(string $name, string $label, string $icon, string $description): Action
+    {
+        return Action::make($name)
+            ->label($label)
+            ->icon($icon)
+            ->modalDescription($description)
+            ->schema([
+                Textarea::make('reason')->label(__('Reason'))->required()->minLength(10)->maxLength(2000)->rows(4),
+            ]);
+    }
+
+    /**
+     * Runs a change to the case and reads the overview again, so the new
+     * flag or level shows at once.
+     *
+     * @param  Closure(): (bool|int)  $change
+     */
+    private function change(Action $action, Closure $change): void
+    {
+        ConsoleChange::run($action, $change, self::REFUSALS);
+        $this->overview = null;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private static function reason(array $data): string
+    {
+        return is_string($data['reason'] ?? null) ? $data['reason'] : '';
     }
 
     /** Whether a clock runs, is paused, or stopped and met its first due time or not. */
