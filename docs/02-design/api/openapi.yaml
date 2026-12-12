@@ -674,6 +674,114 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /cases/{caseId}/data-rights:
+    get:
+      operationId: listDataRights
+      tags: [case]
+      summary: The filer's data-rights requests about the case (screen A27b)
+      description: |
+        Newest first: when each was received, the rights asked for, the
+        date a reply is due (after any extension) and, once the DPO has
+        closed it, the outcome. Requests the DPO recorded for the filer
+        appear too. The summary and the DPO's note are never shown
+        (Q123).
+      x-status: live
+      x-action: App\Actions\Citizen\DataRightsRequests::list
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The requests.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [requests]
+                properties:
+                  requests:
+                    type: array
+                    items:
+                      type: object
+                      required: [received_at, rights, due_on, closed_at, outcome]
+                      properties:
+                        received_at:
+                          type: string
+                          format: date-time
+                        rights:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/DataRight'
+                        due_on:
+                          type: string
+                          format: date
+                        closed_at:
+                          type: [string, 'null']
+                          format: date-time
+                        outcome:
+                          type: [string, 'null']
+                          enum: [fulfilled, partly_fulfilled, refused, withdrawn, null]
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: requestDataRights
+      tags: [case]
+      summary: Ask for data rights about the case (screen A27b)
+      description: |
+        The filer names one or more rights and says what they ask. The
+        request goes to the DPO's register (C21) and is due 30 days after
+        the Addis Ababa date it is received (Q120, ⚠ needs legal
+        confirmation). One open request per case: another while one is
+        open is a 409 (Q123).
+      x-status: live
+      x-action: App\Actions\Citizen\DataRightsRequests::request
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rights, summary]
+              properties:
+                rights:
+                  type: array
+                  minItems: 1
+                  maxItems: 7
+                  uniqueItems: true
+                  items:
+                    $ref: '#/components/schemas/DataRight'
+                summary:
+                  type: string
+                  minLength: 10
+                  maxLength: 2000
+      responses:
+        '201':
+          description: Received.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [due_on]
+                properties:
+                  due_on:
+                    type: string
+                    format: date
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /cases/{caseId}/letters:
     get:
       operationId: listCaseLetters
@@ -1261,6 +1369,11 @@ components:
     NoticeChannel:
       type: string
       enum: [sms, email, push]
+
+    DataRight:
+      type: string
+      description: A right under the personal data protection law (Q120, ⚠ needs legal confirmation).
+      enum: [information, access, rectification, erasure, restriction, objection, portability]
 
     NoticeChoices:
       type: object

@@ -33,12 +33,14 @@ final class SubjectRequests
      * Every request, open ones first, soonest due first, then the most
      * recently closed: with its effective due date and whether it is (or
      * was) answered late, by the Addis Ababa date.
+     * recorded_by_name is null for a request the filer made on the citizen
+     * site (A27b; issue #325).
      *
-     * @return list<array{id: string, received_at: string, channel: string, requester_kind: string, case_id: ?string, case_reference: ?string, staff_user_id: ?string, staff_name: ?string, rights: list<string>, summary: string, due_on: string, extended_to: ?string, extension_reason: ?string, late: bool, recorded_by_name: string, outcome: ?string, outcome_note: ?string, closed_at: ?string}>
+     * @return list<array{id: string, received_at: string, channel: string, requester_kind: string, case_id: ?string, case_reference: ?string, staff_user_id: ?string, staff_name: ?string, rights: list<string>, summary: string, due_on: string, extended_to: ?string, extension_reason: ?string, late: bool, recorded_by_name: ?string, outcome: ?string, outcome_note: ?string, closed_at: ?string}>
      */
     public function list(StaffUser $user): array
     {
-        /** @var list<object{id: string, received_at: string, channel: string, requester_kind: string, case_id: ?string, case_reference: ?string, staff_user_id: ?string, staff_name: ?string, rights: string, summary: string, due_on: string, extended_to: ?string, extension_reason: ?string, late: bool, recorded_by_name: string, outcome: ?string, outcome_note: ?string, closed_at: ?string}> $rows */
+        /** @var list<object{id: string, received_at: string, channel: string, requester_kind: string, case_id: ?string, case_reference: ?string, staff_user_id: ?string, staff_name: ?string, rights: string, summary: string, due_on: string, extended_to: ?string, extension_reason: ?string, late: bool, recorded_by_name: ?string, outcome: ?string, outcome_note: ?string, closed_at: ?string}> $rows */
         $rows = StaffContext::run($user->id, fn (): array => DB::select(
             "SELECT q.id, q.received_at, q.channel, q.requester_kind, q.case_id, audit.subject_request_case_reference(q.case_id) AS case_reference,
                     q.staff_user_id, u.name AS staff_name, array_to_json(q.rights)::text AS rights, q.summary,
@@ -46,7 +48,7 @@ final class SubjectRequests
                     (coalesce(q.closed_at, clock_timestamp()) AT TIME ZONE 'Africa/Addis_Ababa')::date > coalesce(q.extended_to, q.due_on) AS late,
                     r.name AS recorded_by_name, q.outcome, q.outcome_note, q.closed_at
                FROM audit.data_subject_requests q
-               JOIN access.staff_users r ON r.id = q.recorded_by
+               LEFT JOIN access.staff_users r ON r.id = q.recorded_by
                LEFT JOIN access.staff_users u ON u.id = q.staff_user_id
               ORDER BY q.closed_at IS NOT NULL, CASE WHEN q.closed_at IS NULL THEN coalesce(q.extended_to, q.due_on) END, q.closed_at DESC, q.id",
         ));

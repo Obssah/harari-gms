@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Audit\SubjectRequests;
 use App\Actions\Citizen\AddEvidence;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
 use App\Actions\Citizen\CitizenLetters;
+use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
@@ -233,6 +235,35 @@ final class CaseController
 
         return self::guard(fn (): SymfonyResponse => NoStore::json(
             $choices->set($caseId, self::proof($request), $input['channels'], $input['discreet'] ?? null),
+        ));
+    }
+
+    /**
+     * GET /api/v1/cases/{caseId}/data-rights (operation listDataRights;
+     * issue #325; screen A27b; Q123): the filer's data-rights requests
+     * about the case, newest first.
+     */
+    public function dataRights(Request $request, string $caseId, DataRightsRequests $requests): SymfonyResponse
+    {
+        return self::guard(fn (): SymfonyResponse => NoStore::json(['requests' => $requests->list($caseId, self::proof($request))]));
+    }
+
+    /**
+     * POST /api/v1/cases/{caseId}/data-rights (operation requestDataRights):
+     * one open request per case; it answers the date a reply is due.
+     */
+    public function requestDataRights(Request $request, string $caseId, DataRightsRequests $requests): SymfonyResponse
+    {
+        /** @var array{rights: list<string>, summary: string} $input */
+        $input = $request->validate([
+            'rights' => ['required', 'list', 'min:1', 'max:'.count(SubjectRequests::RIGHTS)],
+            'rights.*' => ['string', 'distinct', Rule::in(SubjectRequests::RIGHTS)],
+            'summary' => ['required', 'string', 'min:'.DataRightsRequests::SUMMARY_MIN, 'max:'.DataRightsRequests::SUMMARY_MAX],
+        ]);
+
+        return self::guard(fn (): SymfonyResponse => NoStore::json(
+            ['due_on' => $requests->request($caseId, self::proof($request), $input['rights'], $input['summary'])],
+            201,
         ));
     }
 

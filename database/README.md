@@ -2025,3 +2025,13 @@ Migration `2026_12_10_010500_create_case_splits.php` adds `SplitCase`, screen C0
 - **PHP:** `App\Actions\Cases\SplitCase`; `ListLinkedCases` now gives each link's `kind`: `link`, `split_from` (this case was split off the other) or `split_into`.
 
 `tests/Database/CaseSplitsTest.php` covers it.
+
+## Data-rights requests from the citizen site (issue #325)
+Migration `2026_12_10_010600_take_site_subject_requests.php` lets a filer make their own data-rights request, screen A27b (DPIA §7; Q123):
+- **`audit.data_subject_requests.recorded_by`:** may be NULL, but only for a request a filer made on the site (channel `site`, requester `case_filer`; check `subject_requests_recorded`). Every other request names the DPO who recorded it.
+- **`citizen.request_data_rights(case, proof, rights, summary)`:** for `gms_citizen`, with the case's proof (P0002 alike for a wrong proof or an unknown case). One or more known rights, no NULLs, and a summary of 10 to 2000 characters (22023). One open site request per case (55000). It is due 30 days after its Addis Ababa date (⚠ LQ-01) and returns that date. The DPO extends and closes it with the functions from issue #319.
+- **`citizen.data_rights_requests(case, proof)`:** the filer's requests about the case (requester `case_filer`, any channel), newest first: when received, the rights, the due date after any extension, and when closed with the outcome. Never the summary, reason or note.
+- **Audit:** `subject_request.recorded` with actor `citizen` and no reference, the channel, requester kind, rights and due date; no case id, summary or address.
+- **PHP:** `App\Actions\Citizen\DataRightsRequests` (`list`, `request`); `GET` and `POST /api/v1/cases/{caseId}/data-rights` on `CaseController` (`dataRights`, `requestDataRights`). `SubjectRequests::list` gives `recorded_by_name` null for a site request.
+
+`tests/Database/DataRightsRequestsTest.php` covers it.
