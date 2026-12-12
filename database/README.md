@@ -2162,3 +2162,11 @@ Migration `2026_12_10_011500_list_help_items.php` adds two items to `messaging.s
 - **The action:** `ListStaffNotices` returns them as `StaffNoticeKind::HelpWaiting` and `StaffNoticeKind::HelpReplied`.
 
 `tests/Database/HelpNoticesTest.php` covers it.
+
+## Hearings for the citizen (issue #348)
+Migration `2026_12_10_011600_tell_citizen_of_hearings.php` (notifications.md §4; screen-index.md C05e, A17; Q134):
+- **Trigger `tasks_hearing_notice`** on `cases.tasks`: a hearing added queues the generic notice (event `hearing_set`) through `messaging.queue_notice`; an open hearing cancelled queues `hearing_cancelled`. A hearing marked done, a task and a field visit queue nothing.
+- **`citizen.case_hearings(case, proof)`**, for `gms_citizen`: the case's hearings, soonest first, with the start in Addis Ababa time (`+03:00`), the place and the status `planned`, `held` or `cancelled`; never the title, the outcome or the staff. A proof that does not open the case is `P0002`.
+- **App:** `App\Actions\Citizen\CitizenHearings`; `GET /api/v1/cases/{caseId}/hearings` (operation `listCaseHearings`), with the case proof, not cached.
+
+`tests/Database/CitizenHearingsTest.php` covers it.

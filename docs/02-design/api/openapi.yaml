@@ -1313,6 +1313,40 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /cases/{caseId}/hearings:
+    get:
+      operationId: listCaseHearings
+      tags: [case]
+      summary: The hearings of this case (C05e, A17)
+      description: |
+        The hearings set on the case, soonest first: when each starts, in
+        Addis Ababa time, where it is held, and whether it is planned, held
+        or cancelled. Never its title, what came of it or who runs it. The
+        citizen is told of a hearing set or cancelled by the content-free
+        notice on their chosen channels (Q134).
+      x-status: live
+      x-action: App\Actions\Citizen\CitizenHearings::list
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The hearings.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hearings]
+                properties:
+                  hearings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Hearing'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /cases/{caseId}/letters/{letterId}/pdf:
     get:
       operationId: downloadLetter
@@ -2042,6 +2076,23 @@ components:
           type: boolean
           description: False once a copy issued again has replaced it.
 
+    Hearing:
+      type: object
+      required: [id, starts_at, place, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+          description: When the hearing starts, in Addis Ababa time (+03:00).
+        place:
+          type: [string, 'null']
+          description: Where it is held, as the office wrote it; null once the case is tombstoned.
+        status:
+          type: string
+          enum: [planned, held, cancelled]
     Letter:
       type: object
       required: [id, kind, locale, issued_on, verify_code, content_sha256, current, content]

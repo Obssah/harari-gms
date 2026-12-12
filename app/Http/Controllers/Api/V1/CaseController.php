@@ -6,6 +6,7 @@ use App\Actions\Audit\SubjectRequests;
 use App\Actions\Citizen\AddEvidence;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\CitizenHearings;
 use App\Actions\Citizen\CitizenLetters;
 use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
@@ -189,6 +190,12 @@ final class CaseController
 
             return NoStore::json(['message_id' => $id], 201);
         });
+    }
+
+    /** The hearings of the filer's case: when, where and whether planned, held or cancelled (C05e, A17; issue #348; Q134). */
+    public function hearings(Request $request, string $caseId, CitizenHearings $hearings): SymfonyResponse
+    {
+        return self::guard(fn (): SymfonyResponse => NoStore::json(['hearings' => $hearings->list($caseId, self::proof($request))]));
     }
 
     /** The filer's issued letters (C15, E04; issue #276). */
