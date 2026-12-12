@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Actions\Access\CaseRoleAccess;
+use App\Actions\Audit\ListCaseAuditTrail;
+use App\Actions\Audit\RecordCaseView;
 use App\Actions\Cases\AddInternalNote;
 use App\Actions\Cases\CaseTasks;
 use App\Actions\Cases\ClearUrgent;
@@ -190,8 +192,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * extensions that approved them (sla-escalation.md §3). The officer, a
  * supervisor or the queue handler sends one while the resolution clock
  * runs and none waits; a supervisor approves the first extension, the
- * office head later ones with a step-up; the database decides. Other
- * actions and tabs come later.
+ * office head later ones with a step-up; the database decides.
+ *
+ * Part v (issue #500): opening the page records case.viewed, and the
+ * audit trail shows the case's events, newest first, 50 at a time, with
+ * who acted, the role, the action and the time, not the details, which
+ * stay on the audit log page (C05g; FM-094; Q156). Other actions and tabs
+ * come later.
  */
 final class CasePage extends Page
 {
@@ -203,6 +210,13 @@ final class CasePage extends Page
 
     #[Locked]
     public string $case = '';
+
+    /** How many audit events the audit trail shows; only "Show older" adds a page. */
+    #[Locked]
+    public int $auditShown = self::AUDIT_PAGE;
+
+    /** The audit events shown at first and added by each "Show older". */
+    private const AUDIT_PAGE = 50;
 
     /** @var ?array<string, mixed> read once per request */
     private ?array $overview = null;
@@ -279,6 +293,57 @@ final class CasePage extends Page
             abort(404);
         }
         $this->overview();
+
+        try {
+            app(RecordCaseView::class)->handle($this->user(), $this->case, StaffAddress::current());
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /**
+     * The case's audit events, newest first, as many as $auditShown, in
+     * words: when, who and in which role, and the action's code; more
+     * says older ones remain.
+     *
+     * @return array{events: list<array{at: string, who: string, action: string}>, more: bool}
+     */
+    public function auditTrail(): array
+    {
+        // One more than shown, to know whether older ones remain; at most 200 to a page.
+        $rows = [];
+        $before = null;
+        do {
+            $asked = min(ListCaseAuditTrail::MAX_PAGE, $this->auditShown + 1 - count($rows));
+            try {
+                $page = app(ListCaseAuditTrail::class)->handle($this->user(), $this->case, $before, $asked);
+            } catch (CaseNotFound) {
+                abort(404);
+            }
+            $rows = [...$rows, ...$page];
+            $before = $page === [] ? null : $page[array_key_last($page)]['id'];
+        } while (count($page) === $asked && count($rows) <= $this->auditShown);
+
+        return [
+            'events' => array_map(fn (array $row): array => [
+                'at' => MyWorkPage::time($row['occurred_at']),
+                'who' => match ($row['actor_kind']) {
+                    'citizen' => __('The citizen'),
+                    'system' => __('The system'),
+                    default => $row['actor_role'] === null
+                        ? ($row['actor_name'] ?? __('A staff member'))
+                        : __(':name, as :role', ['name' => $row['actor_name'] ?? __('A staff member'), 'role' => str_replace('_', ' ', $row['actor_role'])]),
+                },
+                'action' => $row['action'],
+            ], array_slice($rows, 0, $this->auditShown)),
+            'more' => count($rows) > $this->auditShown,
+        ];
+    }
+
+    /** Shows the next page of older audit events. */
+    public function showOlderAudit(): void
+    {
+        $this->auditShown += self::AUDIT_PAGE;
     }
 
     public function getTitle(): string

@@ -324,4 +324,29 @@
             </ol>
         @endif
     </x-filament::section>
+
+    <x-filament::section :heading="__('Audit trail')" :description="__('Everything done on the case, newest first, in Addis Ababa time. The details stay on the audit log page.')">
+        @php($audit = $this->auditTrail())
+        <table class="w-full text-sm">
+            <thead>
+                <tr>
+                    <th class="text-start">{{ __('When') }}</th>
+                    <th class="text-start">{{ __('Who') }}</th>
+                    <th class="text-start">{{ __('What') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($audit['events'] as $event)
+                    <tr>
+                        <td>{{ $event['at'] }}</td>
+                        <td>{{ $event['who'] }}</td>
+                        <td><code>{{ $event['action'] }}</code></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        @if ($audit['more'])
+            <x-filament::button color="gray" size="sm" class="mt-3" wire:click="showOlderAudit">{{ __('Show older') }}</x-filament::button>
+        @endif
+    </x-filament::section>
 </x-filament-panels::page>
