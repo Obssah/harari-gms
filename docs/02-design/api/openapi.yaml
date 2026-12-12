@@ -551,8 +551,16 @@ paths:
         for phone OTP and Fayda sign-in. The filing's language is the
         answer's language; its channel is `app`. The answer is
         `Cache-Control: no-store`.
+        Signed in, with `identified: true` and the session from
+        `verifyPhoneSignIn` as the bearer token, the filing is identified
+        (#380; Q149): it is filed under the account, still gets a receipt
+        and PIN, and its `proof` is an account proof. An identified filing
+        has no `confidential` part. Without a live sign-in it is a 401.
       x-status: live
       x-action: App\Actions\Intake\RegisterCase
+      security:
+        - {}
+        - session: []
       parameters:
         - $ref: '#/components/parameters/Lang'
       requestBody:
@@ -571,6 +579,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/FiledCase'
+        '401':
+          $ref: '#/components/responses/SignedOut'
         '422':
           $ref: '#/components/responses/Invalid'
         '429':
@@ -1784,6 +1794,58 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /account/cases:
+    get:
+      operationId: listMyCases
+      tags: [account]
+      summary: My grievances, the account's identified cases, newest first (screen A25)
+      description: |
+        The cases filed signed in, under this account (Q148). Each comes
+        with an account proof that opens it on the case routes for 15
+        minutes. Anonymous and confidential cases are never listed: they
+        open only with their receipt.
+      x-status: live
+      x-action: App\Actions\Citizen\MyCases::list
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The account's identified cases.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cases]
+                properties:
+                  cases:
+                    type: array
+                    items:
+                      type: object
+                      required: [case_id, reference, public_stage, filed_at, proof, proof_expires_at]
+                      properties:
+                        case_id:
+                          type: string
+                          format: uuid
+                        reference:
+                          type: string
+                        public_stage:
+                          type: string
+                          enum: [received, initial_review, being_looked_into, decision_made, appeal, closed]
+                        filed_at:
+                          type: string
+                          format: date-time
+                        proof:
+                          type: string
+                        proof_expires_at:
+                          type: string
+                          format: date-time
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
 components:
   securitySchemes:
     proof:
@@ -1794,6 +1856,8 @@ components:
         HMAC under a secret the citizen site never holds, bound to the
         receipt and the case, and expires after 15 minutes
         (data-model.md §5.3).
+        Signed in, `listMyCases` and an identified `fileCase` give account
+        proofs instead, bound to the account and the case (Q148).
     session:
       type: http
       scheme: bearer
@@ -2207,6 +2271,10 @@ components:
                   type: [string, number, boolean]
         confidential:
           $ref: '#/components/schemas/ConfidentialIdentity'
+        identified:
+          type: boolean
+          default: false
+          description: Filed under the signed-in account; needs the session as the bearer token (#380; Q149).
 
     ConfidentialIdentity:
       type: object

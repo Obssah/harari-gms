@@ -97,15 +97,16 @@ final class RegisterCase
         $payload['identity_mode'] = 'identified';
 
         try {
-            $row = DB::selectOne(
+            $bindings = [
+                $hash,
+                json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                $this->keys->hmac('receipt-pepper', $receipt->normalised()),
+                ReceiptPin::hash($pin),
+            ];
+            $row = DB::transaction(fn () => DB::selectOne(
                 'SELECT case_id, reference, notice_tag, proof, expires_at FROM citizen.register_identified_case(?, ?::jsonb, ?, ?)',
-                [
-                    $hash,
-                    json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
-                    $this->keys->hmac('receipt-pepper', $receipt->normalised()),
-                    ReceiptPin::hash($pin),
-                ],
-            );
+                $bindings,
+            ));
         } catch (QueryException $e) {
             throw $e->getCode() === '28000' ? new NotSignedIn('Sign in first.', 0, $e) : $e;
         }

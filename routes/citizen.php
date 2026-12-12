@@ -97,6 +97,8 @@ Route::prefix('api/v1')
                 Route::post('sign-out', [AccountController::class, 'signOut'])->name('api.v1.sign-out');
                 Route::get('account/sign-ins', [AccountController::class, 'signIns'])->name('api.v1.account.sign-ins');
                 Route::delete('account/sign-ins/{signInId}', [AccountController::class, 'endSignIn'])->whereUuid('signInId')->name('api.v1.account.sign-ins.end');
+                // My grievances (issue #380): the account's identified cases, each with an account proof.
+                Route::get('account/cases', [AccountController::class, 'cases'])->name('api.v1.account.cases');
             });
 
             // The public check of a letter's code (issue #276): no proof, rate-limited.

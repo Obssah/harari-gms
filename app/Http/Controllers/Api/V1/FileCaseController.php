@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Intake\FilingErrors;
 use App\Actions\Intake\RegisterCase;
+use App\Domain\Identity\NotSignedIn;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\Submission;
@@ -20,12 +21,16 @@ use InvalidArgumentException;
  * POST /api/v1/cases (operation fileCase; issue #110): T1 from the app,
  * anonymous or confidential, through RegisterCase. The receipt is in this
  * answer and nowhere else, so the answer is never stored by a cache.
+ *
+ * With "identified": true and the session from phone sign-in as the bearer
+ * token, the case is filed under the signed-in account (issue #380; Q149),
+ * and the proof is an account proof. No live sign-in is a 401.
  */
 final class FileCaseController
 {
     public function __invoke(Request $request, RegisterCase $register): JsonResponse
     {
-        /** @var array{description: string, description_language: string, pin: string, category_id?: ?string, questionnaire_version_id?: ?string, incident_date?: ?string, woreda_id?: ?string, kebele_id?: ?string, is_urgent?: bool, answers?: array<string, scalar|list<scalar>|null>, confidential?: array{name: string, represented_person?: ?string, contact_channel?: ?string, contact?: ?string}} $input */
+        /** @var array{identified?: bool, description: string, description_language: string, pin: string, category_id?: ?string, questionnaire_version_id?: ?string, incident_date?: ?string, woreda_id?: ?string, kebele_id?: ?string, is_urgent?: bool, answers?: array<string, scalar|list<scalar>|null>, confidential?: array{name: string, represented_person?: ?string, contact_channel?: ?string, contact?: ?string}} $input */
         $input = $request->validate([
             'description' => ['required', 'string', 'max:'.Submission::DESCRIPTION_MAX],
             'description_language' => ['required', Rule::in(Submission::TEXT_LANGUAGES)],
@@ -37,6 +42,7 @@ final class FileCaseController
             'kebele_id' => ['nullable', 'uuid'],
             'is_urgent' => ['sometimes', 'boolean'],
             'answers' => ['sometimes', 'array', self::answers(...)],
+            'identified' => ['sometimes', 'boolean'],
             'confidential' => ['sometimes', 'array:name,represented_person,contact_channel,contact'],
             'confidential.name' => ['required_with:confidential', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
             'confidential.represented_person' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
@@ -62,6 +68,11 @@ final class FileCaseController
             throw ValidationException::withMessages(['description' => [__('validation.required', ['attribute' => 'description'])]]);
         }
 
+        $identified = (bool) ($input['identified'] ?? false);
+        if ($identified && isset($input['confidential'])) {
+            throw ValidationException::withMessages(['identified' => [__('api.filing.identified_or_confidential')]]);
+        }
+
         $confidential = null;
         if (isset($input['confidential'])) {
             try {
@@ -77,7 +88,11 @@ final class FileCaseController
         }
 
         try {
-            $case = $register->handle($submission, $input['pin'], $confidential);
+            $case = $identified
+                ? $register->handleIdentified($submission, $input['pin'], $request->bearerToken())
+                : $register->handle($submission, $input['pin'], $confidential);
+        } catch (NotSignedIn) {
+            return NoStore::json(['message' => __('api.account.signed_out')], 401);
         } catch (QueryException $e) {
             // Answers that do not fit the questionnaire version (Q97).
             if (FilingErrors::answers($e) !== null) {
