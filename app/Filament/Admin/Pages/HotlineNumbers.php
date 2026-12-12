@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Pages;
 use App\Actions\Config\Hotlines;
 use App\Domain\Config\HotlineChangeRefused;
 use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
@@ -30,6 +31,7 @@ use Filament\Tables\Table;
 final class HotlineNumbers extends Page implements HasTable
 {
     use AdministratorsOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     protected string $view = 'filament.admin.pages.hotline-numbers';

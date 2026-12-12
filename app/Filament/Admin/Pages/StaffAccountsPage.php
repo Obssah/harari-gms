@@ -13,6 +13,7 @@ use App\Domain\Access\RoleChangeRefused;
 use App\Domain\Directory\DirectoryChangeRefused;
 use App\Domain\Directory\DirectoryEntryNotFound;
 use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
@@ -39,6 +40,7 @@ use Filament\Tables\Table;
 final class StaffAccountsPage extends Page implements HasTable
 {
     use AdministratorsOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     public const REFUSALS = [RoleChangeRefused::class, RoleChangeNotFound::class, RoleChangeNotAllowed::class];

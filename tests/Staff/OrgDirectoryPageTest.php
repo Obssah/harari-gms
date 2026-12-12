@@ -162,7 +162,8 @@ it('edits an office, sending only what changed', function () {
         ->callMountedTableAction();
     Livewire::test(OrgDirectoryPage::class)
         ->callTableAction('edit', $this->office, ['name' => 'Synthetic office renamed', 'active' => false])
-        ->assertHasNoTableActionErrors();
+        ->assertHasNoTableActionErrors()
+        ->assertSee('Synthetic office renamed');
 
     expect(odpNotices())->toBe(['Nothing changed', 'Saved'])
         ->and(odpRow('OFF-ODP'))->toBe(['code' => 'OFF-ODP', 'name' => 'Synthetic office renamed', 'woreda_id' => $this->woreda, 'active' => false]);

@@ -11,6 +11,7 @@ use App\Domain\Access\RoleChangeNotAllowed;
 use App\Domain\Access\RoleChangeNotFound;
 use App\Domain\Access\RoleChangeRefused;
 use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
@@ -37,6 +38,7 @@ use Filament\Tables\Table;
 final class RoleRequestsPage extends Page implements HasTable
 {
     use AdministratorsOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     public const REFUSALS = [RoleChangeRefused::class, RoleChangeNotFound::class, RoleChangeNotAllowed::class];

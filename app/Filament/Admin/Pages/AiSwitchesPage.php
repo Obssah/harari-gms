@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Pages;
 use App\Actions\Config\ListFeatureSwitches;
 use App\Actions\Config\SetCapabilitySwitch;
 use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
@@ -31,6 +32,7 @@ use Filament\Tables\Table;
 final class AiSwitchesPage extends Page implements HasTable
 {
     use AdministratorsOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     /** Capability and language pairs that never have a "Turn on". */

@@ -8,6 +8,7 @@ use App\Actions\Sla\ListShutdowns;
 use App\Domain\Sla\ShutdownAlreadyDeclared;
 use App\Domain\Sla\ShutdownNotFound;
 use App\Domain\Sla\ShutdownRefused;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Admin\Pages\Concerns\ShutdownOfficersOnly;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
@@ -36,6 +37,7 @@ use Filament\Tables\Table;
  */
 final class ShutdownsPage extends Page implements HasTable
 {
+    use FreshTableRows;
     use InteractsWithTable;
     use ShutdownOfficersOnly;
 

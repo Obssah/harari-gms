@@ -9,6 +9,7 @@ use App\Domain\Directory\DirectoryChangeRefused;
 use App\Domain\Directory\DirectoryCodeTaken;
 use App\Domain\Directory\DirectoryEntryNotFound;
 use App\Filament\Admin\Pages\Concerns\ContentOwnersOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StepUpCode;
 use BackedEnum;
@@ -36,6 +37,7 @@ use Filament\Tables\Table;
 final class WalkInLocationsPage extends Page implements HasTable
 {
     use ContentOwnersOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     public const REFUSALS = [DirectoryChangeRefused::class, DirectoryCodeTaken::class, DirectoryEntryNotFound::class];

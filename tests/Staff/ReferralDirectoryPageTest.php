@@ -159,7 +159,8 @@ it('edits only what changed, and says when nothing did', function () {
         ->assertHasNoTableActionErrors();
     Livewire::test(ReferralDirectoryPage::class)
         ->callTableAction('edit', $this->ombudsman, ['contact' => 'Synthetic new address, Harar', 'hours' => '   ', 'active' => false])
-        ->assertHasNoTableActionErrors();
+        ->assertHasNoTableActionErrors()
+        ->assertSee('Synthetic new address, Harar');
     $row = rdpRow('OMB-RDP');
 
     expect(rdpNotices())->toBe(['Nothing changed', 'Saved'])

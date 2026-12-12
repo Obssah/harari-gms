@@ -6,6 +6,7 @@ use App\Actions\Sla\HolidayCalendar;
 use App\Domain\Sla\HolidayChangeRefused;
 use App\Domain\Sla\HolidayNotFound;
 use App\Filament\Admin\Pages\Concerns\ContentOwnersOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
@@ -33,6 +34,7 @@ use Filament\Tables\Table;
 final class HolidayCalendarPage extends Page implements HasTable
 {
     use ContentOwnersOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     public const REFUSALS = [HolidayChangeRefused::class, HolidayNotFound::class];

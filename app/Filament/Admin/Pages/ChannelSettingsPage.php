@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Pages;
 use App\Actions\Config\ChannelSettings;
 use App\Domain\Config\ChannelChangeRefused;
 use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
@@ -30,6 +31,7 @@ use Filament\Tables\Table;
 final class ChannelSettingsPage extends Page implements HasTable
 {
     use AdministratorsOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     protected string $view = 'filament.admin.pages.channel-settings';

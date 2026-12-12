@@ -6,6 +6,7 @@ use App\Actions\Config\ListCategories;
 use App\Actions\Sla\SlaPolicies;
 use App\Domain\Sla\SlaPolicyRefused;
 use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
@@ -31,6 +32,7 @@ use Filament\Tables\Table;
 final class SlaPoliciesPage extends Page implements HasTable
 {
     use AdministratorsOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     public const REFUSALS = [SlaPolicyRefused::class];

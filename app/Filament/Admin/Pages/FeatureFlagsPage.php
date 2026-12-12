@@ -8,6 +8,7 @@ use App\Domain\Config\FeatureChangeRefused;
 use App\Domain\Config\FeatureLocked;
 use App\Domain\Config\FeatureNotFound;
 use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
@@ -30,6 +31,7 @@ use Filament\Tables\Table;
 final class FeatureFlagsPage extends Page implements HasTable
 {
     use AdministratorsOnly;
+    use FreshTableRows;
     use InteractsWithTable;
 
     public const REFUSALS = [FeatureChangeRefused::class, FeatureLocked::class, FeatureNotFound::class];
