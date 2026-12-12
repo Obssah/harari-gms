@@ -77,6 +77,8 @@ beforeEach(function () {
 
     $this->case = chvCase('GMS-2019-512001', $this->office, $this->officer);
     $this->registered = $this->case('GMS-2019-512002', $this->office);
+    $this->routed = $this->case('GMS-2019-512003', $this->office);
+    DB::insert('INSERT INTO cases.assignments (case_id, office_id) VALUES (?, ?)', [$this->routed, $this->office]);
 
     Filament::setCurrentPanel(Filament::getPanel('staff'));
     DB::statement('SET ROLE gms_staff');
@@ -98,7 +100,11 @@ it('shows who has the case, and offers the handover only to a supervisor when th
     $this->actingAs($this->officer);
     Livewire::test(CasePage::class, ['case' => $this->case])->assertActionHidden('hand_over_case');
 
+    Livewire::test(CasePage::class, ['case' => $this->routed])
+        ->assertSeeInOrder(['Who has had the case', 'Synthetic Office Chv: no officer has accepted it', 'Who the case is about']);
+
     $this->actingAs($this->supervisor);
+    Livewire::test(CasePage::class, ['case' => $this->routed])->assertActionHidden('hand_over_case');
     Livewire::test(CasePage::class, ['case' => $this->registered])
         ->assertSeeInOrder(['Who has had the case', 'The case has not been given to an office yet.', 'Who the case is about'])
         ->assertActionHidden('hand_over_case');
@@ -120,11 +126,13 @@ it('hands the case to another officer, with a reason, and lists the handover', f
     $try(['reason' => str_repeat('x', 1001)])->assertHasActionErrors(['reason' => 'max']);
     expect(array_column(chvStored($this->case), 'officer_id'))->toBe([$this->officer->id]);
 
-    $try([])
+    $after = $try([])
         ->assertHasNoActionErrors()
         ->assertNotified('Saved')
         ->assertSeeInOrder(['Who has had the case', 'Synthetic Office Chv: Staff officer.chv@gms.invalid', 'Synthetic Office Chv: Staff colleague.chv@gms.invalid',
-            'Handed over by Staff supervisor.chv@gms.invalid, as Supervisor', 'Why: '.CHV_REASON, 'Who the case is about']);
+            'Handed over by Staff supervisor.chv@gms.invalid, as Supervisor', 'Why: '.CHV_REASON, 'Who the case is about'])
+        ->instance();
+    expect((fn (): array => $this->handoverCandidates())->call($after))->toBe([$this->officer->id => 'Staff officer.chv@gms.invalid']);
 
     [$first, $second] = chvStored($this->case);
     expect([$first['officer_id'], $second['officer_id'], $second['ended_at']])->toBe([$this->officer->id, $this->colleague->id, null]);
