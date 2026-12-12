@@ -325,6 +325,28 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Appeal')" :description="__('One appeal per case. An appellate officer outside the lead office claims it and decides it.')">
+        @php($appeal = $this->appeal())
+        @if ($appeal === null)
+            <p class="text-sm">{{ __('The citizen has not appealed.') }}</p>
+        @else
+            <div class="space-y-2 text-sm">
+                <p class="font-medium">{{ __('Grounds: :grounds', ['grounds' => $appeal['grounds']]) }}</p>
+                <p>{{ $appeal['lodged'] }}</p>
+                @if ($appeal['words'] !== null)
+                    <p class="font-medium">{{ __('Their grounds, in their words') }}@if ($appeal['words_language'] !== null) · {{ $appeal['words_language'] }}@endif</p>
+                    <p class="whitespace-pre-line">{{ $appeal['words'] }}</p>
+                @endif
+                <p>{{ $appeal['officer'] }}</p>
+                <p class="font-medium">{{ $appeal['decision'] }}</p>
+                @if ($appeal['reasons'] !== null)
+                    <p class="font-medium">{{ __('Written reasons, for the citizen') }}@if ($appeal['reasons_language'] !== null) · {{ $appeal['reasons_language'] }}@endif</p>
+                    <p class="whitespace-pre-line">{{ $appeal['reasons'] }}</p>
+                @endif
+            </div>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Audit trail')" :description="__('Everything done on the case, newest first, in Addis Ababa time. The details stay on the audit log page.')">
         @php($audit = $this->auditTrail())
         <table class="w-full text-sm">

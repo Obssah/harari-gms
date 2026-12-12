@@ -7,8 +7,10 @@ use App\Actions\Audit\ListCaseAuditTrail;
 use App\Actions\Audit\RecordCaseView;
 use App\Actions\Cases\AddInternalNote;
 use App\Actions\Cases\CaseTasks;
+use App\Actions\Cases\ClaimAppeal;
 use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\CloseEarly;
+use App\Actions\Cases\DecideAppeal;
 use App\Actions\Cases\DecideHoldRequest;
 use App\Actions\Cases\DecideNoResponseRequest;
 use App\Actions\Cases\LinkCases;
@@ -29,6 +31,7 @@ use App\Actions\Cases\RequestNoResponseClosure;
 use App\Actions\Cases\RequestTranslation;
 use App\Actions\Cases\SearchCases;
 use App\Actions\Cases\SetUrgent;
+use App\Actions\Cases\ShowCaseAppeal;
 use App\Actions\Cases\ShowCaseDescription;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\SplitCase;
@@ -45,6 +48,7 @@ use App\Actions\Sla\ApproveExtension;
 use App\Actions\Sla\EscalateManually;
 use App\Actions\Sla\ListInterimReplies;
 use App\Actions\Sla\SendInterimReply;
+use App\Domain\Cases\AppealDecision;
 use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\CaseTaskNotFound;
@@ -197,8 +201,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Part v (issue #500): opening the page records case.viewed, and the
  * audit trail shows the case's events, newest first, 50 at a time, with
  * who acted, the role, the action and the time, not the details, which
- * stay on the audit log page (C05g; FM-094; Q156). Other actions and tabs
- * come later.
+ * stay on the audit log page (C05g; FM-094; Q156).
+ *
+ * Part w (issue #502): the appeal, if the citizen lodged one: the
+ * grounds, the appellate officer who claimed it and the decision with its
+ * written reasons (C10; #174, #176). An appellate officer claims an
+ * unclaimed appeal; the officer who claimed it upholds it (T17, a reason
+ * and the new lead office) or dismisses it (T18, a reason and written
+ * reasons), with the reasons of Q169; the database decides who is
+ * eligible. Other actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -238,6 +249,9 @@ final class CasePage extends Page
 
     /** @var ?list<array{id: string, clock_id: string, reason_code: string, explanation: ?string, explanation_language: ?string, new_due_date: string, sent_by: string, sent_by_name: string, sent_at: string, extension_seq: ?int, extension_days: ?int, approved_by_name: ?string, approver_level: ?string, approved_at: ?string, clock_running: bool}> read once per request and again after a change */
     private ?array $replies = null;
+
+    /** @var array{id: string, lodged_at: string, grounds_code: string, grounds: ?string, grounds_language: ?string, officer_id: ?string, officer_name: ?string, decision: ?string, decision_reasons: ?string, decision_language: ?string, decided_at: ?string}|false|null read once per request and again after a change; false when there is no appeal */
+    private array|false|null $appeal = null;
 
     /** @var ?list<array{request_id: string, source_kind: string, source_id: string, source_language: string, target_locale: string, requested_at: string, done_at: ?string, translation_id: ?string, text: ?string, translated_by: ?string}> read once per request and again after a change */
     private ?array $translations = null;
@@ -448,6 +462,111 @@ final class CasePage extends Page
                 ]),
             },
         ], $this->replies());
+    }
+
+    /**
+     * The appeal on the case, ready to show, or null when the citizen
+     * lodged none.
+     *
+     * @return ?array<string, ?string>
+     */
+    public function appeal(): ?array
+    {
+        $appeal = $this->appealRow();
+        if ($appeal === null) {
+            return null;
+        }
+
+        return [
+            'lodged' => __('Lodged :at', ['at' => MyWorkPage::time($appeal['lodged_at'])]),
+            'grounds' => self::appealGrounds()[$appeal['grounds_code']] ?? $appeal['grounds_code'],
+            'words' => $appeal['grounds'],
+            'words_language' => self::languageName($appeal['grounds_language']),
+            'officer' => $appeal['officer_id'] === null ? __('Not claimed yet') : __('Claimed by :name', ['name' => $appeal['officer_name'] ?? '']),
+            'decision' => match ($appeal['decision']) {
+                'upheld' => __('Upheld :at: the case went back to an office for a new investigation', ['at' => MyWorkPage::time($appeal['decided_at'] ?? '')]),
+                'dismissed' => __('Dismissed :at: the case closed', ['at' => MyWorkPage::time($appeal['decided_at'] ?? '')]),
+                default => __('Not decided yet'),
+            },
+            'reasons' => $appeal['decision_reasons'],
+            'reasons_language' => self::languageName($appeal['decision_language']),
+        ];
+    }
+
+    /**
+     * The citizen's grounds for an appeal (CitizenCaseActions::APPEAL_GROUNDS).
+     *
+     * @return array<string, string>
+     */
+    public static function appealGrounds(): array
+    {
+        return [
+            'not_carried_out' => __('The remedy was not carried out'),
+            'unfair' => __('The decision was unfair'),
+            'facts_ignored' => __('Facts or evidence were ignored'),
+            'wrongly_closed' => __('The case was closed wrongly'),
+        ];
+    }
+
+    /**
+     * Why an appeal is upheld (T17; Q169): the citizen's grounds, or a
+     * procedure not followed.
+     *
+     * @return array<string, string>
+     */
+    public static function upholdReasons(): array
+    {
+        return [...self::appealGrounds(), 'procedure_not_followed' => __('The procedure was not followed')];
+    }
+
+    /**
+     * Why an appeal is dismissed (T18; Q169).
+     *
+     * @return array<string, string>
+     */
+    public static function dismissReasons(): array
+    {
+        return [
+            'decision_stands' => __('The decision stands on the record'),
+            'grounds_not_shown' => __('The grounds were not shown'),
+        ];
+    }
+
+    /** An appellate officer may claim the appeal under review while nobody has; the database decides who is eligible. */
+    private function claimsAppeal(): bool
+    {
+        $appeal = $this->appealRow();
+
+        return $this->overview()['state_key'] === 'appeal'
+            && $appeal !== null && $appeal['officer_id'] === null
+            && $this->actsAs(['appellate_officer']);
+    }
+
+    /** Only the officer who claimed the appeal under review decides it. */
+    private function decidesAppeal(): bool
+    {
+        return $this->overview()['state_key'] === 'appeal'
+            && ($this->appealRow()['officer_id'] ?? null) === $this->user()->id;
+    }
+
+    /** @return array{id: string, lodged_at: string, grounds_code: string, grounds: ?string, grounds_language: ?string, officer_id: ?string, officer_name: ?string, decision: ?string, decision_reasons: ?string, decision_language: ?string, decided_at: ?string}|null */
+    private function appealRow(): ?array
+    {
+        if ($this->appeal === null) {
+            try {
+                $this->appeal = app(ShowCaseAppeal::class)->handle($this->user(), $this->case) ?? false;
+            } catch (CaseNotFound) {
+                abort(404);
+            }
+        }
+
+        return $this->appeal === false ? null : $this->appeal;
+    }
+
+    /** The name of a language tag, or null when there is no text. */
+    private static function languageName(?string $tag): ?string
+    {
+        return $tag === null ? null : (self::languages()[$tag] ?? $tag);
     }
 
     /** @return array<string, string> */
@@ -1531,6 +1650,54 @@ final class CasePage extends Page
                         $this->user(), $this->case, CaseAction::ReopenCase, $this->transitions()['reopen_case'] ?? '', self::text($data, 'reason'), sourceIp: StaffAddress::current(),
                     ) !== '');
                 }),
+            Action::make('claim_appeal')
+                ->label(__('Claim the appeal'))
+                ->icon('heroicon-o-scale')
+                ->modalDescription(__('You review this appeal and decide it. A claim is final; only the Grievance Office head can hand it to another appellate officer.'))
+                ->visible(fn (): bool => $this->claimsAppeal())
+                ->action(fn (Action $action) => $this->change($action, fn (): bool => app(ClaimAppeal::class)->handle(
+                    $this->user(), $this->case, StaffAddress::current(),
+                ) !== '')),
+            Action::make('uphold_appeal')
+                ->label(__('Uphold the appeal'))
+                ->icon('heroicon-o-check')
+                ->modalDescription(__('PUBLIC: the citizen reads the written reasons, if you write any. The case goes back to the office you pick, with a new resolution clock, for a new investigation. A decision is never changed.'))
+                ->visible(fn (): bool => $this->decidesAppeal())
+                ->schema([
+                    Select::make('office')->label(__('New lead office'))->options(fn (): array => $this->offices())->required(),
+                    Select::make('reason')->label(__('Why'))->options(self::upholdReasons())->required(),
+                    Textarea::make('reasons')->label(__('Written reasons, for the citizen'))->helperText(__('Optional when the appeal is upheld.'))->maxLength(5000)->rows(5),
+                    self::knownLanguageField(__('Language of the written reasons')),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(DecideAppeal::class)->handle(
+                    $this->user(),
+                    $this->case,
+                    AppealDecision::Upheld,
+                    self::reason($data),
+                    self::optional($data, 'reasons'),
+                    self::optional($data, 'reasons') === null ? null : self::text($data, 'language'),
+                    self::text($data, 'office'),
+                    StaffAddress::current(),
+                ) !== '')),
+            Action::make('dismiss_appeal')
+                ->label(__('Dismiss the appeal'))
+                ->icon('heroicon-o-x-mark')
+                ->modalDescription(__('PUBLIC: the citizen reads the written reasons. The case closes as appeal dismissed, and there is no second appeal. A decision is never changed.'))
+                ->visible(fn (): bool => $this->decidesAppeal())
+                ->schema([
+                    Select::make('reason')->label(__('Why'))->options(self::dismissReasons())->required(),
+                    Textarea::make('reasons')->label(__('Written reasons, for the citizen'))->required()->maxLength(5000)->rows(5),
+                    self::knownLanguageField(__('Language of the written reasons')),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(DecideAppeal::class)->handle(
+                    $this->user(),
+                    $this->case,
+                    AppealDecision::Dismissed,
+                    self::reason($data),
+                    self::text($data, 'reasons'),
+                    self::text($data, 'language'),
+                    sourceIp: StaffAddress::current(),
+                ) !== '')),
             Action::make('merge_case')
                 ->label(__('Merge into another case'))
                 ->icon('heroicon-o-arrows-pointing-in')
@@ -1775,8 +1942,7 @@ final class CasePage extends Page
                 ->schema([
                     Select::make('reason')->label(__('Why more time is needed'))->options(self::interimReasons())->required(),
                     Textarea::make('explanation')->label(__('Explanation for the citizen'))->required()->minLength(10)->maxLength(2000)->rows(4),
-                    Select::make('language')->label(__('Language of the explanation'))
-                        ->options(array_diff_key(self::languages(), ['und' => true]))->default('en')->required()->selectablePlaceholder(false),
+                    self::knownLanguageField(__('Language of the explanation')),
                     DatePicker::make('new_date')->label(__('New expected date'))->native(false)->format('Y-m-d')->required()
                         ->minDate(fn (): string => self::today()->toDateString()),
                 ])
@@ -1915,6 +2081,7 @@ final class CasePage extends Page
         $this->translations = null;
         $this->replies = null;
         $this->clocks = null;
+        $this->appeal = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
@@ -2009,6 +2176,12 @@ final class CasePage extends Page
     private static function languageField(string $label): Select
     {
         return Select::make('language')->label($label)->options(self::languages())->default('en')->required()->selectablePlaceholder(false);
+    }
+
+    /** The language of a text the citizen reads, which must be a known one. */
+    private static function knownLanguageField(string $label): Select
+    {
+        return Select::make('language')->label($label)->options(array_diff_key(self::languages(), ['und' => true]))->default('en')->required()->selectablePlaceholder(false);
     }
 
     /** Today in Addis Ababa, where the review date is counted. */
