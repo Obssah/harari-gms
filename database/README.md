@@ -2209,3 +2209,12 @@ Migration `2026_12_10_012100_list_case_shutdowns.php` (sla-escalation.md §7.5, 
 - **App:** `App\Actions\Citizen\CitizenShutdowns`; `GET /api/v1/cases/{caseId}/shutdowns` (operation `listCaseShutdowns`), with the case proof, not cached.
 
 `tests/Database/CitizenShutdownsTest.php` covers it.
+
+## Suspected spam queue (issue #360)
+A queue tab of the staff console (C03; staff-console-map.md §4; feature-screen-map.md, "Spam into a reviewable queue"; Q140). No migration.
+
+- `CaseQueue::SuspectedSpam`, for triage officers: cases still `registered` or in `triage` with an `ai.suggestions` row of capability `spam` that nobody rejected (undecided, or accepted while the case waits to be closed). Longest-waiting first, inside RLS and the exclusion set, like the other tabs.
+- The AI only suggests (ADR-0012). The Triage tab still lists every new case. A triage officer rejects the suggestion (`ai.decide_suggestion`), or accepts it and closes the case as `not_accepted` (T4, `CloseEarly`). A suggestion the worker marks as ignored leaves the tab.
+- The tab stays empty until the spam capability is switched on for a language (D13).
+
+`tests/Database/StaffQueuesTest.php` covers it.

@@ -94,6 +94,11 @@ final class ListQueue
                   OR (ap.appellate_officer_id IS NULL AND NOT EXISTS (SELECT 1 FROM access.staff_scopes s
                     WHERE s.staff_user_id = access.current_staff_id() AND s.office_id = c.lead_office_id))))",
             CaseQueue::IndependentQueue => "c.state <> 'closed' AND c.sensitivity = 'senior_official'",
+            // A spam suggestion nobody rejected on a case still in triage
+            // (Q140). The AI only suggests: a triage officer rejects it, or
+            // accepts it and closes the case as not accepted (T4).
+            CaseQueue::SuspectedSpam => "c.state IN ('registered', 'triage') AND EXISTS (SELECT 1 FROM ai.suggestions s
+                WHERE s.case_id = c.id AND s.capability = 'spam' AND (s.decision IS NULL OR s.decision = 'accepted'))",
         };
     }
 }

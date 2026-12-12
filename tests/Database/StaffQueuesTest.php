@@ -360,3 +360,56 @@ it('refuses the new tabs to people without their roles', function () {
     expect(fn () => sqQueue($this->triage, CaseQueue::AtRiskOrBreached))->toThrow(QueueNotAllowed::class)
         ->and(fn () => sqQueue($this->officerA, CaseQueue::EscalatedToMe))->toThrow(QueueNotAllowed::class);
 });
+
+/** An AI suggestion of $capability on the case, undecided or decided by $by. */
+function sqSuggest(string $caseId, string $capability = 'spam', ?string $decision = null, ?StaffUser $by = null, int $minutesAgo = 5): void
+{
+    DB::insert(
+        "INSERT INTO ai.suggestions (case_id, capability, locale, model, model_version, input_hash, output, created_at, decision, decided_by, decided_at)
+         VALUES (?, ?, 'en', 'synthetic-model', '1', repeat('a', 64), '{\"score\": 0.9}', clock_timestamp() - make_interval(mins => ?), ?, ?,
+                 CASE WHEN ?::text IS NOT NULL THEN clock_timestamp() END)",
+        [$caseId, $capability, $minutesAgo, $decision, $by?->id, $decision],
+    );
+}
+
+it('lists the new cases the AI flagged as spam until a triage officer rejects the flag (Q140)', function () {
+    $flagged = sqCase('GMS-2019-000821', 'registered', null, 30);
+    sqSuggest($flagged);
+    $older = sqCase('GMS-2019-000822', 'triage', null, 90);
+    sqSuggest($older, 'spam', 'accepted', $this->triage);
+    $rejected = sqCase('GMS-2019-000823', 'registered', null, 70);
+    sqSuggest($rejected, 'spam', 'rejected', $this->triage);
+    $ignored = sqCase('GMS-2019-000824', 'registered', null, 65);
+    sqSuggest($ignored, 'spam', 'ignored');
+    $category = sqCase('GMS-2019-000825', 'registered', null, 60);
+    sqSuggest($category, 'category');
+    $assigned = sqCase('GMS-2019-000826', 'assigned', SQ_OFFICE_A, 60);
+    sqSuggest($assigned);
+    $closed = sqCase('GMS-2019-000827', 'closed', null, 60);
+    sqSuggest($closed);
+    sqCase('GMS-2019-000828', 'registered', null, 120);
+
+    $rows = $this->asRole('gms_staff', null, fn () => (new ListQueue)->handle($this->triage, CaseQueue::SuspectedSpam));
+
+    expect(array_column($rows, 'reference'))->toBe(['GMS-2019-000822', 'GMS-2019-000821'])
+        ->and($rows[0])->toMatchArray(['state' => 'triage', 'lead_office_id' => null])
+        // nothing is hidden from triage
+        ->and(sqQueue($this->triage, CaseQueue::Triage))->toBe([
+            'GMS-2019-000828', 'GMS-2019-000822', 'GMS-2019-000823', 'GMS-2019-000824', 'GMS-2019-000825', 'GMS-2019-000821',
+        ]);
+});
+
+it('keeps the suspected spam tab inside RLS and the exclusion set, for triage officers only', function () {
+    $flagged = sqCase('GMS-2019-000831', 'registered', null, 30);
+    sqSuggest($flagged);
+    sqSuggest($flagged, 'spam', 'rejected', $this->triage);
+
+    expect(sqQueue($this->triage, CaseQueue::SuspectedSpam))->toBe(['GMS-2019-000831']);
+
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$flagged, $this->triage->id]);
+
+    expect(sqQueue($this->triage, CaseQueue::SuspectedSpam))->toBe([])
+        ->and(fn () => sqQueue($this->officerA, CaseQueue::SuspectedSpam))->toThrow(QueueNotAllowed::class)
+        ->and(fn () => sqQueue($this->supervisorA, CaseQueue::SuspectedSpam))->toThrow(QueueNotAllowed::class)
+        ->and(CaseQueue::SuspectedSpam->roles())->toBe(['triage_officer']);
+});
