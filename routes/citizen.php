@@ -114,6 +114,7 @@ Route::prefix('api/v1')
                     Route::post('retaliation-checkins', [CaseController::class, 'chooseRetaliationCheckins'])->name('api.v1.cases.retaliation-checkins.choose');
                     Route::post('retaliation-checkins/{afterDays}', [CaseController::class, 'answerRetaliationCheckin'])
                         ->whereIn('afterDays', ['30', '90', '180'])->name('api.v1.cases.retaliation-checkins.answer');
+                    Route::post('receipt-copy', [CaseController::class, 'receiptCopy'])->name('api.v1.cases.receipt-copy');
                 });
             });
         });

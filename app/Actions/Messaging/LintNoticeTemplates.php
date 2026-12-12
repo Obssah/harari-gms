@@ -34,6 +34,9 @@ final class LintNoticeTemplates
     /** The longest count in a staff alert (Q70). */
     public const LONGEST_COUNT = '99999';
 
+    /** A receipt as the copy shows it (ReceiptCode::display: 4 groups of 4 and the check character). */
+    public const LONGEST_RECEIPT = 'WWWW-WWWW-WWWW-WWWW-W';
+
     /**
      * @return list<array{template: string, locale: string, source: string, problem: TemplateProblem, detail: string}>
      *                                                                                                                 source: "lang" for the language file, "v<n>" for an approved template
@@ -90,6 +93,7 @@ final class LintNoticeTemplates
             'tag' => self::LONGEST_TAG,
             'site' => $host !== '' ? $host : str_repeat('w', self::ASSUMED_HOST_LENGTH),
             'count' => self::LONGEST_COUNT,
+            'receipt' => self::LONGEST_RECEIPT,
         ]);
     }
 

@@ -78,3 +78,7 @@ Schedule::command('gms:hearing-reminders')->hourly()->onOneServer();
 // Rating reminders (issue #356; Q138): the citizen reminded, once per
 // decision, that the rating window ends within 3 days; hourly on the worker.
 Schedule::command('gms:rating-reminders')->hourly()->onOneServer();
+
+// The opt-in receipt copies (issue #362; notifications.md §5.4): every
+// minute, on the sender, for the channels it enables.
+Schedule::command('gms:receipt-copies-send')->everyMinute()->withoutOverlapping()->onOneServer();

@@ -1423,6 +1423,67 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /cases/{caseId}/receipt-copy:
+    post:
+      operationId: requestReceiptCopy
+      tags: [case]
+      summary: Ask for one copy of the receipt by SMS or email (screen A15)
+      description: |
+        Issue #362; notifications.md §5.4; ADR-0017 control 6; Q141. On the
+        receipt screen, within the hour of filing, the filer may ask for one
+        copy of the receipt, sent to the phone or email address given here.
+        The site warns first that anyone who can read those messages sees
+        the receipt; the PIN keeps the case safe. The receipt must be this
+        case's own. Never in discreet mode, and only once per case: another
+        request, a request after the hour, a receipt of another case or a
+        case in discreet mode is a 409. The sender sends the copy within
+        minutes, in the case's language; the text is never kept.
+      x-status: live
+      x-action: App\Actions\Citizen\ReceiptCopies::request
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receipt, channel, contact]
+              properties:
+                receipt:
+                  type: string
+                  minLength: 17
+                  maxLength: 40
+                channel:
+                  type: string
+                  enum: [sms, email]
+                contact:
+                  type: string
+                  maxLength: 254
+                  description: An Ethiopian mobile number for sms, an email address for email.
+      responses:
+        '202':
+          description: Asked for; the sender sends it.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [requested]
+                properties:
+                  requested:
+                    type: boolean
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /cases/{caseId}/letters/{letterId}/pdf:
     get:
       operationId: downloadLetter

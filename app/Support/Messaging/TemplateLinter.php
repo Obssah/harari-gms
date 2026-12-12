@@ -30,10 +30,11 @@ final class TemplateLinter
 
     public const ETHIOPIC_LOCALES = ['am', 'har'];
 
-    /** The variables each template may use (§5.1; the host name from #148; the letters from #274). */
+    /** The variables each template may use (§5.1; the host name from #148; the receipt copy from #362; the letters from #274). */
     public const VARIABLES = [
         'citizen.notice.generic' => ['tag', 'site'],
         'citizen.notice.discreet' => ['tag'],
+        'citizen.receipt_copy' => ['receipt'],
         'staff.alert' => ['count'],
     ] + LetterComposer::VARIABLES;
 

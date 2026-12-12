@@ -2219,3 +2219,27 @@ A queue tab of the staff console (C03; staff-console-map.md §4; feature-screen-
 - "My work" (C02) counts it for triage officers, like their other tab.
 
 `tests/Database/StaffQueuesTest.php` covers it.
+
+## The opt-in receipt copy (issue #362)
+Migration `2026_12_10_012200_create_receipt_copies.php` (notifications.md §4 T1, §5.3, §5.4; ADR-0017 control 6; Q141):
+- **`messaging.receipt_copies`**: one row per case, ever. The address and the receipt are sealed with contact-kek (`VaultCipher`, AAD `messaging.receipt_copies`). The citizen site can wrap with that key but not unwrap. Once the copy is sent or given up, the sealed fields are wiped and only the dates, the channel and the case's language stay. A guard keeps what was asked, keeps an ended copy ended, and refuses deletes. RLS is on and forced; no role reads the table.
+- **`citizen.request_receipt_copy(case, proof, lookup hash, channel, sealed fields)`**, for `gms_citizen`:
+  - the proof must open the case (`P0002` otherwise);
+  - the lookup hash must be the case's own receipt (`55000` otherwise);
+  - the case must be filed within the hour, and not in discreet mode (`messaging.discreet_now`), or it is `55000`;
+  - a second request is `23505`.
+  - Audited as `receipt_copy.requested` with the channel only.
+- **`messaging.claim_receipt_copies(limit, channel)`**, for `gms_worker`:
+  - gives up the copies still unsent an hour after the request, or whose case is now discreet (`receipt_copy.given_up`);
+  - then claims the due ones, oldest first, taking back a claim left for 15 minutes (`receipt_copy.claimed`).
+- **`messaging.record_receipt_copy(case, sent)`**, for `gms_worker`:
+  - sent wipes the sealed fields (`receipt_copy.sent`);
+  - a failure retries 10, then 20 minutes later; the third failure gives up and wipes them.
+- **D08:** `citizen.receipt_copy` is an outside template with `:receipt` only (`config.message_template_variables`, `TemplateLinter::VARIABLES`). The language file key is `notice.receipt_copy`, linted like the notices.
+- **App:**
+  - `App\Actions\Citizen\ReceiptCopies` and `POST /api/v1/cases/{caseId}/receipt-copy` (operation `requestReceiptCopy`, 202);
+  - `App\Actions\Messaging\SendReceiptCopies` and `gms:receipt-copies-send`, every minute on the sender, on the channels `GMS_NOTICE_CHANNELS` enables;
+  - `App\Domain\Intake\ContactAddress` checks a phone or email address for both this and the confidential contact.
+- The gateway gets a fresh reference for each try, never the case. Nothing logs the address, the receipt or the text.
+
+`tests/Database/ReceiptCopiesTest.php` covers it.

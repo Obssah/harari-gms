@@ -157,6 +157,7 @@
 - **Result (2026-12-12, #348): hearings.** Built in Phase 1B: `database/README.md`, "Hearings for the citizen". Setting a hearing, and cancelling an open one, sends the generic notice on the citizen's chosen channels; the citizen site and app list the case's hearings with their time, place and status after the receipt and PIN (Q134).
 - **Result (2026-12-12, #352): hearing reminders.** Built in Phase 1B: `database/README.md`, "Hearing reminders". The citizen gets the generic notice once more within the 24 hours before an open hearing, unless the hearing was set less than a day ahead; the worker checks every hour (Q136).
 - **Result (2026-12-12, #356): rating window ending.** Built in Phase 1B: `database/README.md`, "Rating reminders". The "Rating window ending in 3 days" row of §4: the generic notice goes once per decision, within the last 3 days of the case's own rating window, while the case waits for its rating; the worker checks every hour (Q138).
+- **Result (2026-12-12, #362): the opt-in receipt copy (§5.4).** Built in Phase 1B: `database/README.md`, "The opt-in receipt copy". Within the hour of filing, the filer may ask once for a copy of their receipt by SMS or email, to an address they give then, never in discreet mode. The address and the receipt are sealed for the sender only, sent in the case's language, and wiped once sent or given up after an hour; only the dates and the channel stay (Q141).
 
 ## 9. OTP (identified sign-in and contact checks)
 - A 6-digit code, valid for **5 minutes**, one use only.

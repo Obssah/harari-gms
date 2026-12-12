@@ -11,6 +11,7 @@ use App\Actions\Citizen\CitizenLetters;
 use App\Actions\Citizen\CitizenShutdowns;
 use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
+use App\Actions\Citizen\ReceiptCopies;
 use App\Actions\Citizen\RetaliationCheckins;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
@@ -19,6 +20,7 @@ use App\Domain\Cases\TransitionRefused;
 use App\Domain\Evidence\EvidenceKind;
 use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceRefused;
+use App\Domain\Intake\ContactAddress;
 use App\Domain\Intake\Submission;
 use App\Domain\Messaging\MessageLimitReached;
 use App\Support\Letters\LetterPdf;
@@ -231,6 +233,29 @@ final class CaseController
                 'Cache-Control' => 'no-store, private',
                 'X-Content-Type-Options' => 'nosniff',
             ]);
+        });
+    }
+
+    /**
+     * POST /api/v1/cases/{caseId}/receipt-copy (operation requestReceiptCopy;
+     * issue #362; screen A15; notifications.md §5.4; Q141): one copy of the
+     * receipt by SMS or email, to the address given here, asked for within
+     * the hour of filing and never in discreet mode. Sent once, later, by
+     * the sender.
+     */
+    public function receiptCopy(Request $request, string $caseId, ReceiptCopies $copies): SymfonyResponse
+    {
+        /** @var array{receipt: string, channel: string, contact: string} $input */
+        $input = $request->validate([
+            'receipt' => ['required', 'string', 'min:17', 'max:40'],
+            'channel' => ['required', Rule::in(ContactAddress::CHANNELS)],
+            'contact' => ['required', 'string', 'max:254'],
+        ]);
+
+        return self::guard(function () use ($request, $caseId, $copies, $input): SymfonyResponse {
+            $copies->request($caseId, self::proof($request), $input['receipt'], $input['channel'], $input['contact']);
+
+            return NoStore::json(['requested' => true], 202);
         });
     }
 

@@ -36,37 +36,6 @@ final readonly class ConfidentialIdentity
             throw new InvalidArgumentException('A contact needs its channel, and a channel its contact.');
         }
 
-        $this->contact = match ($contactChannel) {
-            null => null,
-            'sms' => self::phone((string) $contact),
-            'email' => self::email((string) $contact),
-            default => throw new InvalidArgumentException('A contact is by sms or email.'),
-        };
-    }
-
-    /**
-     * An Ethiopian mobile number, as +2519… or +2517… (E.164).
-     */
-    private static function phone(string $phone): string
-    {
-        $digits = (string) preg_replace('/[\s\-()]/', '', $phone);
-        $digits = (string) preg_replace('/^(?:\+?251|0)/', '', $digits);
-
-        if (preg_match('/^[79]\d{8}$/', $digits) !== 1) {
-            throw new InvalidArgumentException('Not an Ethiopian mobile number.');
-        }
-
-        return '+251'.$digits;
-    }
-
-    private static function email(string $email): string
-    {
-        $email = trim($email);
-
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email) > 254) {
-            throw new InvalidArgumentException('Not an email address.');
-        }
-
-        return $email;
+        $this->contact = $contactChannel === null ? null : ContactAddress::normalise($contactChannel, (string) $contact);
     }
 }
