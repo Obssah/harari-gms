@@ -130,6 +130,19 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('What the citizen wrote')" :description="__('When filing, in their own words. Translations, made by people, show below it.')">
+        @php($description = $this->citizenDescription())
+        @if ($description === null)
+            <p class="text-sm">{{ __('No description: the case has none, or it was removed with the case\'s texts.') }}</p>
+        @else
+            <div class="space-y-2 text-sm">
+                <p class="font-medium">{{ __('In :language', ['language' => $description['language']]) }}</p>
+                <p class="whitespace-pre-line">{{ $description['text'] }}</p>
+                @include('filament.pages.case-translations', ['translations' => $description['translations']])
+            </div>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Public messages')" :description="__('The citizen reads these. Oldest first.')">
         @php($messages = $this->publicMessages())
         @if ($messages === [])
@@ -145,6 +158,7 @@
                             <p class="whitespace-pre-line">{{ $message['body'] }}</p>
                         @endif
                         <p class="text-gray-500 dark:text-gray-400">{{ $message['read'] }}</p>
+                        @include('filament.pages.case-translations', ['translations' => $message['translations']])
                     </li>
                 @endforeach
             </ol>

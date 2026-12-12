@@ -12,6 +12,7 @@ use App\Actions\Cases\DecideNoResponseRequest;
 use App\Actions\Cases\LinkCases;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
+use App\Actions\Cases\ListCaseTranslations;
 use App\Actions\Cases\ListHoldRequests;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
@@ -23,8 +24,10 @@ use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\RequestHold;
 use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\RequestNoResponseClosure;
+use App\Actions\Cases\RequestTranslation;
 use App\Actions\Cases\SearchCases;
 use App\Actions\Cases\SetUrgent;
+use App\Actions\Cases\ShowCaseDescription;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\SplitCase;
 use App\Actions\Cases\TransitionCase;
@@ -171,8 +174,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * Part s (issue #494): "Add a task", for a colleague picked from those
  * who may take it (cases.task_assignees), while the case is being worked
  * on: a task or a field visit due on a day, a hearing at an Addis Ababa
- * time, a hearing or a field visit at a place. Other actions and tabs
- * come later.
+ * time, a hearing or a field visit at a place.
+ *
+ * Part t (issue #496): what the citizen wrote when filing, in its
+ * language (Q157), and the human translations of it and of the citizen's
+ * messages (#196, Q66), each beside its original. "Ask for a translation"
+ * offers each citizen text in a known language, into each other language
+ * not yet asked for; the database decides who may ask. Other actions and
+ * tabs come later.
  */
 final class CasePage extends Page
 {
@@ -202,6 +211,9 @@ final class CasePage extends Page
 
     /** @var ?array<string, string> read once per request */
     private ?array $assignees = null;
+
+    /** @var ?list<array{request_id: string, source_kind: string, source_id: string, source_language: string, target_locale: string, requested_at: string, done_at: ?string, translation_id: ?string, text: ?string, translated_by: ?string}> read once per request and again after a change */
+    private ?array $translations = null;
 
     /** @var ?list<array{id: string, author_kind: string, author_name: ?string, author_role: ?string, body: ?string, language: ?string, created_at: string, read_at: ?string}> read once per request and again after a change */
     private ?array $thread = null;
@@ -383,7 +395,104 @@ final class CasePage extends Page
                 $message['author_kind'] === 'citizen' => __('Not yet read by staff'),
                 default => __('Not yet read by the citizen'),
             },
+            'translations' => $this->translationsOf($message['id']),
         ], $this->thread());
+    }
+
+    /**
+     * What the citizen wrote when filing, in its language, with its
+     * translations; null when the case has no description (or no longer).
+     *
+     * @return ?array{text: string, language: string, translations: list<array{language: string, text: ?string, state: string}>}
+     */
+    public function citizenDescription(): ?array
+    {
+        $description = $this->description();
+
+        return $description === null ? null : [
+            'text' => $description['text'],
+            'language' => self::languages()[$description['language']] ?? $description['language'],
+            'translations' => $this->translationsOf($this->case),
+        ];
+    }
+
+    /** @return ?array{text: string, language: string} */
+    private function description(): ?array
+    {
+        try {
+            return app(ShowCaseDescription::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /**
+     * The translations asked for of one text, oldest first, ready to show.
+     *
+     * @return list<array{language: string, text: ?string, state: string}>
+     */
+    private function translationsOf(string $sourceId): array
+    {
+        $shown = [];
+        foreach ($this->translations() as $translation) {
+            if ($translation['source_id'] === $sourceId) {
+                $shown[] = [
+                    'language' => self::languages()[$translation['target_locale']] ?? $translation['target_locale'],
+                    'text' => $translation['text'],
+                    'state' => $translation['done_at'] === null
+                        ? __('Asked :at; waiting for a translator', ['at' => MyWorkPage::time($translation['requested_at'])])
+                        : __('Translated by a person :at', ['at' => MyWorkPage::time($translation['done_at'])]),
+                ];
+            }
+        }
+
+        return $shown;
+    }
+
+    /** @return list<array{request_id: string, source_kind: string, source_id: string, source_language: string, target_locale: string, requested_at: string, done_at: ?string, translation_id: ?string, text: ?string, translated_by: ?string}> */
+    private function translations(): array
+    {
+        if ($this->translations !== null) {
+            return $this->translations;
+        }
+
+        try {
+            return $this->translations = app(ListCaseTranslations::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /**
+     * The citizen's texts a translation may be asked for: the description
+     * and each message from the citizen, in a known language, with the
+     * languages not yet asked for. Keyed by the text's id.
+     *
+     * @return array<string, array{kind: string, label: string, targets: array<string, string>}>
+     */
+    private function translatableTexts(): array
+    {
+        $texts = [];
+        $description = $this->description();
+        if ($description !== null) {
+            $texts[$this->case] = ['case_description', __('What the citizen wrote when filing'), $description['language']];
+        }
+        foreach ($this->thread() as $message) {
+            if ($message['author_kind'] === 'citizen' && $message['language'] !== null) {
+                $texts[$message['id']] = ['message', __('The citizen\'s message of :at', ['at' => MyWorkPage::time($message['created_at'])]), $message['language']];
+            }
+        }
+
+        $offered = [];
+        foreach ($texts as $id => [$kind, $label, $language]) {
+            $asked = array_column(array_filter($this->translations(), fn (array $t): bool => $t['source_id'] === $id), 'target_locale');
+            $targets = array_diff_key(self::languages(), array_flip([...$asked, $language, 'und']));
+            if ($language !== 'und' && $targets !== []) {
+                $offered[$id] = ['kind' => $kind, 'label' => __(':text, in :language', ['text' => $label, 'language' => self::languages()[$language] ?? $language]), 'targets' => $targets];
+            }
+        }
+
+        return $offered;
     }
 
     /**
@@ -1467,6 +1576,27 @@ final class CasePage extends Page
                     StepUpCode::field()->visible(fn (Get $get): bool => $get('copy') === 'original'),
                 ])
                 ->action(fn (array $data, Action $action): ?StreamedResponse => $this->openEvidence($action, $data)),
+            Action::make('request_translation')
+                ->label(__('Ask for a translation'))
+                ->icon('heroicon-o-language')
+                ->visible(fn (): bool => $this->translatableTexts() !== [])
+                ->modalDescription(__('A person who translates the text\'s language makes it; it shows beside the original, which never changes. The translator sees the text alone, without the case.'))
+                ->schema([
+                    Select::make('text')->label(__('Text'))->required()->live()
+                        ->options(fn (): array => array_map(fn (array $text): string => $text['label'], $this->translatableTexts())),
+                    Select::make('target')->label(__('Into'))->required()
+                        ->options(fn (Get $get): array => $this->translatableTexts()[(string) $get('text')]['targets'] ?? []),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $text = $this->translatableTexts()[self::text($data, 'text')];
+                    $this->change($action, function () use ($data, $text): bool {
+                        app(RequestTranslation::class)->handle(
+                            $this->user(), $this->case, $text['kind'], self::text($data, 'text'), self::text($data, 'target'), StaffAddress::current(),
+                        );
+
+                        return true;
+                    });
+                }),
             Action::make('add_task')
                 ->label(__('Add a task'))
                 ->icon('heroicon-o-calendar-days')
@@ -1580,6 +1710,7 @@ final class CasePage extends Page
         $this->noResponseRequests = null;
         $this->related = null;
         $this->thread = null;
+        $this->translations = null;
 
         try {
             app(ShowCaseOverview::class)->handle($this->user(), $this->case);
