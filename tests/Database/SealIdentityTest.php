@@ -154,6 +154,37 @@ it('seals a name without a contact, and the action does the same', function () {
     });
 });
 
+it('seals an email contact on its own channel', function () {
+    sidAsCitizen(function () {
+        $filed = sidFile();
+        $caseId = $filed->json('case_id');
+
+        sidSeal($filed->json('proof'), $caseId, ['name' => 'Synthetic Name', 'contact_channel' => 'email', 'contact' => 'filer@example.invalid'])->assertNoContent();
+
+        $contacts = sidContacts($caseId);
+        expect($contacts)->toHaveCount(1)
+            ->and($contacts[0]->channel)->toBe('email')
+            ->and(app(VaultCipher::class)->open($contacts[0]->wrapped_dek, ['contact_enc' => $contacts[0]->contact_enc], VaultCipher::CONTACT_KEK, 'identity.vault_contacts')['contact_enc'])
+            ->toBe('filer@example.invalid');
+    });
+});
+
+it('refuses a case with no identity mode', function () {
+    sidAsCitizen(function () {
+        $filed = sidFile();
+        $caseId = $filed->json('case_id');
+        sidAsOwner(function () use ($caseId) {
+            DB::statement('ALTER TABLE cases.cases DISABLE TRIGGER guard_identity');
+            DB::update('UPDATE cases.cases SET identity_mode = NULL WHERE id = ?', [$caseId]);
+            DB::statement('ALTER TABLE cases.cases ENABLE TRIGGER guard_identity');
+        });
+
+        sidSeal($filed->json('proof'), $caseId, ['name' => 'Synthetic Name'])->assertConflict();
+        expect(sidCase($caseId)->identity_mode)->toBeNull()
+            ->and(sidVault($caseId))->toBeNull();
+    });
+});
+
 it('needs the represented person for a representative\'s case, and keeps it sealed', function () {
     sidAsCitizen(function () {
         $filed = sidFile();
