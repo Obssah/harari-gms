@@ -1675,7 +1675,7 @@ final class CasePage extends Page
                     AppealDecision::Upheld,
                     self::reason($data),
                     self::optional($data, 'reasons'),
-                    self::optional($data, 'reasons') === null ? null : self::text($data, 'language'),
+                    self::text($data, 'language'),
                     self::text($data, 'office'),
                     StaffAddress::current(),
                 ) !== '')),

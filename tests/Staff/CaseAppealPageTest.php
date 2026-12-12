@@ -172,6 +172,24 @@ it('lets an appellate officer claim an unclaimed appeal, and then only that offi
         ->assertActionHidden('claim_appeal')->assertActionHidden('uphold_appeal')->assertActionHidden('dismiss_appeal');
 });
 
+it('offers nothing on an appeal whose case left review undecided, as when the citizen withdrew', function () {
+    $unclaimed = capCase('GMS-2019-502005');
+    $claimed = capCase('GMS-2019-502006', claimant: $this->appellate);
+    DB::statement('RESET ROLE');
+    DB::select("SELECT set_config('app.in_transition', 'on', true)");
+    DB::update("UPDATE cases.cases SET state = 'closed', closure_reason = 'withdrawn', closed_at = now() WHERE id IN (?, ?)", [$unclaimed, $claimed]);
+    DB::select("SELECT set_config('app.in_transition', 'off', true)");
+    DB::statement('SET ROLE gms_staff');
+
+    $this->actingAs($this->appellate);
+    Livewire::test(CasePage::class, ['case' => $unclaimed])
+        ->assertSee('Not claimed yet')
+        ->assertActionHidden('claim_appeal');
+    Livewire::test(CasePage::class, ['case' => $claimed])
+        ->assertSee('Not decided yet')
+        ->assertActionHidden('uphold_appeal')->assertActionHidden('dismiss_appeal');
+});
+
 it('refuses a claim the database does not allow, and keeps the dialog open', function () {
     $this->actingAs($this->insider);
     Livewire::test(CasePage::class, ['case' => $this->case])
