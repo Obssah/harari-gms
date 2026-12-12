@@ -120,6 +120,7 @@ The public stage is **computed** only from the state, the closure reason and the
 
 - **Result (2026-12-11, #238): the decision at P4.** The case page also shows the filer's approved resolution while it stands: the outcome code, the explanation written for them in the case language, the corrective action and the date of the approval (`database/README.md`, "The approved resolution on the citizen's case page"; Q87). It is text staff wrote for the citizen in the proposal (Q86), approved by a supervisor; nothing from internal notes.
 - **Result (2026-12-11, #270): a case closed early (P6).** While a case stays closed as `redirected` or `not_accepted`, its page also shows the reason code, the explanation written for the filer in the case language, and, when redirected, the referral: its name and opening hours in the filer's language where approved, and its contact. Once appealed, the appeal is shown instead. Never who closed it (Q101).
+- **Result (2026-12-12, #327): retaliation check-ins.** Built in Phase 1B: `database/README.md`, "Retaliation check-ins". The filer chooses them within 30 days of closure; each is asked once by a content-free notice and answered once; a "yes" opens a new case of `senior_official` sensitivity for the independent queue, which sees the case it follows; the original office does not (Q124).
 
 ### 1.6 Clocks
 The numbers are set in the SLA and escalation design (#17, Lane 2). Until then, A09 applies. This section fixes only *when* each clock starts, pauses and stops.

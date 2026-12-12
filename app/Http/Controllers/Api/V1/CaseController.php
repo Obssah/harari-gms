@@ -9,6 +9,7 @@ use App\Actions\Citizen\CitizenCaseActions;
 use App\Actions\Citizen\CitizenLetters;
 use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
+use App\Actions\Citizen\RetaliationCheckins;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
@@ -265,6 +266,49 @@ final class CaseController
             ['due_on' => $requests->request($caseId, self::proof($request), $input['rights'], $input['summary'])],
             201,
         ));
+    }
+
+    /**
+     * GET /api/v1/cases/{caseId}/retaliation-checkins (operation
+     * listRetaliationCheckins; issue #327; screen A24; Q124): the check-ins
+     * the filer chose after closure, which are open, and any follow-up case.
+     */
+    public function retaliationCheckins(Request $request, string $caseId, RetaliationCheckins $checkins): SymfonyResponse
+    {
+        return self::guard(fn (): SymfonyResponse => NoStore::json(['checkins' => $checkins->list($caseId, self::proof($request))]));
+    }
+
+    /**
+     * POST /api/v1/cases/{caseId}/retaliation-checkins (operation
+     * chooseRetaliationCheckins): within 30 days of closure, once.
+     */
+    public function chooseRetaliationCheckins(Request $request, string $caseId, RetaliationCheckins $checkins): SymfonyResponse
+    {
+        return self::guard(fn (): SymfonyResponse => NoStore::json(['due_on' => $checkins->choose($caseId, self::proof($request))], 201));
+    }
+
+    /**
+     * POST /api/v1/cases/{caseId}/retaliation-checkins/{afterDays}
+     * (operation answerRetaliationCheckin): a due check-in, answered once.
+     * A yes opens a follow-up case for the independent queue.
+     */
+    public function answerRetaliationCheckin(Request $request, string $caseId, string $afterDays, RetaliationCheckins $checkins): SymfonyResponse
+    {
+        /** @var array{answer: string, description?: string, description_language?: string} $input */
+        $input = $request->validate([
+            'answer' => ['required', Rule::in(RetaliationCheckins::ANSWERS)],
+            'description' => ['required_if:answer,yes', 'prohibited_if:answer,no', 'string', 'min:'.RetaliationCheckins::DESCRIPTION_MIN, 'max:'.Submission::DESCRIPTION_MAX],
+            'description_language' => ['required_if:answer,yes', 'prohibited_if:answer,no', Rule::in(Submission::TEXT_LANGUAGES)],
+        ]);
+
+        return self::guard(function () use ($request, $caseId, $afterDays, $checkins, $input): SymfonyResponse {
+            $followUp = $checkins->answer(
+                $caseId, self::proof($request), (int) $afterDays, $input['answer'],
+                $input['description'] ?? null, $input['description_language'] ?? null,
+            );
+
+            return NoStore::json(['follow_up_case_id' => $followUp]);
+        });
     }
 
     /**

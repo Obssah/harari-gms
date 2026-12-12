@@ -62,3 +62,7 @@ Schedule::command('gms:ai-ignore-unanswered')->dailyAt('04:10')->onOneServer();
 // Scheduled reports (issue #313; Q117): last month's runs built daily on
 // the worker, an hour after the case facts are rebuilt.
 Schedule::command('gms:reports-build')->dailyAt('04:40')->onOneServer();
+
+// Retaliation check-ins (issue #327; Q124): the due ones asked daily on
+// the worker; the notice itself waits for the sender's daytime hours.
+Schedule::command('gms:retaliation-checkins')->dailyAt('05:10')->onOneServer();

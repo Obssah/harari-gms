@@ -2035,3 +2035,16 @@ Migration `2026_12_10_010600_take_site_subject_requests.php` lets a filer make t
 - **PHP:** `App\Actions\Citizen\DataRightsRequests` (`list`, `request`); `GET` and `POST /api/v1/cases/{caseId}/data-rights` on `CaseController` (`dataRights`, `requestDataRights`). `SubjectRequests::list` gives `recorded_by_name` null for a site request.
 
 `tests/Database/DataRightsRequestsTest.php` covers it.
+
+## Retaliation check-ins (issue #327)
+Migration `2026_12_10_010700_create_retaliation_checkins.php` adds the check-ins after closure, screen A24 (domain-model.md §1.2; LEG-45; Q124):
+- **`cases.retaliation_checkins`:** one row per check-in a filer chose (30, 90, 180 days on), due on that day after the Addis Ababa date the case closed. Trigger `guard_retaliation_checkin` keeps the case, day, due date and choice fixed, lets `asked_at` be set once and the answer be given once, and refuses deletes (55000). A "yes" names its follow-up case. RLS on, no policy and no grant: only the functions below read it.
+- **`citizen.choose_retaliation_checkins(case, proof)`:** for a closed case, any closure but `merged`, within 30 days of `closed_at`, once (55000). Returns the three due dates.
+- **`citizen.retaliation_checkins(case, proof)`:** the check-ins, with `is_open` (due and not answered), the answer, and the follow-up case's id and reference.
+- **`citizen.answer_retaliation_checkin(case, proof, days, answer, text, language)`:** a due, unanswered check-in (55000 otherwise). "no" takes no text; "yes" takes 10 to 20000 characters and a known language (22023). A "yes" inserts a follow-up case: `registered`, `channel` `web`, urgent, `senior_official`, the original's category, filer, identity mode and locale, no place or date. It gets the original's `case_exclusions`, `identity.receipt_cases` and `messaging.notice_preferences`. Returns its id.
+- **`cases.retaliation_origin(case)`:** for `gms_staff` who see the follow-up (P0002 otherwise): the original case's id, reference, lead office, closure reason and closing date, the check-in and when it was answered. No row for any other case.
+- **`cases.ask_retaliation_checkins()`:** for `gms_worker`, daily: queues a notice (event `retaliation_checkin`) for each due, unasked, unanswered check-in of a case that is not tombstoned, and marks it asked.
+- **Audit:** `retaliation_checkin.chosen`, `.answered` (citizen) and `.asked` (system), with no case id, address or text; `case.retaliation_reported` on the follow-up case, with the original's id.
+- **PHP:** `App\Actions\Citizen\RetaliationCheckins` (`list`, `choose`, `answer`); `GET` and `POST /api/v1/cases/{caseId}/retaliation-checkins` and `POST .../retaliation-checkins/{afterDays}`; `App\Actions\Cases\ShowRetaliationOrigin`; `App\Actions\Cases\AskRetaliationCheckins` and `gms:retaliation-checkins`.
+
+`tests/Database/RetaliationCheckinsTest.php` covers it.

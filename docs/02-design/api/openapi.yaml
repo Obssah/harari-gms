@@ -782,6 +782,163 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /cases/{caseId}/retaliation-checkins:
+    get:
+      operationId: listRetaliationCheckins
+      tags: [case]
+      summary: The retaliation check-ins after closure (screen A24)
+      description: |
+        The check-ins the filer chose, 30, 90 and 180 days after the
+        Addis Ababa date the case closed: which are open (due and not
+        answered), each answer, and the follow-up case of a "yes", which
+        the same receipt opens. Empty if none were chosen (Q124).
+      x-status: live
+      x-action: App\Actions\Citizen\RetaliationCheckins::list
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The check-ins.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checkins]
+                properties:
+                  checkins:
+                    type: array
+                    items:
+                      type: object
+                      required: [after_days, due_on, open, answered_at, answer, follow_up]
+                      properties:
+                        after_days:
+                          type: integer
+                          enum: [30, 90, 180]
+                        due_on:
+                          type: string
+                          format: date
+                        open:
+                          type: boolean
+                        answered_at:
+                          type: [string, 'null']
+                          format: date-time
+                        answer:
+                          type: [string, 'null']
+                          enum: ['no', 'yes', null]
+                        follow_up:
+                          type: [object, 'null']
+                          required: [case_id, reference]
+                          properties:
+                            case_id:
+                              type: string
+                              format: uuid
+                            reference:
+                              type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: chooseRetaliationCheckins
+      tags: [case]
+      summary: Choose retaliation check-ins after closure (screen A24)
+      description: |
+        Once, within 30 days of closure, for any closure but a merge. A
+        content-free notice asks each check-in when it comes due (LEG-45;
+        Q124). Another choice, or one too late or on an open case, is a
+        409.
+      x-status: live
+      x-action: App\Actions\Citizen\RetaliationCheckins::choose
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '201':
+          description: Chosen; the due dates, in order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [due_on]
+                properties:
+                  due_on:
+                    type: array
+                    items:
+                      type: string
+                      format: date
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /cases/{caseId}/retaliation-checkins/{afterDays}:
+    post:
+      operationId: answerRetaliationCheckin
+      tags: [case]
+      summary: Answer a due retaliation check-in (screen A24)
+      description: |
+        Once, when due. A "no" says nothing more. A "yes" says what
+        happened and opens a follow-up case that only the independent
+        queue sees, outside the original office (LEG-45; Q124).
+      x-status: live
+      x-action: App\Actions\Citizen\RetaliationCheckins::answer
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - name: afterDays
+          in: path
+          required: true
+          schema:
+            type: integer
+            enum: [30, 90, 180]
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answer]
+              properties:
+                answer:
+                  type: string
+                  enum: ['no', 'yes']
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 20000
+                  description: Required with a "yes", refused with a "no".
+                description_language:
+                  type: string
+                  enum: [har, om, am, en, und]
+                  description: Required with a "yes", refused with a "no".
+      responses:
+        '200':
+          description: Answered; the follow-up case of a "yes", or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [follow_up_case_id]
+                properties:
+                  follow_up_case_id:
+                    type: [string, 'null']
+                    format: uuid
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /cases/{caseId}/letters:
     get:
       operationId: listCaseLetters

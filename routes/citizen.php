@@ -78,6 +78,7 @@ Route::prefix('api/v1')
                 Route::get('notices', [CaseController::class, 'notices'])->name('api.v1.cases.notices');
                 Route::get('letters', [CaseController::class, 'letters'])->name('api.v1.cases.letters');
                 Route::get('data-rights', [CaseController::class, 'dataRights'])->name('api.v1.cases.data-rights');
+                Route::get('retaliation-checkins', [CaseController::class, 'retaliationCheckins'])->name('api.v1.cases.retaliation-checkins');
                 Route::get('letters/{letterId}/pdf', [CaseController::class, 'letterPdf'])->whereUuid('letterId')->middleware('throttle:citizen-case')->name('api.v1.cases.letters.pdf');
                 Route::middleware('throttle:citizen-case')->group(function (): void {
                     Route::post('withdraw', [CaseController::class, 'withdraw'])->name('api.v1.cases.withdraw');
@@ -88,6 +89,9 @@ Route::prefix('api/v1')
                     Route::post('answer', [CaseController::class, 'answer'])->name('api.v1.cases.answer');
                     Route::put('notices', [CaseController::class, 'setNotices'])->name('api.v1.cases.notices.set');
                     Route::post('data-rights', [CaseController::class, 'requestDataRights'])->name('api.v1.cases.data-rights.request');
+                    Route::post('retaliation-checkins', [CaseController::class, 'chooseRetaliationCheckins'])->name('api.v1.cases.retaliation-checkins.choose');
+                    Route::post('retaliation-checkins/{afterDays}', [CaseController::class, 'answerRetaliationCheckin'])
+                        ->whereIn('afterDays', ['30', '90', '180'])->name('api.v1.cases.retaliation-checkins.answer');
                 });
             });
         });
