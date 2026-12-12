@@ -2291,3 +2291,15 @@ The officer who asked for a hold (#364) or a closure for no response (#366) is t
 - The staff alerts count it as any new item; nothing else changes.
 
 `tests/Database/RequestDecidedItemsTest.php` covers it, including that `StaffNoticeKind` lists every kind the function returns.
+
+## Citizen accounts and phone OTP sign-in, part a (issue #370)
+Migration `2026_12_10_012600_create_phone_otp_sign_in.php` (domain model §4.1; data-model.md §3, §7; threat model §5.3 pathway 2, TM-3.5; notifications.md §9; Q145):
+- **`identity.citizen_accounts`**: an identified filer's account. A phone account is keyed by the number's HMAC under `blind-index` (`phone:+2519…`); the number is P2 (`identity.citizen_accounts.phone_enc`). The Fayda columns wait for the Fayda sign-in. Kind, keys and creation never change; accounts are not deleted here. RLS is on and forced; no role reads it.
+- **`identity.otp_challenges`**: one code asked for. Only the code's HMAC under `blind-index` is kept, bound to the challenge (`otp:<challenge>:<code>`). The number and the code are sealed with contact-kek for the sender; the P2 number waits for the account. All are wiped once the code is used, tried wrongly 5 times, or past its 5 minutes. A guard keeps what was asked, lets the secrets only be wiped and the tries only go up, keeps a used code used, and refuses deletes for 2 days. RLS is on and forced; no role reads it.
+- **`citizen.start_phone_otp(challenge, phone lookup, locale, code hash, P2 number, sealed number and code)`**, for `gms_citizen`: 3 codes per number per hour, 10 per 24 hours, and 2000 a day across all numbers (Addis Ababa day); past any, `54000`. One number at a time (advisory lock). Audited `otp.requested`, without the number.
+- **`citizen.verify_phone_otp(challenge, code hash)`**, for `gms_citizen`: unknown is `P0002`; used, past 5 minutes, given up or tried 5 times is `55000`. A wrong code counts and returns null (`otp.wrong_code`); the 5th ends the code. The right code finds or makes the account (`citizen_account.created`), marks the code used and returns the account (`otp.verified`).
+- **`identity.tidy_otp_challenges()`**, for `gms_worker`: wipes what spent codes no longer need and deletes challenges older than 2 days; returns how many went.
+- **App:** `App\Actions\Citizen\PhoneSignIn` (`start`, `verify`, `phoneLookup`); `OtpLimitReached` and `OtpCodeEnded` in `App\Domain\Identity`. Numbers are checked by `ContactAddress` (`+2519…`, `+2517…`).
+- Not yet: the sender and the tidy schedule (part b), the account session and `/api/v1` sign-in (part c), identified filing and "My grievances" (part d).
+
+`tests/Database/PhoneOtpSignInTest.php` covers it.

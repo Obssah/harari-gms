@@ -12,8 +12,9 @@ namespace App\Ports;
  * Key names in use (threat-model.md §7.2): p2-kek (P2 field encryption),
  * receipt-pepper (receipt lookup, threat model §6.1 control 2), vault-kek
  * (identity vault names), contact-kek (identity vault contacts),
- * evidence-kek (evidence objects) and audit-anchor (Ed25519 signing of the
- * daily audit anchor, data-model.md §8).
+ * evidence-kek (evidence objects), audit-anchor (Ed25519 signing of the
+ * daily audit anchor, data-model.md §8) and blind-index (citizen phone and
+ * OTP lookups, with a prefix per use; issue #370).
  */
 interface KeyManager
 {
