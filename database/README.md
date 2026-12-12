@@ -2399,3 +2399,11 @@ Migration `2026_12_10_013500_create_case_overview.php` (screen C05; Q157):
 - **App:** `App\Actions\Cases\ShowCaseOverview` and `ListCaseClocks`.
 
 `tests/Database/CaseOverviewTest.php` covers it.
+
+## Adding your identity to an anonymous case, part a (issue #398)
+Migration `2026_12_10_013600_create_identity_upgrade.php` (screen A23; domain-model.md §4.1; Q158):
+- **`cases.guard_identity`**, a trigger on `cases.cases`: the identity mode only moves forward (unset to any mode; anonymous to confidential or identified; confidential to identified) and never back. A filer, once set, never changes and never clears, except in the update that tombstones the case (the retention job). Anything else gets `55000`.
+- **`citizen.add_identity(session hash, case, proof)`**, for `gms_citizen`: with a live sign-in (#376) and the case's proof, an anonymous case that is not closed becomes identified, and its filer is the signed-in account. No live sign-in gets `28000`; a wrong proof or a tombstoned case gets `P0002`; a case that is not anonymous, or is closed, gets `55000`. Audited as `case.identity_added` with no data and no actor reference. It returns an account proof for 15 minutes, as identified filing does (#378). The receipt and PIN keep working. Nothing is sent to the case team.
+- **App:** `App\Actions\Citizen\AddIdentity`; on /api/v1, `POST /account/cases/{caseId}/identity` (operation `addIdentity`), with the session as the bearer token and the case proof in the body.
+
+`tests/Database/AddIdentityTest.php` covers it.

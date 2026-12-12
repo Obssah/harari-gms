@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Citizen\AccountName;
 use App\Actions\Citizen\AccountSessions;
+use App\Actions\Citizen\AddIdentity;
 use App\Actions\Citizen\MyCases;
+use App\Domain\Cases\CaseNotFound;
+use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Identity\AccountSessionRow;
 use App\Domain\Identity\MyCase;
 use App\Domain\Identity\NotSignedIn;
@@ -23,6 +26,9 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  *
  * The account's name (issue #384; DPIA §4.2; Q151) is the citizen's own to
  * set or clear; the assigned officer sees it with the number (Q150).
+ *
+ * Adding the account's identity to an anonymous case (A23; issue #398;
+ * Q158) takes the case's receipt proof in the body; it is one-way.
  */
 final class AccountController
 {
@@ -99,6 +105,32 @@ final class AccountController
         return $sessions->end($request->bearerToken(), $signInId)
             ? new Response(status: 204)
             : NoStore::json(['message' => __('api.account.sign_in_not_found')], 404);
+    }
+
+    /** POST /api/v1/account/cases/{caseId}/identity (operation addIdentity). */
+    public function addIdentity(Request $request, string $caseId, AddIdentity $identities): JsonResponse
+    {
+        /** @var array{proof: string} $input */
+        $input = $request->validate([
+            'proof' => ['required', 'string', 'max:512'],
+        ]);
+
+        try {
+            $added = $identities->add($request->bearerToken(), $caseId, $input['proof']);
+        } catch (NotSignedIn) {
+            return self::signedOut();
+        } catch (CaseNotFound) {
+            return NoStore::json(['message' => __('api.case.not_found')], 404);
+        } catch (TransitionNotAllowed) {
+            return NoStore::json(['message' => __('api.case.not_now')], 409);
+        }
+
+        return NoStore::json([
+            'case_id' => $caseId,
+            'identity_mode' => 'identified',
+            'proof' => $added['proof'],
+            'proof_expires_at' => $added['expires_at']->format(DATE_RFC3339),
+        ]);
     }
 
     /** POST /api/v1/sign-out (operation signOut). */

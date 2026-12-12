@@ -296,6 +296,7 @@ A **Case** is one grievance from one filer (or one representative or group) abou
 | **Identified** | Name and contact, to assigned staff only. **Never** to an excluded official (§5) | A `CitizenAccount` (phone OTP, or Fayda pairwise subject in v1.1) and its contact details | Signed-in account (A25), or receipt + PIN |
 
 - **Moving between modes is one-way, towards more identity:** anonymous → confidential → identified (A23, v1.1). The citizen does this, never staff.
+- **Result (2026-12-12, #398): adding an identity, part a.** Built in Phase 1B: `database/README.md`, "Adding your identity to an anonymous case, part a". A signed-in citizen holding the proof makes an open anonymous case identified, with their account as the filer; the database refuses any move back and any change of filer, for every case. Anonymous or confidential to a sealed confidential identity is part b (Q158).
 - **A representative** (A06) is recorded as a `Representation`: the representative's own identity mode and contact, plus the represented person's details in the vault, and the represented person's consent.
 - **Group filing** (v1.1) names one contact person, held the same way.
 

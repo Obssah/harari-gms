@@ -2003,6 +2003,68 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /account/cases/{caseId}/identity:
+    post:
+      operationId: addIdentity
+      tags: [account]
+      summary: Add the account's identity to an anonymous case (screen A23)
+      description: |
+        Signed in, with the case's `proof` from `openReceipt` or `fileCase`
+        in the body, an anonymous case that is not closed becomes
+        identified under this account (Q158). One-way: an identity, once
+        given, is never taken back. The case then shows in `listMyCases`,
+        and the officer on it can reach the account (Q150). The receipt
+        and PIN still open it. The answer carries an account proof for the
+        case.
+      x-status: live
+      x-action: App\Actions\Citizen\AddIdentity::add
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [proof]
+              properties:
+                proof:
+                  type: string
+                  maxLength: 512
+      responses:
+        '200':
+          description: The case is identified under this account.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [case_id, identity_mode, proof, proof_expires_at]
+                properties:
+                  case_id:
+                    type: string
+                    format: uuid
+                  identity_mode:
+                    type: string
+                    enum: [identified]
+                  proof:
+                    type: string
+                  proof_expires_at:
+                    type: string
+                    format: date-time
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NotAllowedNow'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /account/name:
     get:
       operationId: showAccountName
