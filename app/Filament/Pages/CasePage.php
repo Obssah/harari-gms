@@ -18,6 +18,7 @@ use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\TransitionCase;
 use App\Actions\Config\RootCauseList;
+use App\Actions\Directory\OrgDirectory;
 use App\Actions\Directory\ReferralDestinations;
 use App\Actions\Sla\EscalateManually;
 use App\Domain\Cases\CaseAction;
@@ -79,8 +80,13 @@ use LogicException;
  * Part g (issue #470): T4, closing a case early (CloseEarly, #270): the
  * triage officer redirects the citizen to a body in the referral
  * directory, or does not accept the grievance and tells the citizen why,
- * in the case language. The reasons offered are Q165. Other actions and
- * tabs come later.
+ * in the case language. The reasons offered are Q165.
+ *
+ * Part h (issue #472): T3, routing a case to its lead office, and T6,
+ * transferring it to another office with a reason (#164; the reasons are
+ * Q166). A change that leaves the case out of the person's sight, such
+ * as a transfer out of their office, takes them to My work. Other
+ * actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -383,6 +389,32 @@ final class CasePage extends Page
     }
 
     /**
+     * Why a case is transferred to another office (T6; Q166).
+     *
+     * @return array<string, string>
+     */
+    public static function transferReasons(): array
+    {
+        return [
+            'wrong_office' => __('Another office is responsible'),
+            'needs_expertise' => __('It needs another office\'s expertise'),
+            'conflict_of_interest' => __('A conflict of interest in this office'),
+        ];
+    }
+
+    /**
+     * The active offices of the organisation directory (D01), id => name.
+     *
+     * @return array<string, string>
+     */
+    private function offices(): array
+    {
+        $active = array_filter(app(OrgDirectory::class)->tree($this->user()), fn (array $office): bool => $office['active']);
+
+        return array_column($active, 'name', 'id');
+    }
+
+    /**
      * The active referral destinations (D09), code => name.
      *
      * @return array<string, string>
@@ -559,6 +591,29 @@ final class CasePage extends Page
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
                     $this->user(), $this->case, CaseAction::ReturnProposal, $this->transitions()['return_proposal'] ?? '', self::text($data, 'reason'), sourceIp: StaffAddress::current(),
                 ) !== '')),
+            Action::make('route_case')
+                ->label(__('Route to an office'))
+                ->icon('heroicon-o-building-office-2')
+                ->modalDescription(__('The office becomes the case\'s lead office, and the case waits there for an officer to accept it.'))
+                ->visible(fn (): bool => isset($this->transitions()['route_case']))
+                ->schema([
+                    Select::make('office')->label(__('Lead office'))->options(fn (): array => $this->offices())->required(),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
+                    $this->user(), $this->case, CaseAction::RouteCase, $this->transitions()['route_case'] ?? '', officeId: self::text($data, 'office'), sourceIp: StaffAddress::current(),
+                ) !== '')),
+            Action::make('transfer_case')
+                ->label(__('Transfer to another office'))
+                ->icon('heroicon-o-arrows-right-left')
+                ->modalDescription(fn (): string => __('The case waits in the other office for an officer to accept it. It has been transferred :count times; past the transfer cap, only the Grievance Office supervisor may transfer it.', ['count' => $this->overview()['transfers']]))
+                ->visible(fn (): bool => isset($this->transitions()['transfer_case']))
+                ->schema([
+                    Select::make('office')->label(__('Office'))->options(fn (): array => $this->offices())->required(),
+                    Select::make('reason')->label(__('Why'))->options(self::transferReasons())->required(),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
+                    $this->user(), $this->case, CaseAction::TransferCase, $this->transitions()['transfer_case'] ?? '', self::text($data, 'reason'), officeId: self::text($data, 'office'), sourceIp: StaffAddress::current(),
+                ) !== '')),
             Action::make('redirect')
                 ->label(__('Redirect the citizen'))
                 ->icon('heroicon-o-arrow-top-right-on-square')
@@ -645,7 +700,8 @@ final class CasePage extends Page
 
     /**
      * Runs a change to the case and reads the overview and the state
-     * changes again, so the new state, flag or level shows at once.
+     * changes again, so the new state, flag or level shows at once. When
+     * the case is out of the person's sight after it, they go to My work.
      *
      * @param  Closure(): (bool|int)  $change
      */
@@ -654,6 +710,12 @@ final class CasePage extends Page
         ConsoleChange::run($action, $change, self::REFUSALS);
         $this->overview = null;
         $this->transitions = null;
+
+        try {
+            app(ShowCaseOverview::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            $this->redirect(MyWorkPage::getUrl());
+        }
     }
 
     /** @param  array<string, mixed>  $data */
