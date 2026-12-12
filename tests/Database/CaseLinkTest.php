@@ -87,10 +87,10 @@ it('lets a supervisor link two cases, seen from either side, and audits it on bo
     $fromA = clkList($this->officer, $this->a);
     expect($fromA)->toHaveCount(1)
         ->and($fromA[0])->toMatchArray([
-            'id' => $id, 'case_id' => $this->b, 'reference' => 'HR-2026-CLK02', 'state' => 'registered',
+            'id' => $id, 'kind' => 'link', 'case_id' => $this->b, 'reference' => 'HR-2026-CLK02', 'state' => 'registered',
             'reason' => 'Same water point, same week.', 'created_by' => $this->supervisor->id, 'created_by_name' => 'Supervisor Clk',
         ])
-        ->and(array_keys($fromA[0]))->toBe(['id', 'case_id', 'reference', 'state', 'reason', 'created_by', 'created_by_name', 'created_at'])
+        ->and(array_keys($fromA[0]))->toBe(['id', 'kind', 'case_id', 'reference', 'state', 'reason', 'created_by', 'created_by_name', 'created_at'])
         ->and(clkList($this->officer, $this->b)[0])->toMatchArray(['id' => $id, 'case_id' => $this->a, 'reference' => 'HR-2026-CLK01']);
 });
 

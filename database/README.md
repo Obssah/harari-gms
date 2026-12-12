@@ -2015,3 +2015,13 @@ Migration `2026_12_10_010400_guard_case_merges.php` tightens T21, the merge on s
 - **PHP:** `App\Actions\Cases\ListMergedCases` gives the case a case was merged into (null if hidden from the person) and the cases merged into it that the person can see, oldest merge first.
 
 `tests/Database/CaseMergesTest.php` covers it.
+
+## Splitting cases (issue #323)
+Migration `2026_12_10_010500_create_case_splits.php` adds `SplitCase`, screen C08 (domain-model.md §3.3; Q122):
+- **`cases.split_case(case, categories, reason, ip)`:** a supervisor, or the independent queue for senior-official cases, who sees the case. Only while it is `registered` or in `triage`; never a confidential filing (55000). A reason of 1 to 1000 characters and 1 to 9 categories the citizen site offers (22023; the category triggers give 23503 and 23514).
+- **The new cases:** one per category. Each copies the filing (text and language, place, map point, incident date, channel, `filed_by`, identity mode and filer, urgency, sensitivity) and starts as `registered`, with its own reference, notice tag, SLA policy version and clocks. It gets the original's `case_exclusions`, `identity.receipt_cases` and `messaging.notice_preferences`. Messages, evidence, answers, parties and translations stay on the original, which does not change.
+- **`cases.case_links` kind `split_from`:** new case → original, with the reason. Trigger `keep_split_link` refuses any change to it (55000), so it is never removed.
+- **Audit:** `case.split` on the original (`into`: the new case ids) and `case.split_from` on each new case (`from`, `category_id`).
+- **PHP:** `App\Actions\Cases\SplitCase`; `ListLinkedCases` now gives each link's `kind`: `link`, `split_from` (this case was split off the other) or `split_into`.
+
+`tests/Database/CaseSplitsTest.php` covers it.
