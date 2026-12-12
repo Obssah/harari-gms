@@ -108,6 +108,9 @@ it('lets the officer name an office with its official, or an unknown official, a
         ->assertActionVisible('add_party')
         ->assertActionHidden('remove_party')
         ->assertActionExists('add_party', fn (Action $a): bool => $a->getModalDescription() === 'The official named, and their direct line manager, no longer see the case from now on. If that is you, you lose sight of it too.');
+    $page = Livewire::test(CasePage::class, ['case' => $this->case])->instance();
+    expect((fn (string $office): array => $this->officialsOf($office))->call($page, $this->officeB))
+        ->toBe([$this->clerk => 'Synthetic Clerk Cpy, Synthetic clerk', 'unknown' => 'An unknown official']);
     $try(['office' => $this->closed, 'official' => 'unknown'])->assertHasActionErrors(['office' => 'in', 'official' => 'in']);
     $try(['office' => '', 'official' => ''])->assertHasActionErrors(['office' => 'required', 'official' => 'required']);
     $try(['official' => $this->gone])->assertHasActionErrors(['official' => 'in']);
