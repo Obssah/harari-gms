@@ -5,6 +5,7 @@ use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Support\Crypto\VaultCipher;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -89,7 +90,7 @@ function sidCall(string $caseId, string $proof, mixed $vault): ?string
 {
     try {
         DB::transaction(fn () => DB::select('SELECT citizen.seal_identity(?::uuid, ?, ?::jsonb)', [$caseId, $proof, json_encode($vault, JSON_THROW_ON_ERROR)]));
-    } catch (Illuminate\Database\QueryException $e) {
+    } catch (QueryException $e) {
         return $e->getCode();
     }
 
