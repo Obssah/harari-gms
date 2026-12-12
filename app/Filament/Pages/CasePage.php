@@ -13,6 +13,7 @@ use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListHoldRequests;
 use App\Actions\Cases\ListInternalNotes;
 use App\Actions\Cases\ListLinkedCases;
+use App\Actions\Cases\ListMergedCases;
 use App\Actions\Cases\ListNoResponseRequests;
 use App\Actions\Cases\ListResolutionProposals;
 use App\Actions\Cases\ProposeResolution;
@@ -20,6 +21,7 @@ use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\RequestHold;
 use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\RequestNoResponseClosure;
+use App\Actions\Cases\SearchCases;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\TransitionCase;
@@ -44,8 +46,11 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
+use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use LogicException;
 
@@ -107,8 +112,12 @@ use LogicException;
  *
  * Part k (issue #478): T22, reopening a closed case to correct an error,
  * with a reason (Q167) and a step-up, within the reopen period and never
- * after a withdrawal; the database checks both. Other actions and tabs
- * come later.
+ * after a withdrawal; the database checks both.
+ *
+ * Part l (issue #480): T21, merging the case into another open case
+ * (C08; #321, Q121), named by its reference among the cases the person
+ * sees, with a step-up. The cases merged into this one are listed. Other
+ * actions and tabs come later.
  */
 final class CasePage extends Page
 {
@@ -135,6 +144,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request; a change shows on the next render */
     private ?array $proposals = null;
+
+    /** @var ?list<array<string, mixed>> read once per request */
+    private ?array $mergedHere = null;
 
     /** @var ?list<array<string, mixed>> read once per request and again after a change */
     private ?array $holdRequests = null;
@@ -303,6 +315,52 @@ final class CasePage extends Page
             'by' => $link['created_by_name'],
             'at' => MyWorkPage::time($link['created_at']),
         ], $links);
+    }
+
+    /**
+     * The cases merged into this one (T21), oldest merge first; one the
+     * person cannot see is left out.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function mergedHere(): array
+    {
+        if ($this->mergedHere !== null) {
+            return $this->mergedHere;
+        }
+
+        try {
+            $merges = app(ListMergedCases::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return $this->mergedHere = array_map(fn (array $merged): array => [
+            'reference' => $merged['reference'],
+            'url' => self::urlFor($merged['case_id']),
+            'at' => MyWorkPage::time($merged['closed_at']),
+        ], $merges['merged_here']);
+    }
+
+    /**
+     * The id of another case the person sees with this reference, if any;
+     * a case whose description only mentions it does not count.
+     */
+    private function otherCase(string $reference): ?string
+    {
+        try {
+            $hits = app(SearchCases::class)->handle($this->user(), $reference, limit: 1);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+
+        foreach ($hits as $hit) {
+            if ($hit['matched'] === 'reference' && $hit['id'] !== $this->case) {
+                return $hit['id'];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -770,6 +828,29 @@ final class CasePage extends Page
                     StepUpCode::grant($action, CaseAction::ReopenCase->stepUpAction(), $this->case, $data);
                     $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
                         $this->user(), $this->case, CaseAction::ReopenCase, $this->transitions()['reopen_case'] ?? '', self::text($data, 'reason'), sourceIp: StaffAddress::current(),
+                    ) !== '');
+                }),
+            Action::make('merge_case')
+                ->label(__('Merge into another case'))
+                ->icon('heroicon-o-arrows-pointing-in')
+                ->modalDescription(__('This case closes as merged, and its citizen follows the other case from now on. The other case must be open. A case that others were merged into cannot itself be merged.'))
+                ->visible(fn (): bool => isset($this->transitions()['merge_case']))
+                ->schema([
+                    TextInput::make('primary')->label(__('Reference of the case to merge into'))->required()->maxLength(20)->placeholder('GMS-2026-000001'),
+                    StepUpCode::field(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $primary = $this->otherCase(self::text($data, 'primary'));
+                    if ($primary === null) {
+                        Notification::make()->danger()->title(__('Not changed'))->body(__('No other case you can see has that reference.'))->send();
+                        $action->halt();
+
+                        return;
+                    }
+
+                    StepUpCode::grant($action, CaseAction::MergeCase->stepUpAction(), $this->case, $data);
+                    $this->change($action, fn (): bool => app(TransitionCase::class)->handle(
+                        $this->user(), $this->case, CaseAction::MergeCase, $this->transitions()['merge_case'] ?? '', primaryCaseId: $primary, sourceIp: StaffAddress::current(),
                     ) !== '');
                 }),
             Action::make('propose_resolution')

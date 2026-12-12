@@ -178,6 +178,15 @@
                 </tbody>
             </table>
         @endif
+        @php($mergedHere = $this->mergedHere())
+        @if ($mergedHere !== [])
+            <p class="mt-4 text-sm font-medium">{{ __('Merged into this case') }}</p>
+            <ul class="text-sm">
+                @foreach ($mergedHere as $merged)
+                    <li><a class="underline" href="{{ $merged['url'] }}">{{ $merged['reference'] }}</a> · {{ __('merged :at', ['at' => $merged['at']]) }}</li>
+                @endforeach
+            </ul>
+        @endif
     </x-filament::section>
 
     <x-filament::section :heading="__('SLA clocks')" :description="__('In Addis Ababa time. A running clock\'s due time counts pauses, holidays and extensions.')">
