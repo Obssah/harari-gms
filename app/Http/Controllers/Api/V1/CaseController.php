@@ -8,6 +8,7 @@ use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
 use App\Actions\Citizen\CitizenHearings;
 use App\Actions\Citizen\CitizenLetters;
+use App\Actions\Citizen\CitizenShutdowns;
 use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\RetaliationCheckins;
@@ -196,6 +197,12 @@ final class CaseController
     public function hearings(Request $request, string $caseId, CitizenHearings $hearings): SymfonyResponse
     {
         return self::guard(fn (): SymfonyResponse => NoStore::json(['hearings' => $hearings->list($caseId, self::proof($request))]));
+    }
+
+    /** The network shutdowns that paused the filer's case (sla-escalation.md §7.5; issue #358; Q139). */
+    public function shutdowns(Request $request, string $caseId, CitizenShutdowns $shutdowns): SymfonyResponse
+    {
+        return self::guard(fn (): SymfonyResponse => NoStore::json(['shutdowns' => $shutdowns->list($caseId, self::proof($request))]));
     }
 
     /** The filer's issued letters (C15, E04; issue #276). */

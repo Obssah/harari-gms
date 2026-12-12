@@ -1389,6 +1389,40 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /cases/{caseId}/shutdowns:
+    get:
+      operationId: listCaseShutdowns
+      tags: [case]
+      summary: The network shutdowns that paused this case (sla-escalation.md §7.5)
+      description: |
+        Issue #358; Q139. Each declared network shutdown in the case's life,
+        from filing to closing or to now, oldest first: when it started and
+        ended (null while it goes on), in Addis Ababa time, its kind and the
+        key of its public note. Every time limit of the case was paused for
+        it. Never the staff reason or who declared it.
+      x-status: live
+      x-action: App\Actions\Citizen\CitizenShutdowns::list
+      security:
+        - proof: []
+      parameters:
+        - $ref: '#/components/parameters/CaseId'
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The shutdowns.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shutdowns]
+                properties:
+                  shutdowns:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CaseShutdown'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /cases/{caseId}/letters/{letterId}/pdf:
     get:
       operationId: downloadLetter
@@ -2181,6 +2215,24 @@ components:
         status:
           type: string
           enum: [planned, held, cancelled]
+    CaseShutdown:
+      type: object
+      required: [started_at, ended_at, kind, note_key]
+      properties:
+        started_at:
+          type: string
+          format: date-time
+          description: When the shutdown started, in Addis Ababa time (+03:00).
+        ended_at:
+          type: [string, 'null']
+          format: date-time
+          description: When it ended, in Addis Ababa time; null while it goes on.
+        kind:
+          type: string
+          enum: [internet, sms, both]
+        note_key:
+          type: string
+          description: The key of the shutdown's public note (sla.shutdown.*), shown in the reader's language.
     Letter:
       type: object
       required: [id, kind, locale, issued_on, verify_code, content_sha256, current, content]

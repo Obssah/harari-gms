@@ -2202,3 +2202,10 @@ Migration `2026_12_10_012000_remind_citizen_to_rate.php` (notifications.md §4; 
 - **App:** `App\Actions\Messaging\SendRatingReminders`; the `gms:rating-reminders` command, hourly on the worker (`routes/console.php`).
 
 `tests/Database/RatingRemindersTest.php` covers it.
+
+## Shutdowns on the citizen's case (issue #358)
+Migration `2026_12_10_012100_list_case_shutdowns.php` (sla-escalation.md §7.5, §8; Q25, Q139):
+- **`citizen.case_shutdowns(case, proof)`**, for `gms_citizen`: each declared shutdown (`sla.shutdown_declarations`) that overlaps the case's life, from `created_at` to `closed_at` (or now), oldest first, with its start and end in Addis Ababa time (`+03:00`; no end while it goes on), its kind and its `public_note_key`. Never the reason, the backdating or the staff. A proof that does not open the case is `P0002`.
+- **App:** `App\Actions\Citizen\CitizenShutdowns`; `GET /api/v1/cases/{caseId}/shutdowns` (operation `listCaseShutdowns`), with the case proof, not cached.
+
+`tests/Database/CitizenShutdownsTest.php` covers it.

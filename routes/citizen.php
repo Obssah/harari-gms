@@ -100,6 +100,7 @@ Route::prefix('api/v1')
                 Route::get('data-rights', [CaseController::class, 'dataRights'])->name('api.v1.cases.data-rights');
                 Route::get('retaliation-checkins', [CaseController::class, 'retaliationCheckins'])->name('api.v1.cases.retaliation-checkins');
                 Route::get('hearings', [CaseController::class, 'hearings'])->name('api.v1.cases.hearings');
+                Route::get('shutdowns', [CaseController::class, 'shutdowns'])->name('api.v1.cases.shutdowns');
                 Route::get('letters/{letterId}/pdf', [CaseController::class, 'letterPdf'])->whereUuid('letterId')->middleware('throttle:citizen-case')->name('api.v1.cases.letters.pdf');
                 Route::middleware('throttle:citizen-case')->group(function (): void {
                     Route::post('withdraw', [CaseController::class, 'withdraw'])->name('api.v1.cases.withdraw');
