@@ -97,6 +97,9 @@ it('draws the form on portrait A4 with the bundled fonts, and escapes what the d
         ->and($html)->toContain('<td lang="en"><span class="box"></span>Woreda two</td>')
         ->and($html)->toContain('<span lang="har"><span class="box"></span>ሐረሪ</span>')
         ->and($html)->toContain('<p class="hint">The small grey words are for the staff who enter the form.</p>')
+        ->and($html)->toContain('<p class="free">Filing a grievance is free of charge. Nobody may ask you for money or a favour for it.</p>')
+        ->and($html)->toContain('Never write a PIN on this form.</p>')
+        ->and($html)->toContain('<p class="note">We use what you write only to handle your grievance.')
         ->and($html)->not->toContain('A closed category')
         ->and($html)->not->toContain('Kebele one')
         ->and($html)->not->toContain('<script');
