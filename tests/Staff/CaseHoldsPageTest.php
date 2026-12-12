@@ -1,6 +1,9 @@
 <?php
 
+use App\Actions\Cases\ListHolds;
+use App\Domain\Cases\CaseNotFound;
 use App\Filament\Pages\CasePage;
+use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
@@ -92,11 +95,16 @@ beforeEach(function () {
 
     $this->case = hldCase('GMS-2019-524001', $this->office, $this->officer, 'investigation');
 
+    // On hold in another office, out of the officer's sight.
+    $elsewhere = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-HLD-B', 'Synthetic Office Hld B') RETURNING id");
+    $this->hidden = hldCase('GMS-2019-524003', $elsewhere, hldStaff('officer.b.hld@gms.invalid', 'case_officer', $elsewhere), 'on_hold');
+
     // On hold since 20 days ago, its review date 5 days past; two holds before it.
     $this->held = hldCase('GMS-2019-524002', $this->office, $this->officer, 'on_hold');
     hldHold($this->held, $this->supervisor, 'statutory_process', 'Synthetic: waiting for the land survey.', hldDay(-50), 60, 'resumed');
     hldHold($this->held, $this->supervisor, 'court_case', 'Synthetic: the matter went to court before.', hldDay(-30), 40, 'case_closed');
     hldHold($this->held, $this->supervisor, 'court_case', 'Synthetic: the matter is before the woreda court.', hldDay(-5), 20, null);
+    hldHold($this->hidden, $this->supervisor, 'court_case', 'Synthetic: a matter in another office.', hldDay(3), 2, null);
 
     Filament::setCurrentPanel(Filament::getPanel('staff'));
     DB::statement('SET ROLE gms_staff');
@@ -111,11 +119,12 @@ it('lists the holds newest first, and offers renewal on a case on hold to a supe
     Livewire::test(CasePage::class, ['case' => $this->case])
         ->assertSeeInOrder(['Holds', 'The case has not been put on hold.', 'Hold requests'])
         ->assertActionHidden('renew_hold');
+    $placed = hldAsOwner(fn () => MyWorkPage::time((string) DB::scalar('SELECT placed_at FROM cases.holds WHERE case_id = ? AND ended_at IS NULL', [$this->held])));
     Livewire::test(CasePage::class, ['case' => $this->held])
         ->assertDontSee('The case has not been put on hold.')
         ->assertSeeInOrder([
             'Holds', 'Newest first.',
-            'A court case', 'On hold now', 'Review on '.hldDay(-5), 'Synthetic: the matter is before the woreda court.', 'Placed by Staff supervisor.hld@gms.invalid,',
+            'A court case', 'On hold now', 'Review on '.hldDay(-5), 'Synthetic: the matter is before the woreda court.', 'Placed by Staff supervisor.hld@gms.invalid, '.$placed,
             'A court case', 'Ended: the case was closed', 'Review on '.hldDay(-30), 'Synthetic: the matter went to court before.',
             'A statutory process', 'Ended: the work resumed', 'Review on '.hldDay(-50), 'Synthetic: waiting for the land survey.',
             'Hold requests',
@@ -219,4 +228,10 @@ it('does not renew once the case has left the hold', function () {
 
     expect(hldAsOwner(fn () => DB::select('SELECT review_on::text AS review_on, outcome FROM cases.holds WHERE case_id = ? ORDER BY placed_at DESC LIMIT 1', [$this->held])))
         ->toEqual([(object) ['review_on' => hldDay(-5), 'outcome' => 'resumed']]);
+});
+
+it('reads no holds of a case the person does not see', function () {
+    expect(fn () => app(ListHolds::class)->handle($this->officer, $this->hidden))->toThrow(CaseNotFound::class)
+        ->and(fn () => app(ListHolds::class)->handle($this->officer, 'GMS-2019-524003'))->toThrow(CaseNotFound::class)
+        ->and(array_column(app(ListHolds::class)->handle($this->officer, $this->held), 'review_on'))->toBe([hldDay(-5), hldDay(-30), hldDay(-50)]);
 });

@@ -1652,11 +1652,14 @@ final class CasePage extends Page
         return null;
     }
 
-    /** A supervisor or the queue handler renews the hold of a case on hold (cases.renew_hold). */
+    /**
+     * A supervisor or the queue handler renews the hold of a case on hold
+     * (cases.renew_hold). A case has an open hold exactly while it is on
+     * hold: leaving on_hold ends it.
+     */
     private function canRenewHold(): bool
     {
-        return $this->overview()['state_key'] === 'on_hold'
-            && $this->currentReviewOn() !== null
+        return $this->currentReviewOn() !== null
             && $this->actsAs(['supervisor', 'independent_queue_handler']);
     }
 
