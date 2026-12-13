@@ -2867,3 +2867,15 @@ Migration `2026_12_10_017800_resend_reset_invitations.php` (ADR-0034).
   - Event `access.invitation_resent`, naming the reset and the invitation it replaces, never the address or the token.
 
 `StaffFactorResets::resend` and `invitationStates` use them, on the sign-in resets page. `tests/Database/StaffFactorResetTest.php` covers them. `down()` drops both functions.
+
+## Signing another staff member out everywhere (issue #836)
+Migration `2026_12_10_017900_end_staff_sessions.php` (ASVS V7.4.5; Q234).
+
+- **`access.end_staff_sessions(staff, source_ip)`**: an administrator, with the step-up `access.staff_sessions_end`, moves an active account's `sessions_valid_after` to now. Every session of that person then ends at its next request (`StaffSession::endReason`, reason `revoked`).
+  - Not one's own account (that is "My sessions"), and not a disabled account (its sessions ended when it was disabled).
+  - Roles, password, second factor and cases stay as they are.
+  - Event `access.staff_sessions_ended`, naming the account and the step-up grant.
+  - `gms_staff` may execute it; PUBLIC may not.
+- `App\Actions\Access\EndStaffSessions` calls it, then destroys the person's sessions in the session registry at once and audits each as `auth.session_ended` with reason `ended_by_administrator`.
+
+"Sign out everywhere" on `App\Filament\Admin\Pages\StaffAccountsPage` uses it. `tests/Database/EndStaffSessionsTest.php` and `tests/Staff/StaffAccountsPageTest.php` cover it. `down()` drops the function.

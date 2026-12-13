@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Pages;
 
 use App\Actions\Access\DisableStaff;
 use App\Actions\Access\EndRole;
+use App\Actions\Access\EndStaffSessions;
 use App\Actions\Access\StaffAccounts;
 use App\Actions\Access\UnlockStaffAccount;
 use App\Actions\Directory\OrgDirectory;
@@ -38,6 +39,8 @@ use Filament\Tables\Table;
  * Link to an official and Unlink over OrgDirectory::linkOfficial, never on
  * one's own account. Issue #448: when each account last signed in, from
  * the audit log (StaffAccounts::lastSignIns), in Addis Ababa time.
+ * Issue #836: Sign out everywhere ends another active person's sessions
+ * after a fresh step-up, over EndStaffSessions (ASVS V7.4.5).
  */
 final class StaffAccountsPage extends Page implements HasTable
 {
@@ -156,6 +159,21 @@ final class StaffAccountsPage extends Page implements HasTable
                                 ->body(__('A supervisor hands each one on from Cases without an officer.'))
                                 ->send();
                         }
+                    }),
+                Action::make('endSessions')
+                    ->label(__('Sign out everywhere'))
+                    ->icon('heroicon-o-arrow-right-start-on-rectangle')
+                    ->color('warning')
+                    ->visible(fn (array $record): bool => ! $this->own($record) && ($record['status'] ?? null) === 'active')
+                    ->modalDescription(__('Every open session of this person ends now, on every device. Their roles and cases stay; they sign in again with their password and code.'))
+                    ->schema([StepUpCode::field()])
+                    ->action(function (array $data, array $record, Action $action): void {
+                        StepUpCode::grant($action, EndStaffSessions::STEP_UP_ACTION, null, $data);
+                        ConsoleChange::run($action, function () use ($record): bool {
+                            app(EndStaffSessions::class)->handle(StepUpCode::user(), self::text($record, 'id'), session()->driver()->getHandler(), StaffAddress::current());
+
+                            return true;
+                        }, self::REFUSALS);
                     }),
                 Action::make('unlock')
                     ->label(__('Unlock'))
