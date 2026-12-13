@@ -313,3 +313,38 @@ it('holds every invitation to exactly one account request or one reset', functio
     expect(fn () => DB::update('UPDATE access.staff_invitations SET factor_reset_id = NULL WHERE id = ?', [$invitation]))
         ->toThrow(QueryException::class, 'staff_invitations');
 });
+
+it('says in the e-mail that the sign-in was reset, not that an account was made (issue #805)', function (): void {
+    $invitation = frsDecide(frsRequest(), true);
+    $token = frsToken(DB::selectOne('SELECT * FROM access.staff_invitations WHERE id = ?', [$invitation]));
+
+    frsSend();
+    $message = frsGateway()->sent[0];
+
+    expect($message->subject)->toBe('Your Harari GMS sign-in was reset')
+        ->and($message->text)->toContain('https://staff.gms.test/invitation/'.$token, 'reset the sign-in', 'no longer work', 'within 24 hours', 'call your administrator')
+        ->and($message->text)->not->toContain('has been made for you')
+        ->and($message->subject)->not->toContain($token);
+});
+
+it('tells the sender which invitation is for a new account and which for a reset (issue #805)', function (): void {
+    $requests = app(StaffAccountRequests::class);
+    $this->stepUp($this->asker->id, StaffAccountRequests::REQUEST_STEP_UP, null);
+    $request = $requests->request($this->asker, 'Synthetic Joining Officer', 'joining.frs@gms.invalid', 'Synthetic: joins the Jugol office.', null);
+    $this->stepUp($this->decider->id, StaffAccountRequests::APPROVE_STEP_UP, null);
+    $joiner = (string) $requests->decide($this->decider, $request, true, null, null);
+    frsDecide(frsRequest(), true);
+
+    try {
+        $claimed = DB::transaction(function (): array {
+            DB::statement('SET LOCAL ROLE gms_worker');
+
+            return DB::select('SELECT id, kind FROM access.claim_staff_invitations(10) ORDER BY kind');
+        });
+    } finally {
+        DB::statement('RESET ROLE');
+    }
+
+    expect(array_map(fn (object $c): array => [DB::scalar('SELECT staff_user_id FROM access.staff_invitations WHERE id = ?', [$c->id]), $c->kind], $claimed))
+        ->toBe([[$joiner, 'account'], [$this->person->id, 'reset']]);
+});

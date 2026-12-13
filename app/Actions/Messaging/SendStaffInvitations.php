@@ -15,7 +15,8 @@ use Throwable;
 
 /**
  * E-mails each new staff account's invitation link to the joiner
- * (ADR-0033; Q225; issue #795). Runs on the sender, as gms_worker, which
+ * (ADR-0033; Q225; issue #795), and each sign-in reset's link to the
+ * person reset, with its own subject and text (ADR-0034; issue #805). Runs on the sender, as gms_worker, which
  * alone holds contact-kek, like the receipt copies (Q141).
  *
  * 1. The staff site address must be set, the email gateway must exist and
@@ -53,9 +54,9 @@ final class SendStaffInvitations
         }
         $gateway = $this->gateways->for(self::CHANNEL);
 
-        /** @var list<object{id: string, wrapped_dek: string, contact_enc: string, token_enc: string}> $rows */
+        /** @var list<object{id: string, wrapped_dek: string, contact_enc: string, token_enc: string, kind: string}> $rows */
         $rows = DB::transaction(fn (): array => DB::select(
-            'SELECT id, wrapped_dek, contact_enc, token_enc FROM access.claim_staff_invitations(?)',
+            'SELECT id, wrapped_dek, contact_enc, token_enc, kind FROM access.claim_staff_invitations(?)',
             [$limit],
         ));
 
@@ -72,9 +73,11 @@ final class SendStaffInvitations
                 $answer = $gateway->send(new NoticeMessage(
                     (string) Str::uuid7(),
                     (string) $opened['contact_enc'],
-                    self::text($base.'/invitation/'.$opened['token_enc']),
+                    $row->kind === 'reset'
+                        ? self::resetText($base.'/invitation/'.$opened['token_enc'])
+                        : self::text($base.'/invitation/'.$opened['token_enc']),
                     false,
-                    self::subject(),
+                    $row->kind === 'reset' ? self::resetSubject() : self::subject(),
                 ));
             } catch (Throwable) {
                 $answer = DeliveryResult::failed('gateway_error');
@@ -105,6 +108,17 @@ final class SendStaffInvitations
     public static function text(#[\SensitiveParameter] string $link): string
     {
         return __("A Harari GMS staff account has been made for you.\n\nTo choose your password, open this link within 24 hours. It works once:\n:link\n\nThen sign in on the staff site and set up an authenticator app.\n\nIf you did not expect this e-mail, do not open the link, and tell your administrator.", ['link' => $link]);
+    }
+
+    public static function resetSubject(): string
+    {
+        return __('Your Harari GMS sign-in was reset');
+    }
+
+    /** The e-mail's text after a sign-in reset, with the link the person opens once. */
+    public static function resetText(#[\SensitiveParameter] string $link): string
+    {
+        return __("Two administrators have reset the sign-in of your Harari GMS staff account. Your old password, authenticator app and recovery codes no longer work. Your roles have not changed.\n\nTo choose a new password, open this link within 24 hours. It works once:\n:link\n\nThen sign in on the staff site and set up your authenticator app again.\n\nIf you did not ask for this, do not open the link, and call your administrator.", ['link' => $link]);
     }
 
     /**

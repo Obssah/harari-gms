@@ -2845,3 +2845,13 @@ Migration `2026_12_10_017600_create_factor_resets.php` (ADR-0034; Q229).
 - `access.staff_invitation_states()` now leaves reset invitations out. `access.resend_invitation` looks at the account's newest invitation, whichever it belongs to. The `invitations_not_delivered` alert counts each account once, reset invitations included.
 
 `App\Actions\Access\StaffFactorResets` and `App\Filament\Admin\Pages\FactorResetsPage` use them. `tests/Database/StaffFactorResetTest.php` covers them. `down()` puts back the functions as of issues #799 and #801, deletes the reset invitations and drops the table.
+
+## Saying which invitation is a reset (issue #805)
+Migration `2026_12_10_017700_say_which_invitation_is_a_reset.php` (ADR-0034).
+
+- **`access.claim_staff_invitations(limit)`** also returns `kind`: `account` for a new account's invitation, `reset` for a sign-in reset's.
+  - A function's result type cannot be replaced, so it is dropped and made again, with the same grants (gms_worker only).
+  - Nothing else changes.
+- `App\Actions\Messaging\SendStaffInvitations` writes the reset e-mail ("Your Harari GMS sign-in was reset") for `reset`, and the new-account e-mail otherwise.
+
+`tests/Database/StaffFactorResetTest.php` covers it. `down()` puts back the function as of issue #795.
