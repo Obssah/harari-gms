@@ -102,7 +102,7 @@ afterEach(function () {
 it('lists the suggestions newest first as plain text, and never what a duplicate hint names', function () {
     $category = csgSuggest('category', ['top' => ['land-permits', 'water-supply'], 'score' => 0.82, 'is_urgent' => false, 'note' => null], 30);
     $spam = csgSuggest('spam', ['spam' => true, 'reason' => '<b>bold</b> '.str_repeat('x', 400)], 20);
-    csgSuggest('duplicate', ['of' => 'HR-2026-CSG99'], 10, 'om');
+    csgSuggest('duplicate', ['score' => 0.77], 10, 'om');
     $translation = csgSuggest('translation', ['text' => 'Synthetic staff translation of the complaint.'], 5);
     DB::statement('SET session_replication_role = replica');
     DB::update("UPDATE ai.suggestions SET decision = 'accepted', decided_by = ?, decided_at = clock_timestamp() WHERE id = ?", [$this->supervisor->id, $category]);

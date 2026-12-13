@@ -2727,3 +2727,11 @@ Migration `2026_12_10_016600_alert_on_receipt_guessing.php` (threat model §6.1 
 - `App\Domain\Messaging\SystemAlertKind::ReceiptGuessing` and the label on the Notifications page.
 
 `tests/Database/ReceiptCredentialTest.php` and `tests/Database/StaffSystemAlertsTest.php` cover it. `down()` restores the 016500 alert text, the 016200 `receipt_attempt` text and the 000900 `receipt_lookup` text byte for byte, and drops the table and function.
+
+## Duplicate hints that name no case (issue #721)
+Migration `2026_12_10_016700_keep_duplicate_hints_unnamed.php` (threat model TM-7.3; Q177, Q200).
+
+- **`ai.suggestions`** gains `suggestions_duplicate_output_check`: a `duplicate` output is `{}` or `{"score": <number>}`, nothing else. Other capabilities are unchanged. Staff read `ai.suggestions` wherever they see its case, so a hint that named the other case would reveal it to someone excluded from it.
+- The officer finds the other case by search and marks it as a suspected duplicate (`cases.duplicate_suspicions`), read only by staff who see both cases.
+
+`tests/Database/AiSuggestionsTest.php` and `tests/Staff/ExclusionLeakTest.php` cover it. `down()` drops the constraint.

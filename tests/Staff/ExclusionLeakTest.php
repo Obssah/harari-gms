@@ -10,6 +10,7 @@ use App\Filament\Pages\SearchPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -20,9 +21,10 @@ use PragmaRX\Google2FA\Google2FA;
 | domain-model.md §5; Q35, Q81). A case names official X as a reported
 | party. X, and X's line manager, then see nothing of it on C02 My work,
 | any C03 queue tab, C04 search, C05 (404), or the notification centre,
-| and a duplicate hint on another case never names it. A colleague in the
-| same office, who is not excluded, sees it on each, so every check could
-| fail. The site runs as gms_staff, so RLS and the exclusion set apply.
+| and a duplicate hint on another case never names it (the table refuses
+| one that would, TM-7.3). A colleague in the same office, who is not
+| excluded, sees it on each, so every check could fail. The site runs as
+| gms_staff, so RLS and the exclusion set apply.
 | Synthetic directory, staff and cases only.
 */
 
@@ -115,7 +117,7 @@ beforeEach(function () {
     DB::insert(
         "INSERT INTO ai.suggestions (case_id, capability, locale, model, model_version, input_hash, output)
          VALUES (?, 'duplicate', 'am', 'synthetic-e5', '2026.1', ?, ?::jsonb)",
-        [$this->other, str_repeat('a1', 32), json_encode(['of' => 'HR-2026-LKT01', 'case_id' => $this->case], JSON_THROW_ON_ERROR)],
+        [$this->other, str_repeat('a1', 32), json_encode(['score' => 0.93], JSON_THROW_ON_ERROR)],
     );
 
     app(AddReportedParty::class)->handle($this->adder, $this->case, $this->office, $namedOfficial, '192.0.2.80');
@@ -197,6 +199,29 @@ it('never names the case in a duplicate hint on another case', function () {
         ->assertDontSee('HR-2026-LKT01')
         ->assertDontSee($this->case);
 });
+
+it('refuses a duplicate hint that would name the case, even from the table owner (TM-7.3)', function (array $output) {
+    $state = null;
+    DB::beginTransaction();
+    try {
+        DB::insert(
+            "INSERT INTO ai.suggestions (case_id, capability, locale, model, model_version, input_hash, output)
+             VALUES (?, 'duplicate', 'am', 'synthetic-e5', '2026.1', ?, ?::jsonb)",
+            [$this->other, str_repeat('b2', 32), json_encode($output, JSON_THROW_ON_ERROR)],
+        );
+    } catch (QueryException $e) {
+        $state = $e->getCode();
+    } finally {
+        DB::rollBack();
+    }
+
+    expect($state)->toBe('23514')
+        ->and(DB::scalar("SELECT count(*) FROM ai.suggestions WHERE case_id = ? AND output::text LIKE '%LKT01%'", [$this->other]))->toBe(0);
+})->with([
+    'its reference' => [['of' => 'HR-2026-LKT01']],
+    'its id beside a score' => [fn () => ['score' => 0.93, 'case_id' => $this->case]],
+    'its reference as the score' => [['score' => 'HR-2026-LKT01']],
+]);
 
 it('answers 404 to the excluded person for the case page, saying nothing about it', function (string $who) {
     StaffSession::start(session()->driver());

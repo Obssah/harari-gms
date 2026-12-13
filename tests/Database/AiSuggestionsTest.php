@@ -242,17 +242,21 @@ it('refuses a suggestion it cannot record', function (Closure $call, string $cla
     'not a case id' => [fn () => aisRecord('HR-2026-AIS01'), InvalidArgumentException::class],
     'a short hash' => [fn () => aisRecord($this->case, 'category', [], 'abc'), InvalidArgumentException::class],
     'an upper-case hash' => [fn () => aisRecord($this->case, 'category', [], strtoupper(AIS_HASH)), InvalidArgumentException::class],
+    // TM-7.3: a duplicate hint holds at most a numeric score, never the other case.
+    'a duplicate hint naming a case' => [fn () => aisRecord($this->case, 'duplicate', ['of' => 'HR-2026-AIS99']), InvalidArgumentException::class],
+    'a duplicate hint with a case id and a score' => [fn () => aisRecord($this->case, 'duplicate', ['score' => 0.9, 'case_id' => $this->case]), InvalidArgumentException::class],
+    'a duplicate hint hiding a reference in its score' => [fn () => aisRecord($this->case, 'duplicate', ['score' => 'HR-2026-AIS99']), InvalidArgumentException::class],
 ]);
 
 it('shows a case\'s suggestions, newest first, only to staff who see the case', function () {
     $first = aisRecord($this->case, 'category', ['top' => ['synthetic-a']]);
-    $second = aisRecord($this->case, 'duplicate', ['of' => 'HR-2026-AIS99']);
+    $second = aisRecord($this->case, 'duplicate', ['score' => 0.91]);
     aisDecide($this->officer, $first, false);
 
     $list = aisList($this->officer, $this->case);
 
     expect(array_column($list, 'id'))->toBe([$second, $first])
-        ->and($list[0]['output'])->toBe(['of' => 'HR-2026-AIS99'])
+        ->and($list[0]['output'])->toBe(['score' => 0.91])
         ->and($list[0])->toMatchArray(['capability' => 'duplicate', 'locale' => 'am', 'model' => 'synthetic-e5', 'model_version' => 'v1', 'decision' => null, 'decided_by_name' => null, 'decided_at' => null])
         ->and($list[1])->toMatchArray(['decision' => 'rejected', 'decided_by_name' => 'Officer Ais'])
         ->and($list[1]['decided_at'])->toBeString()
@@ -262,7 +266,7 @@ it('shows a case\'s suggestions, newest first, only to staff who see the case', 
 
 it('lets staff with a case role accept or reject a suggestion once', function () {
     $accepted = aisRecord($this->case);
-    $rejected = aisRecord($this->case, 'duplicate');
+    $rejected = aisRecord($this->case, 'duplicate', ['score' => 0.9]);
 
     aisDecide($this->officer, $accepted);
     aisDecide($this->officer, $rejected, false);
@@ -322,7 +326,7 @@ it('keeps a suggestion as recorded and decided once', function () {
     expect(aisState("UPDATE ai.suggestions SET output = '{\"top\": []}' WHERE id = ?", [$id]))->toBe('55000')
         ->and(aisState("UPDATE ai.suggestions SET decision = 'rejected' WHERE id = ?", [$id]))->toBe('55000')
         ->and(aisState('DELETE FROM ai.suggestions WHERE id = ?', [$id]))->toBe('55000')
-        ->and(aisState("UPDATE ai.suggestions SET decision = 'ignored', decided_at = now() WHERE id = ?", [aisRecord($this->case, 'duplicate')]))->toBe('')
+        ->and(aisState("UPDATE ai.suggestions SET decision = 'ignored', decided_at = now() WHERE id = ?", [aisRecord($this->case, 'duplicate', ['score' => 0.9])]))->toBe('')
         ->and(aisState("UPDATE ai.suggestions SET input_hash = repeat('b', 64) WHERE id = ?", [aisRecord($this->case)]))->toBe('55000')
         ->and(aisState("UPDATE ai.suggestions SET decision = 'accepted', decided_at = now() WHERE id = ?", [aisRecord($this->case)]))->toBe('23514')
         ->and(aisState("UPDATE ai.suggestions SET decision = 'ignored', decided_at = now(), decided_by = ? WHERE id = ?", [$this->officer->id, aisRecord($this->case)]))->toBe('23514')
@@ -369,7 +373,7 @@ it('gives an administrator or the DPO the counts per capability and language', f
     $b = aisRecord($this->case);
     $c = aisRecord($this->case);
     aisRecord($this->case);
-    aisRecord($this->case, 'duplicate');
+    aisRecord($this->case, 'duplicate', ['score' => 0.9]);
     aisDecide($this->officer, $a);
     aisDecide($this->officer, $b);
     aisDecide($this->officer, $c, false);
