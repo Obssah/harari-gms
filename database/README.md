@@ -2616,3 +2616,14 @@ Migration `2026_12_10_015400_add_desk_displays_for_office.php` lets the clerk ch
 - After filing, `intake.desk_displays_for_case` and `intake.seal_display_receipt` still decide whether the receipt may be sealed to that display.
 
 `tests/Staff/DeskFilingDisplayTest.php` covers it.
+
+## Exclusions follow descendants, and the nightly re-check (issue #665)
+Migration `2026_12_10_015600_inherit_and_recheck_exclusions.php` (threat model §6.8 and §11 item 6; domain-model.md §5; Q188).
+
+- **`cases.case_descent`** (view, no grants): a split part comes from the case it was split off (`case_links` kind `split_from`); a retaliation follow-up comes from the case whose check-in was answered yes. Neither edge is ever removed.
+- **`cases.expected_exclusions(case)`**: the `reported_official`, `line_manager` and `declaration` rows a case should hold, from its own parties and declarations and those of every case it was made from. Revoked from PUBLIC.
+- **`cases.sync_exclusions(case)`**: brings one case's derived rows into line, keeping rows that stay (and their `created_at`), and returns how many were missing and extra. Manual rows are left alone. Revoked from PUBLIC.
+- **`cases.refresh_exclusions(case)`** now syncs the case and every case made from it, so parties, declarations and directory changes reach split parts and follow-ups. A declaration on a case also reaches its descendants at once, by the trigger `conflict_declarations_reach_descendants`.
+- **`cases.check_exclusions()`**, SECURITY DEFINER, granted to `gms_worker` only: syncs every case, writes `case.exclusions_repaired` by `system` for each case that drifted (`{"missing": n, "extra": n}`, subject `cases.cases:<id>`, no case id, so the case's own trail does not show it), and adds a row to **`cases.exclusion_checks`** (cases checked and repaired, rows missing and extra; RLS on and forced, no grants). `App\Actions\Cases\CheckExclusions` runs it; `gms:exclusions-check` runs that nightly at 02:25.
+
+`tests/Database/ReportedPartyTest.php` covers it.

@@ -97,6 +97,11 @@ Schedule::command('gms:account-sessions-tidy')->dailyAt('02:55')->onOneServer();
 // on the worker.
 Schedule::command('gms:desk-displays-tidy')->everyTenMinutes()->onOneServer();
 
+// The exclusion re-check (issue #665; threat model §6.8; Q188): every
+// case's exclusions derived again nightly on the worker, after the audit
+// anchor; any drift is repaired and audited.
+Schedule::command('gms:exclusions-check')->dailyAt('02:25')->onOneServer();
+
 // Which process runs which timed command (architecture.md §3.1, issue #613).
 // The sender and the scheduler each run `schedule:work` over this one list.
 // Only the sender holds the notice channels and reads the contact key, so
