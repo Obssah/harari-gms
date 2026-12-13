@@ -2504,3 +2504,12 @@ Migration `2026_12_10_014200_create_task_assignees.php` (screen-index.md C05e; s
 - A caller who is not a supervisor or office head of that office raises 42501, through `cases.corrective_action_manager`.
 
 `CorrectiveActions::owners` wraps it. `CorrectiveActions::offices` lists the active offices the person manages: they act as a supervisor or office head, and their scope covers the office. `CorrectiveActionOwnersTest` covers the function.
+
+## Whether a clock change is waiting (issue #538)
+Migration `2026_12_10_014600_grant_policy_version_at.php` lets the C05 case page tell whether a clock change is waiting (sla-escalation.md §2.3; Q67).
+
+- `sla.policy_version_at(category, urgent, at)` becomes callable by `gms_staff`.
+- It is SECURITY INVOKER and reads only `sla.sla_policies` and `sla.sla_policy_versions`, which every staff member already reads, so it gives no access beyond that.
+- A change is waiting while the case's resolution clock runs and `sla.policy_version_at(category, urgent, registered at)` is a version other than the case's own: the same test `sla.confirm_clock_change` makes.
+
+`App\Actions\Sla\ListClockChanges` reads it, with the confirmed changes of `sla.policy_changes`, newest first. `CaseClockChangePageTest` covers it.

@@ -381,6 +381,26 @@
         @endif
     </x-filament::section>
 
+    @php($clockChanges = $this->clockChanges())
+    @if ($clockChanges['waiting'] || $clockChanges['changes'] !== [])
+        <x-filament::section :heading="__('Clock changes')" :description="__('After the category or the urgent flag changes, the clocks keep the old policy until a supervisor confirms the change. Newest first.')">
+            @if ($clockChanges['waiting'])
+                <p class="text-sm font-medium">{{ __('A clock change is waiting: the clocks still follow the policy the case was registered with, not that of its category and urgent flag now.') }}</p>
+            @endif
+            @if ($clockChanges['changes'] !== [])
+                <ul class="space-y-2 text-sm">
+                    @foreach ($clockChanges['changes'] as $change)
+                        <li>
+                            <p class="font-medium">{{ $change['days'] }}</p>
+                            <p>{{ $change['reason'] }}</p>
+                            <p class="text-gray-500">{{ $change['confirmed'] }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </x-filament::section>
+    @endif
+
     <x-filament::section :heading="__('Interim replies and extensions')" :description="__('An interim reply tells the citizen why more time is needed; the deadline moves only once an extension approves it. Oldest first.')">
         @php($interimReplies = $this->interimReplies())
         @if ($interimReplies === [])

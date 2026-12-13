@@ -63,7 +63,9 @@ use App\Actions\Evidence\ListCaseEvidence;
 use App\Actions\Evidence\OpenEvidence;
 use App\Actions\Messaging\CaseThread;
 use App\Actions\Sla\ApproveExtension;
+use App\Actions\Sla\ConfirmClockChange;
 use App\Actions\Sla\EscalateManually;
+use App\Actions\Sla\ListClockChanges;
 use App\Actions\Sla\ListInterimReplies;
 use App\Actions\Sla\SendInterimReply;
 use App\Domain\Cases\AppealDecision;
@@ -268,6 +270,9 @@ final class CasePage extends Page
     #[Locked]
     public int $auditShown = self::AUDIT_PAGE;
 
+    /** Who confirms a clock change, as sla.confirm_clock_change (Q67). */
+    private const CLOCK_CONFIRMERS = ['supervisor', 'office_head', 'grievance_office_head'];
+
     /** The audit events shown at first and added by each "Show older". */
     private const AUDIT_PAGE = 50;
 
@@ -276,6 +281,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request */
     private ?array $clocks = null;
+
+    /** @var ?array{waiting: bool, changes: list<array{from_days: int, to_days: int, reason: ?string, confirmed_by_name: ?string, confirmed_at: string}>} read once per request and again after a change */
+    private ?array $clockChanges = null;
 
     /** @var ?list<array<string, mixed>> read once per request; a note added shows on the next render */
     private ?array $notes = null;
@@ -500,6 +508,34 @@ final class CasePage extends Page
             'appeals' => $case['appeal_count'],
             'consent_missing' => $case['consent_missing'],
             'duplicate_suspected' => $case['duplicate_suspected'],
+        ];
+    }
+
+    /**
+     * Clock changes on the case (Q67): whether one is waiting after a
+     * category or urgent change, and the confirmed ones, newest first,
+     * ready to show.
+     *
+     * @return array{waiting: bool, changes: list<array{days: string, reason: string, confirmed: string}>}
+     */
+    public function clockChanges(): array
+    {
+        try {
+            $read = $this->clockChanges ??= app(ListClockChanges::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return [
+            'waiting' => $read['waiting'],
+            'changes' => array_map(fn (array $change): array => [
+                'days' => __(':from days to resolve, now :to days', ['from' => $change['from_days'], 'to' => $change['to_days']]),
+                'reason' => $change['reason'] ?? __('Not recorded'),
+                'confirmed' => __('Confirmed by :name, :at', [
+                    'name' => $change['confirmed_by_name'] ?? __('a former member of staff'),
+                    'at' => MyWorkPage::time($change['confirmed_at']),
+                ]),
+            ], $read['changes']),
         ];
     }
 
@@ -2943,6 +2979,11 @@ final class CasePage extends Page
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(ClearUrgent::class)->handle(
                     $this->user(), $this->case, self::reason($data), StaffAddress::current(),
                 ) !== '')),
+            $this->reasoned('confirm_clock_change', __('Confirm the clock change'), 'heroicon-o-arrow-path', __('The case takes the SLA policy of its category and urgent flag as it stood when the case was registered. Its running clocks are worked out again from their start, so a deadline may move earlier.'))
+                ->visible(fn (): bool => $this->clockChanges()['waiting'] && $this->actsAs(self::CLOCK_CONFIRMERS))
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(ConfirmClockChange::class)->handle(
+                    $this->user(), $this->case, self::reason($data), StaffAddress::current(),
+                ) !== '')),
             $this->reasoned('escalate', __('Escalate'), 'heroicon-o-arrow-trending-up', __('The case goes one level above both its own level and yours, and the people at that level are alerted.'))
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): int => app(EscalateManually::class)->handle(
                     $this->user(), $this->case, self::reason($data), StaffAddress::current(),
@@ -2982,6 +3023,7 @@ final class CasePage extends Page
         $this->translations = null;
         $this->replies = null;
         $this->clocks = null;
+        $this->clockChanges = null;
         $this->appeal = null;
         $this->conflicts = null;
         $this->parties = null;
