@@ -2744,3 +2744,12 @@ Migration `2026_12_10_016800_share_exclusions_on_merge.php` (domain-model.md §3
 - The nightly `cases.check_exclusions` derives the same rows, so it repairs nothing after a merge.
 
 `tests/Database/ReportedPartyTest.php` covers it. `down()` drops the trigger and function and restores the 015600 view and its comment.
+
+## Interim replies kept from the worker (issue #735)
+Migration `2026_12_10_016900_keep_interim_replies_from_worker.php` (threat model TM-6.1; Q203).
+
+- **`sla.interim_replies`** and **`sla.extensions`**: `gms_worker` loses `SELECT` and its `worker_reads` policies. Staff keep `case_visible`. The worker runs the evidence scan, so a parser bug could otherwise read every officer's explanation to a citizen.
+- The worker keeps `sla.case_clocks`, `sla.clock_pauses`, `sla.escalation_events` and `sla.escalation_alerts`. `sla.cases_to_escalate` and `analytics.refresh_case_facts` are SECURITY DEFINER and read the two tables as their owner.
+
+`tests/Database/RoleMatrixTest.php` covers it: the reviewed grants no longer list the two tables, and the worker gets a permission error on both. `down()` restores the grants and policies from 002700.
+
