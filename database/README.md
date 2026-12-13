@@ -2513,3 +2513,8 @@ Migration `2026_12_10_014600_create_clock_change_waiting.php` lets the C05 case 
 - `sla.policy_version_at` stays private to the owner.
 
 `App\Actions\Sla\ListClockChanges` reads it, with the confirmed changes of `sla.policy_changes`, newest first. `CaseClockChangePageTest` covers it.
+
+## The unseal page reads the unseal window (issue #544)
+Migration `2026_12_10_014700_grant_unseal_window.php` lets `gms_staff` call `identity.unseal_window()`, the 24 hours an approved unseal stays open (threat-model.md §6.4). The C12 page shows until when the person who asked may read the identity, with the same figure `identity.unseal_read` checks. The function returns a constant and reads no table.
+
+`App\Actions\Identity\ListUnsealRequests` reads `identity.unseal_requests` and `identity.unseal_approvals` under RLS: the requests on the cases the person sees, newest first, each with its decisions. It never reads the vault. `UnsealPageTest` covers it.
