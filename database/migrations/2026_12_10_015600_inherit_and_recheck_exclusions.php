@@ -153,7 +153,7 @@ return new class extends OwnerMigration
             <<<'SQL'
             CREATE TABLE cases.exclusion_checks (
                 id uuid PRIMARY KEY DEFAULT uuidv7(),
-                checked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+                checked_at timestamptz NOT NULL DEFAULT now(),
                 cases_checked integer NOT NULL CHECK (cases_checked >= 0),
                 cases_repaired integer NOT NULL CHECK (cases_repaired BETWEEN 0 AND cases_checked),
                 missing integer NOT NULL CHECK (missing >= 0),
