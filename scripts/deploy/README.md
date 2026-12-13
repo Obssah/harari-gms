@@ -7,6 +7,7 @@ Port list part 8; ADR-0018 (CI/CD), ADR-0024 (staging).
 | `smoke.sh` | Checks a deployed site after a release. It only reads: it never files a case or signs in. | Ported from the ITA portal |
 | `release.sh`, `pre-release.sh`, `rollback.sh` | Release folders, an atomic symlink switch, migrations after a database snapshot, the smoke test, and a rollback of the code if it fails | To be rewritten with the staging server (work plan step 4) |
 | `pre-release.sh`, `release.sh`, `rollback.sh`, `lib.sh` | Rewritten (#607): see "Releases" below. The deploy workflow that calls them comes with the staging server | Written and tested; not yet run on a server |
+| `server/` | The staging server's own files: PHP-FPM pools, nginx sites, systemd units and the deploy account's sudo rule (#615): see "The server's own files" below | Written, checked with nginx 1.24, PHP-FPM 8.3 and systemd-analyze; not yet on a server |
 
 ## `smoke.sh`
 
@@ -114,3 +115,41 @@ ssh deploy@staging GMS_DEPLOY_BASE=/srv/gms /srv/gms/current/scripts/deploy/roll
 - **`rollback.sh`** points `current` back at the release before, reloads, and records the failed release. It works once: a second run does not flip back. **Migrations are never reversed.** They expand first and contract in a later release, so the release before still runs on the new schema.
 
 **Tested by:** `tests/Unit/DeployReleaseTest.php` runs the three scripts for real against a server layout in a temporary folder, with a stub `php` that records each command and the settings it ran under. Sixteen changes to the scripts were each caught by the test. One change cannot be seen by it: replacing the one-rename switch with a delete and a new link gives the same end state, so the switch is checked by reading `switch_current` in `lib.sh`.
+
+## The server's own files
+
+`server/` holds what the staging server needs besides the releases, for the layout above (ADR-0024). Each file says where it is copied. The account is `deploy`, the host names `gms.staging.example` and `staff.gms.staging.example`: change them to the real ones (Q22, Q30).
+
+| File | Process | What it sets |
+|---|---|---|
+| `php-fpm/gms-citizen.conf`, `php-fpm/gms-staff.conf` | `citizen`, `staff` | One pool per site. `clear_env = yes`; the pool passes only `APP_CONFIG_CACHE` and `APP_ROUTES_CACHE`, so the site runs on the config `release.sh` cached from its own env file. Upload limits fit the 5 MB evidence limit. |
+| `nginx/gms-citizen.conf`, `nginx/gms-staff.conf` | `citizen`, `staff` | TLS 1.3, basic auth (staging only), `root` in `current/public`, and `$realpath_root`, so a request runs one release from start to end. Only `/index.php` runs PHP. |
+| `systemd/gms-worker.service` | `worker` | `queue:work` on the `evidence-scan` and `default` queues. |
+| `systemd/gms-sender.service`, `systemd/gms-scheduler.service` | `sender`, `scheduler` | `schedule:work`; `routes/console.php` gives each its own commands (#613). |
+| `systemd/gms-upload-sweep.service`, `.timer` | `staff` | `gms:upload-temp-sweep` every minute, with the staff config (ADR-0028). |
+| `sudoers/gms-deploy` | — | What `GMS_RELOAD_CMD` may run as root, and nothing else. |
+
+Every unit runs as `deploy` from `/srv/gms/current`, can write only `shared/storage`, and has `ProtectSystem=strict`, `PrivateTmp`, `NoNewPrivileges` and the other protections in the files.
+
+**No address or user agent for citizens** (CLAUDE.md; TM-1.1). On staging this nginx is the edge, so the citizen site's file does what citizen-edge does in production:
+- its access log has no address, user agent or query string, and every request PHP answers shows as `/index.php`, so no case id or letter code is logged;
+- its error log takes only `emerg` lines, because nginx writes the client's address into every error about a request (Q183);
+- PHP gets no `REMOTE_ADDR`, and `User-Agent`, `X-Forwarded-For`, `X-Real-IP`, `Forwarded` and `True-Client-IP` reach it empty;
+- the rate limit counts by address in nginx's memory only.
+
+The staff site passes addresses on: `GuardStaffSite` checks them against `GMS_STAFF_NETWORKS`, and the audit log keeps them (architecture.md §6).
+
+**After a release.** `queue:restart` stops the worker after its job and systemd starts it on the new release. `schedule:work` keeps the release it started on, so `GMS_RELOAD_CMD` restarts the sender and the scheduler. With `sudoers/gms-deploy` installed, `deploy.env` holds:
+
+```
+GMS_RELOAD_CMD='sudo -n /usr/bin/systemctl reload php8.4-fpm.service && sudo -n /usr/bin/systemctl restart gms-scheduler.service gms-sender.service'
+```
+
+**Each env file names its process.** `release.sh` refuses a `shared/env/<process>.env` whose `GMS_SITE` is not `<process>`: a copied file would run the citizen site with the staff panel, or let the scheduler take the sender's commands.
+
+**On staging only.** Production splits these across VMs and gives the sender its own OS user and key (architecture.md §3.1); its files come with the production servers (ADR-0018).
+
+**Tested by:**
+- `tests/Unit/DeployServerFilesTest.php` reads the files: every process in `lib.sh` has its pool or unit, with its own cached config; the citizen site passes no address or user agent and logs none; the sudo rule restarts exactly the units that run `schedule:work`. Nineteen changes to the server files, `lib.sh` and `release.sh` were each caught by this test or the next.
+- `tests/Unit/DeployReleaseTest.php`: `release.sh` refuses an env file for another process, or one with no `GMS_SITE`, even when the deploy account's own shell sets one.
+- By hand, with nginx 1.24 and PHP-FPM 8.3 from Ubuntu 24.04 and a page that prints what PHP receives: the citizen site got no address, user agent or forwarded address, the staff site got all of them, `SCRIPT_FILENAME` named the release folder rather than `current`, and the pool's environment held only the two cache settings. `nginx -t`, `php-fpm -t` and `systemd-analyze verify` pass.

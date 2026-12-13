@@ -1,0 +1,12 @@
+# Runs gms-upload-sweep.service every minute on each staff server (ADR-0028).
+# (ADR-0024; scripts/deploy/README.md, "The server's own files").
+# Copy to /etc/systemd/system/, then: systemctl daemon-reload; systemctl enable --now gms-upload-sweep.timer
+[Unit]
+Description=GMS staff upload sweep, every minute
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
