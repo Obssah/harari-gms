@@ -214,6 +214,12 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
   - **control 5,** the alert: Lane 2, observability
   - **control 6,** keeping the receipt: Lane 2 screens
 
+- **Result (2026-12-13, #639): test 3b.** `tests/Database/ReceiptPinTimingTest.php`.
+  - *Counted:* a right PIN, a wrong PIN and an unknown receipt each make exactly one Argon2id check, against a hash with the same parameters as a stored PIN hash. While a receipt is locked, known or unknown, no check is made. So the time of an answer tells a guesser neither whether the PIN was right nor whether the receipt exists.
+  - *Measured:* at a cost near production (19 MiB, two passes), the median times to check a right and a wrong PIN, over 11 interleaved rounds, are within 10% of each other.
+  - Four faults put into `OpenReceipt` on purpose were each caught: no work for an unknown receipt, a cheaper dummy hash, and a check made while a known or an unknown receipt is locked.
+  - The same measurement at the production cost, on the production VM, waits for staging (Q30).
+
 **Residual:** an attacker needs both a database copy and use of OpenBao's `receipt-pepper` key to attempt offline guessing, and then still faces about 2⁸⁰ receipts per PIN combination. Online guessing is bounded by control 4. Rated **Low**.
 
 ### 6.2 DEV-2: the staff second factor (LEG-39 vs ADR-0023)
