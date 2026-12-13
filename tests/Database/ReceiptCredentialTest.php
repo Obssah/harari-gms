@@ -242,6 +242,57 @@ it('opens every case of a receipt, and a merged case shows its primary case', fu
         ->and($view->closure_reason)->toBeNull();
 });
 
+it('computes what the citizen sees only from the state and closure reason, whatever the other attributes (domain model §1.8 rule 6)', function () {
+    $primary = $this->case('GMS-2019-000705', null);
+    rcForce($primary, ['state' => 'awaiting_citizen']);
+    $proof = $this->open->handle($this->code->display(), '492107')->proofs[$this->case];
+
+    // The §1.5 table: state (and closure reason) => [stage, sub-note, closure reason shown].
+    $expected = [
+        'registered' => ['received', null, null],
+        'triage' => ['initial_review', null, null],
+        'assigned' => ['being_looked_into', null, null],
+        'investigation' => ['being_looked_into', null, null],
+        'awaiting_citizen' => ['being_looked_into', 'information_needed', null],
+        'on_hold' => ['being_looked_into', 'paused', null],
+        'pending_approval' => ['being_looked_into', null, null],
+        'resolved' => ['decision_made', null, null],
+        'appeal' => ['appeal', null, null],
+        'closed resolved' => ['closed', null, 'resolved'],
+        'closed appeal_dismissed' => ['closed', null, 'appeal_dismissed'],
+        'closed redirected' => ['closed', null, 'redirected'],
+        'closed not_accepted' => ['closed', null, 'not_accepted'],
+        'closed withdrawn' => ['closed', null, 'withdrawn'],
+        'closed no_response' => ['closed', null, 'no_response'],
+        // A merged case shows its primary case.
+        'closed merged' => ['being_looked_into', 'information_needed', null],
+    ];
+    // Attributes that must not change what the citizen sees.
+    $variants = [
+        'plain' => [],
+        'sensitive' => ['sensitivity' => 'sensitive'],
+        'sea_sh' => ['sensitivity' => 'sea_sh'],
+        'urgent' => ['is_urgent' => true],
+        'escalated' => ['escalation_level' => 3],
+        'flagged' => ['flags' => '{duplicate_suspected,retaliation_reported}'],
+        'transferred' => ['transfer_count' => 2],
+    ];
+
+    $seen = [];
+    foreach (array_keys($expected) as $row) {
+        [$state, $reason] = array_pad(explode(' ', $row), 2, null);
+        foreach ($variants as $variant => $columns) {
+            rcForce($this->case, $columns + ['state' => $state, 'closure_reason' => $reason, 'closed_at' => $reason === null ? null : now(),
+                'primary_case_id' => $reason === 'merged' ? $primary : null,
+                'sensitivity' => 'normal', 'is_urgent' => false, 'escalation_level' => 0, 'flags' => '{}', 'transfer_count' => 0]);
+            $view = rcView($this->case, $proof);
+            $seen[$row][$variant] = [$view->public_stage, $view->public_note, $view->closure_reason];
+        }
+    }
+
+    expect($seen)->toBe(array_map(fn (array $shown): array => array_fill_keys(array_keys($variants), $shown), $expected));
+});
+
 it('computes the same public stage in the database as in PHP', function (CaseState $state) {
     expect(DB::scalar('SELECT cases.public_stage(?)', [$state->value]))->toBe(PublicStage::of($state)->value);
 })->with(CaseState::cases());
