@@ -165,13 +165,13 @@ it('answers an open request', function () {
 
     Livewire::test(HelpRequestsPage::class)
         ->assertTableActionExists('answer', fn (Action $action) => $action->getModalDescription() === 'The office that asked reads your answer on the case. Answering is final.', $this->open)
-        ->callTableAction('answer', $this->open, ['answer' => 'Synthetic: yes, we hold it.'])
+        ->callTableAction('answer', $this->open, ['answer' => 'Synthetic: the permit is on file.'])
         ->assertHasNoTableActionErrors()
         ->assertNotified('Saved')
         ->assertTableActionHidden('answer', $this->open);
 
     expect(hibAsOwner(fn () => DB::select('SELECT status, reply, closed_by, closed_role FROM cases.help_requests WHERE id = ?', [$this->open])))
-        ->toEqual([(object) ['status' => 'answered', 'reply' => 'Synthetic: yes, we hold it.', 'closed_by' => $this->helper->id, 'closed_role' => 'case_officer']]);
+        ->toEqual([(object) ['status' => 'answered', 'reply' => 'Synthetic: the permit is on file.', 'closed_by' => $this->helper->id, 'closed_role' => 'case_officer']]);
 });
 
 it('lets the office head decline an open request with a reason', function () {
@@ -185,13 +185,13 @@ it('lets the office head decline an open request with a reason', function () {
 
     Livewire::test(HelpRequestsPage::class)
         ->assertTableActionExists('decline', fn (Action $action) => $action->getModalDescription() === 'A supervisor or office head of the office asked declines a request, with a reason the office that asked reads. Declining is final.', $this->overdue)
-        ->callTableAction('decline', $this->overdue, ['reason' => 'Synthetic: we never issued that permit.'])
+        ->callTableAction('decline', $this->overdue, ['reason' => 'Synthetic: no such permit here.'])
         ->assertHasNoTableActionErrors()
         ->assertNotified('Saved')
         ->assertTableActionHidden('decline', $this->overdue);
 
     expect(hibAsOwner(fn () => DB::select('SELECT status, reply, closed_by, closed_role FROM cases.help_requests WHERE id = ?', [$this->overdue])))
-        ->toEqual([(object) ['status' => 'declined', 'reply' => 'Synthetic: we never issued that permit.', 'closed_by' => $this->head->id, 'closed_role' => 'office_head']]);
+        ->toEqual([(object) ['status' => 'declined', 'reply' => 'Synthetic: no such permit here.', 'closed_by' => $this->head->id, 'closed_role' => 'office_head']]);
 });
 
 it('does not answer a request that was closed first', function () {
