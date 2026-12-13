@@ -192,6 +192,7 @@ Found while checking. Each has a question or a follow-up; none is changed here.
   - "refuses an empty body and a body of the wrong type or size, and runs nothing", for each of the 19 writes and both bodies (38 cases): the answer is 422, the wrong body's field is named, and no case, audit event or sign-in challenge is added.
 
   Laravel's own 422 answers carry `Cache-Control: no-cache, private`, not the `no-store` of the API's other answers. They hold only the field messages, never the input. The staff console's forms are validated by Filament and are not in this test, so V2.2 stays partly met.
+- **Result (2026-12-13, #830): the citizen API's error answers are not kept either (V14.3, V4.1).** A `respond` hook in `bootstrap/app.php` sets `Cache-Control: no-store, private` and `Pragma: no-cache` on every answer Laravel builds from an exception under `api/*`: the 422 of #828, a backstop limiter's 429, a 404 and a 405. `tests/Feature/Api/ApiErrorNoStoreTest.php` checks each of them, and that a 404 page outside the API keeps its own headers. With the hook taken out, 4 of its 5 cases fail.
 
 ## 4. Tools the "asked for" column names that are not in this repository
 - **Semgrep** (V1.2, V1.3, V1.5, V11.1, V11.2, V11.5), the **ZAP** baseline and **Coraza CRS** wait for staging (Q30; threat model Result #731). For V11.1 a Pest test does the job instead (`CryptoDiscoveryTest`, threat model Result #669).
