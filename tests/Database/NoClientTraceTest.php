@@ -113,7 +113,9 @@ it('finds a mark wherever one is left, so an empty result means something', func
     DB::insert('INSERT INTO nct_probe.plain VALUES (?)', ['seen from '.NCT_FORWARDED]);
     DB::insert("INSERT INTO nct_probe.raw VALUES (convert_to(?, 'UTF8'))", [NCT_AGENT]);
     DB::statement('SET LOCAL ROLE gms_citizen');
-    Log::warning('a request from '.NCT_ADDRESS);
+    // Written past the log scrubber (#693), which would mask the address,
+    // as a handler that skipped it would.
+    file_put_contents(test()->nctLog, 'a request from '.NCT_ADDRESS."\n", FILE_APPEND);
     Cache::put('nct-probe', ['agent' => NCT_AGENT], 60);
 
     expect(nctTraces())->toBe(['nct_probe.plain', 'nct_probe.raw', 'log', 'cache']);

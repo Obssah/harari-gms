@@ -20,6 +20,7 @@ use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
 use App\Domain\Evidence\EvidenceKind;
 use App\Domain\Evidence\EvidenceLimits;
+use App\Domain\Evidence\EvidenceQuotaReached;
 use App\Domain\Evidence\EvidenceRefused;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ContactAddress;
@@ -131,6 +132,13 @@ final class CaseController
                     (string) file_get_contents($file->getRealPath()),
                     EvidenceKind::from($request->string('kind', EvidenceKind::File->value)->toString()),
                 );
+            } catch (EvidenceQuotaReached) {
+                // All citizens' files for the day are in (TM-6.4, Q193): the
+                // file can be sent again from midnight, Addis Ababa time.
+                $now = CarbonImmutable::now('Africa/Addis_Ababa');
+
+                return NoStore::json(['message' => __('api.evidence.quota')], 503)
+                    ->header('Retry-After', (string) max(1, (int) $now->diffInSeconds($now->addDay()->startOfDay())));
             } catch (EvidenceRefused $e) {
                 // The database's own limit on files per case is a state of the
                 // case; everything else is about the file.

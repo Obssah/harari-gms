@@ -7,6 +7,7 @@
     "api.error.language": "ያልታወቀ ቋንቋ። ከእነዚህ አንዱን ይጠቀሙ፦ :languages።",
     "api.error.proof_needed": "ማረጋገጫውን ፈትተው እንደገና ይላኩ።",
     "api.error.too_many": "በጣም ብዙ ጥያቄዎች። ጥቂት ይጠብቁና እንደገና ይሞክሩ።",
+    "api.evidence.quota": "ዛሬ ተጨማሪ ፋይሎችን መቀበል አንችልም። ፋይሉን ነገ እንደገና ይላኩ፤ ጉዳይዎ አይነካም።",
     "api.evidence.too_large": "ፋይሉ ከ5 ሜጋ ባይት ይበልጣል።",
     "api.evidence.too_many": "ይህ ጉዳይ የተፈቀደውን ከፍተኛ የፋይል ብዛት ይዟል።",
     "api.evidence.type": "ይህ ዓይነት ፋይል ተቀባይነት የለውም። ፒዲኤፍ፣ ፎቶ፣ የድምፅ ቅጂ ወይም የቢሮ ሰነድ ይላኩ።",

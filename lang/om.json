@@ -7,6 +7,7 @@
     "api.error.language": "Afaan hin beekamne. Isaan kana keessaa tokko fayyadamaa: :languages.",
     "api.error.proof_needed": "",
     "api.error.too_many": "Gaaffiin baay'ee ta'eera. Xiqqoo eegaatii irra deebi'aa yaalaa.",
+    "api.evidence.quota": "",
     "api.evidence.too_large": "Faayiliin MB 5 ol dha.",
     "api.evidence.too_many": "Dhimmi kun faayilota hangi isaa olaanaan hayyamame qaba.",
     "api.evidence.type": "Gosti faayilii kun hin fudhatamu. PDF, suuraa, sagalee waraabame ykn sanada waajjiraa ergaa.",
