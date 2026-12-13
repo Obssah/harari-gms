@@ -446,6 +446,12 @@ A user with several roles sees the union, always inside the exclusion set.
   - **Pages:** My work, the queues, search and the case page are closed to the administrator. The notification centre shows them no case, even though an escalation alert names them; the supervisor's centre shows it.
   - **HTTP:** `/cases/{id}` answers 403, and no GET route of either panel puts the case's reference or id in its page.
   - **A fix:** Livewire calls the case page's `mount` before Filament's own access check, so `CasePage` read the case and recorded a view before checking the role. It now checks the role first, so a person without a case role gets 403 and nothing about the case is read.
+- **Result (2026-12-13, #586): item 10, the desk receipt is kept nowhere.** `DeskFilingPageTest` (#568) already shows that the receipt is never in the clerk's page HTML or Livewire payload. `tests/Staff/DeskReceiptNeverKeptTest.php` adds the rest. A clerk files a case. The first text fails with the whole text in the gateway's error, as a careless client might write it, and the second text goes. After that:
+  - no log record written meanwhile holds the receipt, with or without its dashes;
+  - no row of any table holds it, and nor does any row hold the citizen's phone or PIN in clear (the receipt copy is sealed with contact-kek until it is sent, then cleared);
+  - the staff site has no route whose path or name speaks of a receipt or of printing, and the desk page has only its two actions, **File for a citizen** and **Add the scan**.
+
+  Logging the text, the form's data or the gateway's error each makes the test fail.
 
 ## 9. Findings and open points
 
