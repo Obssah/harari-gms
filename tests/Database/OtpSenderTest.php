@@ -302,3 +302,31 @@ it('alerts administrators once the day\'s budget of codes is spent', function ()
     expect($alerts($admin))->toBe(['otp_budget_spent sms 2001 @ 2027-07-02 09:30:01+03'])
         ->and($alerts($clerk))->toBe([]);
 });
+
+it('ignores quiet hours: a code goes at once, never through the outbox, and no step reads the local hour', function () {
+    // Quiet hours (notifications.md §10 rule 7) live in messaging.notice_time,
+    // which only the outbox uses. This test passes at any hour; run at night,
+    // it also shows the code going while an SMS notice would wait for 07:00.
+    $outbox = fn (): int => otsAs('owner', fn (): int => (int) DB::scalar('SELECT count(*) FROM messaging.notification_outbox'));
+    $before = $outbox();
+
+    otsStart();
+
+    expect($outbox())->toBe($before)
+        ->and(otsSend())->toBe(['claimed' => 1, 'sent' => 1, 'failed' => 0, 'skipped' => 0])
+        ->and(otsGateway()->sent)->toHaveCount(1);
+
+    $steps = ['citizen.start_phone_otp', 'citizen.verify_phone_otp', 'identity.guard_otp_challenge',
+        'messaging.claim_otp_codes', 'messaging.record_otp_code'];
+    $sources = otsAs('owner', fn (): array => DB::select(
+        "SELECT n.nspname || '.' || p.proname AS name, p.prosrc FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname || '.' || p.proname = ANY (?::text[]) ORDER BY 1",
+        ['{'.implode(',', $steps).'}'],
+    ));
+    sort($steps);
+
+    expect(array_column($sources, 'name'))->toBe($steps);
+    foreach ($sources as $source) {
+        expect($source->prosrc)->not->toMatch("/notice_time|local_day|::\\s*time\\b|time\\s*'|extract\\s*\\(\\s*hour|date_part\\s*\\(\\s*'hour'/i", $source->name);
+    }
+});
