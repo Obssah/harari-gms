@@ -49,10 +49,14 @@ function brpNotices(): array
     return $centre->notifications->map(fn (Notification $n): string => trim($n->getTitle().' '.$n->getBody()))->values()->all();
 }
 
-/** $hours ago, as the picker gives it: Addis Ababa time, to the minute. */
+/**
+ * $hours ago, as the picker gives it: Addis Ababa time, to the minute.
+ * Counted from the time the test started, so two calls give the same
+ * time even when a minute turns between them.
+ */
 function brpAgo(float $hours): string
 {
-    return CarbonImmutable::now(EthiopianCalendar::timezone())->subMinutes((int) round($hours * 60))->startOfMinute()->format('Y-m-d H:i:s');
+    return test()->brpNow->subMinutes((int) round($hours * 60))->startOfMinute()->format('Y-m-d H:i:s');
 }
 
 /** A breach recorded by the DPO $hours ago, as the site does. */
@@ -70,6 +74,7 @@ function brpEntry(string $id): array
 }
 
 beforeEach(function () {
+    $this->brpNow = CarbonImmutable::now(EthiopianCalendar::timezone());
     $this->granter = $this->staff('Granter Brp');
     $this->approver = $this->staff('Approver Brp');
     $this->dpo = brpStaff('dpo.brp@gms.invalid', 'dpo');
