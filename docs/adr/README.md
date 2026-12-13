@@ -58,6 +58,7 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0026](0026-letter-pdf.md) | Letter PDFs: dompdf with embedded Noto fonts, QR codes with chillerlan/php-qrcode | Proposed |
 | [0027](0027-desk-receipt-sms.md) | A desk filing's receipt reaches the citizen by SMS only, through the sealed receipt copy | Proposed |
 | [0028](0028-staff-upload-temporary-files.md) | A file staff upload waits briefly in a Livewire temporary file on the staff-web VM, deleted once sealed | Proposed |
+| [0029](0029-staff-security-keys.md) | Hardware security keys for the privileged staff roles, through web-auth/webauthn-lib behind our own Filament MFA provider | Proposed |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 
