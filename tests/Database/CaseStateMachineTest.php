@@ -107,6 +107,39 @@ function smRequestInformation(string $staffId, string $caseId): string
     }
 }
 
+/** T9 with its public reason and review date, as gms_staff (issue #154). Returns the hold id, or "error:<SQLSTATE>". */
+function smHold(string $staffId, string $caseId, string $reasonCode): string
+{
+    $reviewOn = now('Africa/Addis_Ababa')->addDays(14)->toDateString();
+    DB::beginTransaction();
+
+    try {
+        DB::statement('SET LOCAL ROLE gms_staff');
+        DB::select("SELECT set_config('app.staff_id', ?, true)", [$staffId]);
+        $id = (string) DB::scalar(
+            "SELECT cases.put_on_hold(?::uuid, ?, 'Synthetic: a court case decides this first.', 'en', ?::date, ?::inet)",
+            [$caseId, $reasonCode, $reviewOn, '10.20.0.5'],
+        );
+        DB::statement('RESET ROLE');
+        DB::select("SELECT set_config('app.staff_id', '', true)");
+        DB::commit();
+
+        return $id;
+    } catch (QueryException $e) {
+        DB::rollBack();
+
+        return 'error:'.$e->getCode();
+    }
+}
+
+/** Make the open information request on the case 28 days old: with no channel, T20 may follow (issue #150). */
+function smOverdue(string $caseId): void
+{
+    DB::statement('ALTER TABLE messaging.information_requests DISABLE TRIGGER USER');
+    DB::update("UPDATE messaging.information_requests SET opened_at = clock_timestamp() - interval '28 days 1 minute' WHERE case_id = ?", [$caseId]);
+    DB::statement('ALTER TABLE messaging.information_requests ENABLE TRIGGER USER');
+}
+
 /** A citizen transition, as the citizen functions will call it. */
 function smCitizen(string $caseId, string $action): string
 {
@@ -224,6 +257,12 @@ it('holds T2–T22 as rules, and nothing else', function () {
         ->and((int) DB::scalar("SELECT count(*) FROM cases.transition_rules WHERE to_state = 'closed' AND from_state = 'closed'"))->toBe(0);
 });
 
+it('reaches resolved only from pending_approval, by T12 (domain model §1.8 rule 2)', function () {
+    $into = DB::select("SELECT DISTINCT from_state, code FROM cases.transition_rules WHERE to_state = 'resolved' ORDER BY 1, 2");
+
+    expect(array_map(fn (object $r): string => "{$r->code} {$r->from_state}", $into))->toBe(['T12 pending_approval']);
+});
+
 it('walks a case from registered to closed, one audit event per transition', function () {
     smToInvestigation($this->case);
 
@@ -276,6 +315,121 @@ it('walks a case from registered to closed, one audit event per transition', fun
 
     $verify = DB::selectOne('SELECT * FROM audit.verify(NULL, NULL)');
     expect($verify->first_bad_id)->toBeNull();
+});
+
+it('shows gms_staff no row of any case table without app.staff_id (data model §11 rule 3)', function () {
+    smToInvestigation($this->case);
+    smRequestInformation($this->officer, $this->case);
+    smCitizen($this->case, 'provide_information');
+    smAct($this->officer, $this->case, 'propose_resolution', 'case_officer', ['reason' => 'remedied']);
+
+    // Every table with a case column the staff role may read: cases.cases
+    // itself and each table that refers to a case.
+    $tables = DB::select(<<<'SQL'
+        WITH t AS MATERIALIZED (
+          SELECT c.oid, format('%I.%I', n.nspname, c.relname) AS name, CASE WHEN c.oid = 'cases.cases'::regclass THEN 'id' ELSE 'case_id' END AS col
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition AND n.nspname <> 'information_schema' AND n.nspname !~ '^pg_'
+            AND (c.oid = 'cases.cases'::regclass OR EXISTS (
+                  SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'case_id' AND NOT a.attisdropped))
+        )
+        SELECT name, col FROM t WHERE has_column_privilege('gms_staff', t.oid, t.col, 'SELECT') ORDER BY 1
+        SQL);
+    $count = fn (?string $staffId, object $table): int => $this->asRole('gms_staff', $staffId,
+        fn (): int => (int) DB::scalar("SELECT count({$table->col}) FROM {$table->name} WHERE {$table->col} = ?", [$this->case]));
+
+    $seen = [];
+    $unseen = [];
+    foreach ($tables as $table) {
+        if ($count($this->officer, $table) > 0) {
+            $seen[] = $table->name;
+        }
+        if ($count(null, $table) > 0) {
+            $unseen[] = $table->name;
+        }
+    }
+
+    expect(count($tables))->toBeGreaterThanOrEqual(40)
+        ->and($seen)->toContain('cases.cases', 'audit.events', 'messaging.information_requests', 'messaging.messages', 'sla.case_clocks', 'cases.resolution_proposals')
+        ->and($unseen)->toBe([]);
+});
+
+it('writes exactly one full case.state_changed event for each of T2–T22 (domain model §1.8 rule 7)', function () {
+    $other = $this->case('GMS-2019-000599', SM_OFFICE_A);
+    smForce($other, ['state' => 'investigation']);
+    $ref = 0;
+    // Each scenario: the state to start from, the steps before, and the
+    // transition itself: [actor, action, role, args].
+    $scenarios = [
+        'T2' => ['registered', [], ['triage', 'start_triage', 'triage_officer', []]],
+        'T3' => ['triage', [], ['triage', 'route_case', 'triage_officer', ['office' => SM_OFFICE_B]]],
+        'T4' => ['triage', [], ['triage', 'close_early', 'triage_officer', ['reason' => 'out_of_scope', 'closure' => 'redirected']]],
+        'T5' => ['assigned', [], ['officer', 'accept_case', 'case_officer', []]],
+        'T6' => ['investigation', [], ['officer', 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_B]]],
+        'T7' => ['investigation', [], ['officer', 'request_information', 'case_officer', []]],
+        'T8 by staff' => ['investigation', ['request'], ['officer', 'cancel_request', 'case_officer', []]],
+        'T8 by the citizen' => ['investigation', ['request'], ['citizen', 'provide_information', null, []]],
+        'T9' => ['investigation', [], ['supervisor', 'put_on_hold', 'supervisor', ['reason' => 'court_case']]],
+        'T10' => ['on_hold', [], ['supervisor', 'resume_case', 'supervisor', []]],
+        'T11' => ['investigation', [], ['officer', 'propose_resolution', 'case_officer', ['reason' => 'remedied']]],
+        'T12' => ['investigation', ['propose'], ['supervisor', 'approve_resolution', 'supervisor', ['step_up' => true]]],
+        'T13' => ['investigation', ['propose'], ['supervisor', 'return_proposal', 'supervisor', ['reason' => 'needs_evidence']]],
+        'T14' => ['resolved', [], ['citizen', 'lodge_appeal', null, []]],
+        'T15' => ['resolved', [], ['system', 'close_after_rating', null, []]],
+        'T16' => ['closed', [], ['citizen', 'lodge_appeal', null, []]],
+        'T17' => ['appeal', ['claim'], ['appellate', 'uphold_appeal', 'appellate_officer', ['reason' => 'new_facts', 'office' => SM_OFFICE_B, 'step_up' => true]]],
+        'T18' => ['appeal', ['claim'], ['appellate', 'dismiss_appeal', 'appellate_officer', ['reason' => 'decision_stands', 'step_up' => true]]],
+        'T19' => ['investigation', [], ['citizen', 'withdraw_case', null, []]],
+        'T20' => ['investigation', ['request', 'overdue'], ['supervisor', 'close_no_response', 'supervisor', []]],
+        'T21' => ['investigation', [], ['supervisor', 'merge_case', 'supervisor', ['primary' => $other, 'step_up' => true]]],
+        'T22' => ['closed', [], ['supervisor', 'reopen_case', 'supervisor', ['reason' => 'closed_in_error', 'step_up' => true]]],
+    ];
+
+    $done = [];
+    foreach ($scenarios as $name => [$from, $before, [$actor, $action, $role, $args]]) {
+        $case = $this->case('GMS-2019-0006'.str_pad((string) ++$ref, 2, '0', STR_PAD_LEFT), SM_OFFICE_A);
+        smForce($case, ['state' => $from] + ($from === 'closed'
+            ? ['closure_reason' => $name === 'T16' ? 'redirected' : 'no_response', 'closed_at' => now()]
+            : []));
+        foreach ($before as $step) {
+            match ($step) {
+                'request' => expect(smRequestInformation($this->officer, $case))->not->toStartWith('error:'),
+                'propose' => expect(smAct($this->officer, $case, 'propose_resolution', 'case_officer', ['reason' => 'remedied']))->toBe('T11'),
+                'claim' => smClaim($case, $this->appellate),
+                // No channel, so 28 days with no reply (issue #150).
+                'overdue' => smOverdue($case),
+            };
+        }
+        $state = smCase($case)->state;
+        $count = count(smEvents($case));
+
+        $code = match ($actor) {
+            'citizen' => smCitizen($case, $action),
+            'system' => smSystem($case, $action),
+            default => match ($action) {
+                'request_information' => str_starts_with(smRequestInformation($this->officer, $case), 'error:') ? 'error' : 'T7',
+                // A hold needs its public reason and review date (issue #154).
+                'put_on_hold' => str_starts_with(smHold($this->supervisor, $case, (string) $args['reason']), 'error:') ? 'error' : 'T9',
+                default => smAct(test()->{$actor}, $case, $action, (string) $role, $args),
+            },
+        };
+
+        $events = array_values(array_filter(
+            array_slice(smEvents($case), $count),
+            fn (object $e): bool => $e->action === 'case.state_changed',
+        ));
+        expect($code)->toBe(explode(' ', $name)[0], $name)
+            ->and($events)->toHaveCount(1, $name);
+        $data = json_decode($events[0]->data, true, 512, JSON_THROW_ON_ERROR);
+        expect([$data['transition'], $data['action'], $data['from'], $data['to']])
+            ->toBe([strtolower($code), $action, $state, smCase($case)->state], $name)
+            ->and($events[0]->actor_kind)->toBe(in_array($actor, ['citizen', 'system'], true) ? $actor : 'staff', $name)
+            ->and($events[0]->actor_role)->toBe($role, $name)
+            ->and($data['reason_code'] ?? null)->toBe($args['reason'] ?? null, $name);
+        $done[] = $code;
+    }
+
+    expect(array_values(array_unique($done)))->toBe(array_map(fn (int $n): string => "T{$n}", range(2, 22)));
 });
 
 it('refuses a state change outside the transition function, even for the owner', function () {
