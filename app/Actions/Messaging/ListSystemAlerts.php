@@ -11,9 +11,10 @@ use Illuminate\Support\Facades\DB;
  * The system alerts in the staff notification centre (notifications.md
  * §6; issue #208; Q72), newest first, for the signed-in person's roles:
  * a missing holiday calendar, a shutdown still declared after 7 days,
- * citizen notices failing on a channel, the day's phone codes spent, and
- * the nightly exclusion re-check repairing cases (for the DPO). They
- * belong to no case and hold no case data.
+ * citizen notices failing on a channel, the day's phone codes spent, the
+ * nightly exclusion re-check repairing cases (for the DPO), and the sender
+ * reaching its cap on contact reads (for administrators and the DPO).
+ * They belong to no case and hold no case data.
  *
  * They share the centre's one "seen until" mark (Q58): an alert is
  * unread when its time is after it. The shutdown reminder's time moves

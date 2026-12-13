@@ -23,4 +23,7 @@ enum SystemAlertKind: string
 
     /** The nightly exclusion re-check repaired the exclusions of at least one case (threat model §6.8; Q188), one per such run in the past 7 days. Dated at the run; tries is the cases checked, failed the cases repaired. For the DPO. */
     case ExclusionDrift = 'exclusion_drift';
+
+    /** The sender read 600 citizen contacts within an hour, the cap, and stopped (threat model §6.7; Q189). One alert, dated at the last read in the past 24 hours that reached the cap; tries is the reads in those 24 hours. For administrators and the DPO. */
+    case ContactReadsCapped = 'contact_reads_capped';
 }

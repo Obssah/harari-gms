@@ -110,6 +110,21 @@ function sysAttempts(string $channel, int $tries, int $failed, int $minutesAgo =
     }
 }
 
+/** $count contact reads by the sender, the first at $first (an SQL time) and then one every $everySeconds. */
+function sysReads(string $first, int $count, int $everySeconds = 0): void
+{
+    $outbox = (string) DB::scalar(
+        "INSERT INTO messaging.notification_outbox (case_id, channel, template_key, locale, events, status, created_at, available_at)
+         VALUES (?, 'sms', 'citizen.notice.generic', 'om', '{t3}', 'sending', ?::timestamptz - interval '2 days', ?::timestamptz - interval '2 days') RETURNING id",
+        [test()->case('GMS-2019-0092'.str_pad((string) DB::scalar('SELECT count(*) + 1 FROM messaging.notification_outbox'), 3, '0', STR_PAD_LEFT), null), SYS_AT, SYS_AT],
+    );
+    DB::insert(
+        "INSERT INTO messaging.contact_reads (outbox_id, created_at)
+         SELECT ?, ({$first})::timestamptz + make_interval(secs => i * ?) FROM generate_series(0, ? - 1) AS i",
+        [$outbox, $everySeconds, $count],
+    );
+}
+
 beforeEach(function () {
     $this->granter = $this->staff('Granter Sys');
     $this->approver = $this->staff('Approver Sys');
@@ -237,6 +252,49 @@ it('shows the DPO a real run that repaired a case, without naming it', function 
         ->and($items[0])->toMatchArray(['tries' => $cases, 'failed' => 1, 'eth_year' => null, 'days' => null, 'channel' => null, 'unread' => true])
         ->and(NotificationsPage::alertLabel($items[0]))
         ->toBe("The nightly check repaired the exclusions of 1 of {$cases} cases. The audit log lists them as case.exclusions_repaired.");
+});
+
+it('tells administrators and the DPO for 24 hours when the sender read 600 contacts within an hour (threat model §6.7; Q189)', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    $dpo = sysStaff('Dpo Sys', 'dpo');
+    $head = sysStaff('Head Sys', 'grievance_office_head');
+
+    // One read exactly an hour before 09:30, 598 in between, one at 09:30: the hour up to 09:30 holds 599, as the cap counts.
+    sysReads("'2027-07-01 08:30:00+03'", 1);
+    sysReads("'2027-07-01 08:31:00+03'", 598, 5);
+    sysReads("'2027-07-01 09:30:00+03'", 1);
+    expect(sysAlerts($admin))->toBe([])
+        ->and(sysAlerts($dpo))->toBe([]);
+
+    // One more a second later reaches 600.
+    sysReads("'2027-07-01 09:30:01+03'", 1);
+    expect(sysAlerts($admin))->toBe(['contact_reads_capped 601 @ 2027-07-01 09:30:01+03'])
+        ->and(sysAlerts($dpo))->toBe(['contact_reads_capped 601 @ 2027-07-01 09:30:01+03'])
+        ->and(sysAlerts($head))->toBe([])
+        // Reads after the time asked do not count.
+        ->and(sysAlerts($admin, '2027-07-01 09:30:00+03'))->toBe([])
+        // A day later it still shows, counting only that day's reads, and then it is gone.
+        ->and(sysAlerts($admin, '2027-07-02 09:30:00+03'))->toBe(['contact_reads_capped 1 @ 2027-07-01 09:30:01+03'])
+        ->and(sysAlerts($admin, '2027-07-02 09:30:01+03'))->toBe([]);
+
+    // Reaching it again later moves the alert on, so it is unread again.
+    sysReads("'2027-07-01 10:30:00+03'", 600, 1);
+    expect(sysAlerts($admin, '2027-07-01 11:00:00+03'))->toBe(['contact_reads_capped 1201 @ 2027-07-01 10:39:59+03']);
+});
+
+it('shows administrators the cap reached by the sender, without naming a case or contact', function () {
+    $admin = StaffUser::query()->findOrFail(sysStaff('Administrator Sys', 'administrator'));
+    sysReads("now() - interval '50 minutes'", 600, 1);
+
+    $items = array_values(array_filter(
+        (new ListSystemAlerts)->handle($admin)['items'],
+        fn (array $item): bool => $item['kind'] === SystemAlertKind::ContactReadsCapped,
+    ));
+
+    expect($items)->toHaveCount(1)
+        ->and($items[0])->toMatchArray(['tries' => 600, 'failed' => null, 'eth_year' => null, 'days' => null, 'channel' => null, 'unread' => true])
+        ->and(NotificationsPage::alertLabel($items[0]))
+        ->toBe('The notice sender reached its limit of 600 citizen contacts in an hour and stopped until the hour has room. It read 600 contacts in the past 24 hours. The audit log lists each as contact.resolved.');
 });
 
 it('shows nothing to a disabled administrator or someone without a staff id', function () {
