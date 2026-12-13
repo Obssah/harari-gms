@@ -161,12 +161,15 @@ it('lists the open requests in the person\'s languages, oldest first, with the t
 
 it('takes the translator\'s own translation, and then drops the request from the list', function () {
     $this->actingAs($this->harari);
+    Livewire::test(TranslationRequestsPage::class)
+        ->mountTableAction('translate', $this->first)
+        ->assertSeeInOrder(['The text to translate', TRQ_HARARI, 'Translation']);
     $try = fn (array $data) => Livewire::test(TranslationRequestsPage::class)->callTableAction('translate', $this->first, $data);
     $try(['text' => ''])->assertHasTableActionErrors(['text' => 'required']);
     $try(['text' => str_repeat('x', 20001)])->assertHasTableActionErrors(['text' => 'max']);
     expect(trqStored())->toBe([]);
 
-    $try(['text' => TRQ_TRANSLATION, 'original' => 'Synthetic: an edited original.'])
+    $try(['text' => TRQ_TRANSLATION])
         ->assertHasNoTableActionErrors()
         ->assertNotified('Saved')
         ->assertDontSee(TRQ_HARARI)

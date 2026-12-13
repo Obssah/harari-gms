@@ -16,6 +16,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Textarea;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -106,7 +107,7 @@ final class TranslationRequestsPage extends Page implements HasTable
                         'language' => is_string($record['into'] ?? null) ? $record['into'] : '',
                     ]))
                     ->schema(fn (array $record): array => [
-                        Textarea::make('original')->label(__('Text'))->default(is_string($record['body'] ?? null) ? $record['body'] : '')->disabled()->dehydrated(false)->rows(4),
+                        TextEntry::make('original')->label(__('The text to translate'))->state(is_string($record['body'] ?? null) ? $record['body'] : ''),
                         Textarea::make('text')->label(__('Translation'))->required()->maxLength(20000)->rows(6),
                     ])
                     ->action(fn (array $data, array $record, Action $action) => ConsoleChange::run($action, fn (): bool => app(SubmitTranslation::class)->handle(
