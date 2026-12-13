@@ -98,6 +98,41 @@ function nsdNewCase(): string
     ), '583921')->caseId;
 }
 
+/**
+ * A declared shutdown of $kind from $from, ended at $to when given (SQL
+ * expressions, each read once so the grant's five minutes hold).
+ */
+function nsdShutdown(string $kind, string $from, ?string $to = null): string
+{
+    $head = test()->staff('Head Nsd '.bin2hex(random_bytes(3)));
+    $from = DB::getPdo()->quote((string) DB::scalar("SELECT ({$from})::text"));
+    $id = (string) DB::scalar(
+        "WITH g AS (INSERT INTO access.step_up_grants (staff_user_id, action, granted_at, expires_at)
+                    VALUES (?, 'sla.shutdown_declare', {$from}, {$from}::timestamptz + interval '5 minutes') RETURNING id)
+         INSERT INTO sla.shutdown_declarations (kind, declared_by, declared_at, started_at, reason, public_note_key, declare_step_up_id)
+         SELECT ?, ?, {$from}, {$from}, 'Synthetic: the network is off.', 'sla.shutdown.internet', g.id FROM g RETURNING id",
+        [$head, $kind, $head],
+    );
+    if ($to !== null) {
+        nsdEndShutdown($id, $to);
+    }
+
+    return $id;
+}
+
+function nsdEndShutdown(string $id, string $to): void
+{
+    $head = (string) DB::scalar('SELECT declared_by FROM sla.shutdown_declarations WHERE id = ?', [$id]);
+    $to = DB::getPdo()->quote((string) DB::scalar("SELECT ({$to})::text"));
+    DB::update(
+        "WITH g AS (INSERT INTO access.step_up_grants (staff_user_id, action, granted_at, expires_at)
+                    VALUES (?, 'sla.shutdown_end', {$to}, {$to}::timestamptz + interval '5 minutes') RETURNING id)
+         UPDATE sla.shutdown_declarations SET ended_at = {$to}, ended_by = ?, end_recorded_at = {$to},
+                end_reason = 'Synthetic: it is back.', end_step_up_id = (SELECT id FROM g) WHERE id = ?",
+        [$head, $head, $id],
+    );
+}
+
 beforeEach(function () {
     $registered = app(RegisterCase::class)->handle(new Submission(
         channel: 'web', locale: 'om', description: 'Synthetic test complaint about a delayed permit.', descriptionLanguage: 'en',
@@ -429,4 +464,59 @@ describe('the records', function () {
             ->and($owner("DELETE FROM {$table} WHERE id = ?", $young))->toBe('SQLSTATE 55000')
             ->and($owner("DELETE FROM {$table} WHERE id = ?", $old))->toBe(1);
     })->with(['messaging.delivery_attempts', 'messaging.contact_reads']);
+});
+
+describe('a declared shutdown (#741, Q205)', function () {
+    it('holds every channel while an internet shutdown is in force, then sends what waited once it ends', function () {
+        $sms = nsdNotice('sms', createdAt: "clock_timestamp() - interval '2 hours'");
+        $push = nsdNotice('push', createdAt: "clock_timestamp() - interval '2 hours'");
+        $shutdown = nsdShutdown('internet', "clock_timestamp() - interval '3 hours'");
+
+        expect(nsdClaim())->toBe([])
+            ->and(nsdStatus($sms))->toBe('queued')
+            ->and(nsdStatus($push))->toBe('queued');
+
+        nsdEndShutdown($shutdown, "clock_timestamp() - interval '1 second'");
+        $claimed = nsdClaim();
+
+        expect(array_map(fn (object $n): string => $n->channel, $claimed))->toBe(['sms', 'push'])
+            ->and(nsdStatus($sms))->toBe('sending');
+    });
+
+    it('holds SMS alone during an SMS shutdown, and every channel when both are off', function () {
+        $sms = nsdNotice('sms');
+        $push = nsdNotice('push');
+        $shutdown = nsdShutdown('sms', "clock_timestamp() - interval '1 hour'");
+
+        $claimed = nsdClaim();
+        expect(array_map(fn (object $n): string => $n->id, $claimed))->toBe([$push])
+            ->and(nsdStatus($sms))->toBe('queued');
+
+        nsdEndShutdown($shutdown, "clock_timestamp() - interval '1 second'");
+        $later = nsdNotice('push');
+        nsdShutdown('both', "clock_timestamp() - interval '1 minute'");
+
+        expect(nsdClaim())->toBe([])
+            ->and(nsdStatus($sms))->toBe('queued')
+            ->and(nsdStatus($later))->toBe('queued');
+    });
+
+    it('takes no account of a shutdown that has ended, and still cancels a held notice no longer allowed', function () {
+        nsdShutdown('both', "clock_timestamp() - interval '2 days'", "clock_timestamp() - interval '1 day'");
+        $sms = nsdNotice('sms');
+
+        expect(array_map(fn (object $n): string => $n->id, nsdClaim()))->toBe([$sms]);
+
+        $email = nsdNotice('email');
+        nsdShutdown('internet', "clock_timestamp() - interval '1 minute'");
+
+        expect(nsdClaim())->toBe([])
+            ->and(nsdStatus($email))->toBe('cancelled');
+    });
+
+    it('lets no runtime role call the hold check itself', function () {
+        foreach (['gms_citizen', 'gms_staff', 'gms_worker', 'gms_report', 'gms_audit', 'gms_migrator'] as $role) {
+            expect(DB::scalar("SELECT has_function_privilege(?, 'messaging.channel_held(text, timestamptz)', 'EXECUTE')", [$role]))->toBeFalse($role);
+        }
+    });
 });

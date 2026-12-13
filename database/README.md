@@ -2762,3 +2762,12 @@ Migration `2026_12_10_016900_keep_interim_replies_from_worker.php` (threat model
 - `gms_worker` and `gms_report` have none, so nightly jobs and exports may read for longer.
 
 On a cluster where the roles script already ran, run it again (it is idempotent); connections opened before that keep the old settings until they reconnect. Tests act as a role with `SET ROLE`, which does not apply role settings, so these values never stop a test. The staff case search sets its own shorter timeout for its transaction (`SearchCases`, `GMS_SEARCH_TIMEOUT_MS`, 5 s). `tests/Database/RolesTest.php` checks the four roles' settings, and `tests/Database/CaseSearchTest.php` checks that a slow search is cancelled.
+
+## Notices held during a shutdown (issue #741)
+Migration `2026_12_10_017000_hold_notices_during_shutdowns.php` (notifications.md §7 point 4; Q205).
+
+- **`messaging.channel_held(channel, at)`:** true while a declared shutdown (`sla.shutdown_declarations`) stops that channel at that time. An `sms` shutdown stops SMS; an `internet` or `both` shutdown stops every channel. No runtime role may call it; the owner's functions do.
+- **`messaging.claim_notices`:** claims nothing on a held channel, so its notices stay `queued`. It still cancels due notices that are no longer allowed. When the shutdown ends, the waiting notices are due at once and go in the sender's batches.
+- **`messaging.queue_notice`:** an event joins any notice of the case and channel that is still `queued`, as well as one made in the last 15 minutes, so a case gets one notice per channel for everything that happened while it was held.
+
+`tests/Database/NoticeSenderTest.php`, "a declared shutdown (#741, Q205)", and `tests/Database/NotificationOutboxTest.php`, "adds events to a notice that is due but still queued …", cover it. `down()` restores both functions as 003300 and 003400 made them and drops `channel_held`.

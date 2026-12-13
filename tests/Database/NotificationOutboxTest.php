@@ -292,6 +292,15 @@ describe('queueing', function () {
         expect(array_map(fn (object $n): string => $n->events, nobNotices()))->toBe(['t3,message']);
     });
 
+    it('adds events to a notice that is due but still queued, as one held by a shutdown (#741)', function () {
+        nobSet(['push']);
+        nobPrior('push', 'queued', "clock_timestamp() - interval '3 hours'", "clock_timestamp() - interval '3 hours'");
+        nobQueue('message');
+        nobQueue('t7');
+
+        expect(array_map(fn (object $n): string => $n->events, nobNotices()))->toBe(['t3,message,t7']);
+    });
+
     it('ignores cancelled notices when merging', function () {
         nobSet(['push']);
         nobPrior('push', 'cancelled', 'clock_timestamp()', 'clock_timestamp()');
