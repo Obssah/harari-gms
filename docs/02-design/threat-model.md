@@ -125,6 +125,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-4.4 | S | Session theft on a shared office PC | 15-minute idle and 10-hour absolute timeouts; `__Host-` cookies; sessions listed and revocable | Medium | Session tests |
 | TM-4.5 | D | Internet shutdown cuts staff off (R6) | WoredaNet if available (Q26); outbox and clock pauses (SLA design §7) | Medium | — |
 
+- **Result (2026-12-13, #685): TM-4.4, the `__Host-` cookie.** On the staff site the session cookie is now `__Host-gms-staff-session`: Secure, HttpOnly, `Path=/`, no `Domain` (`StaffSiteServiceProvider::SESSION_COOKIE`). A browser keeps a `__Host-` cookie only on those terms, so no other host under the same domain can set or overwrite the staff session. The citizen site is unchanged. `tests/Staff/StaffSessionCookieTest.php` reads the cookies the sign-in page sends, the session and `XSRF-TOKEN`; it fails when the setting is taken out. The timeouts and the list of sessions were already tested (`StaffLockoutAndSessionTest.php`, `MySessionsTest.php`).
+
 ### 5.5 TB4: `staff-web` → database (the conflict-of-interest boundary)
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
@@ -136,6 +138,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-5.5 | T/R | A staff member changes a decision or a deadline and denies it | State only through `cases.transition`; append-only tables; hash-chained audit with anchors (data model §6, §8) | Low | Data model §11 tests 4, 7 |
 | TM-5.6 | E | Mass assignment or IDOR in a Filament form | Writes only through actions with explicit fields (ADR-0022 rule 2); `$fillable` empty | Low | Architecture tests |
 | TM-5.7 | I | **The intake clerk learns an anonymous filer's receipt** during assisted or paper filing (C14), and can later open the case as the filer | The receipt appears only on the citizen-facing handset or on a slip printed face-down; never on the clerk's screen, in the page payload or in a log; no reprint. The citizen types the PIN (staff console map C14) | Medium (a clerk who looks over the citizen's shoulder) | Pest: the C14 response and logs never contain the receipt |
+
+- **Result (2026-12-13, #687): TM-5.6, mass assignment.** The `$fillable` lists are not empty, but hold no column that grants anything: `StaffUser` takes `name` and `email`; `MfaRecoveryCode` takes `staff_user_id` and `code_hash`, which `StaffUser` uses to save new codes. Case data has no model (`FilamentWritesTest.php` item 3). `tests/Staff/ModelMassAssignmentTest.php` reads each table's columns from the database and checks that only those are fillable, so a new column starts out guarded, and that a mass assignment with status, password, authenticator secret, MFA confirmation, lockout or `used_at` keeps none of them. It fails when `status` is made fillable or a model is unguarded.
 
 ### 5.6 TB6: uploads → object store → scanner
 
@@ -261,6 +265,11 @@ Filament reads Eloquent models directly, not through our API. Every place Filame
 
 **Architecture tests** (architecture §11) fail if a case-linked resource enables global search or a bulk action without an allow-listed action class. The **leak tests** run each feature above against a seeded case with an excluded user.
 
+**Result (2026-12-13, #683): global search, database notifications and broadcasts are off by name.** The GMS has no Filament resources (`tests/Architecture/FilamentWritesTest.php`), so global search had nothing to search, but both panels still carried Filament's default search provider and broadcasting. Both panel providers now call `globalSearch(false)`, `databaseNotifications(false)` and `broadcasting(false)`.
+- `tests/Staff/PanelFeaturesOffTest.php`: both panels have no search provider, no database notifications, no broadcasts and no resources; My work and an admin page carry no global search field and no database-notifications component. It fails when the staff panel's lines are taken out.
+- `tests/Architecture/FilamentSearchTest.php`: no relation manager, no global search provider, and no use of Filament's global search or database-notifications components in App. It fails on a relation manager.
+- Staff search stays on C04, through the same scope (ADR-0005). Bulk actions: FilamentWritesTest item 2.
+
 ### 6.4 Break-glass unseal (AS1)
 The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
 
@@ -285,6 +294,15 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
   - the C12 screen and its `no-store` page
   - the reason-code list
   - the DPO's monthly report
+
+**Result (2026-12-13, #681): row 3, the revealed identity is kept nowhere.** `tests/Staff/UnsealPageTest.php` "keeps the revealed identity out of the session, the log, notifications, queued jobs and every table (threat model §6.4)" takes a request through both approvals to the one view, then reads:
+- the session;
+- every log message (a listener on `MessageLogged`, which hears a control line);
+- Filament's pop-up notifications, which Filament keeps in the cache until the browser pulls them (the two "Saved" are there; nothing with the name);
+- outside notifications and mail (none), and the queued jobs;
+- every table in the database, each row read whole as text (the case's description is found; the name and the person filed for are not: they are only in the vault, sealed).
+
+It fails when the page logs the name, puts it in the session, shows it in a pop-up, or writes anything to a table. The earlier lines of this section that list the C12 screen, its `no-store` page, the reason-code list and the monthly report as still to build are out of date: they are built (#544, #546, #590; §11 item 4 below lists their tests). The OpenBao policy is still to build.
 
 ### 6.5 The staff site's CSP (`unsafe-eval`)
 - **The citizen site** runs a strict CSP: nonces, `'self'` only, no `unsafe-eval`, no `unsafe-inline`.
