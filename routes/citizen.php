@@ -17,6 +17,9 @@ use App\Http\Controllers\Api\V1\SignInController;
 use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Api\V1\WalkInController;
+use App\Http\Controllers\Citizen\DeskDisplayEnrol;
+use App\Http\Controllers\Citizen\DeskDisplayPage;
+use App\Http\Controllers\Citizen\DeskDisplayReceipt;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
@@ -50,12 +53,25 @@ Route::get('letters/{code}', RedirectLetterCheck::class)
     ->middleware(NoIndexOutsideProduction::class)
     ->name('citizen.letters.redirect');
 
+// The citizen display of a walk-in desk (issue #623; ADR-0030, proposed):
+// it enrols once, then takes the receipts sealed for it. No session; the
+// display's own HttpOnly cookie, never cached, rate-limited.
+Route::prefix('desk-display')
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+    ->middleware([NoIndexOutsideProduction::class, 'throttle:citizen-desk-display'])
+    ->group(function (): void {
+        Route::post('enrol', DeskDisplayEnrol::class)->name('citizen.desk-display.enrol');
+        Route::get('receipt', DeskDisplayReceipt::class)->name('citizen.desk-display.receipt');
+    });
+
 Route::prefix('{locale}')
     ->where(['locale' => implode('|', Locales::all())])
     ->middleware([SetLocale::class, NoIndexOutsideProduction::class])
     ->group(function (): void {
         Route::view('/', 'citizen.home')->name('citizen.home');
         Route::get('letters/{code}', LetterCheckPage::class)->where('code', '[0-9A-Za-z]{1,64}')->middleware('throttle:citizen-letter-check')->name('citizen.letters.check');
+        // The page a walk-in desk's citizen display keeps open (issue #623; ADR-0030).
+        Route::get('desk-display', DeskDisplayPage::class)->middleware('throttle:citizen-desk-display')->name('citizen.desk-display');
     });
 
 /*

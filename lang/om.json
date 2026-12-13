@@ -142,5 +142,19 @@
     "report.scope_office": "",
     "report.scope_region": "",
     "report.title": "",
-    "staff.alert": ""
+    "staff.alert": "",
+    "desk_display.title": "",
+    "desk_display.enrol.intro": "",
+    "desk_display.enrol.code": "",
+    "desk_display.enrol.submit": "",
+    "desk_display.enrol.failed": "",
+    "desk_display.unsupported": "",
+    "desk_display.lost": "",
+    "desk_display.ready": "",
+    "desk_display.failed": "",
+    "desk_display.receipt.heading": "",
+    "desk_display.receipt.intro": "",
+    "desk_display.receipt.clears": "",
+    "desk_display.receipt.done": "",
+    "desk_display.name": ""
 }
