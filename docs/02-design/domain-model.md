@@ -179,6 +179,17 @@ T19 (withdraw) and T21 (merge) go from any open state to `closed`. They are left
    - the actor's role (never a citizen's identity)
    - the reason code
 8. After T19 or T21 the receipt and PIN still open the citizen's view.
+- **Result (2026-12-13, #645): each rule traced to its tests.** The tests are under `tests/`:
+  - Rule 3 was fully tested already: `Database/CaseStateMachineTest.php` (one appeal; the appellate officer is outside the lead office and is not the approver), `AppealClaimsTest.php` and `AppealDecisionsTest.php`.
+  - Rule 2, new: `CaseStateMachineTest.php` "reaches resolved only from pending_approval, by T12". The rule list has no other way into `resolved`. Four-eyes and a fresh step-up were already tested there and in `Staff/StepUpEveryActionTest.php`. A second way into `resolved`, added in a migration on purpose, was caught.
+  - Rule 5, new: `Database/SlaClocksTest.php` "never pauses a clock in any other state". A case moves through triage, assigned, investigation, pending_approval, a transfer, and then appeal; no clock pauses and the due dates do not move. The pauses in S5, S6 and a shutdown, and an unchanged clock through T6, were already tested there. A pause in `assigned`, put in on purpose, was caught.
+  - Partly tested, each with what is still missing:
+    - rule 1: every other transition is refused (`CaseStateMachineTest.php`; `Staff/CaseTransitionStatesTest.php` tries every staff action from every state it does not start from). A refusal writes no audit event, so "and audited" is not built.
+    - rule 4: the exclusion is tested in several states, on appeal and in every staff page, but not in every state and on every transition, including T6.
+    - rule 6: the public stage of every state is tested in PHP and in the database, but not every closure reason and flag, and there are no snapshots in four languages.
+    - rule 7: exactly one `case.state_changed` event is checked for the 8 transitions of the walk to closure. The other 13 transitions are not checked, and the reason code is checked only for a few.
+    - rule 8: after T19 the case is opened with its proof, not again with the receipt and PIN; a merged case is set up directly, not through T21.
+  - These gaps are the next slices. Rule 1's "audited" needs a decision first: refusals are not audited today (Q185).
 
 ### 1.9 Changes from the Gate D prototype (screen C05 state strip)
 

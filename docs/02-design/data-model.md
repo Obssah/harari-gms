@@ -451,6 +451,7 @@ audit.events
 
    They must return no case rows, child rows, search hits, counts or audit rows for that case.
 3. **Without `app.staff_id`,** `gms_staff` sees zero case rows.
+   - **Result (2026-12-13, #645).** `RowLevelSecurityTest.php` checked `cases.cases` only. New in `tests/Database/CaseStateMachineTest.php`: a case is walked to a resolution proposal, through an information request and its answer. Then every table with a case column that `gms_staff` may read (40) is counted for that case, as `gms_staff`. Signed in as the officer, the case, its audit events, request, messages, clocks and proposal are seen; without `app.staff_id`, no table shows a row. A row policy letting staff read every message, added on purpose, was caught.
 4. **State changes:**
    - an `UPDATE cases.cases SET state = …` outside `cases.transition` fails
    - every transition writes exactly one audit event

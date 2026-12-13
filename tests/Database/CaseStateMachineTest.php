@@ -224,6 +224,12 @@ it('holds T2–T22 as rules, and nothing else', function () {
         ->and((int) DB::scalar("SELECT count(*) FROM cases.transition_rules WHERE to_state = 'closed' AND from_state = 'closed'"))->toBe(0);
 });
 
+it('reaches resolved only from pending_approval, by T12 (domain model §1.8 rule 2)', function () {
+    $into = DB::select("SELECT DISTINCT from_state, code FROM cases.transition_rules WHERE to_state = 'resolved' ORDER BY 1, 2");
+
+    expect(array_map(fn (object $r): string => "{$r->code} {$r->from_state}", $into))->toBe(['T12 pending_approval']);
+});
+
 it('walks a case from registered to closed, one audit event per transition', function () {
     smToInvestigation($this->case);
 
@@ -276,6 +282,43 @@ it('walks a case from registered to closed, one audit event per transition', fun
 
     $verify = DB::selectOne('SELECT * FROM audit.verify(NULL, NULL)');
     expect($verify->first_bad_id)->toBeNull();
+});
+
+it('shows gms_staff no row of any case table without app.staff_id (data model §11 rule 3)', function () {
+    smToInvestigation($this->case);
+    smRequestInformation($this->officer, $this->case);
+    smCitizen($this->case, 'provide_information');
+    smAct($this->officer, $this->case, 'propose_resolution', 'case_officer', ['reason' => 'remedied']);
+
+    // Every table with a case column the staff role may read: cases.cases
+    // itself and each table that refers to a case.
+    $tables = DB::select(<<<'SQL'
+        WITH t AS MATERIALIZED (
+          SELECT c.oid, format('%I.%I', n.nspname, c.relname) AS name, CASE WHEN c.oid = 'cases.cases'::regclass THEN 'id' ELSE 'case_id' END AS col
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition AND n.nspname <> 'information_schema' AND n.nspname !~ '^pg_'
+            AND (c.oid = 'cases.cases'::regclass OR EXISTS (
+                  SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'case_id' AND NOT a.attisdropped))
+        )
+        SELECT name, col FROM t WHERE has_column_privilege('gms_staff', t.oid, t.col, 'SELECT') ORDER BY 1
+        SQL);
+    $count = fn (?string $staffId, object $table): int => $this->asRole('gms_staff', $staffId,
+        fn (): int => (int) DB::scalar("SELECT count({$table->col}) FROM {$table->name} WHERE {$table->col} = ?", [$this->case]));
+
+    $seen = [];
+    $unseen = [];
+    foreach ($tables as $table) {
+        if ($count($this->officer, $table) > 0) {
+            $seen[] = $table->name;
+        }
+        if ($count(null, $table) > 0) {
+            $unseen[] = $table->name;
+        }
+    }
+
+    expect(count($tables))->toBeGreaterThanOrEqual(40)
+        ->and($seen)->toContain('cases.cases', 'audit.events', 'messaging.information_requests', 'messaging.messages', 'sla.case_clocks', 'cases.resolution_proposals')
+        ->and($unseen)->toBe([]);
 });
 
 it('refuses a state change outside the transition function, even for the owner', function () {
