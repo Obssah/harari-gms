@@ -347,6 +347,36 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Suspected duplicates')">
+        @php($duplicates = $this->duplicates())
+        @if ($duplicates === [])
+            <p class="text-sm">{{ __('No case is suspected of duplicating this one.') }}</p>
+        @else
+            <table class="w-full text-sm">
+                <thead>
+                    <tr>
+                        <th class="text-start">{{ __('Case') }}</th>
+                        <th class="text-start">{{ __('Which way') }}</th>
+                        <th class="text-start">{{ __('State') }}</th>
+                        <th class="text-start">{{ __('Why') }}</th>
+                        <th class="text-start">{{ __('Marked by') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($duplicates as $duplicate)
+                        <tr>
+                            <td><a class="underline" href="{{ $duplicate['url'] }}">{{ $duplicate['reference'] }}</a></td>
+                            <td>{{ $duplicate['side'] }}</td>
+                            <td>{{ $duplicate['state'] }}</td>
+                            <td>{{ $duplicate['reason'] }}</td>
+                            <td>{{ __(':name, :at', ['name' => $duplicate['by'], 'at' => $duplicate['at']]) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('SLA clocks')" :description="__('In Addis Ababa time. A running clock\'s due time counts pauses, holidays and extensions.')">
         @php($clocks = $this->clocks())
         @if ($clocks === [])
