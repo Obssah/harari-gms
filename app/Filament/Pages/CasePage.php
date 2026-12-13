@@ -457,6 +457,10 @@ final class CasePage extends Page
 
     public function mount(string $case): void
     {
+        // Livewire runs this before Filament's own access check, so the
+        // role check comes first: nothing about the case is read, and no
+        // view is recorded, for someone without a case role (§8 item 5).
+        abort_unless(self::canAccess(), 403);
         $this->case = $case;
         if (preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/', $case) !== 1) {
             abort(404);

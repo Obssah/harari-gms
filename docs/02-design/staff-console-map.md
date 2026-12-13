@@ -441,6 +441,11 @@ A user with several roles sees the union, always inside the exclusion set.
   - The colleague in the same office, who is not excluded, sees it on each screen, so each check can fail; without the party, five of the seven tests fail.
   - The audit view (`AuditLogPageTest`) and the staff alert digests (`StaffAlertQueueTest`) already test exclusions. The C17 counts below k come later.
 - **Result (2026-12-13, #582): item 8, the network guard on every route.** On a staff deployment `RestrictStaffNetwork` ran only on the site's route file and the two panels. A client outside the ranges still reached the routes that packages register: Livewire's upload, preview, assets and update endpoint; Filament's export and import downloads; the local disk's served files; and `/up`. Panel routes even redirected such a client to sign-in. `GuardStaffSite`, a global middleware, now applies the guard to every request on the staff site before routing, and nothing on other sites. `tests/Feature/StaffSiteRoutesGuardTest.php` calls every route the staff site registers from outside the ranges and expects 403 from each (Q179).
+- **Result (2026-12-13, #584): item 5, the administrator sees no case.** `tests/Staff/AdministratorNoCasesTest.php` grants an administrator across the region the way D11 grants a role, so the case scope follows the role catalogue (Q92). The administrator role gives no case scope. The test checks four things:
+  - **RLS:** no table with a `case_id` that `gms_staff` may read gives the administrator a row of the case, and neither does `cases.cases`. The case has rows in seven of those tables, and a supervisor across the region reads all seven.
+  - **Pages:** My work, the queues, search and the case page are closed to the administrator. The notification centre shows them no case, even though an escalation alert names them; the supervisor's centre shows it.
+  - **HTTP:** `/cases/{id}` answers 403, and no GET route of either panel puts the case's reference or id in its page.
+  - **A fix:** Livewire calls the case page's `mount` before Filament's own access check, so `CasePage` read the case and recorded a view before checking the role. It now checks the role first, so a person without a case role gets 403 and nothing about the case is read.
 
 ## 9. Findings and open points
 
