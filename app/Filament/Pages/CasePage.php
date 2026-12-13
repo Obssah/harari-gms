@@ -42,6 +42,7 @@ use App\Actions\Cases\OfficeHelp;
 use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\ReassignAppeal;
+use App\Actions\Cases\RecordRepresentationConsent;
 use App\Actions\Cases\RemoveReportedParty;
 use App\Actions\Cases\RenewHold;
 use App\Actions\Cases\RequestHold;
@@ -54,6 +55,8 @@ use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseAppeal;
 use App\Actions\Cases\ShowCaseDescription;
 use App\Actions\Cases\ShowCaseOverview;
+use App\Actions\Cases\ShowRepresentation;
+use App\Actions\Cases\ShowRetaliationOrigin;
 use App\Actions\Cases\SplitCase;
 use App\Actions\Cases\TagRootCause;
 use App\Actions\Cases\TransitionCase;
@@ -466,6 +469,87 @@ final class CasePage extends Page
     public function getTitle(): string
     {
         return __('Case :reference', ['reference' => $this->overview()['reference']]);
+    }
+
+    /**
+     * For a retaliation follow-up case (A24; Q124), the earlier case it
+     * follows, in words, ready to show; null for any other case. The
+     * earlier case is a link only for a person who sees it: the
+     * independent queue may not.
+     *
+     * @return ?array<string, mixed>
+     */
+    public function retaliationOrigin(): ?array
+    {
+        try {
+            $origin = app(ShowRetaliationOrigin::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+        if ($origin === null) {
+            return null;
+        }
+
+        try {
+            app(ShowCaseOverview::class)->handle($this->user(), $origin['case_id']);
+            $url = self::urlFor($origin['case_id']);
+        } catch (CaseNotFound) {
+            $url = null;
+        }
+        $offices = array_column(app(OrgDirectory::class)->tree($this->user()), 'name', 'id');
+
+        return [
+            'reference' => $origin['reference'],
+            'url' => $url,
+            'office' => $offices[$origin['lead_office_id'] ?? ''] ?? null,
+            'closure_reason' => $origin['closure_reason'] === null ? null : MyWorkPage::state($origin['closure_reason']),
+            'closed_on' => $origin['closed_on'],
+            'checkin' => __(':days days after it closed', ['days' => $origin['after_days']]),
+            'reported_at' => MyWorkPage::time($origin['reported_at']),
+        ];
+    }
+
+    /**
+     * For a case filed by a representative (A06; Q155), whether the
+     * represented person's consent is recorded, and when and how; null
+     * for any other case.
+     *
+     * @return ?array{recorded: bool, text: string}
+     */
+    public function representation(): ?array
+    {
+        try {
+            $representation = app(ShowRepresentation::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+        if ($representation === null) {
+            return null;
+        }
+        if ($representation['consent_recorded_at'] === null) {
+            return ['recorded' => false, 'text' => __('Not recorded yet')];
+        }
+
+        $how = $representation['consent_how'] ?? '';
+
+        return ['recorded' => true, 'text' => __('Recorded :at, :how', [
+            'at' => MyWorkPage::time($representation['consent_recorded_at']),
+            'how' => self::consentHows()[$how] ?? $how,
+        ])];
+    }
+
+    /**
+     * How a represented person gives consent, as in RecordRepresentationConsent::HOWS.
+     *
+     * @return array<string, string>
+     */
+    public static function consentHows(): array
+    {
+        return [
+            'in_person' => __('in person'),
+            'phone' => __('by phone'),
+            'letter' => __('by letter'),
+        ];
     }
 
     /**
@@ -2604,6 +2688,21 @@ final class CasePage extends Page
                 ->action(function (array $data, Action $action): void {
                     $this->change($action, function () use ($data): bool {
                         app(ClearDuplicateSuspicion::class)->handle($this->user(), self::text($data, 'suspicion'), self::reason($data), StaffAddress::current());
+
+                        return true;
+                    });
+                }),
+            Action::make('record_consent')
+                ->label(__('Record the represented person\'s consent'))
+                ->icon('heroicon-o-hand-thumb-up')
+                ->modalDescription(__('The case was filed by a representative. Record how the person they represent said they agree to it. Consent is recorded once.'))
+                ->visible(fn (): bool => ($this->representation()['recorded'] ?? true) === false)
+                ->schema([
+                    Select::make('how')->label(__('How they gave consent'))->options(self::consentHows())->required(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->change($action, function () use ($data): bool {
+                        app(RecordRepresentationConsent::class)->handle($this->user(), $this->case, self::text($data, 'how'), StaffAddress::current());
 
                         return true;
                     });
