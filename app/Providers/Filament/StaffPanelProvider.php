@@ -27,6 +27,7 @@ use App\Filament\Pages\SearchPage;
 use App\Filament\Pages\TranslationRequestsPage;
 use App\Filament\Pages\UnsealPage;
 use App\Filament\Support\InitialsAvatarProvider;
+use App\Http\Middleware\AuditDeniedStaffRequests;
 use App\Http\Middleware\AuthenticateStaff;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
@@ -107,6 +108,6 @@ final class StaffPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->middleware([RestrictStaffNetwork::class, NoStore::class], isPersistent: true)
-            ->authMiddleware([AuthenticateStaff::class, SetStaffContext::class], isPersistent: true);
+            ->authMiddleware([AuditDeniedStaffRequests::class, AuthenticateStaff::class, SetStaffContext::class], isPersistent: true);
     }
 }

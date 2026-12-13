@@ -32,6 +32,7 @@ use App\Filament\Admin\Pages\TranslationsPage;
 use App\Filament\Admin\Pages\WalkInLocationsPage;
 use App\Filament\Auth\Login;
 use App\Filament\Support\InitialsAvatarProvider;
+use App\Http\Middleware\AuditDeniedStaffRequests;
 use App\Http\Middleware\AuthenticateStaff;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
@@ -101,6 +102,6 @@ final class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->middleware([RestrictStaffNetwork::class, NoStore::class], isPersistent: true)
-            ->authMiddleware([AuthenticateStaff::class, SetStaffContext::class], isPersistent: true);
+            ->authMiddleware([AuditDeniedStaffRequests::class, AuthenticateStaff::class, SetStaffContext::class], isPersistent: true);
     }
 }
