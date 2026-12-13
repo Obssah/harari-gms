@@ -487,7 +487,7 @@ final class CasePage extends Page
         return [
             'reference' => $origin['reference'],
             'url' => $url,
-            'office' => $origin['lead_office_id'] === null ? null : ($offices[$origin['lead_office_id']] ?? null),
+            'office' => $offices[$origin['lead_office_id'] ?? ''] ?? null,
             'closure_reason' => $origin['closure_reason'] === null ? null : MyWorkPage::state($origin['closure_reason']),
             'closed_on' => $origin['closed_on'],
             'checkin' => __(':days days after it closed', ['days' => $origin['after_days']]),
