@@ -71,9 +71,13 @@ it('has no duplicates and even character frequencies over 50,000 receipts', func
     $expected = 50000 * 16 / 32;
     $chiSquare = array_sum(array_map(fn (int $n): float => ($n - $expected) ** 2 / $expected, $counts));
 
-    // 31 degrees of freedom; 61.1 is the critical value at p = 0.001.
+    // 31 degrees of freedom; 83.6 is the critical value at p = 0.000001.
+    // At p = 0.001 (61.1) a fair generator failed about one CI run in a
+    // thousand, and did (issue #637). A biased one is far above either:
+    // one draw in 64 turned into the first character gives about 6,000,
+    // and one character twice as likely as the others about 23,000.
     expect(count($seen))->toBe(50000)
-        ->and($chiSquare)->toBeLessThan(61.1);
+        ->and($chiSquare)->toBeLessThan(83.6);
 });
 
 it('accepts a PIN or short passphrase within the working rules (Q43)', function (string $pin, bool $ok) {
