@@ -363,3 +363,18 @@ it('finds no request for an unknown id', function () {
             ->toThrow(SubjectRequestNotFound::class, 'No data-subject request has that id.');
     }
 });
+
+it('lets the DPO alone find a case by its reference, to record a request about it (Q171)', function () {
+    $find = fn (StaffUser $who, string $reference) => dsrAsStaff(fn (): ?string => dsrRegister()->caseByReference($who, $reference));
+
+    expect($find($this->dpo, 'GMS-2026-007001'))->toBe($this->case)
+        ->and($find($this->dpo, ' gms-2026-007001 '))->toBe($this->case)
+        ->and($find($this->dpo, 'GMS-2026-007999'))->toBeNull()
+        ->and($find($this->dpo, ''))->toBeNull();
+    foreach ([$this->auditor, $this->admin] as $who) {
+        expect(fn () => $find($who, 'GMS-2026-007001'))
+            ->toThrow(SubjectRequestRefused::class, 'Only the DPO keeps the register of data-subject requests.');
+    }
+    expect(dsrCode(fn () => $this->asRole('gms_worker', null, fn () => DB::scalar("SELECT audit.subject_request_case_id('GMS-2026-007001')"))))->toBe('42501')
+        ->and(DB::scalar("SELECT count(*) FROM audit.events WHERE action LIKE 'subject_request.%'"))->toBe(0);
+});

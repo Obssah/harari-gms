@@ -70,6 +70,19 @@ final class SubjectRequests
     }
 
     /**
+     * The id of the case with $reference (any letter case), for the DPO
+     * recording a request about it; null if there is none (Q171).
+     *
+     * @throws SubjectRequestRefused
+     */
+    public function caseByReference(StaffUser $dpo, string $reference): ?string
+    {
+        $id = $this->call($dpo, fn (): mixed => DB::scalar('SELECT audit.subject_request_case_id(?)', [$reference]));
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
      * Records a request received at $receivedAt. Returns its id.
      *
      * @param  list<string>  $rights  some of RIGHTS

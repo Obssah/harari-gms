@@ -2528,3 +2528,12 @@ Migration `2026_12_10_014800_expire_unseal_on_request.php` replaces `identity.re
 - `identity.unseal_read` already refused a request past its window, and still does.
 
 `ListUnsealRequests::handle` takes an optional case, for the C05 case page. `VaultUnsealTest` and `CaseUnsealRequestPageTest` cover it.
+
+## Finding the case of a data-subject request (issue #560)
+Migration `2026_12_10_014900_find_subject_request_case.php` adds `audit.subject_request_case_id(reference)` for the C21 data-subject requests page (Q171).
+
+- It is SECURITY DEFINER and callable by `gms_staff`. Only the DPO in force (`sla.staff_acts_as(ARRAY['dpo'])`) may call it; anyone else gets 42501.
+- It returns the id of the case with that reference, trimmed and upper-cased, or NULL if there is none.
+- It is not audited: it reveals only that a reference exists, and recording the request is audited.
+
+`SubjectRequests::caseByReference` wraps it. `SubjectRequestsTest` and `SubjectRequestsPageTest` cover it.
