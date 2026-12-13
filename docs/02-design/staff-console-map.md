@@ -452,6 +452,11 @@ A user with several roles sees the union, always inside the exclusion set.
   - the staff site has no route whose path or name speaks of a receipt or of printing, and the desk page has only its two actions, **File for a citizen** and **Add the scan**.
 
   Logging the text, the form's data or the gateway's error each makes the test fail.
+- **Result (2026-12-13, #588): item 11, part a, no-store.** The 24-hour expiry of an unseal is already tested: in the database (`VaultUnsealTest`) and on the page (`UnsealPageTest`). `tests/Staff/StaffPagesNoStoreTest.php` adds the header checks:
+  - every GET route of the staff and admin panels is sent with `Cache-Control: no-store`, whatever its status;
+  - a Livewire update of the C12 unseal page is sent with `no-store` too.
+
+  Livewire adds a `no-store` of its own to any response that draws a component, so the header alone would not show that the GMS's own `NoStore` middleware ran. The test therefore also checks that `NoStore` is on every panel route and is among Livewire's persistent middleware, which Livewire runs again on each update. The DPO's monthly list of unseals does not exist yet; it is part b.
 
 ## 9. Findings and open points
 
