@@ -12,8 +12,8 @@ use SessionHandlerInterface;
 /**
  * Ends all of a staff member's sessions but the one they are using (ADR-0023;
  * ASVS V7.4.3; Q209; issue #753): from "My sessions", or by itself after they
- * change their password. Each session ended is audited as auth.session_ended
- * with the reason.
+ * change their password or their second factor (issue #761). Each session
+ * ended is audited as auth.session_ended with the reason.
  */
 final class EndOwnOtherSessions
 {
@@ -21,13 +21,15 @@ final class EndOwnOtherSessions
 
     public const PASSWORD_CHANGED = 'password_changed';
 
+    public const MFA_CHANGED = 'mfa_changed';
+
     public function __construct(
         private readonly StaffSessionRegistry $registry,
         private readonly AuditWriter $audit,
     ) {}
 
     /**
-     * @param  self::BY_OWNER|self::PASSWORD_CHANGED  $reason
+     * @param  self::BY_OWNER|self::PASSWORD_CHANGED|self::MFA_CHANGED  $reason
      * @return int how many sessions were ended
      */
     public function handle(StaffUser $user, string $currentSessionId, SessionHandlerInterface $handler, string $reason): int
