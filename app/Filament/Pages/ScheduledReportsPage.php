@@ -356,7 +356,7 @@ final class ScheduledReportsPage extends Page implements HasTable
     /** @param  array<string, mixed>  $data */
     private static function text(array $data, string $key): string
     {
-        return is_string($data[$key] ?? null) ? trim($data[$key]) : '';
+        return is_string($data[$key] ?? null) ? $data[$key] : '';
     }
 
     /**

@@ -138,6 +138,18 @@ it('offers the viewer the region and every active office, and a head their own o
         ->and(app(ScheduledReports::class)->scopes($this->headA))->toBe(['region' => false, 'offices' => [$this->officeA => 'Synthetic Office Srs A']])
         ->and(app(ScheduledReports::class)->scopes($this->officer))->toBe(['region' => false, 'offices' => []]);
 
+    // A viewer for one office only, a head of an inactive office, and a viewer whose role has ended.
+    DB::statement('RESET ROLE');
+    $officeViewer = srsStaff('office-viewer.srs@gms.invalid', 'president_office_viewer', $this->officeA);
+    $headC = srsStaff('head-c.srs@gms.invalid', 'office_head', $this->officeC);
+    DB::update("UPDATE access.role_assignments SET valid_to = now() - interval '1 day' WHERE staff_user_id = ?", [$this->viewer2->id]);
+    DB::statement('SET ROLE gms_staff');
+    expect(app(ScheduledReports::class)->scopes($officeViewer))->toBe(['region' => false, 'offices' => []])
+        ->and(app(ScheduledReports::class)->scopes($headC))->toBe(['region' => false, 'offices' => []])
+        ->and(app(ScheduledReports::class)->scopes($this->viewer2))->toBe(['region' => false, 'offices' => []]);
+    $this->actingAs($headC);
+    Livewire::test(ScheduledReportsPage::class)->assertActionHidden('schedule_report');
+
     $this->actingAs($this->viewer);
     $page = Livewire::test(ScheduledReportsPage::class);
     expect(srsCall($page->instance(), 'scopeOptions'))->toBe([
@@ -149,6 +161,7 @@ it('offers the viewer the region and every active office, and a head their own o
 
     $this->actingAs($this->headA);
     $head = Livewire::test(ScheduledReportsPage::class);
+    expect(srsCall($head->instance(), 'scopeOptions'))->toBe([$this->officeA => 'Synthetic Office Srs A']);
     $head->callAction('schedule_report', data: ['scope' => $this->officeB, 'locale' => 'en', 'formats' => ['pdf']])
         ->assertHasActionErrors(['scope' => 'in']);
     expect(app(ScheduledReports::class)->schedules($this->headA))->toBe([]);
@@ -159,8 +172,9 @@ it('schedules a report, and says why when it cannot', function () {
     $this->actingAs($this->viewer);
 
     Livewire::test(ScheduledReportsPage::class)
+        ->assertSee('You have not scheduled a report.')
         ->callAction('schedule_report', data: ['scope' => 'region', 'locale' => 'am', 'formats' => ['pdf', 'docx']])
-        ->assertHasNoActionErrors();
+        ->assertHasNoActionErrors()->assertSee('The whole region, in Amharic, as DOCX (Word), PDF')->assertDontSee('You have not scheduled a report.');
     expect(srsNotices())->toBe(['Saved']);
     Livewire::test(ScheduledReportsPage::class)
         ->callAction('schedule_report', data: ['scope' => $this->officeA, 'locale' => 'har', 'formats' => ['docx']]);
@@ -200,7 +214,8 @@ it('changes a schedule, keeps its distribution list, and stops it', function () 
     $this->actingAs($this->viewer);
 
     Livewire::test(ScheduledReportsPage::class)
-        ->callAction('change_schedule', data: ['schedule' => $id, 'locale' => 'om', 'formats' => ['docx']]);
+        ->callAction('change_schedule', data: ['schedule' => $id, 'locale' => 'om', 'formats' => ['docx']])
+        ->assertSee('The whole region, in Afaan Oromoo, as DOCX (Word)');
     expect(srsNotices())->toBe(['Saved']);
     Livewire::test(ScheduledReportsPage::class)
         ->callAction('change_schedule', data: ['schedule' => $id, 'locale' => 'om', 'formats' => ['docx']]);
@@ -237,6 +252,8 @@ it('changes a schedule, keeps its distribution list, and stops it', function () 
     expect(srsNotices())->toBe(['Saved']);
     expect(app(ScheduledReports::class)->schedules($this->viewer)[0]['recipients'])->toBe([]);
 
+    srsAsStaff(fn () => app(ScheduledReports::class)->addRecipient($this->viewer, $id, $this->viewer2->id));
+    DB::statement('SET ROLE gms_staff');
     Livewire::test(ScheduledReportsPage::class)
         ->callAction('stop_schedule', data: ['schedule' => $id]);
     expect(srsNotices())->toBe(['Saved']);
@@ -245,8 +262,10 @@ it('changes a schedule, keeps its distribution list, and stops it', function () 
     $page = Livewire::test(ScheduledReportsPage::class);
     expect($stopped['stopped_at'])->not->toBeNull()
         ->and($page->instance()->schedules()[0]['stopped'])->toBe(srsTime((string) $stopped['stopped_at']))
-        ->and(srsCall($page->instance(), 'liveSchedules'))->toBe([]);
-    $page->assertSee('Since '.srsTime($stopped['created_at']).'; stopped '.srsTime((string) $stopped['stopped_at']))
+        ->and(srsCall($page->instance(), 'liveSchedules'))->toBe([])
+        ->and(srsCall($page->instance(), 'recipients', null))->toBe([])
+        ->and(srsCall($page->instance(), 'recipients', $id))->toBe([]);
+    $page->assertActionHidden('remove_recipient')->assertSee('Since '.srsTime($stopped['created_at']).'; stopped '.srsTime((string) $stopped['stopped_at']))
         ->assertActionHidden('change_schedule')->assertActionHidden('add_recipient')->assertActionHidden('stop_schedule');
 });
 
