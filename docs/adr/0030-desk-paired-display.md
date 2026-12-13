@@ -49,8 +49,8 @@ We will let a desk filing's receipt be shown on **a citizen display enrolled to 
   - The clerk chooses, before filing, "show the receipt on the citizen display", and picks one of the active displays of their walk-in point. The page shows only the display's name.
   - `RegisterAssistedCase` seals the receipt to that display's public key, in the same transaction as the filing:
     - a fresh ECDH P-256 key pair for this receipt only;
-    - HKDF-SHA256 over the shared secret, with the display's id and the case's id as context;
-    - AES-256-GCM, with the case's id as associated data.
+    - HKDF-SHA256 over the shared secret, salted with the one-time public key, with the display's id and the receipt's own id as context;
+    - AES-256-GCM, with the receipt's id as associated data, so the display never learns which case it is.
   - It stores only the ciphertext, the one-time public key and the nonce, for that display. If it cannot be stored, nothing is filed.
   - The PHP process forgets the receipt when the action returns. The clerk's page holds only the case's reference.
 - **On the display:**
