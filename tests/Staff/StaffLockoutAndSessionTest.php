@@ -138,6 +138,29 @@ it('locks the account at the tenth failure, and then refuses even the right pass
         ->and($events[11])->toBe(['action' => 'auth.sign_in_failed', 'data' => ['factor' => 'locked'], 'source_ip' => GUARD_IP]);
 });
 
+it('lets an address try a password 5 times a minute, then refuses even the right one without counting it (#747)', function () {
+    $user = guardStaff('lock9@gms.invalid', $this->secret);
+    DB::statement('SET ROLE gms_staff');
+    Cache::flush();
+    $try = fn (string $password) => Livewire::test(Login::class)
+        ->fillForm(['email' => 'lock9@gms.invalid', 'password' => $password])
+        ->call('authenticate');
+
+    foreach (range(1, 5) as $ignored) {
+        $try('wrong-password')->assertHasFormErrors(['email']);
+    }
+
+    $try(GUARD_PASSWORD)->assertHasNoFormErrors()->assertNotified()->assertSet('userUndertakingMultiFactorAuthentication', null);
+    $this->assertGuest();
+    expect(guardRow($user->id)->failed_sign_ins)->toBe(5)
+        ->and(guardEvents($user->id))->toHaveCount(5);
+
+    $this->travel(61)->seconds();
+
+    $try(GUARD_PASSWORD)->assertHasNoFormErrors()->assertNotSet('userUndertakingMultiFactorAuthentication', null);
+    expect(guardEvents($user->id))->toHaveCount(5);
+});
+
 it('counts a wrong TOTP code, and a completed sign-in resets the count and is audited', function () {
     $user = guardStaff('lock3@gms.invalid', $this->secret);
     DB::statement('SET ROLE gms_staff');
