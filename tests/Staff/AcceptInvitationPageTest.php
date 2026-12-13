@@ -185,6 +185,8 @@ it('gives one answer for an unknown link and an expired one, and changes nothing
 });
 
 it('stops after five tries a minute', function () {
+    // The wait is counted in whole seconds from now, so the clock stands still.
+    $this->freezeTime();
     $page = Livewire::test(AcceptInvitation::class, ['token' => str_repeat('B', 43)]);
     foreach (range(1, 6) as $try) {
         $page->set('password', AIP_PASSWORD)->set('passwordConfirmation', AIP_PASSWORD)->call('accept');
