@@ -26,20 +26,21 @@ final class CaseLetters
 
     /**
      * The case's letters, oldest decision first, each copy after the one
-     * it replaces. `current` is true for an issued letter no issued copy
-     * replaces; `asked_again` when a copy of it has been asked for.
+     * it replaces. `current` is true when no issued copy replaces the
+     * letter (it matters for an issued one); `asked_again` when a copy of
+     * it has been asked for.
      *
-     * @return list<array{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?array<string, mixed>, cleared: bool, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}>
+     * @return list<array{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?array<string, mixed>, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}>
      *
      * @throws JsonException
      */
     public function list(StaffUser $user, string $caseId): array
     {
-        /** @var list<object{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?string, cleared: bool, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}> $rows */
+        /** @var list<object{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?string, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}> $rows */
         $rows = StaffContext::run($user->id, fn (): array => DB::select(
             "SELECT l.id, l.kind, l.status, l.locale, l.issued_at, l.verify_code, l.content_sha256, l.content::text AS content,
-                    l.content_cleared_at IS NOT NULL AS cleared, l.reissue_of, l.reissue_reason, l.requested_by,
-                    l.status = 'issued' AND NOT EXISTS (
+                    l.reissue_of, l.reissue_reason, l.requested_by,
+                    NOT EXISTS (
                         SELECT 1 FROM cases.letters x WHERE x.reissue_of = l.id AND x.status = 'issued'
                     ) AS current,
                     EXISTS (SELECT 1 FROM cases.letters x WHERE x.reissue_of = l.id) AS asked_again
@@ -61,7 +62,6 @@ final class CaseLetters
                 'verify_code' => $row->verify_code,
                 'content_sha256' => $row->content_sha256,
                 'content' => is_array($content) ? $content : null,
-                'cleared' => $row->cleared,
                 'reissue_of' => $row->reissue_of,
                 'reissue_reason' => $row->reissue_reason,
                 'requested_by' => $row->requested_by,

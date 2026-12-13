@@ -4,6 +4,7 @@ use App\Actions\Intake\RegisterCase;
 use App\Actions\Letters\IssueLetters;
 use App\Domain\Intake\Submission;
 use App\Filament\Pages\CasePage;
+use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -97,7 +98,7 @@ beforeEach(function () {
     cleCloseForNoResponse($this->case);
     app(IssueLetters::class)->handle();
     cleCloseForNoResponse($this->waiting);
-    $this->letter = (object) DB::selectOne('SELECT id::text AS id, verify_code, content_sha256 FROM cases.letters WHERE case_id = ?', [$this->case]);
+    $this->letter = (object) DB::selectOne('SELECT id::text AS id, verify_code, content_sha256, issued_at FROM cases.letters WHERE case_id = ?', [$this->case]);
     DB::statement('SET ROLE gms_staff');
 
     Filament::setCurrentPanel(Filament::getPanel('staff'));
@@ -111,15 +112,26 @@ it('lists the case\'s letters with where each stands', function () {
     $this->actingAs($this->officer);
 
     Livewire::test(CasePage::class, ['case' => $this->case])
-        ->assertSeeInOrder(['Letters', 'Closed for no response (T20)', 'Issued ', 'in English', 'Current', "Code {$this->letter->verify_code} · SHA-256 {$this->letter->content_sha256}"])
+        ->assertSeeInOrder(['Letters', 'Closed for no response (T20)', 'Issued '.MyWorkPage::time($this->letter->issued_at).', in English', 'Current', "Code {$this->letter->verify_code} · SHA-256 {$this->letter->content_sha256}"])
         ->assertDontSee('Waiting to be written')
         ->assertDontSee('a copy asked for again');
     Livewire::test(CasePage::class, ['case' => $this->waiting])
         ->assertSeeInOrder(['Letters', 'Closed for no response (T20)', 'Waiting to be written'])
         ->assertDontSee('Current');
+    cleAsOwner(fn () => DB::update("UPDATE cases.letters SET status = 'composing', claimed_at = clock_timestamp() WHERE case_id = ?", [$this->waiting]));
+    Livewire::test(CasePage::class, ['case' => $this->waiting])
+        ->assertSeeInOrder(['Closed for no response (T20)', 'Waiting to be written'])
+        ->assertDontSee('Current')
+        ->assertDontSee('Replaced by a newer copy');
     Livewire::test(CasePage::class, ['case' => $this->none])->assertSee('No letter yet.');
 
-    expect(array_keys(CasePage::letterKinds()))->toBe(['t4', 't12', 't17', 't18', 't20']);
+    expect(CasePage::letterKinds())->toBe([
+        't4' => 'Referred or not accepted (T4)',
+        't12' => 'Resolution (T12)',
+        't17' => 'Appeal upheld (T17)',
+        't18' => 'Appeal dismissed (T18)',
+        't20' => 'Closed for no response (T20)',
+    ]);
 });
 
 it('downloads an issued letter as the citizen gets it', function () {
@@ -131,6 +143,8 @@ it('downloads an issued letter as the citizen gets it', function () {
         ->callAction('download_letter', data: ['letter' => $this->letter->id])
         ->assertHasNoActionErrors()
         ->assertFileDownloaded("letter-{$this->letter->verify_code}.pdf");
+    expect((fn (): array => $this->downloadableLetters())->call($page->instance()))
+        ->toBe([$this->letter->id => "Closed for no response (T20), code {$this->letter->verify_code}"]);
 
     $pdf = base64_decode((string) data_get($page->effects, 'download.content'), true);
     expect($pdf)->toStartWith('%PDF-')->and($pdf)->toContain('+NotoSans-Regular');
@@ -143,8 +157,10 @@ it('downloads an issued letter as the citizen gets it', function () {
 
 it('lets a supervisor ask for a letter again, with a reason and a step-up, once', function () {
     $this->actingAs($this->supervisor);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case])->assertActionVisible('reissue_letter');
+    expect((fn (): array => $this->reissuableLetters())->call($page->instance()))
+        ->toBe([$this->letter->id => "Closed for no response (T20), code {$this->letter->verify_code}"]);
     Livewire::test(CasePage::class, ['case' => $this->case])
-        ->assertActionVisible('reissue_letter')
         ->callAction('reissue_letter', data: ['letter' => $this->letter->id, 'reason' => 'Too short', 'step_up_code' => ''])
         ->assertHasActionErrors(['reason' => 'min', 'step_up_code' => 'required']);
     $code = cleCode($this->supervisor);
@@ -172,4 +188,21 @@ it('lets a supervisor ask for a letter again, with a reason and a step-up, once'
         ->assertSeeInOrder(['Closed for no response (T20)', 'Replaced by a newer copy', 'a copy asked for again', 'Current', 'Asked for again by', "Code {$copy}"])
         ->assertActionVisible('reissue_letter')
         ->assertActionExists('reissue_letter', fn (Action $a): bool => $a->getModalDescription() === 'A new copy of the letter is written for the same decision, with the texts in force now. Once it is issued it replaces the old one, which stays on record. A letter is asked for again once, from its newest copy.');
+});
+
+it('downloads only a letter of the case open on the page', function () {
+    $other = cleAsOwner(function (): string {
+        $other = cleCase();
+        cleCloseForNoResponse($other);
+        app(IssueLetters::class)->handle();
+
+        return $other;
+    });
+
+    $this->actingAs($this->officer);
+    Livewire::test(CasePage::class, ['case' => $other])
+        ->assertActionVisible('download_letter')
+        ->callAction('download_letter', data: ['letter' => $this->letter->id])
+        ->assertHasActionErrors(['letter' => 'in'])
+        ->assertNoFileDownloaded();
 });

@@ -314,7 +314,7 @@ final class CasePage extends Page
     /** @var ?list<array{status: string, open: bool, open_until: ?string, used_at: ?string, decisions: list<array{role: string}>}> the case's unseal requests, newest first; read once per request and again after a change */
     private ?array $unseals = null;
 
-    /** @var ?list<array{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?array<string, mixed>, cleared: bool, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}> the case's letters (C15); read once per request and again after a change */
+    /** @var ?list<array{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?array<string, mixed>, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}> the case's letters (C15); read once per request and again after a change */
     private ?array $letters = null;
 
     /** Who asks for an unseal (staff-console-map.md C12: "case officer or supervisor"). */
@@ -1722,7 +1722,9 @@ final class CasePage extends Page
     }
 
     /**
-     * The case's letters (C15), oldest decision first, ready to show.
+     * The case's letters (C15), oldest decision first, ready to show. The
+     * page does not open a tombstoned case, so a letter cancelled or whose
+     * text was cleared with the case never shows here.
      *
      * @return list<array<string, mixed>>
      */
@@ -1739,17 +1741,15 @@ final class CasePage extends Page
                     'at' => MyWorkPage::time((string) $letter['issued_at']),
                     'language' => self::languages()[(string) $letter['locale']] ?? (string) $letter['locale'],
                 ]),
-                'cancelled' => __('Cancelled'),
                 default => __('Waiting to be written'),
             },
             'standing' => match (true) {
                 $letter['status'] !== 'issued' => null,
-                $letter['cleared'] => __('Its text was removed with the case\'s; the code and hash stay.'),
                 $letter['current'] => __('Current'),
                 default => __('Replaced by a newer copy'),
             },
             'asked_by' => $letter['requested_by'] === null ? null : __('Asked for again by :name: :reason', [
-                'name' => $names[$letter['requested_by']] ?? __('a staff account'),
+                'name' => $names[$letter['requested_by']] ?? '',
                 'reason' => (string) $letter['reissue_reason'],
             ]),
             'code' => $letter['verify_code'],
@@ -1783,7 +1783,7 @@ final class CasePage extends Page
 
     /**
      * For a supervisor, the letters that may be asked for again: issued,
-     * no copy asked for yet, on a case not tombstoned. id => label.
+     * no copy asked for yet. id => label.
      *
      * @return array<string, string>
      */
@@ -1792,7 +1792,7 @@ final class CasePage extends Page
         if (! $this->supervises()) {
             return [];
         }
-        $letters = array_filter($this->letterRows(), fn (array $letter): bool => $letter['status'] === 'issued' && ! $letter['asked_again'] && ! $letter['cleared']);
+        $letters = array_filter($this->letterRows(), fn (array $letter): bool => $letter['status'] === 'issued' && ! $letter['asked_again']);
 
         return array_combine(array_column($letters, 'id'), array_map(fn (array $letter): string => self::letterLabel($letter), $letters));
     }
@@ -1804,7 +1804,7 @@ final class CasePage extends Page
     }
 
     /**
-     * @return list<array{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?array<string, mixed>, cleared: bool, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}>
+     * @return list<array{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?array<string, mixed>, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}>
      */
     private function letterRows(): array
     {
