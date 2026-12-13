@@ -24,6 +24,7 @@ use App\Http\Controllers\Citizen\DeskDisplayReceipt;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
+use App\Http\Controllers\CspReportController;
 use App\Http\Middleware\NoIndexOutsideProduction;
 use App\Http\Middleware\RequireProofOfWork;
 use App\Http\Middleware\SetApiLanguage;
@@ -65,6 +66,14 @@ Route::prefix('desk-display')
         // A POST: taking the receipt ends it, and no GET changes state (ASVS V3.5; issue #763).
         Route::post('receipt', DeskDisplayReceipt::class)->name('citizen.desk-display.receipt');
     });
+
+// Content-Security-Policy violations from the citizen site's browsers (ASVS
+// V3.4; issue #838). No session or CSRF token: browsers send reports
+// without either, and the citizen site sets no cookie it does not need.
+Route::post('csp-reports/citizen', CspReportController::class)
+    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+    ->middleware('throttle:csp-reports')
+    ->name('citizen.csp-reports');
 
 Route::prefix('{locale}')
     ->where(['locale' => implode('|', Locales::all())])

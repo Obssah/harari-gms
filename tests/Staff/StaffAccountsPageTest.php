@@ -7,17 +7,21 @@ use App\Domain\Access\RoleChangeNotFound;
 use App\Filament\Admin\Pages\StaffAccountsPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
+use App\Support\Auth\StaffSessionRegistry;
 use Filament\Facades\Filament;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Notifications\NotificationMailbox;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
 /*
 | The D11 part b and D12 staff accounts page (issue #422; Q92, Q109), over
-| StaffAccounts, EndRole, DisableStaff and UnlockStaffAccount. Fixtures by
+| StaffAccounts, EndRole, DisableStaff, UnlockStaffAccount and
+| EndStaffSessions (issue #836). Fixtures by
 | the test superuser; the site itself as gms_staff. Synthetic people only.
 */
 
@@ -224,6 +228,42 @@ it('says how many open cases a leaver leaves without an officer', function () {
         ->callTableAction('disable', $this->clerk->id, ['reason' => SAP_REASON, 'step_up_code' => sapCode($this->admin)]);
 
     expect(sapNotices())->toBe(['Saved', '2 open cases now have no officer who can act on them.']);
+});
+
+it('signs another active person out everywhere with a code, and changes nothing on a wrong code', function () {
+    $this->actingAs($this->admin);
+    $theirs = new Store('sap', session()->driver()->getHandler());
+    $theirs->start();
+    StaffSession::start($theirs);
+    $theirs->save();
+    app(StaffSessionRegistry::class)->add($this->clerk->id, $theirs->getId());
+    StaffSession::start(session()->driver());
+    $ended = fn (StaffUser $user, Session $session): ?string => StaffSession::endReason($session, sapOwner(fn (): StaffUser => StaffUser::query()->findOrFail($user->id)));
+    sapOwner(fn () => DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = now() WHERE id = ?", [$this->granter]));
+
+    Livewire::test(StaffAccountsPage::class)
+        ->assertTableActionHidden('endSessions', $this->admin->id)
+        ->assertTableActionHidden('endSessions', $this->granter)
+        ->assertTableActionVisible('endSessions', $this->clerk->id)
+        ->callTableAction('endSessions', $this->clerk->id, ['step_up_code' => sapWrongCode($this->admin)]);
+    $before = $ended($this->clerk, $theirs);
+    Livewire::test(StaffAccountsPage::class)
+        ->callTableAction('endSessions', $this->clerk->id, ['step_up_code' => ''])
+        ->assertHasTableActionErrors(['step_up_code' => 'required']);
+    Livewire::test(StaffAccountsPage::class)
+        ->callTableAction('endSessions', $this->clerk->id, ['step_up_code' => sapCode($this->admin)])
+        ->assertHasNoTableActionErrors();
+
+    expect(sapNotices())->toBe(['That code is not right. Try the newest code.', 'Saved'])
+        ->and($before)->toBeNull()
+        ->and($ended($this->clerk, $theirs))->toBe('revoked')
+        ->and($ended($this->admin, session()->driver()))->toBeNull()
+        ->and(session()->driver()->getHandler()->read($theirs->getId()))->toBe('')
+        ->and(app(StaffSessionRegistry::class)->list($this->clerk->id, '', session()->driver()->getHandler()))->toBe([])
+        ->and(sapOwner(fn () => DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'auth.session_ended' AND actor_ref = ? AND data->>'reason' = 'ended_by_administrator'", [$this->clerk->id])))->toBe(1)
+        ->and(sapAccount($this->clerk->id)->status)->toBe('active')
+        ->and(sapRoles($this->clerk->id))->toBe(['auditor region', 'case_officer office'])
+        ->and(sapOwner(fn () => DB::scalar("SELECT actor_ref FROM audit.events WHERE action = 'access.staff_sessions_ended' AND subject = ?", ['access.staff_users:'.$this->clerk->id])))->toBe($this->admin->id);
 });
 
 it('unlocks a locked account, and shows a refusal', function () {

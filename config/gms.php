@@ -152,6 +152,8 @@ return [
         'desk_display_per_minute' => (int) env('GMS_RATE_DESK_DISPLAY_PER_MINUTE', 1200),
         // Case searches by one staff member on the C04 page (threat model §8; issue #739; Q204).
         'staff_search_per_minute' => (int) env('GMS_RATE_STAFF_SEARCH_PER_MINUTE', 60),
+        // CSP violation reports, per site (issue #838).
+        'csp_reports_per_minute' => (int) env('GMS_RATE_CSP_REPORTS_PER_MINUTE', 120),
     ],
 
     /*
