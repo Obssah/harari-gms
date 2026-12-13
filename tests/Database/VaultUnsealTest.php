@@ -234,6 +234,25 @@ it('allows a new request once an approval ran out unused, and not while it is op
         ->and(fn () => $this->unseal->read($this->officer, $request))->toThrow(UnsealNotAllowed::class);
 });
 
+it('marks only the asked-about case\'s approval expired (#546)', function () {
+    $other = app(RegisterCase::class)->handle(vuSubmission(), '492107', new ConfidentialIdentity(name: 'Synthetic Other Filer'))->caseId;
+    $approved = [];
+    foreach ([$this->case, $other] as $case) {
+        $request = $this->unseal->request($this->officer, $case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+        vuStepUp($this->supervisor, $case);
+        $this->unseal->decide($this->supervisor, $request, UnsealRole::Supervisor, true);
+        vuStepUp($this->dpo, $case);
+        $this->unseal->decide($this->dpo, $request, UnsealRole::Dpo, true);
+        $approved[] = $request;
+    }
+    DB::update("UPDATE identity.unseal_requests SET approved_at = now() - interval '25 hours'");
+
+    $this->unseal->request($this->officer, $this->case, 'other', 'Synthetic: a second request.', 'Synthetic order');
+
+    expect(DB::scalar('SELECT status FROM identity.unseal_requests WHERE id = ?', [$approved[0]]))->toBe('expired')
+        ->and(DB::scalar('SELECT status FROM identity.unseal_requests WHERE id = ?', [$approved[1]]))->toBe('approved');
+});
+
 it('refuses the read to a requester excluded from the case since the request', function () {
     $request = $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
     vuStepUp($this->supervisor, $this->case);

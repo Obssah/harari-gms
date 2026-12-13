@@ -180,7 +180,9 @@ it('offers a new request once the last one was rejected', function () {
         ->assertSee('Waiting for a supervisor and the DPO')
         ->assertDontSee('Rejected');
 
-    expect(array_column(curStored($this->case), 'status'))->toBe(['rejected', 'pending']);
+    expect(array_column(curStored($this->case), 'status'))->toBe(['rejected', 'pending'])
+        ->and(array_column(curStored($this->case), 'code'))->toBe(['court_order', 'threat_to_life'])
+        ->and(array_column(curStored($this->case), 'by'))->toBe([$this->officer->id, $this->supervisor->id]);
 });
 
 it('offers no request while an approval is open, and a new one once it ran out unused', function () {
