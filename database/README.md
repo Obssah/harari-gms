@@ -2568,3 +2568,26 @@ Migration `2026_12_10_015100_add_desk_evidence.php` lets the clerk who filed a c
 - **The action:** `UploadEvidence::atDesk` seals the bytes exactly as `UploadEvidence::handle` does, calls the function, and deletes the object again if it refuses.
 
 `tests/Database/DeskEvidenceTest.php` and `tests/Staff/DeskScanPageTest.php` cover it.
+
+## The citizen display paired with a desk, part a (issue #623)
+Migration `2026_12_10_015300_create_desk_displays.php` lets a desk filing's receipt be shown on a citizen display enrolled to the desk, for a citizen with no phone or a case in discreet mode (staff-console-map.md C14; ADR-0030, proposed; Q174; Q184). Nothing in the database can open the receipt.
+
+- **`intake.desk_displays`:** a display of a walk-in point, with its name, the SHA-256 of a one-time enrolment code (10 minutes), then the display's P-256 public key (65 bytes) and the SHA-256 of its token. Never deleted; a guard lets a row only be enrolled once, seen or retired.
+- **`intake.display_receipts`:** one per case, keyed by an id the staff site picks. It holds the ciphertext, the one-time public key and the nonce until the display takes it or 10 minutes pass; then they are wiped, and the row is deleted a day later.
+- **For administrators** (role `administrator`), on `gms_staff`:
+  - `intake.register_desk_display(walk-in point, name, code sha256, ip)`, with step-up `intake.display_register`, audited as `desk_display.registered`.
+  - `intake.retire_desk_display(display, ip)`, with step-up `intake.display_retire`, audited as `desk_display.retired`. Its token stops working and a waiting receipt is wiped.
+  - `intake.list_desk_displays()`: name, walk-in point and state, never a code, key or token.
+- **For the display,** on `gms_citizen`:
+  - `citizen.enrol_desk_display(code sha256, public key, token sha256)` spends the code, audited as `desk_display.enrolled` by `system`.
+  - `citizen.desk_display(token sha256)` returns the display while it is enrolled, and marks it seen today.
+  - `citizen.take_display_receipt(token sha256)` hands out the oldest waiting receipt once, with the case's locale, and wipes it; never the case.
+- **For the filing clerk,** within 10 minutes, on `gms_staff`:
+  - `intake.desk_displays_for_case(case)`: the enrolled displays of the filing office's active walk-in points.
+  - `intake.desk_display_key(case, display)`: the public key of one of them.
+  - `intake.seal_display_receipt(id, case, display, one-time key, nonce, ciphertext, ip)`: once per case, audited as `receipt_display.sealed` naming the display. Discreet mode does not stop it: nothing leaves the desk.
+  - `intake.display_receipt_state(case)`: `waiting`, `shown` or `expired`, for a day.
+- **`intake.tidy_desk_displays()`**, on `gms_worker`: wipes receipts not taken in 10 minutes, deletes them a day later, and retires displays unseen for 30 days or whose code expired a day ago. `gms:desk-displays-tidy` runs it every ten minutes.
+- **The seal** (`App\Support\Crypto\DisplaySeal`): ECDH P-256 with a one-time key pair, HKDF-SHA256 (salt: the one-time public key; info: `gms-desk-receipt-v1|<display>|<receipt id>`), AES-256-GCM with the receipt id as associated data and the tag appended. `App\Actions\Intake\DeskDisplays` lists the displays, seals and reads the state.
+
+`tests/Database/DeskDisplaysTest.php` covers it. The display's key pair is made with OpenSSL there, and the receipt opened with it, as the display's browser will do (part c).
