@@ -460,6 +460,8 @@ The Grievance Office head declares a shutdown, which pauses every clock (SLA des
 7. **No IP for citizens:** a filing run through the edge leaves no client IP in nginx logs, the app log, GlitchTip or the database (extends data model §11 test 8).
 8. **AI off:** with every AI switch off and the sidecar stopped, the full filing → resolution → closure path passes.
 
+- **Result (2026-12-13, #617): test 7, the application's part.** `tests/Database/NoClientTraceTest.php` sends a citizen through the site and `/api/v1` (pages, filing, the receipt, the case, a message, a receipt copy, phone sign-in, and refused requests) from a marked address, behind marked `X-Forwarded-For`, `X-Real-IP` and `Forwarded` headers, with a marked user agent. Then no row of any table in any schema, read as the owner past row-level security, no line of the application log and no cache entry holds any of them, as text or as bytes. A first test plants the marks to show the search finds them. Four leaks put into the code on purpose (a log line, a stored message, a cache entry, a sign-in log) were each caught. The edge's part is the citizen site's nginx file (#615); GlitchTip and the run through the real edge wait for staging (Q30).
+
 ## 12. Hand-offs and open points
 - **#13 threat model:**
   - a STRIDE pass on each zone boundary in §5 and each flow in §8
