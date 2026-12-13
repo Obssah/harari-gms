@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // No storage/{path} route on either site: nothing here is served
+            // or uploaded by signed URL (architecture.md §11 test 2).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
