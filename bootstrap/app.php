@@ -11,6 +11,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -64,4 +65,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // The citizen API's own answers are never kept (NoStore::json); an
+        // answer built from an exception (a 422 naming the fields sent, a
+        // 429, a 404) is not kept either (issue #830, ASVS V14.3).
+        $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
+            if ($request->is('api/*')) {
+                $response->headers->set('Cache-Control', 'no-store, private');
+                $response->headers->set('Pragma', 'no-cache');
+            }
+
+            return $response;
+        });
     })->create();
