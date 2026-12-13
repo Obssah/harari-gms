@@ -18,6 +18,9 @@
  *   (ASVS V7.6, V6.8.4; Q231).
  * - eSignet's published configuration must name the configured issuer,
  *   and only HTTPS endpoints (ASVS V10.5; issue #813).
+ * - Every call to eSignet goes through a circuit breaker: no answer, a
+ *   timeout or eSignet's own server error is FaydaUnreachable and counts
+ *   towards opening it; a refusal does not (ASVS V16.5.2; issue #840).
  * Kept: PKCE S256, private_key_jwt, the issuer, audience and nonce checks,
  * the sub match between id_token and userinfo, the JWKS re-read for an
  * unknown key, and the OpenID configuration cache.
@@ -28,10 +31,15 @@ namespace App\Adapters\Fayda;
 use App\Ports\Fayda\FaydaException;
 use App\Ports\Fayda\FaydaFlow;
 use App\Ports\Fayda\FaydaIdentity;
+use App\Ports\Fayda\FaydaUnreachable;
 use App\Ports\FaydaClient;
+use App\Support\Resilience\CircuitBreaker;
+use Closure;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -57,8 +65,14 @@ final class EsignetClient implements FaydaClient
      */
     public const MAX_AGE = 300;
 
+    /** Failures in a row that stop the GMS asking eSignet, by default (issue #840). */
+    public const BREAKER_FAILURES = 5;
+
+    /** Seconds eSignet is not asked after that, by default. */
+    public const BREAKER_SECONDS = 60;
+
     /**
-     * @param  array{issuer?: ?string, client_id?: ?string, private_key_path?: ?string, acr_values?: ?string}  $config
+     * @param  array{issuer?: ?string, client_id?: ?string, private_key_path?: ?string, acr_values?: ?string, breaker_failures?: int|string|null, breaker_seconds?: int|string|null}  $config
      */
     public function __construct(private readonly array $config) {}
 
@@ -97,7 +111,7 @@ final class EsignetClient implements FaydaClient
         $configuration = $this->configuration();
         $clientId = $this->clientId();
 
-        $answer = Http::asForm()->acceptJson()->timeout(15)->post($configuration['token_endpoint'], [
+        $answer = $this->send(fn (): Response => Http::asForm()->acceptJson()->timeout(15)->post($configuration['token_endpoint'], [
             'grant_type' => 'authorization_code',
             'code' => $code,
             'redirect_uri' => $redirectUri,
@@ -105,7 +119,7 @@ final class EsignetClient implements FaydaClient
             'client_assertion_type' => 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
             'client_assertion' => $this->clientAssertion($configuration['token_endpoint']),
             'code_verifier' => $flow->verifier,
-        ]);
+        ]));
         $idToken = $answer->json('id_token');
         $accessToken = $answer->json('access_token');
         if (! $answer->successful() || ! is_string($idToken) || ! is_string($accessToken)) {
@@ -129,7 +143,7 @@ final class EsignetClient implements FaydaClient
             throw new FaydaException('The id_token does not show a recent sign-in.');
         }
 
-        $info = Http::withToken($accessToken)->timeout(15)->get($configuration['userinfo_endpoint']);
+        $info = $this->send(fn (): Response => Http::withToken($accessToken)->timeout(15)->get($configuration['userinfo_endpoint']));
         if (! $info->successful()) {
             throw new FaydaException('The userinfo endpoint refused the token ('.$info->status().').');
         }
@@ -162,11 +176,11 @@ final class EsignetClient implements FaydaClient
 
         /** @var array{issuer: string, authorization_endpoint: string, token_endpoint: string, userinfo_endpoint: string, jwks_uri: string} */
         return Cache::remember('fayda:configuration:'.hash('sha256', $base), 3600, function () use ($base): array {
-            try {
-                $configuration = Http::acceptJson()->timeout(10)->get($base.'/.well-known/openid-configuration')->throw()->json();
-            } catch (Throwable $e) {
-                throw new FaydaException('eSignet could not be reached.', previous: $e);
+            $answer = $this->send(fn (): Response => Http::acceptJson()->timeout(10)->get($base.'/.well-known/openid-configuration'));
+            if (! $answer->successful()) {
+                throw new FaydaException("eSignet's configuration could not be read ({$answer->status()}).");
             }
+            $configuration = $answer->json();
 
             $wanted = [];
             foreach (['issuer', 'authorization_endpoint', 'token_endpoint', 'userinfo_endpoint', 'jwks_uri'] as $field) {
@@ -278,6 +292,8 @@ final class EsignetClient implements FaydaClient
         foreach ([false, true] as $fresh) {
             try {
                 return json_decode((string) json_encode(JWT::decode($jwt, $this->keys($jwksUri, $fresh))), true, flags: JSON_THROW_ON_ERROR);
+            } catch (FaydaUnreachable $e) {
+                throw $e;
             } catch (Throwable $e) {
                 if ($fresh) {
                     throw new FaydaException('A token from eSignet failed its check: '.$e->getMessage(), previous: $e);
@@ -299,9 +315,53 @@ final class EsignetClient implements FaydaClient
         }
 
         /** @var array<string, mixed> $set */
-        $set = Cache::remember($cacheKey, 3600, fn (): array => (array) Http::acceptJson()->timeout(10)->get($jwksUri)->throw()->json());
+        $set = Cache::remember($cacheKey, 3600, function () use ($jwksUri): array {
+            $answer = $this->send(fn (): Response => Http::acceptJson()->timeout(10)->get($jwksUri));
+            if (! $answer->successful()) {
+                throw new FaydaException("eSignet's key set could not be read ({$answer->status()}).");
+            }
+
+            return (array) $answer->json();
+        });
 
         return JWK::parseKeySet($set, 'RS256');
+    }
+
+    /**
+     * One call to eSignet, through the circuit breaker. No answer, a timeout
+     * or a 5xx counts as a failure; any other answer, a refusal included, is
+     * eSignet answering and is for the caller to judge.
+     *
+     * @param  Closure(): Response  $request
+     *
+     * @throws FaydaUnreachable
+     */
+    private function send(Closure $request): Response
+    {
+        $breaker = new CircuitBreaker(
+            'fayda',
+            (int) ($this->config['breaker_failures'] ?? self::BREAKER_FAILURES),
+            (int) ($this->config['breaker_seconds'] ?? self::BREAKER_SECONDS),
+        );
+        if (! $breaker->allows()) {
+            throw new FaydaUnreachable('eSignet failed just now and is not asked again for a while.');
+        }
+
+        try {
+            $answer = $request();
+        } catch (ConnectionException $e) {
+            $breaker->failed();
+
+            throw new FaydaUnreachable('eSignet could not be reached.', previous: $e);
+        }
+        if ($answer->serverError()) {
+            $breaker->failed();
+
+            throw new FaydaUnreachable("eSignet failed ({$answer->status()}).");
+        }
+        $breaker->succeeded();
+
+        return $answer;
     }
 
     private static function base64url(string $bytes): string

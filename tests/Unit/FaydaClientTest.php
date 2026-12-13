@@ -11,8 +11,10 @@ use App\Adapters\Fayda\EsignetClient;
 use App\Adapters\Fayda\FakeFaydaClient;
 use App\Ports\Fayda\FaydaException;
 use App\Ports\Fayda\FaydaFlow;
+use App\Ports\Fayda\FaydaUnreachable;
 use App\Ports\FaydaClient;
 use App\Providers\PortServiceProvider;
+use App\Support\Resilience\CircuitBreaker;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Illuminate\Http\Client\Factory;
@@ -335,4 +337,101 @@ it('offers a fake for tests and staging, refused in production', function () {
     (new PortServiceProvider(app()))->register();
 
     expect(fn () => app(FaydaClient::class))->toThrow(RuntimeException::class, 'tests and staging only');
+});
+
+/** An eSignet whose configuration answers and whose token endpoint answers $token (issue #840). */
+function fbkEsignet(Closure $token): void
+{
+    Http::fake([
+        ESIGNET.'/.well-known/openid-configuration' => Http::response([
+            'issuer' => ESIGNET,
+            'authorization_endpoint' => ESIGNET.'/authorize',
+            'token_endpoint' => ESIGNET.'/token',
+            'userinfo_endpoint' => ESIGNET.'/userinfo',
+            'jwks_uri' => ESIGNET.'/jwks.json',
+        ]),
+        ESIGNET.'/token' => $token(),
+    ]);
+}
+
+/** What exchange() threw, so that the exact class can be compared. */
+function fbkThrown(EsignetClient $client, FaydaFlow $flow): ?Throwable
+{
+    try {
+        $client->exchange('sample-code', $flow, FAYDA_CALLBACK);
+    } catch (Throwable $e) {
+        return $e;
+    }
+
+    return null;
+}
+
+it('stops asking eSignet after 5 calls in a row get no answer, answers at once for a minute, then tries once more (V16.5.2)', function () {
+    Http::fake(['*' => Http::failedConnection()]);
+    $client = faydaClient();
+    $flow = FaydaFlow::start(false);
+
+    for ($i = 0; $i < 5; $i++) {
+        expect(fn () => $client->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toThrow(FaydaUnreachable::class, 'could not be reached');
+    }
+    Http::assertSentCount(5);
+
+    expect(fn () => $client->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toThrow(FaydaUnreachable::class, 'not asked again for a while');
+    $this->travel(59)->seconds();
+    expect(fn () => $client->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toThrow(FaydaUnreachable::class, 'not asked again for a while');
+    Http::assertSentCount(5);
+
+    $this->travel(1)->seconds();
+    Http::swap(new Factory);
+    fakeEsignet($flow);
+    expect($client->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toStartWith(ESIGNET.'/authorize?')
+        ->and((new CircuitBreaker('fayda', 5, 60))->allows())->toBeTrue();
+});
+
+it('counts a timeout or eSignet\'s own server error as no answer (V16.5.2)', function (Closure $token) {
+    fbkEsignet($token);
+    $client = faydaClient();
+    $flow = FaydaFlow::start(false);
+
+    for ($i = 0; $i < 5; $i++) {
+        expect(fbkThrown($client, $flow))->toBeInstanceOf(FaydaUnreachable::class);
+    }
+
+    expect(fbkThrown($client, $flow)?->getMessage())->toBe('eSignet failed just now and is not asked again for a while.');
+})->with([
+    'no connection' => fn () => fn () => Http::failedConnection(),
+    'a 500' => fn () => fn () => Http::response('', 500),
+    'a 503' => fn () => fn () => Http::response('', 503),
+]);
+
+it('never counts a refusal that anyone can cause, so no one can shut Fayda sign-in for everyone (V16.5.2)', function () {
+    fbkEsignet(fn () => Http::response(['error' => 'invalid_grant'], 400));
+    $client = faydaClient();
+    $flow = FaydaFlow::start(false);
+
+    for ($i = 0; $i < 20; $i++) {
+        $thrown = fbkThrown($client, $flow);
+        expect($thrown)->toBeInstanceOf(FaydaException::class)->not->toBeInstanceOf(FaydaUnreachable::class)
+            ->and($thrown?->getMessage())->toBe('The token endpoint refused the code (400).');
+    }
+
+    expect((new CircuitBreaker('fayda', 5, 60))->allows())->toBeTrue();
+});
+
+it('takes the limit and the pause from the settings', function () {
+    Http::fake(['*' => Http::failedConnection()]);
+    $path = tempnam(sys_get_temp_dir(), 'gms-fayda-');
+    file_put_contents($path, faydaTestKey('gms'));
+    $client = new EsignetClient(['issuer' => ESIGNET, 'client_id' => 'sample-client', 'private_key_path' => $path, 'breaker_failures' => 2, 'breaker_seconds' => 10]);
+    $flow = FaydaFlow::start(false);
+
+    expect(fn () => $client->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toThrow(FaydaUnreachable::class, 'could not be reached')
+        ->and(fn () => $client->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toThrow(FaydaUnreachable::class, 'could not be reached')
+        ->and(fn () => $client->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toThrow(FaydaUnreachable::class, 'not asked again');
+
+    $this->travel(10)->seconds();
+    expect(fn () => $client->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toThrow(FaydaUnreachable::class, 'could not be reached');
+    Http::assertSentCount(3);
+    expect(config('gms.fayda.breaker_failures'))->toBe(5)
+        ->and(config('gms.fayda.breaker_seconds'))->toBe(60);
 });

@@ -8,6 +8,7 @@ use App\Domain\Identity\FaydaStart;
 use App\Domain\Identity\FaydaUnavailable;
 use App\Ports\Fayda\FaydaException;
 use App\Ports\Fayda\FaydaFlow;
+use App\Ports\Fayda\FaydaUnreachable;
 use App\Ports\FaydaClient;
 use App\Ports\KeyManager;
 use App\Support\Crypto\FieldCipher;
@@ -28,6 +29,9 @@ use InvalidArgumentException;
  *   client checks the tokens: TM-3.4) and signs in. The account is keyed by
  *   the pairwise sub's blind index only; the sub is kept P2-sealed, and the
  *   verified name only when the citizen asked to use it.
+ * - When eSignet gives no answer, or its configuration cannot be used, the
+ *   answer is FaydaUnavailable at once: the citizen signs in with their
+ *   phone instead (ASVS V16.5.2; issue #840).
  */
 final class FaydaSignIn
 {
@@ -41,7 +45,7 @@ final class FaydaSignIn
     ) {}
 
     /**
-     * @throws FaydaUnavailable when Fayda is not set up on this site
+     * @throws FaydaUnavailable when Fayda is not set up on this site, or eSignet cannot be used now
      * @throws InvalidArgumentException for an unknown language
      */
     public function start(bool $withName, string $locale): FaydaStart
@@ -52,9 +56,14 @@ final class FaydaSignIn
         $redirectUri = $this->redirectUri();
         $flow = FaydaFlow::start($withName);
         $expires = now()->addMinutes(self::MINUTES)->toDateTimeImmutable();
+        try {
+            $authorizationUrl = $this->fayda->authorizationUrl($flow, $redirectUri, $locale);
+        } catch (FaydaException $e) {
+            throw new FaydaUnavailable('eSignet cannot be used now.', previous: $e);
+        }
 
         return new FaydaStart(
-            $this->fayda->authorizationUrl($flow, $redirectUri, $locale),
+            $authorizationUrl,
             $this->encrypter->encryptString(json_encode([
                 'state' => $flow->state,
                 'nonce' => $flow->nonce,
@@ -68,7 +77,7 @@ final class FaydaSignIn
     }
 
     /**
-     * @throws FaydaUnavailable when Fayda is not set up on this site
+     * @throws FaydaUnavailable when Fayda is not set up on this site, or eSignet gives no answer
      * @throws FaydaSignInFailed for a bad or ended flow, a wrong state, or a refused code
      */
     public function finish(#[\SensitiveParameter] string $sealedFlow, #[\SensitiveParameter] string $code, string $state): AccountSession
@@ -81,6 +90,8 @@ final class FaydaSignIn
 
         try {
             $identity = $this->fayda->exchange($code, $flow, $redirectUri);
+        } catch (FaydaUnreachable $e) {
+            throw new FaydaUnavailable('eSignet gives no answer now.', previous: $e);
         } catch (FaydaException $e) {
             throw new FaydaSignInFailed('Fayda did not confirm the sign-in.', previous: $e);
         }

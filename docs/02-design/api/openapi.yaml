@@ -1918,6 +1918,10 @@ paths:
         key, and lasts 10 minutes; nothing is stored on the server. The
         verified name is asked for only with `use_verified_name` (DPIA
         §4.2). Answers are `Cache-Control: no-store`.
+        When eSignet gives no answer (or, on start, gives a configuration
+        the site cannot use), the answer is `503` at once; after 5 calls in a
+        row without an answer, eSignet is not asked for 60 seconds (ASVS
+        V16.5.2; issue #840; Q236).
       x-status: live
       x-action: App\Actions\Citizen\FaydaSignIn::start
       parameters:
@@ -1971,6 +1975,8 @@ paths:
         tokens, finds or makes the account by the pairwise `sub`, and
         answers a session token **once**, with the phone sign-in rules
         (Q147). Answers are `Cache-Control: no-store`.
+        When eSignet gives no answer, the answer is `503` at once, not `401`:
+        the citizen did nothing wrong (ASVS V16.5.2; issue #840; Q236).
       x-status: live
       x-action: App\Actions\Citizen\FaydaSignIn::finish
       parameters:

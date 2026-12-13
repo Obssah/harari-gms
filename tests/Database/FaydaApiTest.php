@@ -1,6 +1,10 @@
 <?php
 
 use App\Adapters\Fayda\FakeFaydaClient;
+use App\Ports\Fayda\FaydaException;
+use App\Ports\Fayda\FaydaFlow;
+use App\Ports\Fayda\FaydaIdentity;
+use App\Ports\Fayda\FaydaUnreachable;
 use App\Ports\FaydaClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -127,5 +131,61 @@ it('answers 503 on a site without Fayda', function () {
 
         expect($off->headers->get('Cache-Control'))->toContain('no-store')
             ->and(fapAccounts())->toBe([]);
+    });
+});
+
+/** A Fayda client that sends the citizen on like the fake, and whose eSignet throws $down on the step named (issue #840). */
+function fapDown(string $step, FaydaException $down): FaydaClient
+{
+    return new class($step, $down) implements FaydaClient
+    {
+        public function __construct(private readonly string $step, private readonly FaydaException $down) {}
+
+        public function isConfigured(): bool
+        {
+            return true;
+        }
+
+        public function authorizationUrl(FaydaFlow $flow, string $redirectUri, string $locale): string
+        {
+            if ($this->step === 'start') {
+                throw $this->down;
+            }
+
+            return (new FakeFaydaClient)->authorizationUrl($flow, $redirectUri, $locale);
+        }
+
+        public function exchange(string $code, FaydaFlow $flow, string $redirectUri): FaydaIdentity
+        {
+            throw $this->down;
+        }
+    };
+}
+
+it('answers 503 at once when eSignet gives no answer or cannot be used, and signs no one in (V16.5.2)', function (string $step, FaydaException $down) {
+    fapAsCitizen(function () use ($step, $down) {
+        $start = fapStart();
+        app()->instance(FaydaClient::class, fapDown($step, $down));
+
+        $answer = $step === 'start' ? fapStart() : fapVerify(['flow' => $start->json('flow'), ...fapReturn($start)]);
+
+        $answer->assertStatus(503)->assertJsonPath('message', __('api.sign_in.fayda_unavailable', [], 'en'));
+        expect($answer->headers->get('Cache-Control'))->toContain('no-store')
+            ->and(fapAccounts())->toBe([]);
+    });
+})->with([
+    'no answer when starting' => ['start', new FaydaUnreachable('eSignet could not be reached.')],
+    'a configuration it cannot use when starting' => ['start', new FaydaException("eSignet's configuration names another issuer.")],
+    'no answer when finishing' => ['finish', new FaydaUnreachable('eSignet failed just now and is not asked again for a while.')],
+]);
+
+it('still answers 401 when eSignet answers and refuses the code', function () {
+    fapAsCitizen(function () {
+        $start = fapStart();
+        app()->instance(FaydaClient::class, fapDown('finish', new FaydaException('The token endpoint refused the code (400).')));
+
+        fapVerify(['flow' => $start->json('flow'), ...fapReturn($start)])
+            ->assertUnauthorized()->assertJsonPath('message', __('api.sign_in.fayda_failed', [], 'en'));
+        expect(fapAccounts())->toBe([]);
     });
 });
