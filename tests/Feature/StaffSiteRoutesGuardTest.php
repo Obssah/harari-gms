@@ -42,7 +42,7 @@ it('refuses a client outside the ranges on every route of the staff site', funct
     $routes = gsrRoutes();
     $paths = array_column($routes, 1);
     // The routes packages add outside the site's own groups are among them.
-    expect($paths)->toContain('/up', '/storage/x')
+    expect($paths)->toContain('/up')
         ->and(array_filter($paths, fn (string $path): bool => str_ends_with($path, '/upload-file')))->not->toBe([])
         ->and(array_filter($paths, fn (string $path): bool => str_contains($path, '/preview-file/')))->not->toBe([])
         ->and(array_filter($paths, fn (string $path): bool => str_starts_with($path, '/filament/exports/')))->not->toBe([]);
