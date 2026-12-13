@@ -94,8 +94,9 @@ function dspSeal(string $displayId, string $public, string $receipt): string
     $id = (string) Str::uuid7();
     $sealed = app(DisplaySeal::class)->seal($public, $displayId, $id, $receipt);
     dspOwner(fn () => DB::insert(
-        "INSERT INTO intake.display_receipts (id, case_id, display_id, ephemeral_key, nonce, ciphertext, sealed_by, expires_at)
-         VALUES (?, ?, ?, decode(?, 'hex'), decode(?, 'hex'), decode(?, 'hex'), ?, clock_timestamp() + interval '10 minutes')",
+        // One clock reading for both times: the table checks expires_at = sealed_at + 10 minutes exactly.
+        "INSERT INTO intake.display_receipts (id, case_id, display_id, ephemeral_key, nonce, ciphertext, sealed_by, sealed_at, expires_at)
+         SELECT ?, ?, ?, decode(?, 'hex'), decode(?, 'hex'), decode(?, 'hex'), ?, t, t + interval '10 minutes' FROM clock_timestamp() AS t",
         [$id, $case, $displayId, bin2hex($sealed['ephemeral_key']), bin2hex($sealed['nonce']), bin2hex($sealed['ciphertext']), test()->admin],
     ));
 
