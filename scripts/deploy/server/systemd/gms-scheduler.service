@@ -1,0 +1,31 @@
+# The scheduler: every timed command of routes/console.php except the notice senders (#613).
+# (ADR-0024; scripts/deploy/README.md, "The server's own files").
+# Copy to /etc/systemd/system/, then: systemctl daemon-reload; systemctl enable --now gms-scheduler.service
+[Unit]
+Description=GMS scheduler
+After=network-online.target postgresql.service valkey-server.service
+Wants=network-online.target
+
+[Service]
+User=deploy
+Group=deploy
+WorkingDirectory=/srv/gms/current
+# The config release.sh cached from shared/env/scheduler.env, relative to the release.
+Environment=APP_CONFIG_CACHE=bootstrap/cache/config-scheduler.php
+ExecStart=/usr/bin/php /srv/gms/current/artisan schedule:work
+# schedule:work keeps the release it started on, so GMS_RELOAD_CMD restarts it.
+Restart=always
+RestartSec=5
+TimeoutStopSec=120
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+ReadWritePaths=/srv/gms/shared/storage
+
+[Install]
+WantedBy=multi-user.target
