@@ -84,6 +84,10 @@ Schedule::command('gms:rating-reminders')->hourly()->onOneServer();
 // minute, on the sender, for the channels it enables.
 Schedule::command('gms:receipt-copies-send')->everyMinute()->withoutOverlapping()->onOneServer();
 
+// New staff accounts' invitation links, e-mailed by the sender (ADR-0033;
+// Q225; issue #795).
+Schedule::command('gms:staff-invitations-send')->everyMinute()->withoutOverlapping()->onOneServer();
+
 // Phone OTP codes (issue #372; notifications.md §9): sent every minute on
 // the sender, by SMS; spent codes wiped and old ones deleted hourly on the
 // worker.
@@ -109,6 +113,7 @@ Schedule::command('gms:exclusions-check')->dailyAt('02:25')->onOneServer();
 // where GMS_SITE=scheduler. Laravel checks these filters before it takes an
 // onOneServer lock, so the scheduler never takes a sender's minute.
 $senderCommands = ['gms:notices-send', 'gms:staff-alerts-send', 'gms:receipt-copies-send', 'gms:otp-send'];
+$senderCommands[] = 'gms:staff-invitations-send';
 foreach (Schedule::events() as $event) {
     $forSender = in_array(Str::afterLast((string) $event->command, ' '), $senderCommands, true);
     $event->when(fn (): bool => config('gms.site') === ($forSender ? 'sender' : 'scheduler'));

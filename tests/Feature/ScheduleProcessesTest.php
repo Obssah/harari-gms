@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 | run only its own share, and nothing else may run any of it.
 */
 
-const SPR_SENDER = ['gms:notices-send', 'gms:otp-send', 'gms:receipt-copies-send', 'gms:staff-alerts-send'];
+const SPR_SENDER = ['gms:notices-send', 'gms:otp-send', 'gms:receipt-copies-send', 'gms:staff-alerts-send', 'gms:staff-invitations-send'];
 
 /** @return array<string, list<string>> the commands each process would run now */
 function sprRuns(): array
@@ -27,7 +27,7 @@ function sprRuns(): array
     return $runs;
 }
 
-it('runs the four senders only on the sender, and the rest only on the scheduler', function () {
+it('runs the senders only on the sender, and the rest only on the scheduler', function () {
     $all = collect(app(Schedule::class)->events())
         ->map(fn (Event $event): string => Str::afterLast((string) $event->command, ' '))
         ->unique()->sort()->values()->all();

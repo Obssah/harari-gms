@@ -9,6 +9,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\AcceptInvitation;
 use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
 use App\Filament\Pages\CasePage;
@@ -48,6 +49,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /**
@@ -71,6 +73,8 @@ final class StaffPanelProvider extends PanelProvider
             ->id('staff')
             ->path('')
             ->login(Login::class)
+            // A new account's invitation link, before any sign-in (ADR-0033; Q226).
+            ->routes(fn () => Route::get('invitation/{token}', AcceptInvitation::class)->name('invitation'))
             ->profile(EditProfile::class, isSimple: false)
             ->brandName('Harari GMS')
             ->colors([

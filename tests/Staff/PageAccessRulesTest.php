@@ -70,6 +70,7 @@ const PGA_TABLE = [
     'SlaPoliciesPage' => ['administrator'],
     'RoleRequestsPage' => ['administrator'],
     'StaffAccountsPage' => ['administrator'],
+    'AccountRequestsPage' => ['administrator'],
     'ReferralDirectoryPage' => ['content_owner'],
     'GeographyPage' => ['content_owner'],
     'OrgDirectoryPage' => ['content_owner'],

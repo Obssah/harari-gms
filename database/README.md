@@ -2773,3 +2773,36 @@ Migration `2026_12_10_017000_hold_notices_during_shutdowns.php` (notifications.m
 - **`messaging.queue_notice`:** an event joins any notice of the case and channel that is still `queued`, as well as one made in the last 15 minutes, so a case gets one notice per channel for everything that happened while it was held.
 
 `tests/Database/NoticeSenderTest.php`, "a declared shutdown (#741, Q205)", and `tests/Database/NotificationOutboxTest.php`, "adds events to a notice that is due but still queued …", cover it. `down()` restores both functions as 003300 and 003400 made them and drops `channel_held`.
+
+## The first administrator (issue #791)
+Migration `2026_12_10_017100_create_first_admin.php` (asvs-mapping.md V6.3; ADR-0032; Q223).
+
+- **`access.create_first_admin(name, email, password_hash)`:** makes the first administrator, once. It locks `access.staff_users` and refuses (`55000`) if any staff account exists, even a disabled one. It makes a disabled "GMS installation" account (`installation@gms.invalid`, no password) as the granter and the new administrator as the approver of the role `administrator` for the region, then refreshes the scopes and audits `access.first_admin_created`. It takes only an Argon2id hash.
+- Revoked from `PUBLIC` and granted to nobody: only a session that may take the owner role (the migrator's) calls it, through `php artisan gms:first-admin` (`App\Actions\Access\CreateFirstAdmin`).
+
+`tests/Database/FirstAdminTest.php` covers it. `down()` drops the function; the accounts it made stay.
+
+## New staff accounts by invitation (issue #793)
+Migration `2026_12_10_017200_create_staff_invitations.php` (asvs-mapping.md V6.4; ADR-0033; Q224).
+
+- **`access.account_requests`:** one administrator asks for an account (name, work e-mail address, reason) and a second decides it. Checks keep the decider different from the requester, a rejection with a reason, and an approval with its account. One pending request per address. Row-level security, forced; administrators read it (`gms_staff` has `SELECT`).
+- **`access.staff_invitations`:** one per approved account: the token's SHA-256, `expires_at` exactly 24 hours after `created_at`, `used_at`, and the address and token sealed together with the contact key for the sender. The sealed fields are wiped once used. Row-level security, forced; no runtime role has any right on it.
+- **`access.request_account(name, email, reason, ip)`** and **`access.decide_account_request(request, approve, reason, token_hash, wrapped_dek, contact_enc, token_enc, ip)`:** administrators only, each after a fresh step-up (`access.account_request`, `access.account_approve`); audited as `access.account_requested`, `access.account_created` or `access.account_request_rejected`. An approval makes the account active, with no password and no role.
+- **`access.redeem_invitation(token_hash, password_hash, ip)`:** for `gms_staff` with nobody signed in. An unknown, used or expired token, or an account that is disabled or already has a password, all get `P0002` "this invitation link cannot be used". Sets the Argon2id hash, marks the invitation used, wipes the sealed fields and audits `auth.invitation_used`.
+
+`tests/Database/StaffInvitationsTest.php` covers it. `down()` drops the three functions and both tables.
+
+## Sending staff invitations (issue #795)
+Migration `2026_12_10_017300_send_staff_invitations.php` (ADR-0033; Q225).
+
+- **`access.staff_invitations`** gains `attempts` (0 to 3), `available_at`, `claimed_at`, `sent_at` and `given_up_at`. Checks: never both sent and given up, and the sealed copy is wiped once either is set.
+- **`access.claim_staff_invitations(limit)`**, for `gms_worker` only:
+  - First it gives up every unsent invitation that can no longer be used (expired, used, or its account disabled or already given a password), wiping its sealed copy, and audits `access.invitation_given_up`.
+  - Then it claims up to `limit` (1 to 500) due ones, oldest first, and audits `access.invitation_claimed` for each. A claim older than 15 minutes may be taken again.
+- **`access.record_staff_invitation(id, sent)`**, for `gms_worker` only:
+  - Sent: wipes the sealed copy and audits `access.invitation_sent`.
+  - A failure: waits 10, then 20 minutes. The third failure gives up, wipes the copy and audits `access.invitation_given_up`.
+  - The token's hash stays either way, so a sent link works until it is used or expires.
+- No event holds the address or the token.
+
+`App\Actions\Messaging\SendStaffInvitations` (`gms:staff-invitations-send`, every minute on the sender) opens each copy and e-mails the link `GMS_STAFF_URL/invitation/<token>` in the body only. `tests/Database/StaffInvitationSenderTest.php` covers it. `down()` drops both functions and the new columns.

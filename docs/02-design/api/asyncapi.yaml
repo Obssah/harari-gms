@@ -133,6 +133,7 @@ operations:
       - App\Actions\Messaging\SendOtpCodes
       - App\Actions\Messaging\SendReceiptCopies
       - App\Actions\Messaging\SendStaffAlerts
+      - App\Actions\Messaging\SendStaffInvitations
   sendAppSync:
     action: send
     summary: Wake the app to sync. Planned.
@@ -183,6 +184,7 @@ components:
         - to
         - text
         - discreet
+        - subject
       properties:
         reference:
           type: string
@@ -197,6 +199,11 @@ components:
         discreet:
           type: boolean
           description: Discreet mode (notifications.md §3). The text is already the discreet template; the mail gateway also sends from the neutral name "Harari Service" (Q37).
+        subject:
+          type:
+            - string
+            - 'null'
+          description: An e-mail's own subject line, for a staff invitation (Q225); null, and the mail gateway uses the text, for every other notice.
     AppSyncPayload:
       type: object
       additionalProperties: false

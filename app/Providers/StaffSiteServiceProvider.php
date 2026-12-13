@@ -112,6 +112,16 @@ final class StaffSiteServiceProvider extends ServiceProvider
             return;
         }
 
-        Password::defaults(fn (): Password => Password::min(8)->max(128)->rules([new NotBreachedPassword]));
+        Password::defaults(fn (): Password => self::staffPassword());
+    }
+
+    /**
+     * The staff password rule itself, also for the one-time first-admin
+     * command (issue #791), which runs with the migrator's settings and no
+     * site.
+     */
+    public static function staffPassword(): Password
+    {
+        return Password::min(8)->max(128)->rules([new NotBreachedPassword]);
     }
 }

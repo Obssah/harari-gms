@@ -9,6 +9,7 @@ use App\Support\Logging\ScrubbingLogProcessor;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Log\ContextLogProcessor;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
@@ -52,5 +53,10 @@ class AppServiceProvider extends ServiceProvider
                 ->by($name)
                 ->response(fn (Request $request, array $headers) => response()->json(['message' => __('api.error.too_many')], 429, $headers)));
         }
+
+        // Outbound calls follow no redirect (ASVS V15.3.2; issue #779; Q220).
+        // A service that answers with a redirect has its answer refused; the
+        // app never sends a request, or a token, on to wherever it points.
+        Http::globalOptions(['allow_redirects' => false]);
     }
 }

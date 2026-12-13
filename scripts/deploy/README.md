@@ -117,6 +117,19 @@ ssh deploy@staging GMS_DEPLOY_BASE=/srv/gms /srv/gms/current/scripts/deploy/roll
 
 **Tested by:** `tests/Unit/DeployReleaseTest.php` runs the three scripts for real against a server layout in a temporary folder, with a stub `php` that records each command and the settings it ran under. Sixteen changes to the scripts were each caught by the test. One change cannot be seen by it: replacing the one-rename switch with a delete and a new link gives the same end state, so the switch is checked by reading `switch_current` in `lib.sh`.
 
+### The first administrator
+A new installation has no staff account and no default password (ASVS V6.3; ADR-0032). After the first release, the person who will be the first administrator runs, once, with the migrator's settings:
+
+```bash
+ssh -t deploy@staging 'bash -c ". /srv/gms/current/scripts/deploy/lib.sh && artisan_as migrator /srv/gms/current gms:first-admin first.admin@example.org --name=\"Full Name\""'
+```
+
+- It asks for the password twice, hidden; the password is never typed on the command line.
+- It refuses once any staff account exists, so it cannot be run a second time.
+- They then sign in on the staff site, which makes them set up an authenticator app first. Every later role needs a second administrator (D11).
+
+**Tested by:** `tests/Database/FirstAdminTest.php` (issue #791; Q223).
+
 ## The staging workflow
 `.github/workflows/deploy-staging.yml` runs the steps above after CI is green on `main`, or by hand. Until the staging server exists (Q30) it does nothing: the job runs only once the repository variable `STAGING_HOST` is set.
 

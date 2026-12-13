@@ -18,6 +18,7 @@ const CDR_FUNCTIONS = ['hash_hmac', 'hash_hkdf', 'random_bytes', 'random_int', '
 
 /** The reviewed inventory: file => what it calls (KeyManager: it uses the port). */
 const CDR_INVENTORY = [
+    'app/Actions/Access/StaffAccountRequests.php' => ['random_bytes'],
     'app/Actions/Audit/AnchorAuditChain.php' => ['KeyManager'],
     'app/Actions/Audit/CheckAnchorExport.php' => ['KeyManager'],
     'app/Actions/Audit/VerifyAuditChain.php' => ['KeyManager'],

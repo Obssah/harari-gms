@@ -1,6 +1,6 @@
 # ADR-0031: The mobile app ships after the first release; the citizen web site and SMS carry the launch
 
-- **Status:** Proposed (2026-12-13). Needs `obssa`'s acceptance, and the client's agreement to the change of launch scope (Q222). It supersedes only the **timing** in ADR-0009: the technology choice (React Native with Expo, built locally) stands.
+- **Status:** Proposed (2026-12-13). Needs `obssa`'s acceptance. The client agreed to the change of launch scope on 2026-12-13 (Q222, answered). It supersedes only the **timing** in ADR-0009: the technology choice (React Native with Expo, built locally) stands.
 - **Date:** 2026-12-13
 - **Deciders:** Obssa
 - **Related:** ADR-0009, ADR-0021, ADR-0027; feature matrix FM-002, FM-095–FM-099; screens B01–B14; threat-model.md TM-9.1, TM-9.2; notifications.md §2; Q20, Q222
@@ -53,7 +53,7 @@ We will **launch without the mobile app** and ship it as **v1.1**, after the fir
   - **Shared phones** get weaker protection until v1.1. Mitigation: the web-side measures above; TM-9.1's result is recorded against them, and re-run when the app ships.
   - **No push** at launch, so more notices go by SMS, which costs money. Mitigation: coalescing and the daily cap (notifications.md §4).
   - **Large uploads on poor connections** are less reliable on the web. Mitigation: the existing file-size limits and the desk and paper channels.
-  - **Scope change:** the client approved the app as MVP at Gate D. Q222 asks them to agree.
+  - **Scope change:** the client approved the app as MVP at Gate D, and agreed to move it to v1.1 on 2026-12-13 (Q222).
 - **Follow-ups:**
   - On acceptance, add a note to ADR-0009 pointing here (an amendment note; the ADR itself is not rewritten).
   - Open the issues for the three web-side measures, and record TM-9.1's result against them.
