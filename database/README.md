@@ -2663,3 +2663,11 @@ Migration `2026_12_10_015900_budget_otp_codes_per_prefix.php` (threat model TM-3
 - `App\Actions\Citizen\PhoneSignIn::prefix` works the block out from the normalised number.
 
 `tests/Database/PhoneOtpSignInTest.php` covers it. `down()` drops the column and restores the 012600 function text byte for byte.
+
+## Safe copies of Office files (issue #697)
+Migration `2026_12_10_016100_keep_office_safe_copies.php` (threat model TM-6.2; ADR-0011 step 4; Q194).
+
+- **`evidence.evidence_items.safe_mime_type`** takes the DOCX and XLSX types as well as the three image types. `App\Adapters\MetadataStripper\OfficeMetadataStripper` writes the safe copy in the same type as the original, without its document properties and authors; `evidence.record_scan` and the view are unchanged.
+- The column comment on `safe_object_key` says so.
+
+`tests/Database/EvidenceTest.php` covers it. `down()` restores the images-only check and the 001300 comment byte for byte.

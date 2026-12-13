@@ -152,6 +152,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-6.4 | D | Zip bombs, pixel floods, quota exhaustion | Allow-list (no archives), unpacked-size and pixel limits, per-case and per-day quotas (ASVS V5.2) | Low | Fixture suite |
 | TM-6.5 | T | Evidence is replaced after upload | SHA-256 of the original and the safe copy, recorded in custody events; write-once by policy; hashes shown to staff (ADR-0006) | Low | Custody tests |
 
+- **Result (2026-12-13, #697): TM-6.2, Office document properties.** Only images got a safe copy; a DOCX or XLSX reached staff with its author, last editor, company, template path and the names on its comments and tracked changes. `OfficeMetadataStripper` now gives a clean DOCX or XLSX a safe copy with every part kept but the core, extended and custom properties emptied (wherever `_rels/.rels` puts them), the `author`, `initials`, `userId` and `providerId` attributes in the document's own parts blanked, a workbook's comment authors and people list blanked, and every zip entry dated 1980-01-01. A package with more than 2000 parts or 100 MB unpacked, or one it cannot read, gets no safe copy, as before. `evidence_items.safe_mime_type` takes the two Office types (migration `016100`). `tests/Unit/OfficeMetadataStripperTest.php` (5 tests) and `tests/Database/EvidenceTest.php` "gives a clean DOCX a safe copy". PDFs still keep the original only, behind the download warning, until a tool is chosen (Q194); macros and outside links are the v1.1 CDR's.
+
 ### 5.7 TB7: workers → AI sidecar
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
