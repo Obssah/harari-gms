@@ -151,6 +151,7 @@ Staff see their open sessions at **My sessions** (user menu, `/my-sessions`) and
   - `AuthenticateStaff` updates its last-seen time on each request, and removes it when the site ends the session (idle, absolute limit, revoked)
   - entries whose session has gone are dropped when the list is read
 - **Ending a session:** `App\Actions\Access\EndOwnSession` destroys the session in the session store and writes `auth.session_ended` with reason `ended_by_owner` to the audit chain. It refuses the current session (use sign out) and handles that are not the person's own.
+- **Ending all other sessions (issue #753, Q209):** `App\Actions\Access\EndOwnOtherSessions` ends every one of the person's sessions but the current one, and writes one `auth.session_ended` per session that was still open. It runs from "End all other sessions" on My sessions (reason `ended_by_owner`) and by itself after a password change on the profile page (reason `password_changed`).
 
 `tests/Staff/MySessionsTest.php` covers these rules.
 

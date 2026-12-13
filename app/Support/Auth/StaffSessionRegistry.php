@@ -95,6 +95,33 @@ final class StaffSessionRegistry
         return true;
     }
 
+    /**
+     * Ends every one of the person's sessions except $currentSessionId
+     * (issue #753). Returns how many were still open.
+     */
+    public function endOthers(string $staffId, string $currentSessionId, SessionHandlerInterface $handler): int
+    {
+        $entries = $this->entries($staffId);
+        $current = self::handle($currentSessionId);
+        $ended = 0;
+
+        foreach ($entries as $handle => $entry) {
+            if ($handle === $current) {
+                continue;
+            }
+
+            if ($handler->read($entry['id']) !== '') {
+                $ended++;
+            }
+            $handler->destroy($entry['id']);
+            unset($entries[$handle]);
+        }
+
+        $this->save($staffId, $entries);
+
+        return $ended;
+    }
+
     public static function handle(string $sessionId): string
     {
         return hash('sha256', $sessionId);

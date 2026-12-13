@@ -3,6 +3,7 @@
 namespace App\Filament\Auth;
 
 use App\Actions\Access\ChangeOwnPassword;
+use App\Actions\Access\EndOwnOtherSessions;
 use App\Models\StaffUser;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Schemas\Schema;
@@ -17,7 +18,8 @@ use SensitiveParameter;
  *
  * The password rules are Password::defaults() (StaffSiteServiceProvider):
  * at least 8 characters, up to 128, no composition rules, and not on the
- * local breached-password list.
+ * local breached-password list. A new password ends the person's other
+ * sessions (Q209; issue #753).
  */
 final class EditProfile extends BaseEditProfile
 {
@@ -41,6 +43,10 @@ final class EditProfile extends BaseEditProfile
 
         if (is_string($data['password'] ?? null)) {
             app(ChangeOwnPassword::class)->handle($record, $data['password']);
+
+            // A new password ends every other session (Q209; issue #753).
+            $session = session()->driver();
+            app(EndOwnOtherSessions::class)->handle($record, $session->getId(), $session->getHandler(), EndOwnOtherSessions::PASSWORD_CHANGED);
         }
 
         return $record;

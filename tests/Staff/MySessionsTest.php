@@ -111,6 +111,44 @@ it('cannot end someone else\'s session, or the current one', function () {
     expect(DB::scalar('SELECT count(*) FROM audit.events'))->toBe(0);
 });
 
+it('ends all the person\'s other sessions at once, keeps the current one and other people\'s, and audits each (#753)', function () {
+    DB::statement('RESET ROLE');
+    $other = sessionsStaff('sessions3@gms.invalid');
+    DB::statement('SET ROLE gms_staff');
+    sessionsElsewhere($other, 'synthetic-session-of-someone-else-000002');
+
+    $this->actingAs($this->user);
+    app(StaffSessionRegistry::class)->add($this->user->id, session()->getId());
+    sessionsElsewhere($this->user, 'synthetic-session-elsewhere-0000000000003');
+    sessionsElsewhere($this->user, 'synthetic-session-elsewhere-0000000000004');
+
+    $page = Livewire::test(MySessions::class);
+    expect($page->html())->toContain('End all other sessions');
+    $page->call('endOtherSessions')->assertNotified('Your other sessions have ended');
+
+    $handler = session()->driver()->getHandler();
+    expect($handler->read('synthetic-session-elsewhere-0000000000003'))->toBe('')
+        ->and($handler->read('synthetic-session-elsewhere-0000000000004'))->toBe('')
+        ->and($handler->read('synthetic-session-of-someone-else-000002'))->not->toBe('')
+        ->and(array_column(app(StaffSessionRegistry::class)->list($this->user->id, session()->getId(), $handler), 'current'))->toBe([true])
+        ->and(Livewire::test(MySessions::class)->html())->not->toContain('End all other sessions');
+
+    DB::statement('RESET ROLE');
+    expect(DB::select('SELECT data::text AS data FROM audit.events WHERE actor_ref = ?', [$this->user->id]))
+        ->toHaveCount(2)
+        ->and(DB::scalar('SELECT count(*) FROM audit.events WHERE actor_ref = ?', [$other->id]))->toBe(0);
+});
+
+it('says so, and audits nothing, when there is no other session to end', function () {
+    $this->actingAs($this->user);
+    app(StaffSessionRegistry::class)->add($this->user->id, session()->getId());
+
+    Livewire::test(MySessions::class)->call('endOtherSessions')->assertNotified('You have no other sessions');
+
+    DB::statement('RESET ROLE');
+    expect(DB::scalar('SELECT count(*) FROM audit.events'))->toBe(0);
+});
+
 it('drops sessions that have gone from the list', function () {
     $this->actingAs($this->user);
     sessionsElsewhere($this->user, 'synthetic-session-signed-out-0000000001');

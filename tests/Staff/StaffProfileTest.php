@@ -3,6 +3,7 @@
 use App\Filament\Auth\EditProfile;
 use App\Models\StaffUser;
 use App\Rules\NotBreachedPassword;
+use App\Support\Auth\StaffSessionRegistry;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -65,6 +66,40 @@ it('changes the password as gms_staff in the person\'s own context, and audits i
     expect(Hash::check(PROFILE_NEW_PASSWORD, (string) $this->user->refresh()->password_hash))->toBeTrue()
         ->and($event->action)->toBe('auth.password_changed')
         ->and($event->ip)->toBeNull();
+});
+
+it('ends the person\'s other sessions when the password changes, and audits each (#753, Q209)', function () {
+    $registry = app(StaffSessionRegistry::class);
+    $handler = session()->driver()->getHandler();
+    $registry->add($this->user->id, session()->getId());
+    foreach (['synthetic-session-profile-elsewhere-00001', 'synthetic-session-profile-elsewhere-00002'] as $id) {
+        $handler->write($id, serialize(['_token' => 'synthetic']));
+        $registry->add($this->user->id, $id);
+    }
+
+    profileChange(PROFILE_NEW_PASSWORD)->assertHasNoFormErrors();
+
+    expect($handler->read('synthetic-session-profile-elsewhere-00001'))->toBe('')
+        ->and($handler->read('synthetic-session-profile-elsewhere-00002'))->toBe('')
+        ->and(array_column($registry->list($this->user->id, session()->getId(), $handler), 'current'))->toBe([true]);
+
+    DB::statement('RESET ROLE');
+    expect(array_map(fn (object $row): array => [$row->action, $row->data], DB::select('SELECT action, data::text AS data FROM audit.events WHERE actor_ref = ? ORDER BY id', [$this->user->id])))
+        ->toBe([
+            ['auth.password_changed', '{}'],
+            ['auth.session_ended', '{"reason": "password_changed"}'],
+            ['auth.session_ended', '{"reason": "password_changed"}'],
+        ]);
+});
+
+it('ends no session when the password change is refused', function () {
+    $handler = session()->driver()->getHandler();
+    $handler->write('synthetic-session-profile-elsewhere-00003', serialize(['_token' => 'synthetic']));
+    app(StaffSessionRegistry::class)->add($this->user->id, 'synthetic-session-profile-elsewhere-00003');
+
+    profileChange(PROFILE_NEW_PASSWORD, current: 'not-my-password')->assertHasFormErrors(['currentPassword']);
+
+    expect($handler->read('synthetic-session-profile-elsewhere-00003'))->not->toBe('');
 });
 
 it('refuses a change without the right current password', function () {

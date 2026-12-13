@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Actions\Access\EndOwnOtherSessions;
 use App\Actions\Access\EndOwnSession;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSessionRegistry;
@@ -15,7 +16,8 @@ use LogicException;
 /**
  * "My sessions" (ADR-0023): the signed-in person's open sessions, with the
  * time each started and was last used, and a button to end any but the
- * current one. Reached from the user menu.
+ * current one, or all of them but the current one (issue #753). Reached
+ * from the user menu.
  */
 final class MySessions extends Page
 {
@@ -52,6 +54,17 @@ final class MySessions extends Page
 
         $notification = Notification::make()->title($ended ? __('Session ended') : __('That session was not found'));
         ($ended ? $notification->success() : $notification->warning())->send();
+    }
+
+    public function endOtherSessions(): void
+    {
+        $session = $this->session();
+        $ended = app(EndOwnOtherSessions::class)->handle($this->user(), $session->getId(), $session->getHandler(), EndOwnOtherSessions::BY_OWNER);
+
+        Notification::make()
+            ->title($ended > 0 ? __('Your other sessions have ended') : __('You have no other sessions'))
+            ->success()
+            ->send();
     }
 
     private function user(): StaffUser

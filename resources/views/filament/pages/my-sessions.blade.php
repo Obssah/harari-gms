@@ -3,6 +3,14 @@
         {{ __('These are the places where you are signed in. End any session you do not recognise, then change your password.') }}
     </p>
 
+    @if (count($this->getSessions()) > 1)
+        <div>
+            <x-filament::button color="danger" size="sm" wire:click="endOtherSessions">
+                {{ __('End all other sessions') }}
+            </x-filament::button>
+        </div>
+    @endif
+
     <table class="w-full text-sm">
         <thead>
             <tr>
