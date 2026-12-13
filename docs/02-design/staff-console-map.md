@@ -323,6 +323,7 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - its SHA-256 hash, and whether that still matches: checked in the database on every read, shown in red if it does not
   
   **Download** gives the exact text that was hashed and its hash, for anyone to check (Q173). No database change.
+- **Result (2026-12-13, #566): C14 part a, the desk receipt by SMS.** The receipt of a desk filing reaches the citizen only by SMS, to the phone they give at the desk (ADR-0027, proposed; Q174). `RegisterAssistedCase` takes the phone, seals it and the receipt with contact-kek, and queues the case's one receipt copy (#362; Q141) in the filing's own transaction, through `intake.send_desk_receipt` (`database/README.md`, "The desk receipt by SMS"). `DeskReceipts::state` tells the filing clerk, for a day, whether the text is `sending`, `sent` or `not_sent`, never what it said. The page is part b.
 ## 5. Screen map: the `admin` panel
 
 **Administrators cannot read case content by role alone** (domain model §7). The admin panel has no case resource.

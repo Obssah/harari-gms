@@ -2537,3 +2537,22 @@ Migration `2026_12_10_014900_find_subject_request_case.php` adds `audit.subject_
 - It is not audited: it reveals only that a reference exists, and recording the request is audited.
 
 `SubjectRequests::caseByReference` wraps it. `SubjectRequestsTest` and `SubjectRequestsPageTest` cover it.
+
+## The desk receipt by SMS (issue #566)
+Migration `2026_12_10_015000_send_desk_receipt.php` sends the receipt of a desk filing to the citizen by SMS only, to their own phone (staff-console-map.md C14; ADR-0027, proposed; Q83; Q141; Q174).
+
+- **`intake.send_desk_receipt(case, wrapped key, sealed phone, sealed receipt, ip)`**, for `gms_staff`:
+  - Only the clerk who filed the case (`intake.assisted_intakes`), within 10 minutes of filing; anyone else gets 42501.
+  - Never in discreet mode (55000), as for A15.
+  - It inserts the case's one row in `messaging.receipt_copies` (channel `sms`, the case's language); a second call breaks the table's key (23505).
+  - It is audited as `receipt_copy.requested`, naming the clerk, their role and the desk's address, with `{"channel": "sms", "at": "desk"}`.
+  - The receipt sender sends, retries, gives up and wipes it exactly as for A15.
+- **`intake.desk_receipt_state(case)`**, for `gms_staff`: `sending`, `sent` or `not_sent` (given up), only for the clerk who filed the case and only for a day; NULL for anyone else, or when no text was queued. Never the phone, the receipt or the text.
+- **The actions:**
+  - `RegisterAssistedCase` takes the citizen's phone as an optional last argument. It checks the phone (`ContactAddress`), seals it and the receipt with contact-kek (`VaultCipher`), and calls `intake.send_desk_receipt` in the same transaction as `intake.register_assisted_case`.
+  - If the text may not be queued (discreet mode), nothing is filed, and the clerk is told why.
+  - Without a phone, nothing carries the receipt.
+  - `DeskReceipts::state` reads the state for the C14 page.
+
+`tests/Database/DeskReceiptTest.php` covers it.
+
