@@ -12,6 +12,8 @@ How the Harari GMS is delivered. The plan follows the gated process in the agent
 | Phase 1B → Gate 1B | Backend, API and both sites' foundations | See "Phase 1B order of work" | ⏳ **In progress**, in two lanes ([`00-collaboration.md`](00-collaboration.md)) |
 | Phase 2 | Applications and pilot | Citizen site screens A01–A30 (Blade), staff and admin panels C01–C21, D01–D18 (Filament), mobile app (React Native), SMS channel, pilot deployment in Ethiopia | Not started |
 
+**Phase 2 started early (2026-12-13).** `obssa`, who approves the gates, asked to start the citizen web screens (A01–A30) before Gate 1B: "continue with the citizen web screens, don't wait". Gate 1B still waits on staging (Q30), and only its sign-off closes Phase 1B. The citizen screens are built in small slices on the Phase 1B foundations, first the layout, A01 and A02b (issue #844, Q237).
+
 ## The stack in one paragraph
 
 One **Laravel 13** codebase (PHP 8.4) runs as **two sites** (ADR-0020):

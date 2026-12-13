@@ -1,0 +1,37 @@
+@props(['title' => null, 'hero' => false])
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@if ($title){{ $title }} · @endif{{ __('brand.system') }}</title>
+    <link rel="stylesheet" href="{{ asset('css/citizen.css') }}">
+    <x-locale-meta />
+</head>
+<body>
+    {{-- The citizen pages' frame (screens A01–A30; ADR-0021): a text wordmark only until the emblem may be used (Q02). --}}
+    <a class="skip" href="#main">{{ __('site.skip') }}</a>
+    <div class="danger-strip">
+        <div class="wrap">
+            <p>{{ __('site.danger') }} <a href="{{ route('citizen.emergency') }}">{{ __('site.emergency_link') }}</a></p>
+        </div>
+    </div>
+    <header class="site-header">
+        <div class="wrap">
+            <a class="wordmark" href="{{ route('citizen.home') }}">
+                <span class="wordmark-region">{{ __('brand.region') }}</span>
+                <span class="wordmark-name">{{ __('brand.system') }}</span>
+            </a>
+            <x-language-switcher />
+        </div>
+    </header>
+    <main id="main" data-site="citizen" @class(['has-hero' => $hero])>
+        {{ $slot }}
+    </main>
+    <footer class="site-footer">
+        <div class="wrap">
+            <p>{{ __('site.privacy') }}</p>
+        </div>
+    </footer>
+</body>
+</html>

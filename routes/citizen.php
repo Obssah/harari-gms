@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\WalkInController;
 use App\Http\Controllers\Citizen\DeskDisplayEnrol;
 use App\Http\Controllers\Citizen\DeskDisplayPage;
 use App\Http\Controllers\Citizen\DeskDisplayReceipt;
+use App\Http\Controllers\Citizen\EmergencyPage;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
@@ -83,6 +84,8 @@ Route::prefix('{locale}')
         Route::get('letters/{code}', LetterCheckPage::class)->where('code', '[0-9A-Za-z]{1,64}')->middleware('throttle:citizen-letter-check')->name('citizen.letters.check');
         // The page a walk-in desk's citizen display keeps open (issue #623; ADR-0030).
         Route::get('desk-display', DeskDisplayPage::class)->middleware('throttle:citizen-desk-display')->name('citizen.desk-display');
+        // The emergency and hotline numbers (screen A02b; Q160, Q237): the danger strip on every page links here.
+        Route::get('emergency', EmergencyPage::class)->name('citizen.emergency');
     });
 
 /*
