@@ -164,6 +164,21 @@ it('writes nothing and ends nothing when a set-up is refused', function (string 
     'wrong password' => ['not-my-password', true],
 ]);
 
+it('records nothing when Filament drops a set-up that was started for another person', function () {
+    $other = sfcStaff('sfc6@gms.invalid', withApp: false);
+    $user = sfcStaff('sfc7@gms.invalid', withApp: false);
+    $this->actingAs($other);
+    $component = Livewire::test(EditProfile::class)->mountAction(sfcAction('setUpAppAuthentication'));
+    $secret = decrypt($component->get('mountedActions')[0]['arguments']['encrypted'])['secret'];
+
+    sfcSignIn($user);
+    $component->fillForm(['password' => SFC_PASSWORD, 'code' => (new Google2FA)->getCurrentOtp($secret)])->callMountedAction();
+
+    expect($user->refresh()->getAppAuthenticationSecret())->toBeNull()
+        ->and(sfcEvents($user))->toBe([]);
+    sfcOthersEnded(false);
+});
+
 it('writes nothing and ends nothing when turning off or new codes are refused', function (string $action, bool $rightPassword, bool $rightCode) {
     $user = sfcStaff('sfc5@gms.invalid', withApp: true);
     sfcSignIn($user);
