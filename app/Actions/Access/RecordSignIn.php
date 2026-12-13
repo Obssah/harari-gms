@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * A completed sign-in: resets the failure count, inside the person's own
  * RLS context, and audits it with the staff IP address (ADR-0023).
+ *
+ * It returns the failures counted since the person last signed in, so the
+ * sign-in page can tell them (ASVS V6.3.5; issue #817; Q232).
  */
 final class RecordSignIn
 {
@@ -19,12 +22,16 @@ final class RecordSignIn
     /**
      * @param  'password'|'totp'|'recovery_code'  $factor
      */
-    public function handle(StaffUser $user, string $factor, ?string $ip): void
+    public function handle(StaffUser $user, string $factor, ?string $ip): int
     {
+        $failures = $user->failed_sign_ins;
+
         StaffContext::run($user->id, function () use ($user, $factor, $ip): void {
             DB::select('SELECT access.sign_in_succeeded()');
 
             $this->audit->record(AuditEvent::staff($user->id, 'auth.signed_in', data: ['factor' => $factor], sourceIp: $ip));
         });
+
+        return $failures;
     }
 }
