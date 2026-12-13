@@ -2663,3 +2663,13 @@ Migration `2026_12_10_015900_budget_otp_codes_per_prefix.php` (threat model TM-3
 - `App\Actions\Citizen\PhoneSignIn::prefix` works the block out from the normalised number.
 
 `tests/Database/PhoneOtpSignInTest.php` covers it. `down()` drops the column and restores the 012600 function text byte for byte.
+
+## The per-day quota on citizen files (issue #695)
+Migration `2026_12_10_016000_cap_citizen_evidence_per_day.php` (threat model TM-6.4; ADR-0011 step 1; Q193).
+
+- **`evidence.citizen_daily_bytes()`**: 2 GiB, the bytes all citizens may upload in an Addis Ababa day.
+- **`citizen.add_evidence`**, after the per-case limit, takes an advisory lock and refuses (`53000`, insufficient_resources) an upload that would take the day's citizen uploads past the quota. Uploads count by their `uploaded` custody event by a citizen since midnight in Addis Ababa; staff, desk and paper-scan uploads do not.
+- A partial index, `custody_events_citizen_uploads`, keeps the sum to the day's citizen uploads.
+- `App\Actions\Citizen\AddEvidence` maps the refusal to `EvidenceQuotaReached`, and `/api/v1` answers 503 with `Retry-After` until midnight.
+
+`tests/Database/EvidenceDailyQuotaTest.php` covers it. `down()` restores the 001200 function text byte for byte.

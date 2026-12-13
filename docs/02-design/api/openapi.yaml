@@ -938,6 +938,21 @@ paths:
           $ref: '#/components/responses/Invalid'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: |
+            Citizens together have sent the most files allowed for today
+            (2 GiB an Addis Ababa day; threat model TM-6.4, Q193). Nothing
+            is wrong with the file or the case: send it again after the
+            number of seconds in `Retry-After`, at midnight Addis Ababa time.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /cases/{caseId}/messages:
     get:

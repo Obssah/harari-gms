@@ -152,6 +152,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-6.4 | D | Zip bombs, pixel floods, quota exhaustion | Allow-list (no archives), unpacked-size and pixel limits, per-case and per-day quotas (ASVS V5.2) | Low | Fixture suite |
 | TM-6.5 | T | Evidence is replaced after upload | SHA-256 of the original and the safe copy, recorded in custody events; write-once by policy; hashes shown to staff (ADR-0006) | Low | Custody tests |
 
+- **Result (2026-12-13, #695): TM-6.4, the per-day quota.** Citizen uploads had a per-file limit (5 MB) and a per-case limit (3 files, Q45), but nothing across cases, so a script filing cases could fill the evidence store. `citizen.add_evidence` now refuses an upload that would take all citizens' uploads in the Addis Ababa day past `evidence.citizen_daily_bytes()` (2 GiB), summed under an advisory lock; staff, desk and paper-scan uploads do not count. `/api/v1` answers 503 with `Retry-After` set to midnight in Addis Ababa. `tests/Database/EvidenceDailyQuotaTest.php` (3 tests). The number, and whether reaching it alerts administrators, are Q193; zip bombs and pixel floods are the scanner's limits, already covered.
+
 ### 5.7 TB7: workers → AI sidecar
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
