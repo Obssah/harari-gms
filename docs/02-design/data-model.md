@@ -456,6 +456,7 @@ audit.events
    - a regional role on the exclusion list
 
    They must return no case rows, child rows, search hits, counts or audit rows for that case.
+   - **Result (2026-12-13, #653): raw SQL for all four personas.** Through the app, `tests/Staff/ExclusionLeakTest.php` (#580) covers the reported official and their supervisor on every staff page, and the dashboard counts below k are covered by #592. New in `tests/Database/CaseStateMachineTest.php`: a case is walked to a resolution proposal, through an information request and its answer. Four persons hold roles that see it: the reported official, their supervisor, a declarer and a regional supervisor on the exclusion list. Each first sees the case, its audit rows, messages, request and proposal, and finds it in `cases.search_cases`. Once each is on the exclusion list (with the matching source), none of them sees a row in any table with a case column that `gms_staff` may read, nor a search hit; the officer still does. How each exclusion is derived from parties, the directory and declarations is tested in their own files. Three faults put in on purpose were caught: a manual exclusion ignored, a declaration ignored, and case audit rows shown to any signed-in staff member.
 3. **Without `app.staff_id`,** `gms_staff` sees zero case rows.
    - **Result (2026-12-13, #645).** `RowLevelSecurityTest.php` checked `cases.cases` only. New in `tests/Database/CaseStateMachineTest.php`: a case is walked to a resolution proposal, through an information request and its answer. Then every table with a case column that `gms_staff` may read (40) is counted for that case, as `gms_staff`. Signed in as the officer, the case, its audit events, request, messages, clocks and proposal are seen; without `app.staff_id`, no table shows a row. A row policy letting staff read every message, added on purpose, was caught.
 4. **State changes:**
@@ -464,19 +465,25 @@ audit.events
    - illegal transitions fail
    - **Result (2026-12-13, #645).** "Exactly one audit event" is now tested for every transition T2–T22 with its full data (domain-model.md §1.8, Result for rule 7). An `UPDATE` outside the function and illegal transitions were already tested in `tests/Database/CaseStateMachineTest.php`.
 5. **Four-eyes, one appeal and step-up** fail at the database when the application check is bypassed.
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/CaseStateMachineTest.php` calls the database functions directly, without the application's checks: "enforces four-eyes and step-up on approval (T12)", "allows one appeal per case" and "keeps the appellate officer outside the lead office, and apart from the approver".
 6. **Unseal:** `identity.unseal_read` fails without two valid approvals, on reuse, after expiry and for anyone but the requester.
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/VaultUnsealTest.php`: "unseals once, to the requester, after a supervisor and the DPO approve with step-up" (no read before both approvals, none for the supervisor, none a second time), "keeps the requester and any one person from deciding alone", "expires an approval after 24 hours", "checks the approvals again at read time, whatever the status says" and "refuses the read to a requester excluded from the case since the request".
 7. **Audit:**
    - `UPDATE` and `DELETE` on `audit.events` fail
    - `audit.verify` detects a changed row
    - a citizen event with a `source_ip` fails
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/AuditChainTest.php`: "refuses updates, deletes and truncation even to the owner"; "finds a changed row", and the tests after it for a recomputed hash, removed rows and a moved chain head; and "refuses an IP address on a citizen or system event, at the database too".
 8. **No-IP schema test** (§10).
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/NoIpColumnsTest.php` reads `information_schema.columns` for every GMS schema and fails on any column named like an address or agent, but `audit.events.source_ip`.
 9. **Citizen functions:**
    - `case_view` never returns internal notes or other filers' messages
    - a `proof` for case A does not open case B
    - an expired `proof` fails
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/InternalNotesTest.php`, "keeps notes from every role but the case staff, and from the citizen functions": no function in the `citizen` schema reads `internal_notes`. `tests/Database/MessagingThreadsTest.php`: "needs the proof of this very case" and "keeps each case its own thread, also after a merge". `tests/Database/ReceiptCredentialTest.php`: "opens only the case a proof was made for (data-model §11 rule 9)" and "refuses an expired proof".
 10. **Translation tables:**
     - `approved_by = translated_by` fails
     - a `machine` translation of `har` source text fails
+    - **Result (2026-12-13, #659): the tests already on `main`.** The "same person" rule: `tests/Database/ReferenceTranslationTest.php` ("never lets a reviewer approve their own string …"), `tests/Database/UiTranslationTest.php` ("never lets a reviewer approve their own string") and `tests/Database/GlossaryTest.php`. The `har` rule: `cases.case_text_translations.method` takes only `human` in the MVP (A19), and `tests/Database/CaseTranslationsTest.php`, "keeps requests and translations whole in the tables themselves", has a `machine` row refused; `ai.suggestions` refuses a `har` translation or transcription (`tests/Database/AiSuggestionsTest.php`).
 11. **Retention:** after the deletion job, no row in any schema refers to the case except the tombstone, the certificate and audit events, and the evidence objects are gone.
     - **Result (2026-12-13, #621): staff-written texts.** `tests/Database/RetentionLeavesNoTextTest.php` lists every free-text column of a table about a case from the catalog, writes a marked text into each, runs the deletion job and finds none of them in any table. It found nine that survived: a link's reasons, a removed party's reason, a conflict declaration's reasons, a duplicate suspicion's reasons, a letter's reissue reason, and an AI suggestion's output. They are now cleared at the tombstone (`database/README.md`, "Texts cleared at the tombstone"). Rows that only name the case (links, parties, declarations) are kept, without their texts.
 12. **SLA (from the SLA design §9):**
@@ -485,13 +492,16 @@ audit.events
     - a holiday confirmed by the person who entered it fails
     - a shutdown start more than 72 hours before its declaration fails
     - `met_original` does not change after an extension
+    - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/SlaExtensionsTest.php`: "cannot extend without an interim reply", "refuses an extension beyond the maximum without L3 at the database" and "keeps “met the original deadline” false after an extension". `tests/Database/SlaCalendarTest.php`: holidays "are never confirmed by the person who entered them, by the function or by a direct write", and shutdowns "refuse a start more than 72 hours back or in the future, and a missing step-up".
 13. **Contact path:**
     - `identity.notification_contact` fails for an outbox row that is not `sending`, or that points to another contact
     - every successful call writes `contact.resolved`
     - `gms_worker` cannot select `vault_entries` or `vault_contacts`
+    - **Result (2026-12-13, #649).** `tests/Database/NoticeSenderTest.php` already tested a row that is not `sending`, the `contact.resolved` event without the value, and a channel the case has no contact for; `VaultUnsealTest.php` tests that `gms_worker` cannot read `vault_contacts`. New: three cases with an sms and an email contact each, all different; each of the six claimed notices gets exactly its own case's contact on its own channel, and each read is audited on its own case. Reading by channel alone, or by case alone, was put in on purpose and caught.
 14. **Discreet switch (threat model §6.9):**
     - after `citizen.set_notice_preferences` turns discreet mode on, no `queued` non-discreet row remains for the affected cases, and each such row is `cancelled`, not deleted
     - a row claimed as non-discreet before the switch fails at `identity.notification_contact` after it
+    - **Result (2026-12-13, #647).** Both parts were tested with the choices written straight into `messaging.notice_preferences` (`tests/Database/NoticeSenderTest.php`), or through `citizen.set_notice_preferences` with one queued notice (`NotificationOutboxTest.php`, `NoticeChoicesApiTest.php`). New in `NoticeSenderTest.php`: the citizen goes discreet through `citizen.set_notice_preferences` with the case's proof. Every queued generic notice on the case is then `cancelled`, on both channels and including one not yet due; a queued discreet notice and another case's notice stay `queued`; no row is deleted; and a generic notice claimed before the switch is refused at `identity.notification_contact`, with no `contact.resolved` event. Four faults put in on purpose were caught: cancelling only by channel, sparing notices not yet due, cancelling other cases' notices, and dropping the check in `identity.notification_contact`.
 
 ## 12. Hand-offs and open points
 - **#13 threat model:**

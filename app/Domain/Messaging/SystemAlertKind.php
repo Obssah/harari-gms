@@ -20,4 +20,7 @@ enum SystemAlertKind: string
 
     /** 2000 phone OTP codes were asked for today (Addis Ababa), so no more are sent until tomorrow (TM-3.5; Q146). Dated at the 2000th; tries is the day's count. For administrators. */
     case OtpBudgetSpent = 'otp_budget_spent';
+
+    /** The nightly exclusion re-check repaired the exclusions of at least one case (threat model §6.8; Q188), one per such run in the past 7 days. Dated at the run; tries is the cases checked, failed the cases repaired. For the DPO. */
+    case ExclusionDrift = 'exclusion_drift';
 }
