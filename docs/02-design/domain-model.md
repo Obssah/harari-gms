@@ -190,6 +190,7 @@ T19 (withdraw) and T21 (merge) go from any open state to `closed`. They are left
     - rule 7: exactly one `case.state_changed` event is checked for the 8 transitions of the walk to closure. The other 13 transitions are not checked, and the reason code is checked only for a few.
     - rule 8: after T19 the case is opened with its proof, not again with the receipt and PIN; a merged case is set up directly, not through T21.
   - These gaps are the next slices. Rule 1's "audited" needs a decision first: refusals are not audited today (Q185).
+- **Result (2026-12-13, #645): rule 7 for every transition.** `tests/Database/CaseStateMachineTest.php` "writes exactly one full case.state_changed event for each of T2–T22" starts a fresh case in the state each transition needs and runs it as its real actor: staff through `cases.staff_transition`, `cases.put_on_hold`, `cases.decide_appeal` or `messaging.request_information`, the citizen through `cases.apply_transition`, and the system as `gms_worker`. T8 runs twice, by staff and by the citizen's answer. For each, exactly one new `case.state_changed` event names the transition, the action, the old and new state, the actor kind, the role (none for the citizen or the system) and the reason code. T1 is covered by the filing tests. Four mutations of `cases.apply_transition`, each caught: the reason code dropped, the role dropped, another action written for T15, and a wrong transition code for T21.
 
 ### 1.9 Changes from the Gate D prototype (screen C05 state strip)
 

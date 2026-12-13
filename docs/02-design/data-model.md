@@ -456,6 +456,7 @@ audit.events
    - an `UPDATE cases.cases SET state = …` outside `cases.transition` fails
    - every transition writes exactly one audit event
    - illegal transitions fail
+   - **Result (2026-12-13, #645).** "Exactly one audit event" is now tested for every transition T2–T22 with its full data (domain-model.md §1.8, Result for rule 7). An `UPDATE` outside the function and illegal transitions were already tested in `tests/Database/CaseStateMachineTest.php`.
 5. **Four-eyes, one appeal and step-up** fail at the database when the application check is bypassed.
 6. **Unseal:** `identity.unseal_read` fails without two valid approvals, on reuse, after expiry and for anyone but the requester.
 7. **Audit:**
