@@ -29,6 +29,12 @@ function faydaTestKey(string $which): string
     return $keys[$which] ??= EsignetClient::newKey();
 }
 
+/** One part of a JWT, as base64url JSON. */
+function fdtB64(array $part): string
+{
+    return rtrim(strtr(base64_encode(json_encode($part, JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+}
+
 function faydaClient(string $acrValues = 'mosip:idp:acr:generated-code'): EsignetClient
 {
     $path = tempnam(sys_get_temp_dir(), 'gms-fayda-');
@@ -44,8 +50,9 @@ function faydaClient(string $acrValues = 'mosip:idp:acr:generated-code'): Esigne
  * @param  array<string, mixed>  $person  userinfo claims
  * @param  array<string, mixed>  $idToken  id_token claims to change
  * @param  'jwt'|'json'|'other-key'  $userinfo  how userinfo answers
+ * @param  (Closure(array<string, mixed>, string): string)|null  $signIdToken  makes the id_token from its claims and eSignet's key, in place of a proper RS256 signature
  */
-function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], string $userinfo = 'jwt'): void
+function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], string $userinfo = 'jwt', ?Closure $signIdToken = null): void
 {
     $pem = faydaTestKey('esignet');
     $details = openssl_pkey_get_details(openssl_pkey_get_private($pem));
@@ -64,7 +71,7 @@ function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], s
             'kty' => 'RSA', 'kid' => 'sample-idp-key', 'use' => 'sig', 'alg' => 'RS256',
             'n' => $b64($details['rsa']['n']), 'e' => $b64($details['rsa']['e']),
         ]]]),
-        ESIGNET.'/v1/esignet/oauth/v2/token' => function (HttpRequest $request) use ($pem, $person, $idToken, $flow) {
+        ESIGNET.'/v1/esignet/oauth/v2/token' => function (HttpRequest $request) use ($pem, $person, $idToken, $flow, $signIdToken) {
             // The GMS proves who it is with a JWT signed by its own key.
             $gms = openssl_pkey_get_details(openssl_pkey_get_private(faydaTestKey('gms')));
             $assertion = (array) JWT::decode((string) $request['client_assertion'], new Key($gms['key'], 'RS256'));
@@ -73,13 +80,15 @@ function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], s
                 ->and($request['code_verifier'])->toBe($flow->verifier)
                 ->and($request['redirect_uri'])->toBe(FAYDA_CALLBACK);
 
+            $claims = [
+                'iss' => ESIGNET, 'aud' => 'sample-client', 'sub' => $person['sub'], 'nonce' => $flow->nonce,
+                'iat' => time(), 'exp' => time() + 300, 'acr' => 'mosip:idp:acr:generated-code', ...$idToken,
+            ];
+
             return Http::response([
                 'access_token' => 'sample-access-token',
                 'token_type' => 'Bearer',
-                'id_token' => JWT::encode([
-                    'iss' => ESIGNET, 'aud' => 'sample-client', 'sub' => $person['sub'], 'nonce' => $flow->nonce,
-                    'iat' => time(), 'exp' => time() + 300, 'acr' => 'mosip:idp:acr:generated-code', ...$idToken,
-                ], $pem, 'RS256', 'sample-idp-key'),
+                'id_token' => $signIdToken !== null ? $signIdToken($claims, $pem) : JWT::encode($claims, $pem, 'RS256', 'sample-idp-key'),
             ]);
         },
         ESIGNET.'/v1/esignet/oidc/userinfo' => fn () => match ($userinfo) {
@@ -193,6 +202,40 @@ it('refuses userinfo for someone else, unsigned, or signed with another key', fu
     'unsigned JSON' => [[], 'json', 'not signed'],
     'another key' => [[], 'other-key', 'failed its check'],
 ]);
+
+it('refuses an id_token that is unsigned, re-signed, signed with another key or by another algorithm, or changed after signing', function (Closure $sign) {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, signIdToken: $sign);
+
+    expect(fn () => faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK))->toThrow(FaydaException::class, 'failed its check');
+    // Nothing past the id_token was asked for.
+    Http::assertNotSent(fn (HttpRequest $request): bool => str_ends_with($request->url(), '/userinfo'));
+})->with([
+    'alg none, no signature' => [fn (array $claims): string => fdtB64(['alg' => 'none', 'typ' => 'JWT']).'.'.fdtB64($claims).'.'],
+    'another key, same kid' => [fn (array $claims): string => JWT::encode($claims, faydaTestKey('other'), 'RS256', 'sample-idp-key')],
+    'HS256 keyed with eSignet\'s public key' => [fn (array $claims, string $pem): string => JWT::encode($claims, (string) openssl_pkey_get_details(openssl_pkey_get_private($pem))['key'], 'HS256', 'sample-idp-key')],
+    'RS512 by eSignet\'s key' => [fn (array $claims, string $pem): string => JWT::encode($claims, $pem, 'RS512', 'sample-idp-key')],
+    'claims changed after signing' => [function (array $claims, string $pem): string {
+        [$header, , $signature] = explode('.', JWT::encode($claims, $pem, 'RS256', 'sample-idp-key'));
+
+        return $header.'.'.fdtB64([...$claims, 'sub' => 'sample-psut-2']).'.'.$signature;
+    }],
+]);
+
+it('reads the key set again once for a key it does not know, then refuses a token signed with it', function () {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, signIdToken: fn (array $claims): string => JWT::encode($claims, faydaTestKey('other'), 'RS256', 'unknown-key'));
+
+    expect(fn () => faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK))->toThrow(FaydaException::class, 'failed its check');
+    Http::assertSentCount(4); // configuration, token, and the key set twice
+});
+
+it('accepts the id_token eSignet signed, so the refusals above are not a closed door', function () {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, signIdToken: fn (array $claims, string $pem): string => JWT::encode($claims, $pem, 'RS256', 'sample-idp-key'));
+
+    expect(faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK)->sub)->toBe('sample-psut-1');
+});
 
 it('compares the callback state in constant time', function () {
     $flow = FaydaFlow::start(false);
