@@ -2791,3 +2791,18 @@ Migration `2026_12_10_017200_create_staff_invitations.php` (asvs-mapping.md V6.4
 - **`access.redeem_invitation(token_hash, password_hash, ip)`:** for `gms_staff` with nobody signed in. An unknown, used or expired token, or an account that is disabled or already has a password, all get `P0002` "this invitation link cannot be used". Sets the Argon2id hash, marks the invitation used, wipes the sealed fields and audits `auth.invitation_used`.
 
 `tests/Database/StaffInvitationsTest.php` covers it. `down()` drops the three functions and both tables.
+
+## Sending staff invitations (issue #795)
+Migration `2026_12_10_017300_send_staff_invitations.php` (ADR-0033; Q225).
+
+- **`access.staff_invitations`** gains `attempts` (0 to 3), `available_at`, `claimed_at`, `sent_at` and `given_up_at`. Checks: never both sent and given up, and the sealed copy is wiped once either is set.
+- **`access.claim_staff_invitations(limit)`**, for `gms_worker` only:
+  - First it gives up every unsent invitation that can no longer be used (expired, used, or its account disabled or already given a password), wiping its sealed copy, and audits `access.invitation_given_up`.
+  - Then it claims up to `limit` (1 to 500) due ones, oldest first, and audits `access.invitation_claimed` for each. A claim older than 15 minutes may be taken again.
+- **`access.record_staff_invitation(id, sent)`**, for `gms_worker` only:
+  - Sent: wipes the sealed copy and audits `access.invitation_sent`.
+  - A failure: waits 10, then 20 minutes. The third failure gives up, wipes the copy and audits `access.invitation_given_up`.
+  - The token's hash stays either way, so a sent link works until it is used or expires.
+- No event holds the address or the token.
+
+`App\Actions\Messaging\SendStaffInvitations` (`gms:staff-invitations-send`, every minute on the sender) opens each copy and e-mails the link `GMS_STAFF_URL/invitation/<token>` in the body only. `tests/Database/StaffInvitationSenderTest.php` covers it. `down()` drops both functions and the new columns.

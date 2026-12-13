@@ -12,7 +12,8 @@ use Illuminate\Mail\Message;
  * Email notices through the configured mailer, an in-country mail server
  * (notifications.md §2). Plain text only. A discreet notice comes from a
  * neutral sender name, "Harari Service" (notifications.md §3; Q37
- * working assumption). The subject is the text itself: no other words.
+ * working assumption). The subject is the text itself: no other words,
+ * unless the message gives its own (a staff invitation, Q225).
  */
 final class MailNoticeGateway implements NoticeGateway
 {
@@ -32,7 +33,7 @@ final class MailNoticeGateway implements NoticeGateway
         $sent = $this->mailer->raw($message->text, function (Message $mail) use ($message): void {
             $mail->from($this->fromAddress, $message->discreet ? self::NAME_DISCREET : self::NAME_GENERIC)
                 ->to($message->to)
-                ->subject($message->text);
+                ->subject($message->subject ?? $message->text);
             $mail->getSymfonyMessage()->getHeaders()->addTextHeader('X-GMS-Reference', $message->reference);
         });
 

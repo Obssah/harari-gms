@@ -190,6 +190,14 @@ return [
     'citizen_host' => (string) env('GMS_CITIZEN_HOST', ''),
 
     /*
+    | The staff site's address, on the sender, for the link in a new staff
+    | account's invitation (ADR-0033; Q225): https://<staff host>, no path.
+    | Empty by default: the sender then sends no invitation.
+    */
+
+    'staff_url' => (string) env('GMS_STAFF_URL', ''),
+
+    /*
     | The egress forward proxy's hostname allow-list (architecture §6;
     | hosting annex §7), copied here so the system health page (D18; Q106)
     | flags an outside destination that the proxy would refuse. The proxy
