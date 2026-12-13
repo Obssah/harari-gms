@@ -10,7 +10,9 @@ use App\Domain\Messaging\DeliveryResult;
 use App\Domain\Messaging\GatewayNotConfigured;
 use App\Domain\Messaging\NoticeMessage;
 use App\Support\Messaging\NoticeGateways;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 /*
 | The notice sender process (issue #148; notifications.md §5.3, §7), run as
@@ -219,6 +221,49 @@ it('never stores or audits the contact or the text', function () {
 
     expect($stored)->not->toContain('911223344')->not->toContain($text);
 });
+
+it('leaves the contact and the text in no table and no log, sent or failed', function (string $channel, ?string $failure) {
+    // notifications.md §10 rule 3. Every table in the database is read whole,
+    // as the owner, past row security, with bytea as hex.
+    $logged = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $log) use (&$logged): void {
+        $logged[] = $log->message.' '.print_r($log->context, true);
+    });
+
+    $case = sndCase($channel);
+    sndNotice($case, $channel);
+    if ($failure !== null) {
+        sndGateway($channel)->answers = [DeliveryResult::failed($failure)];
+    }
+    sndRun($channel);
+    $sent = sndGateway($channel)->sent;
+
+    $needles = $channel === 'sms' ? ['911223344', '22 33 44'] : [SND_EMAIL];
+    $needles[] = $sent[0]->text;
+    $needles = array_merge($needles, array_map(bin2hex(...), $needles));
+
+    $tables = array_column(DB::select(
+        "SELECT format('%I.%I', n.nspname, c.relname) AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition AND n.nspname <> 'information_schema' AND n.nspname !~ '^pg_'
+         ORDER BY 1",
+    ), 'name');
+    $holding = [];
+    foreach ($tables as $table) {
+        $where = implode(' OR ', array_fill(0, count($needles), 'strpos(x::text, ?) > 0'));
+        if ((int) DB::scalar("SELECT count(*) FROM {$table} x WHERE {$where}", $needles) > 0) {
+            $holding[] = $table;
+        }
+    }
+
+    expect($sent)->toHaveCount(1)
+        ->and(count($tables))->toBeGreaterThan(100)
+        ->and($holding)->toBe([])
+        ->and(array_filter($logged, fn (string $line): bool => array_filter($needles, fn (string $n): bool => str_contains($line, $n)) !== []))->toBe([]);
+})->with([
+    'sms sent' => ['sms', null],
+    'sms failed' => ['sms', 'provider_rejected'],
+    'email sent' => ['email', null],
+]);
 
 describe('gateways', function () {
     it('fail closed: none set, an unknown one, mail for SMS, or the fake in production', function (array $config, string $channel, bool $production, string $from) {
