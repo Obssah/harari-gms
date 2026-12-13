@@ -29,12 +29,12 @@ function faydaTestKey(string $which): string
     return $keys[$which] ??= EsignetClient::newKey();
 }
 
-function faydaClient(): EsignetClient
+function faydaClient(string $acrValues = 'mosip:idp:acr:generated-code'): EsignetClient
 {
     $path = tempnam(sys_get_temp_dir(), 'gms-fayda-');
     file_put_contents($path, faydaTestKey('gms'));
 
-    return new EsignetClient(['issuer' => ESIGNET, 'client_id' => 'sample-client', 'private_key_path' => $path, 'acr_values' => 'mosip:idp:acr:generated-code']);
+    return new EsignetClient(['issuer' => ESIGNET, 'client_id' => 'sample-client', 'private_key_path' => $path, 'acr_values' => $acrValues]);
 }
 
 /**
@@ -78,7 +78,7 @@ function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], s
                 'token_type' => 'Bearer',
                 'id_token' => JWT::encode([
                     'iss' => ESIGNET, 'aud' => 'sample-client', 'sub' => $person['sub'], 'nonce' => $flow->nonce,
-                    'iat' => time(), 'exp' => time() + 300, ...$idToken,
+                    'iat' => time(), 'exp' => time() + 300, 'acr' => 'mosip:idp:acr:generated-code', ...$idToken,
                 ], $pem, 'RS256', 'sample-idp-key'),
             ]);
         },
@@ -151,6 +151,29 @@ it('refuses a token answer that does not belong to this sign-in', function (arra
     'other audience' => [['aud' => 'other-client']],
     'empty subject' => [['sub' => '']],
 ]);
+
+it('refuses an id_token that shows another kind of sign-in, or none (TM-3.4)', function (array $idToken) {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, idToken: $idToken);
+
+    expect(fn () => faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK))
+        ->toThrow(FaydaException::class, 'not show a sign-in of the kind asked for');
+})->with([
+    'another kind' => [['acr' => 'mosip:idp:acr:password']],
+    'a longer name that starts the same' => [['acr' => 'mosip:idp:acr:generated-code-x']],
+    'none' => [['acr' => null]],
+    'not text' => [['acr' => ['mosip:idp:acr:generated-code']]],
+]);
+
+it('takes any of the kinds asked for, and asks for exactly those', function () {
+    $client = faydaClient(' mosip:idp:acr:biometrics  mosip:idp:acr:generated-code ');
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, idToken: ['acr' => 'mosip:idp:acr:biometrics']);
+
+    parse_str((string) parse_url($client->authorizationUrl($flow, FAYDA_CALLBACK, 'om'), PHP_URL_QUERY), $query);
+    expect($query['acr_values'])->toBe('mosip:idp:acr:biometrics mosip:idp:acr:generated-code')
+        ->and($client->exchange('sample-code', $flow, FAYDA_CALLBACK)->sub)->toBe('sample-psut-1');
+});
 
 it('refuses an expired id_token', function () {
     $flow = FaydaFlow::start(false);

@@ -111,6 +111,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-3.4 | S | A forged or replayed Fayda token | Signature against the pinned JWKS, plus `iss`, `aud`, `exp`, `nonce` and `acr` checks (ASVS V9, V10.5) | Low | Forged-token tests |
 | TM-3.5 | I | OTP SMS bombing costs money and harasses a person | Per-phone, per-prefix and daily budgets with an alert (ADR-0014) | Low | Budget tests |
 
+- **Result (2026-12-13, #679): TM-3.4, the `acr` check.** `EsignetClient` checked `iss`, `aud`, `exp`, `nonce` and the signature, but not `acr`, so a token showing a weaker sign-in than the one asked for was accepted. It now refuses an id_token whose `acr` is missing or not one of `GMS_FAYDA_ACR_VALUES`, the values it asks eSignet for (OpenID Connect Core 1.0 §3.1.3.7, step 12). `tests/Unit/FaydaClientTest.php`: "refuses an id_token that shows another kind of sign-in, or none (TM-3.4)" and "takes any of the kinds asked for, and asks for exactly those". That eSignet puts `acr` in its id_token is to be confirmed against the Fayda sandbox (Q190). The JWKS is still re-read for an unknown key rather than pinned; pinning waits for the production keys.
+
 ### 5.4 TB3: staff network → staff site
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
@@ -371,6 +373,7 @@ Covered by TM-8.1, TM-9.1 and TM-9.3. One more rule: **a citizen can switch disc
 | Data keys | AES-256-GCM, one per row or object | Wrapped next to the data | All, after unwrap | Everything above |
 
 **Discovery (V11.1.3):** a Semgrep rule set lists every call to `openssl_*`, `sodium_*`, `hash_hmac`, `random_bytes`, `password_hash` and the `KeyManager` port. CI fails if a call appears outside the allowed classes.
+- **Result (2026-12-13, #669): the rule is a Pest test, not Semgrep.** `tests/Architecture/CryptoDiscoveryTest.php` tokenises every PHP file under `app`, `bootstrap`, `config`, `database` and `routes`. It lists each file's calls to `openssl_*`, `sodium_*`, `hash_hmac`, `hash_hkdf`, `random_bytes`, `random_int`, `password_hash` and `password_verify`, and its use of the `KeyManager` port. The list must equal a reviewed inventory of 28 files, each with a note on what the call is for. It runs in the existing test job, so CI needs no new tool. A call in a new file and a new kind of call in a listed file, both added on purpose, were each caught. Plain digests (`hash`, `hash_equals`) are not listed, as they hold no key and make no secret.
 
 ### 7.3 Custodians
 - **OpenBao unseal shares:** 5 people, 3 needed, with no two from the same chain of command (Q40). Suggested holders: the lead engineer, a second engineer, the DPO, the client's ICT head, and a sealed copy in the President's Office safe.
@@ -461,6 +464,38 @@ Every **Test** column above, plus the [ASVS mapping](asvs-mapping.md) "Verificat
 7. the crypto discovery rule (§7.2)
 8. the anchor comparison in `audit.verify` (§7.7)
 9. the discreet-mode switch cancelling queued notices (§6.9)
+
+- **Result (2026-12-13, #673): items 1–4, 8 and 9.** Items 5–7 have their own Results (§6.7 #671, §6.8 #665 and #667, §7.2 #669).
+  1. **Receipt controls (§6.1).**
+     - *Built:*
+       - 1a, 1b and the check character: `tests/Unit/ReceiptCodeTest.php`.
+       - 1c: Pest's security preset.
+       - 2a, 3a and 4a–4d: `tests/Database/ReceiptCredentialTest.php`.
+       - 3b: `tests/Database/ReceiptPinTimingTest.php` (#639).
+       - 6b: `tests/Database/ReceiptCopiesTest.php` "never offers a copy in discreet mode, chosen or by default" (Q141).
+     - *Still to build:*
+       - 2b, the OpenBao policy: comes with the OpenBao adapter.
+       - 5a and 5b, the guessing alert: wait for staging and Alertmanager (Lane 2, observability; Q30).
+       - 6a, the saved receipt as a PDF or image: no such file is made yet (Lane 2, citizen screens).
+  2. **Enumeration safety (TM-3.2).** `ReceiptCredentialTest` "treats an unknown receipt like a known one: same answer, same lock (control 4d, TM-3.2)". `ReceiptPinTimingTest` "makes one Argon2id check with the same parameters for a right PIN, a wrong PIN and an unknown receipt" and "makes no check while a receipt is locked, whether it is known or not". `App\Actions\Intake\OpenReceipt` counts the lock for an unknown receipt in the cache by lookup hash, as TM-3.2 says.
+  3. **Filament leak tests (§6.3).** The table's rows are covered as follows:
+     - **Resource tables, global search and relation managers:** the GMS has no Filament resource, so none of the three exists (`tests/Architecture/FilamentWritesTest.php` "item 2: no Filament resource exists"). Every staff table is a page reading through a domain action as `gms_staff`, under RLS and the exclusion set.
+     - **Exports and bulk actions:** none of Filament's ready-made ones is used, and no table can select rows (`FilamentWritesTest` item 2). The C20 export is a plain action with step-up and audit (#548).
+     - **Notifications, the case page and the lists:** `tests/Staff/ExclusionLeakTest.php` (#580) shows an excluded official and their line manager nothing of a case on C02, every C03 tab, C04, the notification centre and duplicate hints, and a 404 on C05. A colleague who is not excluded sees it on each.
+     - **Livewire component state:** new in that file, "keeps the case out of each page's Livewire state too, not only its text" reads what the browser gets, the HTML and the component snapshot, on C02, every C03 tab, C04 and the notification centre: neither the case's reference nor its id is there. (`assertDontSee` alone strips the snapshot.) It fails when the official is not named on the case.
+     - **Attachments:** evidence opens only through the audited action (`tests/Staff/CaseEvidenceOpenPageTest.php`).
+     - *Not tested on its own:* `Select` option lists. No staff page offers cases in a `Select`, and official pickers come from the directory.
+  4. **Unseal C12 `no-store` and single use (§6.4).**
+     - `tests/Staff/StaffPagesNoStoreTest.php`: "sends every page of both panels with no-store, whatever its status" and "sends a Livewire update of the unseal page with no-store too".
+     - `tests/Staff/UnsealPageTest.php` "takes a request through both approvals to one view of the identity by the person who asked".
+     - Single use and expiry in the database: `tests/Database/VaultUnsealTest.php` (data model §11 test 6).
+     - The monthly report for the DPO: `tests/Staff/UnsealMonthlyReportTest.php` (#590).
+  8. **The anchor comparison in `audit.verify` (§7.7).** `tests/Database/AuditAnchorTest.php`:
+     - "catches a chain rewritten whole with recomputed hashes, through the anchors"
+     - "catches anchors rewritten too, by someone without the signing key"
+     - "checks the chain again itself before it records an anchor"
+     - "refuses an export with another key, a bad signature, or no anchor behind it"
+  9. **The discreet-mode switch (§6.9).** `tests/Database/NoticeSenderTest.php` "cancels every queued generic notice and refuses a claimed one when the citizen goes discreet (data model §11 rule 14)" goes through `citizen.set_notice_preferences` (#647). `ReceiptCopiesTest` "gives up a copy not sent within the hour, or once the case goes discreet, and sends neither".
 
 ## 12. Hand-offs
 - **#14 DPIA:**
