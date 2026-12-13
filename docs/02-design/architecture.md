@@ -154,6 +154,8 @@ flowchart LR
 | Runner + registry | The self-hosted GitHub runner and in-country image registry (ADR-0018) | 1 VM, Z8 | GitHub (outbound), the app VMs over SSH | PostgreSQL data |
 | Bastion | SSH entry for the GMS team | 1 VM, Z8 | All VMs on port 22 | — |
 
+- **Result (2026-12-13, #613): the sender and the scheduler split one schedule.** Both run `php artisan schedule:work` over the list in `routes/console.php`. The four commands that send outside notices (`gms:notices-send`, `gms:staff-alerts-send`, `gms:receipt-copies-send`, `gms:otp-send`) run only where `GMS_SITE=sender`; every other timed command runs only where `GMS_SITE=scheduler`; no other process runs any of them. Laravel checks this before it takes a command's one-server lock, so the scheduler can never take a sender's minute. Tested by `tests/Feature/ScheduleProcessesTest.php`.
+
 ### 3.2 Why these splits
 - **Two sites, one image** (ADR-0020): one place for business rules, two attack surfaces with different database roles, cookies, CSP and networks (D4, D5).
 - **`sender` apart from `workers`:** it is the only process that holds the **contact key** and the only one with a route to the SMS aggregators (data model §5.4, notifications design §3). A bug in a report or AI job cannot read a contact, and a bug in the sender cannot read a name.
