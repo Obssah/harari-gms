@@ -359,6 +359,7 @@ Covered by TM-8.1, TM-9.1 and TM-9.3. One more rule: **a citizen can switch disc
 | Data keys | AES-256-GCM, one per row or object | Wrapped next to the data | All, after unwrap | Everything above |
 
 **Discovery (V11.1.3):** a Semgrep rule set lists every call to `openssl_*`, `sodium_*`, `hash_hmac`, `random_bytes`, `password_hash` and the `KeyManager` port. CI fails if a call appears outside the allowed classes.
+- **Result (2026-12-13, #669): the rule is a Pest test, not Semgrep.** `tests/Architecture/CryptoDiscoveryTest.php` tokenises every PHP file under `app`, `bootstrap`, `config`, `database` and `routes`. It lists each file's calls to `openssl_*`, `sodium_*`, `hash_hmac`, `hash_hkdf`, `random_bytes`, `random_int`, `password_hash` and `password_verify`, and its use of the `KeyManager` port. The list must equal a reviewed inventory of 29 files, each with a note on what the call is for. It runs in the existing test job, so CI needs no new tool. A call in a new file and a new kind of call in a listed file, both added on purpose, were each caught. Plain digests (`hash`, `hash_equals`) are not listed, as they hold no key and make no secret.
 
 ### 7.3 Custodians
 - **OpenBao unseal shares:** 5 people, 3 needed, with no two from the same chain of command (Q40). Suggested holders: the lead engineer, a second engineer, the DPO, the client's ICT head, and a sealed copy in the President's Office safe.
