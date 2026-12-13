@@ -7,6 +7,8 @@ use App\Actions\Cases\DeclareConflict;
 use App\Actions\Cases\ListReportedParties;
 use App\Actions\Cases\RemoveReportedParty;
 use App\Actions\Cases\SplitCase;
+use App\Actions\Cases\TransitionCase;
+use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
@@ -619,4 +621,47 @@ it('runs the re-check only as the worker, and shows its record to no staff role'
         ->and(rptState('SELECT cases.sync_exclusions(?::uuid)', [$this->case], 'gms_staff'))->toBe('42501')
         ->and(rptState('SELECT cases.sync_exclusions(?::uuid)', [$this->case], 'gms_worker'))->toBe('42501')
         ->and(rptState('SELECT * FROM cases.expected_exclusions(?::uuid)', [$this->case], 'gms_staff'))->toBe('42501');
+});
+
+/** T21 as the supervisor, with its step-up: merge $case into $primary. */
+function rptMerge(string $case, string $primary): void
+{
+    StaffContext::run(test()->supervisor->id, fn () => DB::select("SELECT access.record_step_up('case.merge_case', ?::uuid)", [$case]));
+    app(TransitionCase::class)->handle(test()->supervisor, $case, CaseAction::MergeCase, 'supervisor', primaryCaseId: $primary, sourceIp: '192.0.2.98');
+}
+
+it('shares exclusions both ways between a merged case and its primary while the merge stands (Q202)', function () {
+    $merged = $this->case('HR-2026-RPT13', $this->office);
+    $unrelated = $this->case('HR-2026-RPT14', $this->office);
+    rptAdd($this->triage, $this->clerkOfficial);
+    rptAdd($this->triage, $this->clerk2Official, case: $merged);
+    $both = ['Clerk Rpt:reported_official', 'Clerk Two Rpt:reported_official', 'Manager Rpt:line_manager'];
+
+    expect(rptSees($this->clerk, $merged))->toBeTrue()
+        ->and(rptSees($this->clerk2))->toBeTrue();
+
+    rptMerge($merged, $this->case);
+
+    expect(rptExcluded())->toBe($both)
+        ->and(rptExcluded($merged))->toBe($both)
+        ->and(rptExcluded($unrelated))->toBe([])
+        ->and(rptSees($this->clerk, $merged))->toBeFalse()
+        ->and(rptSees($this->clerk2))->toBeFalse()
+        ->and(rptSees($this->clerk, $unrelated))->toBeTrue()
+        ->and(app(CheckExclusions::class)->handle()['cases_repaired'])->toBe(0);
+
+    // A later change on either case reaches the other: the clerks' post now reports to the head.
+    DB::update('UPDATE directory.positions SET parent_position_id = ? WHERE id = ?', [$this->headPost, $this->clerkPost]);
+    $now = ['Clerk Rpt:reported_official', 'Clerk Two Rpt:reported_official', 'Head Rpt:line_manager'];
+    expect(rptExcluded())->toBe($now)->and(rptExcluded($merged))->toBe($now);
+
+    // Reopened (T22 clears primary_case_id), the cases are separate again, each with its own.
+    DB::select("SELECT set_config('app.in_transition', 'on', true)");
+    DB::update("UPDATE cases.cases SET state = 'investigation', state_changed_at = now(), closure_reason = NULL, closed_at = NULL, primary_case_id = NULL WHERE id = ?", [$merged]);
+    DB::select("SELECT set_config('app.in_transition', 'off', true)");
+
+    expect(rptExcluded())->toBe(['Clerk Rpt:reported_official', 'Head Rpt:line_manager'])
+        ->and(rptExcluded($merged))->toBe(['Clerk Two Rpt:reported_official', 'Head Rpt:line_manager'])
+        ->and(rptSees($this->clerk, $merged))->toBeTrue()
+        ->and(app(CheckExclusions::class)->handle()['cases_repaired'])->toBe(0);
 });

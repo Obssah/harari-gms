@@ -2735,3 +2735,12 @@ Migration `2026_12_10_016700_keep_duplicate_hints_unnamed.php` (threat model TM-
 - The officer finds the other case by search and marks it as a suspected duplicate (`cases.duplicate_suspicions`), read only by staff who see both cases.
 
 `tests/Database/AiSuggestionsTest.php` and `tests/Staff/ExclusionLeakTest.php` cover it. `down()` drops the constraint.
+
+## Exclusions across a merge (issue #725)
+Migration `2026_12_10_016800_share_exclusions_on_merge.php` (domain-model.md §3.3 and §5; threat model TM-5.3; Q188, Q202).
+
+- **`cases.case_descent`** gains both edges of every current merge: the merged case is a child of its primary, and the primary a child of the merged case. `cases.expected_exclusions` follows the edges up, so each case of a merge holds the other's reported officials, line managers and declarations as well as its own. The recursive walks stop on the cycle (`UNION`).
+- **`cases.merge_shares_exclusions`**, a trigger on `cases.cases` when `primary_case_id` changes: syncs the case and the primaries before and after. A reopened case (T22 clears `primary_case_id`) and its former primary go back to their own exclusions.
+- The nightly `cases.check_exclusions` derives the same rows, so it repairs nothing after a merge.
+
+`tests/Database/ReportedPartyTest.php` covers it. `down()` drops the trigger and function and restores the 015600 view and its comment.
