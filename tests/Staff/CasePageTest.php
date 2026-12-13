@@ -153,6 +153,7 @@ it('shows where the case is, who has it, how it was filed and what to see first'
         'since' => $this->times['since'],
         'closure_reason' => null,
         'merged_into' => null,
+        'merged_elsewhere' => false,
         'filed_at' => $this->times['filed'],
         'lead_office' => 'Synthetic Office Cwp',
         'officer' => 'Staff officer.cwp@gms.invalid',

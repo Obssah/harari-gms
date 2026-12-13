@@ -588,6 +588,26 @@ final class CasePage extends Page
     }
 
     /**
+     * $caseId when the person sees that case, else null: a merged case's
+     * primary is a link only for those who may open it, so its id is not
+     * on the page of someone who may not (Q202).
+     */
+    private function visibleCase(?string $caseId): ?string
+    {
+        if ($caseId === null) {
+            return null;
+        }
+
+        try {
+            app(ShowCaseOverview::class)->handle($this->user(), $caseId);
+        } catch (CaseNotFound) {
+            return null;
+        }
+
+        return $caseId;
+    }
+
+    /**
      * For a retaliation follow-up case (A24; Q124), the earlier case it
      * follows, in words, ready to show; null for any other case. The
      * earlier case is a link only for a person who sees it: the
@@ -685,6 +705,8 @@ final class CasePage extends Page
             abort(404);
         }
 
+        $primary = $this->visibleCase($case['primary_case_id']);
+
         return $this->overview = [
             'reference' => $case['reference'],
             'state' => MyWorkPage::state($case['state']),
@@ -692,7 +714,8 @@ final class CasePage extends Page
             'public_stage' => MyWorkPage::state($case['public_stage']),
             'since' => MyWorkPage::time($case['state_changed_at']),
             'closure_reason' => $case['closure_reason'] === null ? null : MyWorkPage::state($case['closure_reason']),
-            'merged_into' => $case['primary_case_id'],
+            'merged_into' => $primary,
+            'merged_elsewhere' => $case['primary_case_id'] !== null && $primary === null,
             'channel' => $case['channel'] === null ? null : MyWorkPage::state($case['channel']),
             'filed_by' => MyWorkPage::state($case['filed_by']),
             'identity_mode' => $case['identity_mode'] === null ? null : MyWorkPage::state($case['identity_mode']),

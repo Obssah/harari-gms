@@ -11,6 +11,8 @@
             @endif
             @if ($case['merged_into'] !== null)
                 <div><dt class="font-medium">{{ __('Merged into') }}</dt><dd><a class="underline" href="{{ \App\Filament\Pages\CasePage::urlFor($case['merged_into']) }}">{{ __('Open the case it was merged into') }}</a></dd></div>
+            @elseif ($case['merged_elsewhere'])
+                <div><dt class="font-medium">{{ __('Merged into') }}</dt><dd>{{ __('A case you cannot open') }}</dd></div>
             @endif
         </dl>
     </x-filament::section>

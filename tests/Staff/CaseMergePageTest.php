@@ -137,7 +137,8 @@ it('merges the case into another with a fresh code, and lists it on the other ca
     cmrMerge(' gms-2019-480002 ', $code)
         ->assertHasNoActionErrors()
         ->assertNotified('Saved')
-        ->assertSeeInOrder(['Where the case is', 'Closed', 'Merged into'])
+        ->assertSeeInOrder(['Where the case is', 'Closed', 'Merged into', 'Open the case it was merged into'])
+        ->assertSeeHtml('href="'.CasePage::urlFor($this->primary).'"')
         ->assertActionHidden('merge_case');
 
     expect(cmrState($this->case))->toBe(['closed', 'merged', $this->primary])
@@ -175,4 +176,30 @@ it('refuses a merge into a closed case', function () {
     cmrMerge('GMS-2019-480005', cmrCode())->assertNotified('Not changed');
 
     expect(cmrState($this->case))->toBe(['investigation', null, null]);
+});
+
+it('links the case it was merged into only for a person who may open it (Q202)', function () {
+    DB::statement('RESET ROLE');
+    $primary = cmrCase('GMS-2019-480009', $this->elsewhere, 'triage');
+    DB::select("SELECT set_config('app.in_transition', 'on', true)");
+    DB::update("UPDATE cases.cases SET state = 'closed', closure_reason = 'merged', closed_at = now(), primary_case_id = ? WHERE id = ?", [$primary, $this->case]);
+    DB::select("SELECT set_config('app.in_transition', 'off', true)");
+    $there = cmrStaff('officer.b.cmr@gms.invalid', 'case_officer', $this->elsewhere);
+    DB::insert('INSERT INTO access.staff_scopes (staff_user_id, office_id) VALUES (?, ?)', [$there->id, $this->office]);
+    DB::statement('SET ROLE gms_staff');
+
+    $this->actingAs($this->officer);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case])
+        ->assertSeeInOrder(['Where the case is', 'Closed', 'Merged into', 'A case you cannot open'])
+        ->assertDontSee('Open the case it was merged into');
+
+    expect($page->html())->not->toContain($primary)
+        ->and($page->instance()->overview())->toMatchArray(['merged_into' => null, 'merged_elsewhere' => true]);
+
+    // Someone who sees both cases gets the link.
+    $this->actingAs($there);
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->assertSee('Open the case it was merged into')
+        ->assertDontSee('A case you cannot open')
+        ->assertSeeHtml('href="'.CasePage::urlFor($primary).'"');
 });
