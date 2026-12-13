@@ -213,6 +213,30 @@ describe('the contact path', function () {
             ->and(DB::scalar('SELECT count(*) FROM messaging.contact_reads WHERE outbox_id = ?', [$id]))->toBe(1);
     });
 
+    it('gives each notice its own case\'s contact, never another case\'s (data model §11 rule 13)', function () {
+        // Three cases with an sms and an email contact each, all different.
+        $cases = [test()->case, nsdNewCase(), nsdNewCase()];
+        DB::delete('DELETE FROM identity.vault_contacts WHERE case_id = ?', [test()->case]);
+        $notices = [];
+        foreach ($cases as $i => $case) {
+            nsdPrefs('{sms,email}', case: $case);
+            foreach (['sms', 'email'] as $channel) {
+                DB::insert(
+                    "INSERT INTO identity.vault_contacts (case_id, channel, contact_enc, key_id, wrapped_dek) VALUES (?, ?, ?, 'contact-kek', ?)",
+                    [$case, $channel, "v1.{$channel}{$i}.bm9uY2U.dGFn", "synthetic-dek-{$channel}{$i}"],
+                );
+                $notices[] = [nsdNotice($channel, case: $case), $channel, $i];
+            }
+        }
+        expect(nsdClaim())->toHaveCount(6);
+
+        foreach (array_reverse($notices) as [$id, $channel, $i]) {
+            expect((array) nsdContact($id))->toBe(['contact_enc' => "v1.{$channel}{$i}.bm9uY2U.dGFn", 'key_id' => 'contact-kek', 'wrapped_dek' => "synthetic-dek-{$channel}{$i}"]);
+        }
+        expect(DB::select("SELECT case_id, subject FROM audit.events WHERE action = 'contact.resolved' ORDER BY id"))
+            ->toEqual(array_map(fn (array $n): object => (object) ['case_id' => $cases[$n[2]], 'subject' => 'messaging.notification_outbox:'.$n[0]], array_reverse($notices)));
+    });
+
     it('refuses a notice that is not being sent', function (string $status) {
         $id = nsdNotice('sms', $status);
 
