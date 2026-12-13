@@ -13,6 +13,7 @@
  * - The userinfo answer must be a JWT signed by eSignet; an unsigned JSON
  *   answer is refused.
  * - Only sub and, if asked for, name are returned.
+ * - The id_token's acr must be one of the acr_values asked for (TM-3.4).
  * Kept: PKCE S256, private_key_jwt, the issuer, audience and nonce checks,
  * the sub match between id_token and userinfo, the JWKS re-read for an
  * unknown key, and the OpenID configuration cache.
@@ -70,7 +71,7 @@ final class EsignetClient implements FaydaClient
             'nonce' => $flow->nonce,
             'code_challenge' => $flow->challenge(),
             'code_challenge_method' => 'S256',
-            'acr_values' => (string) ($this->config['acr_values'] ?? ''),
+            'acr_values' => implode(' ', $this->acrValues()),
             'ui_locales' => $locale === 'en' ? 'en' : $locale.' en',
             'claims' => json_encode(['userinfo' => $userinfo, 'id_token' => new stdClass], JSON_THROW_ON_ERROR),
         ], '', '&', PHP_QUERY_RFC3986);
@@ -104,6 +105,10 @@ final class EsignetClient implements FaydaClient
             || ! is_string($identity['nonce'] ?? null) || ! hash_equals($flow->nonce, $identity['nonce'])
             || ! is_string($identity['sub'] ?? null) || $identity['sub'] === '') {
             throw new FaydaException('The id_token is not for this sign-in.');
+        }
+        // TM-3.4; OpenID Connect Core 1.0 §3.1.3.7 step 12: the sign-in must be one of the kinds asked for.
+        if (! is_string($identity['acr'] ?? null) || ! in_array($identity['acr'], $this->acrValues(), true)) {
+            throw new FaydaException('The id_token does not show a sign-in of the kind asked for.');
         }
 
         $info = Http::withToken($accessToken)->timeout(15)->get($configuration['userinfo_endpoint']);
@@ -192,6 +197,16 @@ final class EsignetClient implements FaydaClient
         $kid = self::base64url(hash('sha256', '{"e":"'.$e.'","kty":"RSA","n":"'.$n.'"}', true));
 
         return ['kty' => 'RSA', 'use' => 'sig', 'alg' => 'RS256', 'kid' => $kid, 'n' => $n, 'e' => $e];
+    }
+
+    /**
+     * The authentication context classes asked of eSignet, and the only ones accepted back.
+     *
+     * @return list<string>
+     */
+    private function acrValues(): array
+    {
+        return array_values(array_filter(explode(' ', (string) ($this->config['acr_values'] ?? '')), fn (string $value): bool => $value !== ''));
     }
 
     private function clientId(): string

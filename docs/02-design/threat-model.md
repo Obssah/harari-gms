@@ -111,6 +111,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-3.4 | S | A forged or replayed Fayda token | Signature against the pinned JWKS, plus `iss`, `aud`, `exp`, `nonce` and `acr` checks (ASVS V9, V10.5) | Low | Forged-token tests |
 | TM-3.5 | I | OTP SMS bombing costs money and harasses a person | Per-phone, per-prefix and daily budgets with an alert (ADR-0014) | Low | Budget tests |
 
+- **Result (2026-12-13, #679): TM-3.4, the `acr` check.** `EsignetClient` checked `iss`, `aud`, `exp`, `nonce` and the signature, but not `acr`, so a token showing a weaker sign-in than the one asked for was accepted. It now refuses an id_token whose `acr` is missing or not one of `GMS_FAYDA_ACR_VALUES`, the values it asks eSignet for (OpenID Connect Core 1.0 §3.1.3.7, step 12). `tests/Unit/FaydaClientTest.php`: "refuses an id_token that shows another kind of sign-in, or none (TM-3.4)" and "takes any of the kinds asked for, and asks for exactly those". That eSignet puts `acr` in its id_token is to be confirmed against the Fayda sandbox (Q190). The JWKS is still re-read for an unknown key rather than pinned; pinning waits for the production keys.
+
 ### 5.4 TB3: staff network → staff site
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
@@ -287,6 +289,15 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
   - the reason-code list
   - the DPO's monthly report
 
+**Result (2026-12-13, #681): row 3, the revealed identity is kept nowhere.** `tests/Staff/UnsealPageTest.php` "keeps the revealed identity out of the session, the log, notifications, queued jobs and every table (threat model §6.4)" takes a request through both approvals to the one view, then reads:
+- the session;
+- every log message (a listener on `MessageLogged`, which hears a control line);
+- Filament's pop-up notifications, which Filament keeps in the cache until the browser pulls them (the two "Saved" are there; nothing with the name);
+- outside notifications and mail (none), and the queued jobs;
+- every table in the database, each row read whole as text (the case's description is found; the name and the person filed for are not: they are only in the vault, sealed).
+
+It fails when the page logs the name, puts it in the session, shows it in a pop-up, or writes anything to a table. The earlier lines of this section that list the C12 screen, its `no-store` page, the reason-code list and the monthly report as still to build are out of date: they are built (#544, #546, #590; §11 item 4 below lists their tests). The OpenBao policy is still to build.
+
 ### 6.5 The staff site's CSP (`unsafe-eval`)
 - **The citizen site** runs a strict CSP: nonces, `'self'` only, no `unsafe-eval`, no `unsafe-inline`.
 - **The staff site** runs Filament, which uses Livewire and Alpine.js. Alpine's standard build evaluates expressions with `new Function`, which needs `unsafe-eval`. Alpine also offers a CSP build that avoids it. ⚠ Whether Filament 5's components work with a CSP-safe Alpine has to be verified in the Phase 1B skeleton.
@@ -367,6 +378,7 @@ Covered by TM-8.1, TM-9.1 and TM-9.3. One more rule: **a citizen can switch disc
 | Data keys | AES-256-GCM, one per row or object | Wrapped next to the data | All, after unwrap | Everything above |
 
 **Discovery (V11.1.3):** a Semgrep rule set lists every call to `openssl_*`, `sodium_*`, `hash_hmac`, `random_bytes`, `password_hash` and the `KeyManager` port. CI fails if a call appears outside the allowed classes.
+- **Result (2026-12-13, #669): the rule is a Pest test, not Semgrep.** `tests/Architecture/CryptoDiscoveryTest.php` tokenises every PHP file under `app`, `bootstrap`, `config`, `database` and `routes`. It lists each file's calls to `openssl_*`, `sodium_*`, `hash_hmac`, `hash_hkdf`, `random_bytes`, `random_int`, `password_hash` and `password_verify`, and its use of the `KeyManager` port. The list must equal a reviewed inventory of 28 files, each with a note on what the call is for. It runs in the existing test job, so CI needs no new tool. A call in a new file and a new kind of call in a listed file, both added on purpose, were each caught. Plain digests (`hash`, `hash_equals`) are not listed, as they hold no key and make no secret.
 
 ### 7.3 Custodians
 - **OpenBao unseal shares:** 5 people, 3 needed, with no two from the same chain of command (Q40). Suggested holders: the lead engineer, a second engineer, the DPO, the client's ICT head, and a sealed copy in the President's Office safe.
