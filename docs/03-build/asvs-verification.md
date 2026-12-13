@@ -181,6 +181,12 @@ Found while checking. Each has a question or a follow-up; none is changed here.
   - "writes nothing while the limits are not reached".
 
   `tests/Staff/SearchRateLimitAuditTest.php` checks "writes the first refused search of a person in a minute, as theirs, with their IP" and "counts each person on their own, and writes nothing for searches within the limit". Without the listener, 5 of these 6 cases fail. The sign-in throttles, the per-phone and per-case caps, and refused input are not audited yet (Q233), so V16.3 stays partly met.
+- **Result (2026-12-13, #826): three races now run as real concurrent transactions (V15.4).** `tests/Database/ConcurrencyTest.php` opens connections of its own next to the test's transaction, sends the second statement without waiting, and checks in `pg_blocking_pids()` that it waits for the first. It checks:
+  - "spends a step-up grant once when two requests spend it at the same moment": the second request waits for the first, then is refused (42501), and the grant is used once. Without the `FOR UPDATE` in `access.use_step_up()`, the second request spends the grant again and the test fails;
+  - "counts both of two wrong tries at the same moment, and locks the account once": one try short of the limit, both tries count, only the first reports the lock, and the sessions end;
+  - "makes a second audit writer wait for the first, so the chain has one order": both writers roll back, so nothing stays in the append-only chain.
+
+  The fixtures the second connection must see are committed and deleted again in `finally`. Two transitions of one case at once are not tested yet: a committed case cannot be deleted again (the representation guard), so the V15.4 row stays partly met.
 
 ## 4. Tools the "asked for" column names that are not in this repository
 - **Semgrep** (V1.2, V1.3, V1.5, V11.1, V11.2, V11.5), the **ZAP** baseline and **Coraza CRS** wait for staging (Q30; threat model Result #731). For V11.1 a Pest test does the job instead (`CryptoDiscoveryTest`, threat model Result #669).
