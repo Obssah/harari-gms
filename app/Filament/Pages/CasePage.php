@@ -51,6 +51,7 @@ use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseAppeal;
 use App\Actions\Cases\ShowCaseDescription;
 use App\Actions\Cases\ShowCaseOverview;
+use App\Actions\Cases\ShowRetaliationOrigin;
 use App\Actions\Cases\SplitCase;
 use App\Actions\Cases\TagRootCause;
 use App\Actions\Cases\TransitionCase;
@@ -454,6 +455,44 @@ final class CasePage extends Page
     public function getTitle(): string
     {
         return __('Case :reference', ['reference' => $this->overview()['reference']]);
+    }
+
+    /**
+     * For a retaliation follow-up case (A24; Q124), the earlier case it
+     * follows, in words, ready to show; null for any other case. The
+     * earlier case is a link only for a person who sees it: the
+     * independent queue may not.
+     *
+     * @return ?array<string, mixed>
+     */
+    public function retaliationOrigin(): ?array
+    {
+        try {
+            $origin = app(ShowRetaliationOrigin::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+        if ($origin === null) {
+            return null;
+        }
+
+        try {
+            app(ShowCaseOverview::class)->handle($this->user(), $origin['case_id']);
+            $url = self::urlFor($origin['case_id']);
+        } catch (CaseNotFound) {
+            $url = null;
+        }
+        $offices = array_column(app(OrgDirectory::class)->tree($this->user()), 'name', 'id');
+
+        return [
+            'reference' => $origin['reference'],
+            'url' => $url,
+            'office' => $origin['lead_office_id'] === null ? null : ($offices[$origin['lead_office_id']] ?? null),
+            'closure_reason' => $origin['closure_reason'] === null ? null : MyWorkPage::state($origin['closure_reason']),
+            'closed_on' => $origin['closed_on'],
+            'checkin' => __(':days days after it closed', ['days' => $origin['after_days']]),
+            'reported_at' => MyWorkPage::time($origin['reported_at']),
+        ];
     }
 
     /**

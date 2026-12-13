@@ -15,6 +15,29 @@
         </dl>
     </x-filament::section>
 
+    @php($origin = $this->retaliationOrigin())
+    @if ($origin !== null)
+        <x-filament::section :heading="__('Retaliation reported')" :description="__('The filer answered a check-in after an earlier case closed: they faced retaliation for raising it. This case follows that report.')">
+            <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+                <div>
+                    <dt class="font-medium">{{ __('Earlier case') }}</dt>
+                    <dd>
+                        @if ($origin['url'] !== null)
+                            <a class="underline" href="{{ $origin['url'] }}">{{ $origin['reference'] }}</a>
+                        @else
+                            {{ $origin['reference'] }} <span class="text-gray-500">{{ __('(you cannot open it)') }}</span>
+                        @endif
+                    </dd>
+                </div>
+                <div><dt class="font-medium">{{ __('Its lead office') }}</dt><dd>{{ $origin['office'] ?? __('None') }}</dd></div>
+                <div><dt class="font-medium">{{ __('Closed because') }}</dt><dd>{{ $origin['closure_reason'] ?? __('Not recorded') }}</dd></div>
+                <div><dt class="font-medium">{{ __('Closed on') }}</dt><dd>{{ $origin['closed_on'] }}</dd></div>
+                <div><dt class="font-medium">{{ __('Check-in') }}</dt><dd>{{ $origin['checkin'] }}</dd></div>
+                <div><dt class="font-medium">{{ __('Reported') }}</dt><dd>{{ $origin['reported_at'] }}</dd></div>
+            </dl>
+        </x-filament::section>
+    @endif
+
     <x-filament::section :heading="__('What to see first')">
         <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div>
