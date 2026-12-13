@@ -15,6 +15,7 @@ use App\Ports\FaydaClient;
 use App\Providers\PortServiceProvider;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 
@@ -51,8 +52,9 @@ function faydaClient(string $acrValues = 'mosip:idp:acr:generated-code'): Esigne
  * @param  array<string, mixed>  $idToken  id_token claims to change
  * @param  'jwt'|'json'|'other-key'  $userinfo  how userinfo answers
  * @param  (Closure(array<string, mixed>, string): string)|null  $signIdToken  makes the id_token from its claims and eSignet's key, in place of a proper RS256 signature
+ * @param  array<string, string>  $configuration  OpenID configuration fields to change
  */
-function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], string $userinfo = 'jwt', ?Closure $signIdToken = null): void
+function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], string $userinfo = 'jwt', ?Closure $signIdToken = null, array $configuration = []): void
 {
     $pem = faydaTestKey('esignet');
     $details = openssl_pkey_get_details(openssl_pkey_get_private($pem));
@@ -66,6 +68,7 @@ function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], s
             'token_endpoint' => ESIGNET.'/v1/esignet/oauth/v2/token',
             'userinfo_endpoint' => ESIGNET.'/v1/esignet/oidc/userinfo',
             'jwks_uri' => ESIGNET.'/.well-known/jwks.json',
+            ...$configuration,
         ]),
         ESIGNET.'/.well-known/jwks.json' => Http::response(['keys' => [[
             'kty' => 'RSA', 'kid' => 'sample-idp-key', 'use' => 'sig', 'alg' => 'RS256',
@@ -268,6 +271,37 @@ it('accepts the id_token eSignet signed, so the refusals above are not a closed 
     fakeEsignet($flow, signIdToken: fn (array $claims, string $pem): string => JWT::encode($claims, $pem, 'RS256', 'sample-idp-key'));
 
     expect(faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK)->sub)->toBe('sample-psut-1');
+});
+
+it('uses eSignet\'s configuration only when it names the configured issuer (V10.5)', function (string $issuer) {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, configuration: ['issuer' => $issuer, 'authorization_endpoint' => 'https://other.example.test/authorize']);
+
+    expect(fn () => faydaClient()->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))
+        ->toThrow(FaydaException::class, 'names another issuer');
+    Http::assertSentCount(1); // the configuration only
+})->with([
+    'another host' => ['https://other.example.test'],
+    'another path' => [ESIGNET.'/v1'],
+    'plain HTTP' => ['http://esignet.example.test'],
+]);
+
+it('uses eSignet\'s configuration only when every endpoint is HTTPS (V10.5)', function (string $field) {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, configuration: [$field => 'http://esignet.example.test/'.$field]);
+
+    expect(fn () => faydaClient()->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))
+        ->toThrow(FaydaException::class, "gives a {$field} that is not HTTPS");
+})->with(['authorization_endpoint', 'token_endpoint', 'userinfo_endpoint', 'jwks_uri']);
+
+it('reads the configuration again after a refused one, so a bad answer is not kept', function () {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, configuration: ['issuer' => 'https://other.example.test']);
+    expect(fn () => faydaClient()->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toThrow(FaydaException::class);
+
+    Http::swap(new Factory);
+    fakeEsignet($flow);
+    expect(faydaClient()->authorizationUrl($flow, FAYDA_CALLBACK, 'en'))->toStartWith(ESIGNET.'/authorize?');
 });
 
 it('compares the callback state in constant time', function () {

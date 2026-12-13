@@ -16,6 +16,8 @@
  * - The id_token's acr must be one of the acr_values asked for (TM-3.4).
  * - max_age is sent, and the id_token's auth_time must be that recent
  *   (ASVS V7.6, V6.8.4; Q231).
+ * - eSignet's published configuration must name the configured issuer,
+ *   and only HTTPS endpoints (ASVS V10.5; issue #813).
  * Kept: PKCE S256, private_key_jwt, the issuer, audience and nonce checks,
  * the sub match between id_token and userinfo, the JWKS re-read for an
  * unknown key, and the OpenID configuration cache.
@@ -173,6 +175,16 @@ final class EsignetClient implements FaydaClient
                     throw new FaydaException("eSignet's configuration has no {$field}.");
                 }
                 $wanted[$field] = $value;
+            }
+
+            // OpenID Connect Discovery 1.0 §4.3: the issuer in the answer is the one asked, or nothing from it is used.
+            if (rtrim($wanted['issuer'], '/') !== $base) {
+                throw new FaydaException("eSignet's configuration names another issuer.");
+            }
+            foreach (['authorization_endpoint', 'token_endpoint', 'userinfo_endpoint', 'jwks_uri'] as $field) {
+                if (! str_starts_with($wanted[$field], 'https://')) {
+                    throw new FaydaException("eSignet's configuration gives a {$field} that is not HTTPS.");
+                }
             }
 
             return $wanted;
