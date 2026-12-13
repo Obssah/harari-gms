@@ -96,6 +96,8 @@ final class UploadEvidence
         return match ($e->getCode()) {
             '54000' => new EvidenceRefused('This case already holds the most files staff can add.', previous: $e),
             '22023' => new EvidenceRefused('Staff add a file or a paper scan.', previous: $e),
+            '42501' => new TransitionRefused('Only the assigned officer or a supervisor adds evidence.', previous: $e),
+            '55000' => new TransitionNotAllowed('A closed case takes no new evidence.', previous: $e),
             default => TransitionErrors::map($e, 'upload_evidence', $caseId),
         };
     }

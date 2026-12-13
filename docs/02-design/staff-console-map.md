@@ -342,6 +342,10 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - When the category asks a published questionnaire, its questions appear with the same keys, types, required flags and show-if rules as the citizen site. A yes/no question is a choice of Yes or No.
   - Only the questions shown and answered are filed, with the version, and the database checks them (Q97).
   - A category closed while the dialog was open files nothing, and the clerk is told why.
+- **Result (2026-12-13, #572): C05 part dd, add evidence on the case page.** "Add evidence" puts a file or a scanned paper form on the case, over `UploadEvidence` (#214; Q75).
+  - **Who:** the page offers it to the case's officer and to supervisors, on an open case. The database decides, and refuses anyone else ("Only the assigned officer or a supervisor adds evidence.") and a closed case.
+  - **The file:** up to 5 MB. Its type comes from its bytes, and it waits for the malware scan before anyone can open it. The citizen does not see it.
+  - **The upload:** it waits in a Livewire temporary file on the staff-web VM. The action reads it once, then deletes it and the meta file holding its name, whether or not it was added. It is never previewed. `gms:upload-temp-sweep` deletes what an abandoned dialog leaves after 15 minutes (ADR-0028, proposed; Q175).
 ## 5. Screen map: the `admin` panel
 
 **Administrators cannot read case content by role alone** (domain model §7). The admin panel has no case resource.

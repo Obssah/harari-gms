@@ -68,6 +68,7 @@ use App\Actions\Directory\OrgDirectory;
 use App\Actions\Directory\ReferralDestinations;
 use App\Actions\Evidence\ListCaseEvidence;
 use App\Actions\Evidence\OpenEvidence;
+use App\Actions\Evidence\UploadEvidence;
 use App\Actions\Identity\ListUnsealRequests;
 use App\Actions\Identity\Unseal;
 use App\Actions\Letters\CaseLetters;
@@ -97,6 +98,8 @@ use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
 use App\Domain\Evidence\EvidenceAccess;
 use App\Domain\Evidence\EvidenceAccessRefused;
+use App\Domain\Evidence\EvidenceKind;
+use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceNotFound;
 use App\Domain\Evidence\EvidenceNotReady;
 use App\Domain\Evidence\EvidenceTampered;
@@ -118,6 +121,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -128,6 +132,8 @@ use Filament\Panel;
 use Filament\Schemas\Components\Utilities\Get;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
+use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -270,6 +276,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * their seniors name an office with its official, or an unknown
  * official; a supervisor or above removes one named in error, with a
  * step-up.
+ *
+ * Part dd (issue #572): "Add evidence", a file or a scanned paper form,
+ * for the assigned officer or a supervisor on an open case (UploadEvidence;
+ * Q75). The upload waits in a Livewire temporary file, which is read once
+ * and deleted with its meta file as soon as it is sealed, and never
+ * previewed (ADR-0028, Q175). The database decides who may add one.
  * Other actions and tabs come later.
  */
 final class CasePage extends Page
@@ -1834,6 +1846,60 @@ final class CasePage extends Page
         }, 'letter-'.$letter['verify_code'].'.pdf', ['Content-Type' => 'application/pdf']);
     }
 
+    /** Whether the person may add evidence: the case is open and they are its officer or a supervisor; the database decides. */
+    private function addsEvidence(): bool
+    {
+        $case = $this->overview();
+
+        return $case['state_key'] !== 'closed' && ($case['officer_id'] === $this->user()->id || $this->supervises());
+    }
+
+    /**
+     * Seals the uploaded file onto the case, or says why not and keeps the
+     * dialog open. The temporary file is deleted whatever happens, so a
+     * refused upload is chosen again (ADR-0028).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function addEvidence(Action $action, array $data): void
+    {
+        $file = self::upload($data['file'] ?? null);
+
+        try {
+            $this->change($action, function () use ($file, $data): bool {
+                if ($file === null || ! $file->exists()) {
+                    throw new InvalidArgumentException(__('The file is no longer here. Choose it again.'));
+                }
+
+                return app(UploadEvidence::class)->handle(
+                    $this->user(), $this->case, $file->getClientOriginalName(), (string) $file->get(),
+                    self::text($data, 'kind') === 'paper_scan' ? EvidenceKind::PaperScan : EvidenceKind::File, StaffAddress::current(),
+                ) !== '';
+            });
+        } finally {
+            if ($file !== null) {
+                self::discard($file);
+            }
+        }
+    }
+
+    /** Deletes a temporary upload and the meta file beside it, which holds the name it was sent with. */
+    private static function discard(TemporaryUploadedFile $file): void
+    {
+        $file->delete();
+        FileUploadConfiguration::storage()->delete(FileUploadConfiguration::path($file->getFilename().'.json', false));
+    }
+
+    /** The one file a FileUpload that stores nothing holds; a path typed by the browser is never one. */
+    private static function upload(mixed $state): ?TemporaryUploadedFile
+    {
+        if (is_array($state)) {
+            $state = count($state) === 1 ? reset($state) : null;
+        }
+
+        return $state instanceof TemporaryUploadedFile ? $state : null;
+    }
+
     /** @return array<string, string> */
     public static function evidenceKinds(): array
     {
@@ -3259,6 +3325,23 @@ final class CasePage extends Page
                     StepUpCode::field()->visible(fn (Get $get): bool => $get('copy') === 'original'),
                 ])
                 ->action(fn (array $data, Action $action): ?StreamedResponse => $this->openEvidence($action, $data)),
+            Action::make('add_evidence')
+                ->label(__('Add evidence'))
+                ->icon('heroicon-o-arrow-up-tray')
+                ->visible(fn (): bool => $this->addsEvidence())
+                ->modalDescription(__('A file gathered in the investigation, or a paper form scanned at a desk. It waits for the malware scan before anyone can open it, and the citizen does not see it.'))
+                ->schema([
+                    Radio::make('kind')->label(__('What it is'))->required()->default('file')->options([
+                        'file' => __('A file'),
+                        'paper_scan' => __('A scanned paper form'),
+                    ]),
+                    FileUpload::make('file')->label(__('File'))->required()->storeFiles(false)->previewable(false)
+                        ->maxSize(intdiv(EvidenceLimits::MAX_BYTES, 1024))
+                        ->helperText(__('A photo, PDF, audio or video file, or a Word or Excel document, up to 5 MB.')),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->addEvidence($action, $data);
+                }),
             Action::make('download_letter')
                 ->label(__('Download a letter'))
                 ->icon('heroicon-o-document-arrow-down')
