@@ -348,3 +348,77 @@ it('tells the sender which invitation is for a new account and which for a reset
     expect(array_map(fn (object $c): array => [DB::scalar('SELECT staff_user_id FROM access.staff_invitations WHERE id = ?', [$c->id]), $c->kind], $claimed))
         ->toBe([[$joiner, 'account'], [$this->person->id, 'reset']]);
 });
+
+/** Resends the reset's link as the asker, with a fresh step-up. */
+function frsResend(string $reset): string
+{
+    test()->stepUp(test()->asker->id, StaffFactorResets::RESEND_STEP_UP, null);
+
+    return frsResets()->resend(test()->asker, $reset, '10.20.0.33');
+}
+
+it('shows what became of each reset\'s link, with no token or address (issue #807)', function (): void {
+    $reset = frsRequest();
+    expect(frsResets()->invitationStates($this->asker))->toBe([]);
+
+    $invitation = frsDecide($reset, true);
+    $states = frsResets()->invitationStates($this->asker);
+    expect($states[$reset]['state'])->toBe('waiting')
+        ->and(array_keys($states[$reset]))->toBe(['state', 'expires_at']);
+
+    frsSend();
+    expect(frsResets()->invitationStates($this->asker)[$reset]['state'])->toBe('sent');
+
+    DB::update("UPDATE access.staff_invitations SET created_at = created_at - interval '25 hours', expires_at = expires_at - interval '25 hours' WHERE id = ?", [$invitation]);
+    expect(frsResets()->invitationStates($this->asker)[$reset]['state'])->toBe('expired');
+
+    $clerk = frsStaff('Synthetic Frs Clerk', 'case_officer');
+    expect(fn () => frsResets()->invitationStates($clerk))->toThrow(QueryException::class, 'only an administrator');
+});
+
+it('resends an expired or undelivered link to the account\'s own address, never one that can still be used (issue #807)', function (): void {
+    $reset = frsRequest();
+    $old = frsDecide($reset, true);
+    expect(fn () => frsResend($reset))->toThrow(RoleChangeNotAllowed::class);
+
+    DB::update('UPDATE access.staff_invitations SET given_up_at = clock_timestamp(), wrapped_dek = NULL, contact_enc = NULL, token_enc = NULL WHERE id = ?', [$old]);
+    $new = frsResend($reset);
+    $row = DB::selectOne('SELECT * FROM access.staff_invitations WHERE id = ?', [$new]);
+    expect($row->factor_reset_id)->toBe($reset)
+        ->and($row->staff_user_id)->toBe($this->person->id)
+        ->and(frsResets()->invitationStates($this->asker)[$reset]['state'])->toBe('waiting');
+
+    $event = DB::selectOne("SELECT actor_ref, data, source_ip FROM audit.events WHERE action = 'access.invitation_resent' AND subject = ?", ['access.staff_invitations:'.$new]);
+    expect($event->actor_ref)->toBe($this->asker->id)
+        ->and(json_decode($event->data, true, 512, JSON_THROW_ON_ERROR))->toBe(['replaces' => $old, 'staff_user_id' => $this->person->id, 'factor_reset_id' => $reset])
+        ->and($event->source_ip)->toBe('10.20.0.33');
+
+    $token = frsToken($row);
+    frsSend();
+    expect(frsGateway()->sent[0]->to)->toBe($this->person->email)
+        ->and(frsGateway()->sent[0]->subject)->toBe('Your Harari GMS sign-in was reset');
+    app(RedeemStaffInvitation::class)->handle($token, FRS_PASSWORD, FRS_PASSWORD);
+    expect(frsResets()->invitationStates($this->asker)[$reset]['state'])->toBe('used');
+});
+
+it('refuses a resend without its own fresh step-up, by a non-administrator, for a reset not approved, or once the account has its password (issue #807)', function (): void {
+    $pending = frsRequest();
+    expect(fn () => frsResets()->resend($this->asker, $pending))->toThrow(RoleChangeNotFound::class);
+
+    $other = frsStaff('Synthetic Frs Second Officer', 'case_officer');
+    frsSignedUp($other->id);
+    $reset = frsRequest(staffId: $other->id);
+    $invitation = frsDecide($reset, true);
+    DB::update("UPDATE access.staff_invitations SET created_at = created_at - interval '25 hours', expires_at = expires_at - interval '25 hours' WHERE id = ?", [$invitation]);
+
+    expect(fn () => frsResets()->resend($this->asker, $reset))->toThrow(StepUpRequired::class);
+    $this->stepUp($this->asker->id, StaffAccountRequests::RESEND_STEP_UP, null);
+    expect(fn () => frsResets()->resend($this->asker, $reset))->toThrow(StepUpRequired::class);
+
+    $this->stepUp($this->person->id, StaffFactorResets::RESEND_STEP_UP, null);
+    expect(fn () => frsResets()->resend($this->person, $reset))->toThrow(RoleChangeRefused::class);
+
+    DB::update("UPDATE access.staff_users SET password_hash = 'synthetic-hash-frs' WHERE id = ?", [$other->id]);
+    expect(fn () => frsResend($reset))->toThrow(RoleChangeNotAllowed::class)
+        ->and(DB::scalar('SELECT count(*) FROM access.staff_invitations WHERE factor_reset_id = ?', [$reset]))->toBe(1);
+});

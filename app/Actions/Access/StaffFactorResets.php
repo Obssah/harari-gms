@@ -28,6 +28,8 @@ final class StaffFactorResets
 
     public const APPROVE_STEP_UP = 'access.factor_reset_approve';
 
+    public const RESEND_STEP_UP = 'access.reset_invitation_resend';
+
     public function __construct(private readonly StaffAccountRequests $requests) {}
 
     /** @return string the reset's id */
@@ -60,6 +62,62 @@ final class StaffFactorResets
         }
 
         return $invited === null ? null : (string) $invited;
+    }
+
+    /**
+     * A fresh link valid 24 hours for an approved reset, to the account's
+     * own address, once the last can no longer be used: expired or not
+     * delivered (issue #807).
+     *
+     * @return string the new invitation's id
+     */
+    public function resend(StaffUser $administrator, string $resetId, ?string $sourceIp = null): string
+    {
+        try {
+            return StaffContext::run($administrator->id, function () use ($resetId, $sourceIp): string {
+                $email = DB::scalar(
+                    "SELECT s.email FROM access.factor_resets f JOIN access.staff_users s ON s.id = f.staff_user_id
+                     WHERE f.id = ?::uuid AND f.decision = 'approved'",
+                    [$resetId],
+                );
+                if (! is_string($email)) {
+                    throw new RoleChangeNotFound('No such approved reset.');
+                }
+
+                return (string) DB::scalar(
+                    'SELECT access.resend_reset_invitation(?::uuid, ?, ?, ?, ?, ?::inet)',
+                    [$resetId, ...$this->requests->seal($email), $sourceIp],
+                );
+            });
+        } catch (QueryException $e) {
+            throw match ($e->getCode()) {
+                '55000' => new RoleChangeNotAllowed('The last link can still be used, or the account is disabled or has its password already.', previous: $e),
+                default => RoleChangeErrors::map($e, self::RESEND_STEP_UP),
+            };
+        }
+    }
+
+    /**
+     * What became of each approved reset's newest invitation, keyed by
+     * reset id: waiting, sent, used, expired or given_up, and when it
+     * expires. Administrators only: the database refuses anyone else.
+     *
+     * @return array<string, array{state: string, expires_at: string}>
+     */
+    public function invitationStates(StaffUser $administrator): array
+    {
+        /** @var list<object{factor_reset_id: string, state: string, expires_at: string}> $rows */
+        $rows = StaffContext::run($administrator->id, fn (): array => DB::select(
+            "SELECT factor_reset_id, state, to_char(expires_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') AS expires_at
+             FROM access.factor_reset_invitation_states()",
+        ));
+
+        $states = [];
+        foreach ($rows as $row) {
+            $states[$row->factor_reset_id] = ['state' => $row->state, 'expires_at' => $row->expires_at];
+        }
+
+        return $states;
     }
 
     /**

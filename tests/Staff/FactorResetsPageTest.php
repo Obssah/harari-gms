@@ -206,3 +206,36 @@ it('rejects only with a reason and leaves the sign-in as it was', function () {
         ->toBe(['rejected', $third->id, 'Synthetic: could not reach the person by telephone.', $this->officer->password_hash, 0])
         ->and(frpNotices())->toBe(['Saved', 'Saved']);
 });
+
+it('shows what became of the link, and offers Resend only once it has expired or was not delivered (issue #807)', function () {
+    $id = frpAsk($this->admin, $this->officer);
+    $this->actingAs($this->second);
+    Livewire::test(FactorResetsPage::class)
+        ->callTableAction('approve', $id, ['step_up_code' => frpCode($this->second)]);
+    Livewire::test(FactorResetsPage::class)
+        ->assertSee('Waiting to be sent')
+        ->assertTableActionHidden('resend', $id);
+
+    frpOwner(fn () => DB::update(
+        "UPDATE access.staff_invitations SET created_at = created_at - interval '25 hours', expires_at = expires_at - interval '25 hours'
+          WHERE factor_reset_id = ?",
+        [$id],
+    ));
+    $this->actingAs($this->admin);
+    Livewire::test(FactorResetsPage::class)
+        ->assertSee('Expired')
+        ->assertTableActionVisible('resend', $id)
+        ->callTableAction('resend', $id, ['step_up_code' => frpWrongCode($this->admin)]);
+    expect(frpResets()[0]['invitations'])->toBe(1);
+
+    Livewire::test(FactorResetsPage::class)
+        ->callTableAction('resend', $id, ['step_up_code' => frpCode($this->admin)])
+        ->assertHasNoTableActionErrors();
+    Livewire::test(FactorResetsPage::class)
+        ->assertSee('Waiting to be sent')
+        ->assertTableActionHidden('resend', $id)
+        ->assertDontSee('/invitation/');
+
+    expect(frpNotices())->toBe(['Saved', 'Saved', 'That code is not right. Try the newest code.', 'Saved'])
+        ->and(frpResets()[0]['invitations'])->toBe(2);
+});

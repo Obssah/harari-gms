@@ -2855,3 +2855,15 @@ Migration `2026_12_10_017700_say_which_invitation_is_a_reset.php` (ADR-0034).
 - `App\Actions\Messaging\SendStaffInvitations` writes the reset e-mail ("Your Harari GMS sign-in was reset") for `reset`, and the new-account e-mail otherwise.
 
 `tests/Database/StaffFactorResetTest.php` covers it. `down()` puts back the function as of issue #795.
+
+## Resending a sign-in reset's link (issue #807)
+Migration `2026_12_10_017800_resend_reset_invitations.php` (ADR-0034).
+
+- **`access.factor_reset_invitation_states()`**: for each approved reset, its newest invitation's state and when it expires.
+  - The states are `waiting`, `sent`, `used`, `expired` and `given_up`.
+  - Administrators only. No token and no address.
+- **`access.resend_reset_invitation(reset, token_hash, wrapped_dek, contact_enc, token_enc, source_ip)`**: an administrator, with the step-up `access.reset_invitation_resend`, makes a new invitation valid 24 hours for an approved reset.
+  - Only once the account's newest invitation can no longer be used (expired or given up), and only while the account is active with no password.
+  - Event `access.invitation_resent`, naming the reset and the invitation it replaces, never the address or the token.
+
+`StaffFactorResets::resend` and `invitationStates` use them, on the sign-in resets page. `tests/Database/StaffFactorResetTest.php` covers them. `down()` drops both functions.

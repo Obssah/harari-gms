@@ -29,6 +29,9 @@ use Filament\Tables\Table;
  * the person, approves or rejects it with a fresh code. Approving clears
  * the password, the authenticator and the recovery codes, ends the
  * sessions and e-mails the person a one-use link, as for a new account.
+ * Issue #807: what became of each reset's link, and Resend once it has
+ * expired or was not delivered, with a fresh code
+ * (access.reset_invitation_resend).
  */
 final class FactorResetsPage extends Page implements HasTable
 {
@@ -55,15 +58,21 @@ final class FactorResetsPage extends Page implements HasTable
     }
 
     /**
-     * Keyed by reset id, the pending ones first.
+     * Keyed by reset id, the pending ones first, each approved one with its
+     * newest link's state (issue #807).
      *
-     * @return array<string, array{id: string, staff_user_id: string, staff_name: string, staff_email: string, reason: string, requested_by: string, requested_by_name: string, requested_at: string, decision: ?string, decided_by_name: ?string, decided_at: ?string, decision_reason: ?string}>
+     * @return array<string, array{id: string, staff_user_id: string, staff_name: string, staff_email: string, reason: string, requested_by: string, requested_by_name: string, requested_at: string, decision: ?string, decided_by_name: ?string, decided_at: ?string, decision_reason: ?string, invitation: ?string, invitation_expires_at: ?string}>
      */
     public function rows(): array
     {
+        $resets = app(StaffFactorResets::class);
+        $states = $resets->invitationStates(StepUpCode::user());
         $rows = [];
-        foreach (app(StaffFactorResets::class)->list(StepUpCode::user()) as $reset) {
-            $rows[$reset['id']] = $reset;
+        foreach ($resets->list(StepUpCode::user()) as $reset) {
+            $rows[$reset['id']] = $reset + [
+                'invitation' => $states[$reset['id']]['state'] ?? null,
+                'invitation_expires_at' => $states[$reset['id']]['expires_at'] ?? null,
+            ];
         }
 
         return $rows;
@@ -113,8 +122,29 @@ final class FactorResetsPage extends Page implements HasTable
                 TextColumn::make('requested_at')->label(__('Requested at')),
                 TextColumn::make('decided_by_name')->label(__('Decided by'))->placeholder('—'),
                 TextColumn::make('decision_reason')->label(__('Decision reason'))->wrap()->placeholder('—'),
+                TextColumn::make('invitation')->label(__('Link'))->badge()->placeholder('—')
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'waiting' => __('Waiting to be sent'), 'sent' => __('Sent'), 'used' => __('Used'),
+                        'expired' => __('Expired'), default => __('Not delivered'),
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'used' => 'success', 'sent', 'waiting' => 'gray', default => 'danger',
+                    }),
+                TextColumn::make('invitation_expires_at')->label(__('Link valid until'))->placeholder('—'),
             ])
             ->recordActions([
+                Action::make('resend')
+                    ->label(__('Resend the link'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->visible(fn (array $record): bool => in_array($record['invitation'] ?? null, ['expired', 'given_up'], true))
+                    ->modalDescription(__('A new link, valid once for 24 hours, is e-mailed to the work address of the account. Check with the person first that they can still read that mailbox.'))
+                    ->schema([StepUpCode::field()])
+                    ->action(function (array $data, array $record, Action $action): void {
+                        StepUpCode::grant($action, StaffFactorResets::RESEND_STEP_UP, null, $data);
+                        ConsoleChange::run($action, fn (): bool => app(StaffFactorResets::class)->resend(
+                            StepUpCode::user(), self::text($record, 'id'), StaffAddress::current(),
+                        ) !== '', self::REFUSALS);
+                    }),
                 Action::make('approve')
                     ->label(__('Approve'))
                     ->icon('heroicon-o-check')
