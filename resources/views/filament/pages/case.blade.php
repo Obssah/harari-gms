@@ -58,6 +58,10 @@
             <div><dt class="font-medium">{{ __('Filed by') }}</dt><dd>{{ $case['filed_by'] }}</dd></div>
             <div><dt class="font-medium">{{ __('Identity') }}</dt><dd>{{ $case['identity_mode'] ?? __('Not recorded') }}</dd></div>
             <div><dt class="font-medium">{{ __('Language') }}</dt><dd>{{ $case['locale'] ?? __('Not recorded') }}</dd></div>
+            @php($representation = $this->representation())
+            @if ($representation !== null)
+                <div><dt class="font-medium">{{ __('Represented person\'s consent') }}</dt><dd>{{ $representation['text'] }}</dd></div>
+            @endif
         </dl>
     </x-filament::section>
 
