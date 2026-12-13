@@ -116,7 +116,7 @@ function dfdTextedReceipt(): string
     }
     $gateway = app(NoticeGateways::class)->for('sms');
     $sent = $gateway instanceof FakeNoticeGateway ? $gateway->sent : [];
-    preg_match('/[0-9A-Z]{4}(?:-[0-9A-Z]{1,4})+/', $sent[0]->text ?? '', $found);
+    preg_match('/[0-9A-Z]{4}(?:-[0-9A-Z]{4})+-[0-9A-Z*~$=]/', $sent[0]->text ?? '', $found);
 
     return $found[0] ?? '';
 }
@@ -214,7 +214,12 @@ it('files without a display when none is chosen, and refuses a display the desk 
     DB::statement('SET ROLE gms_staff');
     $this->actingAs($this->clerk);
 
-    $page = Livewire::test(DeskFilingPage::class)->callAction('file', data: dfdForm())->assertHasNoActionErrors();
+    $page = Livewire::test(DeskFilingPage::class)
+        ->callAction('file', data: dfdForm(['display_id' => $this->right['id']]))->assertHasNoActionErrors();
+    expect($page->get('filedDisplay'))->toBe('Desk 2, right');
+
+    // the next filing on the same page, without a display, forgets the last one's
+    $page->callAction('file', data: dfdForm())->assertHasNoActionErrors();
     expect($page->get('filedDisplay'))->toBeNull()->and($page->get('displayFailed'))->toBeFalse();
     $page->assertDontSeeHtml('data-display-state');
 
@@ -222,8 +227,20 @@ it('files without a display when none is chosen, and refuses a display the desk 
         ->callAction('file', data: dfdForm(['display_id' => $this->other['id']]))->assertHasActionErrors(['display_id']);
 
     DB::statement('RESET ROLE');
-    expect(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(1)
-        ->and(DB::scalar('SELECT count(*) FROM intake.display_receipts'))->toBe(0);
+    expect(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(2)
+        ->and(DB::scalar('SELECT count(*) FROM intake.display_receipts'))->toBe(1);
+});
+
+it('offers the display field only for a desk that has displays, and clears the choice when the desk changes', function () {
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->regionClerk);
+
+    Livewire::test(DeskFilingPage::class)->mountAction('file')
+        ->assertFormFieldHidden('display_id')
+        ->fillForm(['office_id' => $this->officeD])->assertFormFieldHidden('display_id')
+        ->fillForm(['office_id' => $this->officeA])->assertFormFieldVisible('display_id')
+        ->fillForm(['display_id' => $this->left['id']])->assertActionDataSet(['display_id' => $this->left['id']])
+        ->fillForm(['office_id' => $this->officeB])->assertActionDataSet(['display_id' => null])->assertFormFieldVisible('display_id');
 });
 
 it('keeps the filing, and says so, when the receipt cannot be sealed to the display', function () {
@@ -242,6 +259,14 @@ it('keeps the filing, and says so, when the receipt cannot be sealed to the disp
     $page->assertSee('The receipt could not be sent to the display Desk 1, left.')
         ->assertSee('The receipt is being sent by text to the citizen');
     expect(dfdTextedReceipt())->not->toBe('');
+
+    // once the display takes receipts again, the next filing on the page says nothing of the failure
+    DB::statement('RESET ROLE');
+    DB::statement('DROP TRIGGER dfd_refuse ON intake.display_receipts');
+    DB::statement('SET ROLE gms_staff');
+    $page->callAction('file', data: dfdForm(['display_id' => $this->left['id']]))->assertHasNoActionErrors();
+    expect($page->get('displayFailed'))->toBeFalse();
+    $page->assertSee('The receipt is waiting for the display Desk 1, left.')->assertDontSee('could not be sent to the display');
 });
 
 it('tells the clerk when the display did not take the receipt in time', function () {
