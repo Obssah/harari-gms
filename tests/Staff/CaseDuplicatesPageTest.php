@@ -2,6 +2,7 @@
 
 use App\Actions\Cases\MarkDuplicateSuspected;
 use App\Filament\Pages\CasePage;
+use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -129,18 +130,19 @@ it('lets triage, the officer and their seniors mark an open case as a suspected 
 
     Livewire::test(CasePage::class, ['case' => $this->case])
         ->assertActionExists('mark_duplicate', fn (Action $action): bool => $action->getModalDescription() === 'This case is flagged as perhaps repeating the other, until a supervisor clears the suspicion. Neither case changes otherwise.');
-    $try([])->assertHasNoActionErrors()->assertNotified('Saved')
-        ->assertSeeInOrder(['This case may be a duplicate of another.', 'Suspected duplicates', 'GMS-2019-530002', 'This case may duplicate it', 'Resolved', 'Synthetic: the same filer text, the same kebele.', 'Staff officer.cdp@gms.invalid', 'SLA clocks'])
+    $page = $try(['reason' => 'Synthetic: one filer, one kebele, one day.'])->assertHasNoActionErrors()->assertNotified('Saved');
+    $markedAt = MyWorkPage::time(cdpAsOwner(fn () => (string) DB::scalar('SELECT marked_at FROM cases.duplicate_suspicions')));
+    $page->assertSeeInOrder(['This case may be a duplicate of another.', 'Suspected duplicates', $this->other, 'GMS-2019-530002', 'This case may duplicate it', 'Resolved', 'Synthetic: one filer, one kebele, one day.', 'Staff officer.cdp@gms.invalid, '.$markedAt, 'SLA clocks'])
         ->assertDontSee('No case is suspected of duplicating this one.')
         ->assertActionHidden('clear_duplicate');
 
     expect(cdpSuspicions())->toEqual([(object) [
-        'case_id' => $this->case, 'original_case_id' => $this->other, 'reason' => 'Synthetic: the same filer text, the same kebele.',
+        'case_id' => $this->case, 'original_case_id' => $this->other, 'reason' => 'Synthetic: one filer, one kebele, one day.',
         'marked_by' => $this->officer->id, 'marked_role' => 'case_officer', 'cleared' => false, 'clear_reason' => null, 'cleared_by' => null,
     ]])->and(cdpFlagged($this->case))->toBeTrue()->and(cdpFlagged($this->other))->toBeFalse();
 
     Livewire::test(CasePage::class, ['case' => $this->other])
-        ->assertSeeInOrder(['Suspected duplicates', 'GMS-2019-530001', 'It may duplicate this case', 'Investigation', 'Synthetic: the same filer text, the same kebele.', 'SLA clocks'])
+        ->assertSeeInOrder(['Suspected duplicates', CasePage::urlFor($this->case), 'GMS-2019-530001', 'It may duplicate this case', 'Investigation', 'Synthetic: one filer, one kebele, one day.', 'SLA clocks'])
         ->assertDontSee('This case may be a duplicate of another.');
 
     $try([])->assertNotified('Not changed');
