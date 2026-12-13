@@ -7,6 +7,7 @@
     "api.error.language": "",
     "api.error.proof_needed": "",
     "api.error.too_many": "",
+    "api.evidence.quota": "",
     "api.evidence.too_large": "",
     "api.evidence.too_many": "",
     "api.evidence.type": "",

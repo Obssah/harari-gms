@@ -28,8 +28,9 @@ use Throwable;
  *    a GMS.Integrity finding: it is not what the filer sent.
  * 3. The scanner gives its verdict. No verdict (ScannerUnavailable): the
  *    item stays pending, and the scan is retried.
- * 4. A clean image gets a safe copy without metadata, encrypted under its
- *    own data key and stored in the evidence area.
+ * 4. A clean image, DOCX or XLSX gets a safe copy without metadata
+ *    (TM-6.2), encrypted under its own data key and stored in the
+ *    evidence area.
  * 5. evidence.record_scan records it all, with custody and audit events,
  *    and a clean original moves out of quarantine. If recording fails, the
  *    safe copy is deleted again; the move is safe to retry.

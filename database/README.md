@@ -2664,6 +2664,24 @@ Migration `2026_12_10_015900_budget_otp_codes_per_prefix.php` (threat model TM-3
 
 `tests/Database/PhoneOtpSignInTest.php` covers it. `down()` drops the column and restores the 012600 function text byte for byte.
 
+## The per-day quota on citizen files (issue #695)
+Migration `2026_12_10_016000_cap_citizen_evidence_per_day.php` (threat model TM-6.4; ADR-0011 step 1; Q193).
+
+- **`evidence.citizen_daily_bytes()`**: 2 GiB, the bytes all citizens may upload in an Addis Ababa day.
+- **`citizen.add_evidence`**, after the per-case limit, takes an advisory lock and refuses (`53000`, insufficient_resources) an upload that would take the day's citizen uploads past the quota. Uploads count by their `uploaded` custody event by a citizen since midnight in Addis Ababa; staff, desk and paper-scan uploads do not.
+- A partial index, `custody_events_citizen_uploads`, keeps the sum to the day's citizen uploads.
+- `App\Actions\Citizen\AddEvidence` maps the refusal to `EvidenceQuotaReached`, and `/api/v1` answers 503 with `Retry-After` until midnight.
+
+`tests/Database/EvidenceDailyQuotaTest.php` covers it. `down()` restores the 001200 function text byte for byte.
+
+## Safe copies of Office files (issue #697)
+Migration `2026_12_10_016100_keep_office_safe_copies.php` (threat model TM-6.2; ADR-0011 step 4; Q194).
+
+- **`evidence.evidence_items.safe_mime_type`** takes the DOCX and XLSX types as well as the three image types. `App\Adapters\MetadataStripper\OfficeMetadataStripper` writes the safe copy in the same type as the original, without its document properties and authors; `evidence.record_scan` and the view are unchanged.
+- The column comment on `safe_object_key` says so.
+
+`tests/Database/EvidenceTest.php` covers it. `down()` restores the images-only check and the 001300 comment byte for byte.
+
 ## Wrong PINs since the receipt was last opened (issue #699)
 Migration `2026_12_10_016200_count_receipt_failures.php` (threat model TM-3.3; ADR-0017; Q195).
 

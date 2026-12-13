@@ -7,6 +7,7 @@
     "api.error.language": "Unknown language. Use one of: :languages.",
     "api.error.proof_needed": "Solve the check and send again.",
     "api.error.too_many": "Too many requests. Wait a moment and try again.",
+    "api.evidence.quota": "No more files can be received today. Send the file again tomorrow; your case is not affected.",
     "api.evidence.too_large": "The file is larger than 5 MB.",
     "api.evidence.too_many": "This case already has the most files allowed.",
     "api.evidence.type": "This type of file is not accepted. Send a PDF, a photo, a sound recording or an office document.",

@@ -6,6 +6,7 @@ use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Evidence\EvidenceKind;
 use App\Domain\Evidence\EvidenceLimits;
+use App\Domain\Evidence\EvidenceQuotaReached;
 use App\Domain\Evidence\EvidenceRefused;
 use App\Domain\Evidence\EvidenceType;
 use App\Domain\Evidence\StorageArea;
@@ -42,7 +43,7 @@ final class AddEvidence
     /**
      * @return string the evidence item's id
      *
-     * @throws EvidenceRefused|CaseNotFound|TransitionNotAllowed
+     * @throws EvidenceRefused|EvidenceQuotaReached|CaseNotFound|TransitionNotAllowed
      */
     public function handle(string $caseId, string $proof, string $filename, #[\SensitiveParameter] string $bytes, EvidenceKind $kind = EvidenceKind::File): string
     {
@@ -96,6 +97,7 @@ final class AddEvidence
             'P0002' => new CaseNotFound('No such case.', previous: $e),
             '55000' => new TransitionNotAllowed('A closed case takes no new evidence.', previous: $e),
             '54000' => new EvidenceRefused('This case already holds the most files allowed.', previous: $e),
+            '53000' => new EvidenceQuotaReached('Citizen files have reached today\'s quota.', previous: $e),
             default => $e,
         };
     }

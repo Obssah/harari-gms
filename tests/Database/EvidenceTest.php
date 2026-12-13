@@ -12,6 +12,7 @@ use App\Domain\Evidence\EvidenceNotFound;
 use App\Domain\Evidence\EvidenceNotReady;
 use App\Domain\Evidence\EvidenceRefused;
 use App\Domain\Evidence\EvidenceTampered;
+use App\Domain\Evidence\EvidenceType;
 use App\Domain\Evidence\ScannerUnavailable;
 use App\Domain\Evidence\ScanVerdict;
 use App\Domain\Evidence\StorageArea;
@@ -361,4 +362,39 @@ it('lets the worker read a pending item and record its scan as gms_worker', func
 
 it('turns a bad SQL state into the plain query exception', function () {
     expect(fn () => app(OpenEvidence::class)->handle($this->officer, 'not-a-uuid', EvidenceAccess::View))->toThrow(QueryException::class);
+});
+
+it('gives a clean DOCX a safe copy without its properties, which staff view (TM-6.2, #697)', function () {
+    $path = sys_get_temp_dir().'/gms-evidence-docx-'.bin2hex(random_bytes(6));
+    $zip = new ZipArchive;
+    $zip->open($path, ZipArchive::CREATE);
+    $zip->addFromString('[Content_Types].xml', '<Types/>');
+    $zip->addFromString('docProps/core.xml', '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Abebe Kebede</dc:creator></cp:coreProperties>');
+    $zip->addFromString('word/document.xml', '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Synthetic statement</w:t></w:r></w:p></w:body></w:document>');
+    $zip->close();
+    $docx = (string) file_get_contents($path);
+    unlink($path);
+
+    $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'statement.docx', $docx);
+    evScan($id);
+    $opened = app(OpenEvidence::class)->handle($this->officer, $id, EvidenceAccess::View, 'review');
+
+    expect(DB::selectOne('SELECT mime_type, metadata_stripped, safe_mime_type FROM evidence.evidence_items WHERE id = ?', [$id]))
+        ->mime_type->toBe(EvidenceType::DOCX)->metadata_stripped->toBeTrue()->safe_mime_type->toBe(EvidenceType::DOCX)
+        ->and($opened)->isOriginal->toBeFalse()->mimeType->toBe(EvidenceType::DOCX)
+        ->and(EvidenceType::detect($opened->bytes))->toBe(EvidenceType::DOCX)
+        ->and($opened->bytes)->not->toBe($docx)
+        ->and(evCustody($id))->toBe(['uploaded citizen', 'scanned system clean_safe_copy', 'viewed staff review']);
+
+    $copy = sys_get_temp_dir().'/gms-evidence-docx-'.bin2hex(random_bytes(6));
+    file_put_contents($copy, $opened->bytes);
+    $zip = new ZipArchive;
+    $zip->open($copy, ZipArchive::RDONLY);
+    $core = (string) $zip->getFromName('docProps/core.xml');
+    $body = (string) $zip->getFromName('word/document.xml');
+    $zip->close();
+    unlink($copy);
+
+    expect($core)->not->toContain('Abebe')
+        ->and($body)->toContain('Synthetic statement');
 });
