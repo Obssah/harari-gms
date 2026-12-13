@@ -92,6 +92,11 @@ Schedule::command('gms:otp-tidy')->hourly()->onOneServer();
 // Citizen account sessions go 30 days after they end (issue #374; Q147).
 Schedule::command('gms:account-sessions-tidy')->dailyAt('02:55')->onOneServer();
 
+// Desk displays (issue #623; ADR-0030): receipts not taken in 10 minutes
+// wiped and deleted a day later, unused displays retired; every ten minutes
+// on the worker.
+Schedule::command('gms:desk-displays-tidy')->everyTenMinutes()->onOneServer();
+
 // Which process runs which timed command (architecture.md §3.1, issue #613).
 // The sender and the scheduler each run `schedule:work` over this one list.
 // Only the sender holds the notice channels and reads the contact key, so

@@ -142,5 +142,19 @@
     "report.scope_office": "ጽሕፈት ቤት፦ :office",
     "report.scope_region": "መላው ክልል",
     "report.title": "በጽሕፈት ቤት የቅሬታዎች ወርሃዊ ሪፖርት",
-    "staff.alert": "ሐረሪ GMS፦ ትኩረት የሚሹ :count ጉዳዮች አሉዎት።"
+    "staff.alert": "ሐረሪ GMS፦ ትኩረት የሚሹ :count ጉዳዮች አሉዎት።",
+    "desk_display.title": "የዜጎች ማሳያ",
+    "desk_display.enrol.intro": "ይህ ስክሪን ገና አልተዘጋጀም። አስተዳዳሪው የአንድ ጊዜ ኮድ ይሰጥዎታል። እዚህ ያስገቡት።",
+    "desk_display.enrol.code": "የማዘጋጃ ኮድ",
+    "desk_display.enrol.submit": "ይህን ስክሪን አዘጋጅ",
+    "desk_display.enrol.failed": "ኮዱ አልሰራም። አዲስ ኮድ ይጠይቁ።",
+    "desk_display.unsupported": "ይህ አሳሽ ቁልፉን በደህንነት ማስቀመጥ አይችልም። የኪዮስክ አሳሹን ይጠቀሙ።",
+    "desk_display.lost": "ይህ ስክሪን ከእንግዲህ አልተዘጋጀም። ከአስተዳዳሪው አዲስ ኮድ ይጠይቁ።",
+    "desk_display.ready": "ዝግጁ ነው። ደረሰኝዎ እዚህ ይታያል።",
+    "desk_display.failed": "ደረሰኙን ማሳየት አልተቻለም። በዴስኩ ላለው ሰው ይንገሩ።",
+    "desk_display.receipt.heading": "የእርስዎ ደረሰኝ",
+    "desk_display.receipt.intro": "አሁኑኑ ይጻፉት ወይም ፎቶ ያንሱት። ከፒንዎ ጋር ቅሬታዎን ይከፍታል። የሚታየው አንድ ጊዜ ብቻ ነው።",
+    "desk_display.receipt.clears": "በ3 ደቂቃ ውስጥ በራሱ ይጠፋል።",
+    "desk_display.receipt.done": "ወስጃለሁ",
+    "desk_display.name": "ይህ ስክሪን፦ :name"
 }

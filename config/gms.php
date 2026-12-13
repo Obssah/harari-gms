@@ -137,6 +137,8 @@ return [
         'sign_in_per_minute' => (int) env('GMS_RATE_SIGN_IN_PER_MINUTE', 600),
         // Fresh proof-of-work challenges (issue #390).
         'challenge_per_minute' => (int) env('GMS_RATE_CHALLENGE_PER_MINUTE', 1200),
+        // The citizen displays of the walk-in desks (issue #623): each polls every 3 seconds.
+        'desk_display_per_minute' => (int) env('GMS_RATE_DESK_DISPLAY_PER_MINUTE', 1200),
     ],
 
     /*

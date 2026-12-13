@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Evidence\UploadEvidence;
 use App\Actions\Intake\DeskCategories;
+use App\Actions\Intake\DeskDisplays;
 use App\Actions\Intake\DeskOffices;
 use App\Actions\Intake\DeskReceipts;
 use App\Actions\Intake\RegisterAssistedCase;
@@ -36,7 +37,9 @@ use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use InvalidArgumentException;
+use JsonException;
 use LogicException;
+use RuntimeException;
 
 /**
  * Filing at the desk (screen C14; issue #568; Q83; ADR-0027, proposed;
@@ -53,6 +56,12 @@ use LogicException;
  * UploadEvidence::atDesk, within 30 minutes and at most 10 files. The file
  * waits in quarantine for the malware scan; the clerk cannot open it
  * afterwards (ADR-0028 for the temporary file).
+ *
+ * The citizen display (issue #623; ADR-0030, proposed; Q184): before
+ * filing, the clerk may choose one of the active displays of the desk's
+ * walk-in points. The receipt is then also sealed to that display's key
+ * in the same request (DeskDisplays::seal) and forgotten. The page keeps
+ * only the display's name, to show whether the receipt was shown.
  */
 final class DeskFilingPage extends Page
 {
@@ -73,6 +82,12 @@ final class DeskFilingPage extends Page
     public ?string $filedReference = null;
 
     public bool $filedWithPhone = false;
+
+    /** The citizen display the last filing's receipt was sent to, by name; never the receipt. */
+    public ?string $filedDisplay = null;
+
+    /** True when a display was chosen but the receipt could not be sealed to it. */
+    public bool $displayFailed = false;
 
     /** @var ?array<string, array{name: string, version_id: ?string, fields: list<array<string, mixed>>}> */
     private ?array $categories = null;
@@ -126,6 +141,33 @@ final class DeskFilingPage extends Page
         };
     }
 
+    /**
+     * What to tell the citizen about the citizen display of the last filing.
+     */
+    public function displayLine(): ?string
+    {
+        if ($this->filedCaseId === null || $this->filedDisplay === null) {
+            return null;
+        }
+        if ($this->displayFailed) {
+            return __('The receipt could not be sent to the display :display.', ['display' => $this->filedDisplay]);
+        }
+
+        return match (app(DeskDisplays::class)->state($this->user(), $this->filedCaseId)) {
+            'waiting' => __('The receipt is waiting for the display :display.', ['display' => $this->filedDisplay]),
+            'shown' => __('The display :display showed the receipt. Ask the citizen to copy it now, with their PIN.', ['display' => $this->filedDisplay]),
+            'expired' => __('The display :display did not show the receipt in time, and it was wiped. The citizen may file again; triage will join the two.', ['display' => $this->filedDisplay]),
+            default => __('Whether the display showed the receipt is no longer shown.'),
+        };
+    }
+
+    /** True while the last filing's receipt waits for its display. */
+    public function displayWaiting(): bool
+    {
+        return $this->filedCaseId !== null && $this->filedDisplay !== null && ! $this->displayFailed
+            && app(DeskDisplays::class)->state($this->user(), $this->filedCaseId) === 'waiting';
+    }
+
     /** True while the receipt text of the last filing is still being sent. */
     public function receiptSending(): bool
     {
@@ -139,10 +181,15 @@ final class DeskFilingPage extends Page
             Action::make('file')
                 ->label(__('File for a citizen'))
                 ->icon('heroicon-o-pencil-square')
-                ->modalDescription(__('Turn the screen or keypad to the citizen for the PIN. The receipt goes only by text to the citizen\'s phone; you never see it.'))
+                ->modalDescription(__('Turn the screen or keypad to the citizen for the PIN. The receipt goes only by text to the citizen\'s phone, or to the citizen display you choose; you never see it.'))
                 ->modalSubmitActionLabel(__('File'))
                 ->schema([
-                    Select::make('office_id')->label(__('Desk'))->options(fn (): array => app(DeskOffices::class)->for($this->user()))->required(),
+                    Select::make('office_id')->label(__('Desk'))->options(fn (): array => app(DeskOffices::class)->for($this->user()))->required()
+                        ->live()->afterStateUpdated(fn (Set $set) => $set('display_id', null)),
+                    Select::make('display_id')->label(__('Also show the receipt on the citizen display (optional)'))
+                        ->options(fn (Get $get): array => $this->displays($get('office_id')))
+                        ->visible(fn (Get $get): bool => $this->displays($get('office_id')) !== [])
+                        ->helperText(__('Choose the display that faces this citizen. Only they see the receipt there, for 3 minutes.')),
                     Radio::make('channel')->label(__('How it came'))->required()->default('assisted')->options([
                         'assisted' => __('The citizen is at the desk'),
                         'paper' => __('A paper form handed in'),
@@ -248,6 +295,22 @@ final class DeskFilingPage extends Page
         $this->filedCaseId = $filed->caseId;
         $this->filedReference = $filed->reference;
         $this->filedWithPhone = $phone !== null;
+        $this->filedDisplay = null;
+        $this->displayFailed = false;
+
+        $display = self::optional($data, 'display_id');
+        if ($display !== null) {
+            $this->filedDisplay = $this->displays(self::text($data, 'office_id'))[$display] ?? __('chosen');
+            try {
+                app(DeskDisplays::class)->seal(
+                    $this->user(), $filed->caseId, $display,
+                    json_encode(['receipt' => $filed->receipt->display()], JSON_THROW_ON_ERROR),
+                    StaffAddress::current(),
+                );
+            } catch (RuntimeException|JsonException) {
+                $this->displayFailed = true;
+            }
+        }
         unset($filed);
 
         Notification::make()->success()->title(__('Filed'))->body(__('Case :reference is filed.', ['reference' => (string) $this->filedReference]))->send();
@@ -288,6 +351,12 @@ final class DeskFilingPage extends Page
 
         Notification::make()->success()->title(__('Added'))
             ->body(__('The file is on case :reference. It waits for the malware scan.', ['reference' => (string) $this->filedReference]))->send();
+    }
+
+    /** @return array<string, string> display id => name, the active citizen displays of the desk's walk-in points */
+    private function displays(mixed $officeId): array
+    {
+        return is_string($officeId) ? app(DeskDisplays::class)->forOffice($this->user(), $officeId) : [];
     }
 
     /**
