@@ -11,6 +11,7 @@ use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -162,6 +163,28 @@ it('shows the excluded person nothing of the case on My work, the queues, search
         ->assertSee('Nothing for you now.')
         ->instance()->centre();
     expect($centre['unread'])->toBe(0);
+})->with(['official', 'manager']);
+
+it('keeps the case out of each page\'s Livewire state too, not only its text (threat model §6.3)', function (string $who) {
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->{$who});
+
+    // What the browser gets: the HTML and the snapshot, the component's state.
+    $sent = fn (Testable $page): string => $page->html().json_encode($page->snapshot, JSON_THROW_ON_ERROR);
+    $pages = [Livewire::test(MyWorkPage::class), Livewire::test(NotificationsPage::class)];
+    foreach (lktQueues() as $queue) {
+        $pages[] = Livewire::test(QueuesPage::class)->filterTable('queue', $queue);
+    }
+    $search = Livewire::test(SearchPage::class)->searchTable('LKT');
+    // The search term is in the state, so the snapshot read is the real one.
+    expect($sent($search))->toContain('"LKT"');
+    foreach ([...$pages, $search] as $page) {
+        expect($sent($page))->not->toContain('HR-2026-LKT01')->not->toContain($this->case);
+    }
+
+    // The colleague's My work holds the case, so the check above could fail.
+    $this->actingAs($this->colleague);
+    expect($sent(Livewire::test(MyWorkPage::class)))->toContain('HR-2026-LKT01')->toContain($this->case);
 })->with(['official', 'manager']);
 
 it('never names the case in a duplicate hint on another case', function () {
