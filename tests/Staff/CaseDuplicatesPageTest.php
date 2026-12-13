@@ -41,7 +41,10 @@ function cdpCase(string $reference, string $office, string $state = 'investigati
 {
     $id = test()->case($reference, $office);
     DB::select("SELECT set_config('app.in_transition', 'on', true)");
-    DB::update('UPDATE cases.cases SET state = ? WHERE id = ?', [$state, $id]);
+    DB::update(
+        "UPDATE cases.cases SET state = ?, closure_reason = CASE WHEN ? = 'closed' THEN 'resolved' END, closed_at = CASE WHEN ? = 'closed' THEN now() END WHERE id = ?",
+        [$state, $state, $state, $id],
+    );
     DB::select("SELECT set_config('app.in_transition', 'off', true)");
 
     return $id;
@@ -156,7 +159,7 @@ it('does not mark a case that was closed while the form was open', function () {
     $page = Livewire::test(CasePage::class, ['case' => $this->case])->mountAction('mark_duplicate');
     cdpAsOwner(function () {
         DB::select("SELECT set_config('app.in_transition', 'on', true)");
-        DB::update("UPDATE cases.cases SET state = 'closed' WHERE id = ?", [$this->case]);
+        DB::update("UPDATE cases.cases SET state = 'closed', closure_reason = 'resolved', closed_at = now() WHERE id = ?", [$this->case]);
         DB::select("SELECT set_config('app.in_transition', 'off', true)");
     });
 
