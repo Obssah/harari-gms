@@ -15,7 +15,7 @@ OUT = ROOT / "docs" / "01-research"
 R = [
 # 1 Intake channels
 ("Intake","Citizen web portal (PWA), 4 languages, /{lang}/ URLs","MVP","Confirm","MVP","Area A","F01; ADR-0021",""),
-("Intake","Android-first mobile app (iOS optional)","MVP","Confirm","MVP","Area B","EFPApp profile; ADR-0009",""),
+("Intake","Android-first mobile app (iOS optional)","v1.1","Challenge","MVP","Area B","EFPApp profile; ADR-0009; ADR-0031","Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch"),
 ("Intake","Assisted / walk-in / call-centre filing, 'filed on behalf of', free of charge notice","MVP","Extend","MVP","C14","F52","Add a visible 'this service is free' notice: CPGRAMS had to forbid intermediary fees"),
 ("Intake","Printable paper intake form for kebele offices, later data entry","MVP","Confirm","MVP","E05","F52; INT §9","Shutdown fallback"),
 ("Intake","SMS outbound notifications and OTP (content-free)","MVP","Confirm","MVP","E03","INT §2; ADR-0013",""),
@@ -117,11 +117,11 @@ R = [
 ("Admin","Reasonable-adjustment record per case","v1.1","Extend","—","C05","F53",""),
 ("Admin","Audit-chain integrity status; audit log of every view/edit/close; confidentiality-breach sanctions","MVP","Confirm","MVP","D17, C05g, C20","F39; LEG",""),
 # 10 Mobile
-("Mobile","File, track, message, appeal, rate","MVP","Confirm","MVP","B05–B09","",""),
-("Mobile","Content-free push (FCM 'sync' only); in-app polling fallback; optional UnifiedPush","MVP","Confirm","MVP","B10","INT §5",""),
-("Mobile","One-tap hotline and emergency","MVP","Confirm","MVP","B04","",""),
-("Mobile","Biometric / PIN app lock; screenshot protection","MVP","Confirm","MVP","B03, B12","",""),
-("Mobile","No third-party analytics or crash SDKs; egress test in CI","MVP","Confirm","MVP","⚙","ADR-0009, ADR-0015",""),
+("Mobile","File, track, message, appeal, rate","v1.1","Challenge","MVP","B05–B09","ADR-0031","Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch"),
+("Mobile","Content-free push (FCM 'sync' only); in-app polling fallback; optional UnifiedPush","v1.1","Challenge","MVP","B10","INT §5; ADR-0031","Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch"),
+("Mobile","One-tap hotline and emergency","v1.1","Challenge","MVP","B04","ADR-0031","Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch"),
+("Mobile","Biometric / PIN app lock; screenshot protection","v1.1","Challenge","MVP","B03, B12","ADR-0031","Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch. Until then the web site has a short idle timeout and a leave-quickly control on case pages"),
+("Mobile","No third-party analytics or crash SDKs; egress test in CI","v1.1","Challenge","MVP","⚙","ADR-0009, ADR-0015, ADR-0031","Applies when the app is built (v1.1)"),
 ("Mobile","Direct signed APK download for phones without Play Services","v1.1","Extend","—","—","Q20",""),
 ]
 
