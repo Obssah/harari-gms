@@ -52,6 +52,15 @@ load_env() {
     done < "$file"
 }
 
+# The GMS_SITE an env file sets, read in a subshell so nothing leaks out.
+env_site() {
+    (
+        unset GMS_SITE
+        load_env "$1"
+        printf '%s' "${GMS_SITE:-}"
+    )
+}
+
 load_deploy_settings() {
     check_private "$GMS_DEPLOY_BASE/shared/env/deploy.env"
     load_env "$GMS_DEPLOY_BASE/shared/env/deploy.env"

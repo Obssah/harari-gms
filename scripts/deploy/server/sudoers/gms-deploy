@@ -1,0 +1,4 @@
+# What the deploy account may run as root: GMS_RELOAD_CMD in deploy.env and
+# nothing else (ADR-0024; scripts/deploy/README.md, "The server's own files").
+# Install with: visudo -f /etc/sudoers.d/gms-deploy
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.4-fpm.service, /usr/bin/systemctl restart gms-scheduler.service gms-sender.service

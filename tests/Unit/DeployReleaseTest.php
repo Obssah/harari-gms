@@ -291,7 +291,31 @@ it('refuses a release that is not ready, or a server that is not set up', functi
 
         return null;
     }, 'not KEY=value'],
+    'an env file copied from another process' => [function (string $base) {
+        drlWrite($base.'/shared/env/citizen.env', "GMS_SITE='staff'\nDB_USERNAME=gms_citizen\n");
+
+        return null;
+    }, 'citizen.env must set GMS_SITE=citizen'],
+    'an env file with no site' => [function (string $base) {
+        drlWrite($base.'/shared/env/sender.env', "DB_USERNAME=gms_worker\n");
+
+        return null;
+    }, 'sender.env must set GMS_SITE=sender'],
 ]);
+
+it('reads the site from the env file alone, not from the deploy account\'s shell', function () {
+    $base = drlServer();
+    drlRelease($base, DRL_FIRST);
+    drlWrite($base.'/shared/env/sender.env', "DB_USERNAME=gms_worker\n");
+
+    [$status, $output] = drlRun($base, $base.'/releases/'.DRL_FIRST.'/scripts/deploy/release.sh', [DRL_FIRST], ['GMS_SITE' => 'sender']);
+
+    expect($status)->not->toBe(0)
+        ->and($output)->toContain('sender.env must set GMS_SITE=sender')
+        ->and(drlLog($base))->toBe([]);
+
+    drlForget($base);
+});
 
 it('reads env files as data, never as shell code', function () {
     $base = drlServer();
