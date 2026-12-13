@@ -111,6 +111,7 @@ use App\Domain\Sla\InterimReason;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
+use App\Filament\Support\TemporaryUploads;
 use App\Models\StaffUser;
 use App\Support\Auth\StepUpRequired;
 use App\Support\Calendar\EthiopianCalendar;
@@ -132,8 +133,6 @@ use Filament\Panel;
 use Filament\Schemas\Components\Utilities\Get;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
-use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -1863,7 +1862,7 @@ final class CasePage extends Page
      */
     private function addEvidence(Action $action, array $data): void
     {
-        $file = self::upload($data['file'] ?? null);
+        $file = TemporaryUploads::one($data['file'] ?? null);
 
         try {
             $this->change($action, function () use ($file, $data): bool {
@@ -1878,26 +1877,9 @@ final class CasePage extends Page
             });
         } finally {
             if ($file !== null) {
-                self::discard($file);
+                TemporaryUploads::discard($file);
             }
         }
-    }
-
-    /** Deletes a temporary upload and the meta file beside it, which holds the name it was sent with. */
-    private static function discard(TemporaryUploadedFile $file): void
-    {
-        $file->delete();
-        FileUploadConfiguration::storage()->delete(FileUploadConfiguration::path($file->getFilename().'.json', false));
-    }
-
-    /** The one file a FileUpload that stores nothing holds; a path typed by the browser is never one. */
-    private static function upload(mixed $state): ?TemporaryUploadedFile
-    {
-        if (is_array($state)) {
-            $state = count($state) === 1 ? reset($state) : null;
-        }
-
-        return $state instanceof TemporaryUploadedFile ? $state : null;
     }
 
     /** @return array<string, string> */

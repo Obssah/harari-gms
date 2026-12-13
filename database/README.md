@@ -2556,3 +2556,15 @@ Migration `2026_12_10_015000_send_desk_receipt.php` sends the receipt of a desk 
 
 `tests/Database/DeskReceiptTest.php` covers it.
 
+## The paper scan at the desk (issue #574)
+Migration `2026_12_10_015100_add_desk_evidence.php` lets the clerk who filed a case at a desk add the paper form's scan to it (staff-console-map.md C14 part d; Q176). A new desk case has no officer, so `evidence.staff_add_evidence` refuses the clerk.
+
+- **`intake.add_desk_evidence(case, kind, object key, sealed name, mime type, size, sha256, wrapped key, ip)`**, SECURITY DEFINER, for `gms_staff`:
+  - Only the clerk who filed the case (`intake.assisted_intakes`), with an active account, within 30 minutes of filing; anyone else, or any other case, gets 42501.
+  - A closed case gets 55000. The kind is `file` or `paper_scan` (22023).
+  - At most `intake.desk_file_cap()` (10) files by the clerk on the case, and never past `evidence.staff_file_cap()` (50) staff files in all (54000).
+  - It inserts the item, pending its scan, and the custody event `uploaded` naming the clerk. It is audited as `evidence.uploaded` with the clerk's role and `{"kind", "mime_type", "size_bytes", "at": "desk"}`.
+- **`intake.desk_file_cap()`** returns 10. Both functions are revoked from PUBLIC and granted to `gms_staff`.
+- **The action:** `UploadEvidence::atDesk` seals the bytes exactly as `UploadEvidence::handle` does, calls the function, and deletes the object again if it refuses.
+
+`tests/Database/DeskEvidenceTest.php` and `tests/Staff/DeskScanPageTest.php` cover it.

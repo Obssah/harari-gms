@@ -3,15 +3,20 @@
 namespace App\Filament\Pages;
 
 use App\Actions\Access\CaseRoleAccess;
+use App\Actions\Evidence\UploadEvidence;
 use App\Actions\Intake\DeskCategories;
 use App\Actions\Intake\DeskOffices;
 use App\Actions\Intake\DeskReceipts;
 use App\Actions\Intake\RegisterAssistedCase;
+use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
+use App\Domain\Evidence\EvidenceKind;
+use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\Submission;
 use App\Filament\Support\StaffAddress;
+use App\Filament\Support\TemporaryUploads;
 use App\Models\StaffUser;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -19,6 +24,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -41,6 +47,12 @@ use LogicException;
  * the phone the citizen gives: it is never on this page, in its payload
  * or in a log, and there is no reprint. The page keeps only the reference
  * of the last filing, to show whether the text went.
+ *
+ * Part d (issue #574; Q176): after a filing, the same clerk adds the paper
+ * form's scan, or a document the citizen brought, through
+ * UploadEvidence::atDesk, within 30 minutes and at most 10 files. The file
+ * waits in quarantine for the malware scan; the clerk cannot open it
+ * afterwards (ADR-0028 for the temporary file).
  */
 final class DeskFilingPage extends Page
 {
@@ -169,6 +181,24 @@ final class DeskFilingPage extends Page
                     TextInput::make('pin_again')->label(__('The PIN again, typed by the citizen'))->password()->required()->same('pin'),
                 ])
                 ->action(fn (array $data, Action $action) => $this->file($action, $data)),
+            Action::make('add_scan')
+                ->label(__('Add the scan'))
+                ->icon('heroicon-o-arrow-up-tray')
+                ->visible(fn (): bool => $this->filedCaseId !== null)
+                ->modalDescription(__('Scan the paper form, or a document the citizen brought, onto the case you just filed: up to 10 files, within 30 minutes of filing. It waits for the malware scan, and you cannot open it afterwards.'))
+                ->modalSubmitActionLabel(__('Add'))
+                ->schema([
+                    Radio::make('kind')->label(__('What it is'))->required()->default('paper_scan')->options([
+                        'paper_scan' => __('A scanned paper form'),
+                        'file' => __('A document the citizen brought'),
+                    ]),
+                    FileUpload::make('file')->label(__('File'))->required()->storeFiles(false)->previewable(false)
+                        ->maxSize(intdiv(EvidenceLimits::MAX_BYTES, 1024))
+                        ->helperText(__('A photo, PDF, audio or video file, or a Word or Excel document, up to 5 MB.')),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->addScan($action, $data);
+                }),
         ];
     }
 
@@ -221,6 +251,43 @@ final class DeskFilingPage extends Page
         unset($filed);
 
         Notification::make()->success()->title(__('Filed'))->body(__('Case :reference is filed.', ['reference' => (string) $this->filedReference]))->send();
+    }
+
+    /**
+     * Adds the scan to the case last filed on this page, or says why not and
+     * keeps the dialog open. The temporary file is deleted whatever happens.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function addScan(Action $action, array $data): void
+    {
+        $file = TemporaryUploads::one($data['file'] ?? null);
+
+        try {
+            if ($this->filedCaseId === null) {
+                throw new InvalidArgumentException(__('File the case first.'));
+            }
+            if ($file === null || ! $file->exists()) {
+                throw new InvalidArgumentException(__('The file is no longer here. Choose it again.'));
+            }
+
+            app(UploadEvidence::class)->atDesk(
+                $this->user(), $this->filedCaseId, $file->getClientOriginalName(), (string) $file->get(),
+                self::text($data, 'kind') === 'file' ? EvidenceKind::File : EvidenceKind::PaperScan, StaffAddress::current(),
+            );
+        } catch (InvalidArgumentException|CaseNotFound|TransitionRefused|TransitionNotAllowed $e) {
+            Notification::make()->danger()->title(__('Not added'))->body($e->getMessage())->send();
+            $action->halt();
+
+            return;
+        } finally {
+            if ($file !== null) {
+                TemporaryUploads::discard($file);
+            }
+        }
+
+        Notification::make()->success()->title(__('Added'))
+            ->body(__('The file is on case :reference. It waits for the malware scan.', ['reference' => (string) $this->filedReference]))->send();
     }
 
     /**

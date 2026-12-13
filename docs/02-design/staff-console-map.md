@@ -346,6 +346,10 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **Who:** the page offers it to the case's officer and to supervisors, on an open case. The database decides, and refuses anyone else ("Only the assigned officer or a supervisor adds evidence.") and a closed case.
   - **The file:** up to 5 MB. Its type comes from its bytes, and it waits for the malware scan before anyone can open it. The citizen does not see it.
   - **The upload:** it waits in a Livewire temporary file on the staff-web VM. The action reads it once, then deletes it and the meta file holding its name, whether or not it was added. It is never previewed. `gms:upload-temp-sweep` deletes what an abandoned dialog leaves after 15 minutes (ADR-0028, proposed; Q175).
+- **Result (2026-12-13, #574): C14 part d, the paper scan at the desk.** After a filing, "Add the scan" puts the paper form's scan, or a document the citizen brought, on the case just filed, over `UploadEvidence::atDesk` and `intake.add_desk_evidence` (`database/README.md`, "The paper scan at the desk"; Q176).
+  - **Who and when:** only the clerk who filed the case, with an active account, within 30 minutes of filing, on an open case. The database decides, so a case id the browser sets on the page is refused like any other case ("Only the clerk who filed the case adds its scan, within 30 minutes.").
+  - **How many:** at most 10 files by the clerk on the filing, counted within the 50 staff may add to a case (Q75).
+  - **The file:** as on the case page: up to 5 MB, typed by its bytes, in quarantine until the malware scan, never previewed, and the temporary file and its meta file deleted whatever happens (ADR-0028, proposed). The clerk cannot open it afterwards (Q83).
 ## 5. Screen map: the `admin` panel
 
 **Administrators cannot read case content by role alone** (domain model §7). The admin panel has no case resource.
