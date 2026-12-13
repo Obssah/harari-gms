@@ -443,6 +443,12 @@ audit.events
 
 ## 11. Rules that become tests in Phase 1B
 1. **Role "cannot" tests:** for every role in §5.1, each forbidden `SELECT`, `INSERT`, `UPDATE` or `DELETE` fails with a permission error.
+   - **Result (2026-12-13, #643).** `tests/Database/RoleMatrixTest.php`:
+     - `RMX_GRANTS` lists every table and sequence right of the six runtime roles: 121 for `gms_staff`, 34 for `gms_worker`, one for `gms_audit` (its columns of `audit.events`) and none for `gms_citizen`, `gms_report` or `gms_migrator`. A right given column by column names its columns.
+     - A grant added or dropped by a migration fails the first test until the list is changed with it, so each new right is reviewed.
+     - The second test runs, as each role, one statement for every column it may not read, insert or update and every table it may not delete from or truncate: more than 500 per role. Each fails with a permission error.
+     - A column read and a delete granted in a migration on purpose were caught, and so were reads the test was told to expect refused that the role may make.
+     - Function rights are each role's way in, and are checked where each function is tested.
 2. **The leak tests run through the app and as raw SQL** under `gms_staff` with `app.staff_id` set to:
    - the reported official
    - their supervisor
