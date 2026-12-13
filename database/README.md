@@ -2627,3 +2627,11 @@ Migration `2026_12_10_015600_inherit_and_recheck_exclusions.php` (threat model �
 - **`cases.check_exclusions()`**, SECURITY DEFINER, granted to `gms_worker` only: syncs every case, writes `case.exclusions_repaired` by `system` for each case that drifted (`{"missing": n, "extra": n}`, subject `cases.cases:<id>`, no case id, so the case's own trail does not show it), and adds a row to **`cases.exclusion_checks`** (cases checked and repaired, rows missing and extra; RLS on and forced, no grants). `App\Actions\Cases\CheckExclusions` runs it; `gms:exclusions-check` runs that nightly at 02:25.
 
 `tests/Database/ReportedPartyTest.php` covers it.
+
+## The DPO alert on exclusion drift (issue #667)
+Migration `2026_12_10_015700_alert_dpo_on_exclusion_drift.php` (threat model §6.8; notifications.md §6; Q188). Part b of #665.
+
+- **`messaging.staff_system_alerts_at`** gains `exclusion_drift`, for the role `dpo` only: one per row of `cases.exclusion_checks` in the 7 days up to the time asked that repaired a case, dated at the run. `tries` is the cases checked and `failed` the cases repaired. It names no case and no person; the audit log (C20) lists the cases as `case.exclusions_repaired`.
+- `App\Domain\Messaging\SystemAlertKind::ExclusionDrift`; the notification centre page labels it.
+
+`tests/Database/StaffSystemAlertsTest.php` covers it. `down()` restores the 012700 text byte for byte.

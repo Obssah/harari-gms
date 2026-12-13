@@ -157,6 +157,7 @@ final class NotificationsPage extends Page
             SystemAlertKind::ShutdownStillDeclared => __('A shutdown has been declared for :days days.', ['days' => $alert['days'] ?? '']),
             SystemAlertKind::DeliveryFailures => __(':failed of :tries citizen notices by :channel failed in the past hour.', ['failed' => $alert['failed'] ?? '', 'tries' => $alert['tries'] ?? '', 'channel' => $alert['channel'] ?? '']),
             SystemAlertKind::OtpBudgetSpent => __('All :tries phone codes for today were asked for; no more are sent until tomorrow.', ['tries' => $alert['tries'] ?? '']),
+            SystemAlertKind::ExclusionDrift => __('The nightly check repaired the exclusions of :failed of :tries cases. The audit log lists them as case.exclusions_repaired.', ['failed' => $alert['failed'] ?? '', 'tries' => $alert['tries'] ?? '']),
         };
     }
 
