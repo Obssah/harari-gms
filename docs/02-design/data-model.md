@@ -470,6 +470,7 @@ audit.events
     - `approved_by = translated_by` fails
     - a `machine` translation of `har` source text fails
 11. **Retention:** after the deletion job, no row in any schema refers to the case except the tombstone, the certificate and audit events, and the evidence objects are gone.
+    - **Result (2026-12-13, #621): staff-written texts.** `tests/Database/RetentionLeavesNoTextTest.php` lists every free-text column of a table about a case from the catalog, writes a marked text into each, runs the deletion job and finds none of them in any table. It found nine that survived: a link's reasons, a removed party's reason, a conflict declaration's reasons, a duplicate suspicion's reasons, a letter's reissue reason, and an AI suggestion's output. They are now cleared at the tombstone (`database/README.md`, "Texts cleared at the tombstone"). Rows that only name the case (links, parties, declarations) are kept, without their texts.
 12. **SLA (from the SLA design §9):**
     - an extension with no interim reply fails at the database
     - an extension beyond `extension_max_count` fails unless it is `l3`

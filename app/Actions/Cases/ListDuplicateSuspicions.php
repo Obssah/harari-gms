@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 final class ListDuplicateSuspicions
 {
     /**
-     * @return list<array{id: string, this_case_is: string, case_id: string, reference: string, state: string, reason: string, marked_by: string, marked_by_name: string, marked_role: string, marked_at: string}>
+     * @return list<array{id: string, this_case_is: string, case_id: string, reference: string, state: string, reason: ?string, marked_by: string, marked_by_name: string, marked_role: string, marked_at: string}>
      *
      * @throws CaseNotFound
      */
@@ -29,7 +29,7 @@ final class ListDuplicateSuspicions
                 throw new CaseNotFound('No such case.');
             }
 
-            /** @var list<object{id: string, this_case_is: string, case_id: string, reference: string, state: string, reason: string, marked_by: string, marked_by_name: string, marked_role: string, marked_at: string}> $rows */
+            /** @var list<object{id: string, this_case_is: string, case_id: string, reference: string, state: string, reason: ?string, marked_by: string, marked_by_name: string, marked_role: string, marked_at: string}> $rows */
             $rows = DB::select(
                 "SELECT d.id, CASE WHEN d.case_id = ?::uuid THEN 'duplicate' ELSE 'original' END AS this_case_is,
                         o.id AS case_id, o.reference, o.state, d.reason, d.marked_by, s.name AS marked_by_name, d.marked_role, d.marked_at
