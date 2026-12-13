@@ -121,6 +121,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-4.4 | S | Session theft on a shared office PC | 15-minute idle and 10-hour absolute timeouts; `__Host-` cookies; sessions listed and revocable | Medium | Session tests |
 | TM-4.5 | D | Internet shutdown cuts staff off (R6) | WoredaNet if available (Q26); outbox and clock pauses (SLA design §7) | Medium | — |
 
+- **Result (2026-12-13, #685): TM-4.4, the `__Host-` cookie.** On the staff site the session cookie is now `__Host-gms-staff-session`: Secure, HttpOnly, `Path=/`, no `Domain` (`StaffSiteServiceProvider::SESSION_COOKIE`). A browser keeps a `__Host-` cookie only on those terms, so no other host under the same domain can set or overwrite the staff session. The citizen site is unchanged. `tests/Staff/StaffSessionCookieTest.php` reads the cookies the sign-in page sends, the session and `XSRF-TOKEN`; it fails when the setting is taken out. The timeouts and the list of sessions were already tested (`StaffLockoutAndSessionTest.php`, `MySessionsTest.php`).
+
 ### 5.5 TB4: `staff-web` → database (the conflict-of-interest boundary)
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
