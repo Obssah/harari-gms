@@ -138,7 +138,7 @@ flowchart LR
 | `citizen-edge` | nginx (or HAProxy) + Coraza with OWASP CRS v4, TLS 1.3, per-route rate limits, ALTCHA switch (ADR-0013, ADR-0014) | 2 VMs, public IP | `citizen-web` | Anything in Z4–Z6 |
 | `staff-vpn` + `staff-edge` | WireGuard gateway, then nginx with a source allow-list (§6) | 1 VM, public IP for the VPN port only | `staff-web` | `citizen-web` |
 | `citizen-web` | Laravel, `GMS_SITE=citizen`: Blade pages, the service worker, `/api/v1` for the app, the SMS webhook, Fayda callback | 2 VMs, php-fpm | PostgreSQL as `gms_citizen`; Valkey (its own ACL user); object store (quarantine bucket, write only); OpenBao (§7) | The AI sidecar, the mail relay, ntfy, the evidence bucket |
-| `staff-web` | Laravel, `GMS_SITE=staff`: the Filament `staff` and `admin` panels | 2 VMs, php-fpm | PostgreSQL as `gms_staff`; Valkey (its own ACL user); object store (evidence bucket, read); OpenBao (§7) | The quarantine bucket, the AI sidecar |
+| `staff-web` | Laravel, `GMS_SITE=staff`: the Filament `staff` and `admin` panels. A file staff add waits in a private `livewire-tmp` directory on the VM's own disk until `UploadEvidence` seals it; `gms:upload-temp-sweep`, from cron on each VM every minute, deletes what an abandoned dialog left (ADR-0028, proposed) | 2 VMs, php-fpm, with session affinity at `staff-edge` for uploads (ADR-0028) | PostgreSQL as `gms_staff`; Valkey (its own ACL user); object store (evidence bucket, read; quarantine bucket, write only, through `UploadEvidence`, ADR-0028); OpenBao (§7) | Reading the quarantine bucket, the AI sidecar |
 | `workers` | Laravel + Horizon, queues `default`, `sla`, `analytics`, `ai`, `scan-dispatch` | 2 VMs | PostgreSQL as `gms_worker`; Valkey; AI sidecar; OpenBao | The internet |
 | `sender` | Laravel + Horizon, queue `notify` only: renders and sends notices | Runs on the worker VMs, as a **separate OS user and process** with its own OpenBao token | PostgreSQL as `gms_worker`; SMS aggregators (egress allow-list); mail relay; ntfy; FCM; OpenBao (contact key) | The AI sidecar, the object store |
 | `scheduler` | `php artisan schedule:work`: starts timed jobs (SLA ticks, nightly audit verify, daily anchor, retention, analytics refresh) | One active instance, with a lock in Valkey | Valkey (it only enqueues), PostgreSQL as `gms_worker` | — |
@@ -326,7 +326,7 @@ The rule: **each process gets the least it needs, and no process can both reach 
 | Process | PostgreSQL role (data model §5.1) | Valkey ACL user | Object-store access |
 |---|---|---|---|
 | `citizen-web` | `gms_citizen` | `citizen`: its own session/cache prefix + `PUSH` to its queues | `quarantine`: `PutObject` only |
-| `staff-web` | `gms_staff` | `staff`: its own session/cache prefix + `PUSH` | `evidence`: `GetObject` on safe copies; originals only through the audited download action; `letters`: read/write |
+| `staff-web` | `gms_staff` | `staff`: its own session/cache prefix + `PUSH` | `evidence`: `GetObject` on safe copies; originals only through the audited download action; `letters`: read/write; `quarantine`: `PutObject` only, for files staff add (ADR-0028) |
 | `workers` | `gms_worker` | `worker`: queues | `evidence`: metadata only; `letters`: write |
 | `sender` | `gms_worker` (the `notify` connection; same role, separate credentials so they can be rotated and revoked alone) | `sender`: the `notify` queue only | None |
 | `scheduler` | `gms_worker` | `worker` | None |
