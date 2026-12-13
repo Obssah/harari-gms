@@ -475,6 +475,13 @@ A user with several roles sees the union, always inside the exclusion set.
   - **Hidden buttons:** mounting a hidden action is refused, and a mounted action written straight into the Livewire state does not run either.
 
   Six mutants were caught: the state check dropped from `cases.apply_transition`, the state dropped from `ListCaseTransitions`, and four buttons shown in the wrong states.
+- **Result (2026-12-13, #598): item 9, the system actor.** The one job a staff page starts is the evidence scan: adding a file on C05, or a paper scan on the C14 desk, goes through `UploadEvidence`, which queues `ScanEvidenceJob`. `tests/Staff/PageJobSystemActorTest.php` adds a file on the case page as an assigned officer:
+  - The queued job carries the item's id and nothing of the person: not their id or email, not the case and not the file's name.
+  - Run on the worker as `gms_worker`, the system actor, the scan records the item as clean. The audit log then has two rows for the item: the upload by the officer, with their role and address, and the scan by `system`, with no person, role or address. The custody events say the same.
+  - Run as `gms_staff` with the officer's id set, the job is refused, the item stays pending and the log holds only the upload. Only `gms_worker` may run `evidence.scan_input` and `evidence.record_scan`.
+  - No other job class exists, and only the citizen upload, the staff upload and the pending-scan sweep queue one. A new job, or a new place that queues one, makes the test fail until it is covered.
+
+  Six mutants were caught: `record_scan` also granted to `gms_staff`, the scan audited as the person, the scan's custody event as staff, the upload audited as the system, the person's id added to the job, and the job sent to another queue.
 
 ## 9. Findings and open points
 
