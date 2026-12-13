@@ -59,6 +59,35 @@ final class StaffAccountRequests
     }
 
     /**
+     * Every account request, the pending ones first, then the newest, with
+     * who asked and who decided by name. No token and no invitation: those
+     * are sealed for the sender. Administrators only (row-level security).
+     *
+     * @return list<array{id: string, name: string, email: string, reason: string, requested_by: string, requested_by_name: string, requested_at: string, decision: ?string, decided_by_name: ?string, decided_at: ?string, decision_reason: ?string}>
+     */
+    public function list(StaffUser $administrator): array
+    {
+        /** @var list<object{id: string, name: string, email: string, reason: string, requested_by: string, requested_by_name: string, requested_at: string, decision: ?string, decided_by_name: ?string, decided_at: ?string, decision_reason: ?string}> $rows */
+        $rows = StaffContext::run($administrator->id, fn (): array => DB::select(
+            "SELECT r.id, r.name, r.email, r.reason, r.requested_by, asker.name AS requested_by_name,
+                    to_char(r.requested_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') AS requested_at,
+                    r.decision, decider.name AS decided_by_name,
+                    to_char(r.decided_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') AS decided_at, r.decision_reason
+             FROM access.account_requests r
+             JOIN access.staff_users asker ON asker.id = r.requested_by
+             LEFT JOIN access.staff_users decider ON decider.id = r.decided_by
+             ORDER BY r.decision IS NOT NULL, r.requested_at DESC, r.id",
+        ));
+
+        return array_map(fn (object $r): array => [
+            'id' => $r->id, 'name' => $r->name, 'email' => $r->email, 'reason' => $r->reason,
+            'requested_by' => $r->requested_by, 'requested_by_name' => $r->requested_by_name, 'requested_at' => $r->requested_at,
+            'decision' => $r->decision, 'decided_by_name' => $r->decided_by_name, 'decided_at' => $r->decided_at,
+            'decision_reason' => $r->decision_reason,
+        ], $rows);
+    }
+
+    /**
      * A new token's SHA-256, and the token with the request's address sealed
      * for the sender. Read as the deciding administrator (row-level security).
      *
