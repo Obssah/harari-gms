@@ -14,6 +14,7 @@ use App\Filament\Auth\Login;
 use App\Filament\Pages\CasePage;
 use App\Filament\Pages\ConflictsPage;
 use App\Filament\Pages\CorrectiveActionsPage;
+use App\Filament\Pages\ExecutiveDashboardPage;
 use App\Filament\Pages\HelpRequestsPage;
 use App\Filament\Pages\MySessions;
 use App\Filament\Pages\MyWorkPage;
@@ -78,7 +79,7 @@ final class StaffPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class])
+            ->pages([Dashboard::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class])
             ->userMenuItems([
                 Action::make('my-sessions')
                     ->label(fn (): string => __('My sessions'))
