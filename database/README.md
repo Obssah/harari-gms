@@ -2617,6 +2617,16 @@ Migration `2026_12_10_015400_add_desk_displays_for_office.php` lets the clerk ch
 
 `tests/Staff/DeskFilingDisplayTest.php` covers it.
 
+## Conflict-of-interest transfers and the cap (issue #661)
+Migration `2026_12_10_015500_exempt_conflict_transfers.php` replaces `cases.apply_transition` (SLA design §4 rule 4 and §9 rule 9; Q187).
+
+- A T6 whose reason code is `conflict_of_interest` is allowed whatever the case's `transfer_count`, for any role that may transfer, and does not add to `transfer_count`.
+- Every other T6 keeps the cap of the case's policy version: past it only a supervisor transfers, once.
+- The reason code stays in the `case.state_changed` event, as for every transition.
+- The escalation to L3 at the cap reads `transfer_count`, so a conflict transfer never brings it.
+- down() puts back the function of `2026_12_10_003000_use_case_policy_numbers.php`.
+
+`tests/Database/CaseStateMachineTest.php`, "lets a conflict-of-interest transfer past the cap, and does not count it", covers it.
 ## Exclusions follow descendants, and the nightly re-check (issue #665)
 Migration `2026_12_10_015600_inherit_and_recheck_exclusions.php` (threat model §6.8 and §11 item 6; domain-model.md §5; Q188).
 
