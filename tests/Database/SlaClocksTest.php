@@ -299,6 +299,37 @@ describe('pauses', function () {
             ->and(DB::scalar('SELECT count(*) FROM sla.clock_pauses p JOIN sla.case_clocks k ON k.id = p.clock_id WHERE k.case_id = ?', [$case]))->toBe(2);
     });
 
+    it('never pauses a clock in any other state: registered, triage, assigned, investigation, pending_approval, appeal', function () {
+        // domain-model.md §1.8 rule 5: S5 and S6 and a declared shutdown only.
+        $case = sclCase(sclAt('2026-09-11 10:00'));
+        $due = sclRunning($case, 'resolution')->due_at;
+        foreach ([
+            ['triage', '2026-09-12 10:00', false],
+            ['assigned', '2026-09-13 10:00', false],
+            ['investigation', '2026-09-15 10:00', false],
+            ['pending_approval', '2026-09-17 10:00', false],
+            ['investigation', '2026-09-19 10:00', false],
+            ['assigned', '2026-09-21 10:00', true],
+            ['investigation', '2026-09-23 10:00', false],
+        ] as [$state, $at, $transfer]) {
+            sclMove($case, $state, sclAt($at), $transfer);
+        }
+
+        $resolution = sclRunning($case, 'resolution');
+        expect($resolution->paused_seconds)->toBe(0)
+            ->and($resolution->due_at)->toBe($due);
+
+        sclMove($case, 'pending_approval', sclAt('2026-09-25 10:00'));
+        sclMove($case, 'resolved', sclAt('2026-09-26 10:00'));
+        sclMove($case, 'appeal', sclAt('2026-09-27 10:00'));
+        $appeal = sclRunning($case, 'appeal');
+        sclMove($case, 'appeal', sclAt('2026-10-10 10:00'));
+
+        expect(sclRunning($case, 'appeal'))->paused_seconds->toBe(0)->due_at->toBe($appeal->due_at)
+            ->and(array_sum(array_map(fn (object $k): int => $k->paused_seconds, sclClocks($case))))->toBe(0)
+            ->and(DB::scalar('SELECT count(*) FROM sla.clock_pauses p JOIN sla.case_clocks k ON k.id = p.clock_id WHERE k.case_id = ?', [$case]))->toBe(0);
+    });
+
     it('counts a shutdown during awaiting_citizen once (rule 4)', function () {
         $case = sclCase(sclAt('2026-09-11 10:00'));
         sclMove($case, 'investigation', sclAt('2026-09-12 10:00'));
