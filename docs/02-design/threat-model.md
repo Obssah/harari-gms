@@ -135,6 +135,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-5.6 | E | Mass assignment or IDOR in a Filament form | Writes only through actions with explicit fields (ADR-0022 rule 2); `$fillable` empty | Low | Architecture tests |
 | TM-5.7 | I | **The intake clerk learns an anonymous filer's receipt** during assisted or paper filing (C14), and can later open the case as the filer | The receipt appears only on the citizen-facing handset or on a slip printed face-down; never on the clerk's screen, in the page payload or in a log; no reprint. The citizen types the PIN (staff console map C14) | Medium (a clerk who looks over the citizen's shoulder) | Pest: the C14 response and logs never contain the receipt |
 
+- **Result (2026-12-13, #687): TM-5.6, mass assignment.** The `$fillable` lists are not empty, but hold no column that grants anything: `StaffUser` takes `name` and `email`; `MfaRecoveryCode` takes `staff_user_id` and `code_hash`, which `StaffUser` uses to save new codes. Case data has no model (`FilamentWritesTest.php` item 3). `tests/Staff/ModelMassAssignmentTest.php` reads each table's columns from the database and checks that only those are fillable, so a new column starts out guarded, and that a mass assignment with status, password, authenticator secret, MFA confirmation, lockout or `used_at` keeps none of them. It fails when `status` is made fillable or a model is unguarded.
+
 ### 5.6 TB6: uploads → object store → scanner
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
