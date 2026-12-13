@@ -734,6 +734,8 @@ it('shows none of a case to the four excluded personas, in any case table, the a
     }
     expect($after)->toBe(array_fill_keys(array_keys($personas), []))
         ->and($sees($this->officer))->toContain('cases.cases', 'audit.events', 'search');
+});
+
 it('keeps an excluded person out in every state and from every staff transition (domain model §1.8 rule 4)', function () {
     $roles = ['triage_officer', 'case_officer', 'supervisor', 'appellate_officer'];
     $excluded = smStaff('Excluded Every Sm', $roles);
