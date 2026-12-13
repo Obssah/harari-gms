@@ -68,6 +68,8 @@ use App\Actions\Directory\OrgDirectory;
 use App\Actions\Directory\ReferralDestinations;
 use App\Actions\Evidence\ListCaseEvidence;
 use App\Actions\Evidence\OpenEvidence;
+use App\Actions\Identity\ListUnsealRequests;
+use App\Actions\Identity\Unseal;
 use App\Actions\Messaging\CaseThread;
 use App\Actions\Sla\ApproveExtension;
 use App\Actions\Sla\ConfirmClockChange;
@@ -97,6 +99,10 @@ use App\Domain\Evidence\EvidenceAccessRefused;
 use App\Domain\Evidence\EvidenceNotFound;
 use App\Domain\Evidence\EvidenceNotReady;
 use App\Domain\Evidence\EvidenceTampered;
+use App\Domain\Identity\UnsealNotAllowed;
+use App\Domain\Identity\UnsealNotFound;
+use App\Domain\Identity\UnsealRefused;
+use App\Domain\Identity\UnsealRole;
 use App\Domain\Sla\InterimReason;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
@@ -303,6 +309,12 @@ final class CasePage extends Page
     /** @var ?list<array<string, mixed>> read once per request and again after a change */
     private ?array $duplicates = null;
 
+    /** @var ?list<array{status: string, open: bool, open_until: ?string, used_at: ?string, decisions: list<array{role: string}>}> the case's unseal requests, newest first; read once per request and again after a change */
+    private ?array $unseals = null;
+
+    /** Who asks for an unseal (staff-console-map.md C12: "case officer or supervisor"). */
+    private const UNSEAL_REQUESTERS = ['case_officer', 'supervisor'];
+
     /** The roles that mark a suspected duplicate, as in cases.mark_duplicate_suspected (Q80). */
     private const DUPLICATE_MARKERS = ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head'];
 
@@ -394,7 +406,7 @@ final class CasePage extends Page
     /** @var array<string, bool> roles => whether the person acts in one of them, read once per request */
     private array $actsAs = [];
 
-    public const REFUSALS = [CaseNotFound::class, TransitionRefused::class, TransitionNotAllowed::class];
+    public const REFUSALS = [CaseNotFound::class, TransitionRefused::class, TransitionNotAllowed::class, UnsealNotFound::class, UnsealNotAllowed::class, UnsealRefused::class];
 
     /** The states in which tasks are added, as in cases.add_case_task. */
     private const TASK_STATES = ['assigned', 'investigation', 'awaiting_citizen', 'on_hold', 'pending_approval', 'appeal'];
@@ -496,6 +508,43 @@ final class CasePage extends Page
         } catch (FilerContactNotAllowed) {
             return null;
         }
+    }
+
+    /**
+     * The unseal requests on a confidential case, newest first (C12;
+     * #546); none on any other case.
+     *
+     * @return list<array{status: string, open: bool, open_until: ?string, used_at: ?string, decisions: list<array{role: string}>}>
+     */
+    private function unseals(): array
+    {
+        if ($this->unseals !== null) {
+            return $this->unseals;
+        }
+
+        return $this->unseals = $this->overview()['confidential'] === true
+            ? app(ListUnsealRequests::class)->handle($this->user(), $this->case)
+            : [];
+    }
+
+    /** Where the case's latest unseal request stands, in words; null if there is none. */
+    public function unsealStatus(): ?string
+    {
+        $latest = $this->unseals()[0] ?? null;
+
+        return $latest === null ? null : UnsealPage::status($latest);
+    }
+
+    /** Whether the person may ask for an unseal now: a confidential case with no request waiting or open. */
+    private function asksUnseal(): bool
+    {
+        foreach ($this->unseals() as $request) {
+            if ($request['status'] === 'pending' || $request['open'] === true) {
+                return false;
+            }
+        }
+
+        return $this->overview()['confidential'] === true && $this->actsAs(self::UNSEAL_REQUESTERS);
     }
 
     /** Whether the person is the officer on the identified case's open assignment, who sees the filer. */
@@ -618,6 +667,7 @@ final class CasePage extends Page
             'filed_by' => MyWorkPage::state($case['filed_by']),
             'identity_mode' => $case['identity_mode'] === null ? null : MyWorkPage::state($case['identity_mode']),
             'identified' => $case['identity_mode'] === 'identified',
+            'confidential' => $case['identity_mode'] === 'confidential',
             'locale' => $case['locale'],
             'filed_at' => MyWorkPage::time($case['created_at']),
             'lead_office' => $case['lead_office_name'],
@@ -2732,6 +2782,24 @@ final class CasePage extends Page
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel(__('Close'))
                 ->modalContent(fn () => view('filament.pages.case-filer', ['filer' => $this->identifiedFiler()])),
+            Action::make('request_unseal')
+                ->label(__('Ask to unseal who filed'))
+                ->icon('heroicon-o-lock-open')
+                ->color('danger')
+                ->modalDescription(__('The filer asked for their identity to stay sealed. A supervisor and the DPO, neither of them you, must both approve; then you alone may see who filed, once, within 24 hours, on the Unseal requests page. Every step is recorded in the audit log.'))
+                ->visible(fn (): bool => $this->asksUnseal())
+                ->schema([
+                    Select::make('reason_code')->label(__('Reason'))->options(UnsealPage::reasons())->required(),
+                    Textarea::make('reason')->label(__('Why the identity is needed'))->required()->minLength(10)->maxLength(2000)->rows(4),
+                    TextInput::make('legal_basis')->label(__('Legal basis'))->required()->minLength(3)->maxLength(500),
+                    StepUpCode::field(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    StepUpCode::grant($action, UnsealRole::STEP_UP_ACTION, $this->case, $data);
+                    $this->change($action, fn (): bool => app(Unseal::class)->request(
+                        $this->user(), $this->case, self::text($data, 'reason_code'), self::reason($data), self::text($data, 'legal_basis'), StaffAddress::current(),
+                    ) !== '');
+                }),
             Action::make('mark_duplicate')
                 ->label(__('Mark as a suspected duplicate'))
                 ->icon('heroicon-o-document-duplicate')
@@ -3270,6 +3338,7 @@ final class CasePage extends Page
         $this->noResponseRequests = null;
         $this->related = null;
         $this->duplicates = null;
+        $this->unseals = null;
         $this->thread = null;
         $this->translations = null;
         $this->replies = null;

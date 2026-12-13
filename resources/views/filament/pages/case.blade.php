@@ -80,6 +80,10 @@
             <div><dt class="font-medium">{{ __('Channel') }}</dt><dd>{{ $case['channel'] ?? __('Not recorded') }}</dd></div>
             <div><dt class="font-medium">{{ __('Filed by') }}</dt><dd>{{ $case['filed_by'] }}</dd></div>
             <div><dt class="font-medium">{{ __('Identity') }}</dt><dd>{{ $case['identity_mode'] ?? __('Not recorded') }}</dd></div>
+            @php($unseal = $this->unsealStatus())
+            @if ($unseal !== null)
+                <div><dt class="font-medium">{{ __('Unseal request') }}</dt><dd>{{ $unseal }} <a class="underline" href="{{ \App\Filament\Pages\UnsealPage::getUrl() }}">{{ __('Unseal requests') }}</a></dd></div>
+            @endif
             <div><dt class="font-medium">{{ __('Language') }}</dt><dd>{{ $case['locale'] ?? __('Not recorded') }}</dd></div>
             @php($representation = $this->representation())
             @if ($representation !== null)

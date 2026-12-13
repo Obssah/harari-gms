@@ -10,16 +10,17 @@ use Illuminate\Support\Facades\DB;
  * The unseal requests on the cases the person sees, newest first (screen
  * C12; issue #544; domain-model.md §4.2), with each decision. It runs in
  * the staff RLS context, which decides what the person may read. It never
- * reads the vault: who filed stays sealed.
+ * reads the vault: who filed stays sealed. With $caseId, only that
+ * case's requests (#546).
  */
 final class ListUnsealRequests
 {
     /**
      * @return list<array{id: string, case_id: string, reference: string, requested_by: string, requester_name: string, reason_code: string, reason: string, legal_basis: string, status: string, created_at: string, approved_at: ?string, open_until: ?string, open: bool, used_at: ?string, decisions: list<array{role: string, approver_id: string, approver_name: string, decision: string, decided_at: string}>}>
      */
-    public function handle(StaffUser $user): array
+    public function handle(StaffUser $user, ?string $caseId = null): array
     {
-        return StaffContext::run($user->id, function (): array {
+        return StaffContext::run($user->id, function () use ($caseId): array {
             /** @var list<object{id: string, case_id: string, reference: string, requested_by: string, requester_name: string, reason_code: string, reason: string, legal_basis: string, status: string, created_at: string, approved_at: ?string, open_until: ?string, open: bool, used_at: ?string}> $rows */
             $rows = DB::select(
                 "SELECT r.id, r.case_id, c.reference, r.requested_by, s.name AS requester_name, r.reason_code, r.reason,
@@ -28,7 +29,9 @@ final class ListUnsealRequests
                  FROM identity.unseal_requests r
                  JOIN cases.cases c ON c.id = r.case_id
                  JOIN access.staff_users s ON s.id = r.requested_by
+                 WHERE ?::uuid IS NULL OR r.case_id = ?::uuid
                  ORDER BY r.created_at DESC, r.id DESC",
+                [$caseId, $caseId],
             );
 
             /** @var list<object{request_id: string, role: string, approver_id: string, approver_name: string, decision: string, decided_at: string}> $decisions */

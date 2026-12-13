@@ -2518,3 +2518,13 @@ Migration `2026_12_10_014600_create_clock_change_waiting.php` lets the C05 case 
 Migration `2026_12_10_014700_grant_unseal_window.php` lets `gms_staff` call `identity.unseal_window()`, the 24 hours an approved unseal stays open (threat-model.md §6.4). The C12 page shows until when the person who asked may read the identity, with the same figure `identity.unseal_read` checks. The function returns a constant and reads no table.
 
 `App\Actions\Identity\ListUnsealRequests` reads `identity.unseal_requests` and `identity.unseal_approvals` under RLS: the requests on the cases the person sees, newest first, each with its decisions. It never reads the vault. `UnsealPageTest` covers it.
+
+## Asking for an unseal again after an approval ran out (issue #546)
+Migration `2026_12_10_014800_expire_unseal_on_request.php` replaces `identity.request_unseal` (threat-model.md §6.4).
+
+- Nothing set an unseal request to `expired`. An approval left unused stayed `approved`, so `unseal_requests_one_open_per_case` refused every later request on the case.
+- The function now first marks the case's `approved` request `expired` once `identity.unseal_window()` has passed since the second approval. It then inserts the new request.
+- An approval still open keeps refusing a new request (23505).
+- `identity.unseal_read` already refused a request past its window, and still does.
+
+`ListUnsealRequests::handle` takes an optional case, for the C05 case page. `VaultUnsealTest` and `CaseUnsealRequestPageTest` cover it.
