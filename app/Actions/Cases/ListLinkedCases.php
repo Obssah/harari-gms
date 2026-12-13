@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 final class ListLinkedCases
 {
     /**
-     * @return list<array{id: string, kind: string, case_id: string, reference: string, state: string, reason: string, created_by: string, created_by_name: string, created_at: string}>
+     * @return list<array{id: string, kind: string, case_id: string, reference: string, state: string, reason: ?string, created_by: string, created_by_name: string, created_at: string}>
      *
      * @throws CaseNotFound
      */
@@ -29,7 +29,7 @@ final class ListLinkedCases
                 throw new CaseNotFound('No such case.');
             }
 
-            /** @var list<object{id: string, kind: string, case_id: string, reference: string, state: string, reason: string, created_by: string, created_by_name: string, created_at: string}> $rows */
+            /** @var list<object{id: string, kind: string, case_id: string, reference: string, state: string, reason: ?string, created_by: string, created_by_name: string, created_at: string}> $rows */
             $rows = DB::select(
                 "SELECT l.id,
                         CASE WHEN l.kind = 'link' THEN 'link' WHEN l.case_id = ?::uuid THEN 'split_from' ELSE 'split_into' END AS kind,

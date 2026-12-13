@@ -366,7 +366,7 @@ final class CasePage extends Page
     /** @var array{id: string, lodged_at: string, grounds_code: string, grounds: ?string, grounds_language: ?string, officer_id: ?string, officer_name: ?string, decision: ?string, decision_reasons: ?string, decision_language: ?string, decided_at: ?string}|false|null read once per request and again after a change; false when there is no appeal */
     private array|false|null $appeal = null;
 
-    /** @var ?list<array{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}> read once per request and again after a change */
+    /** @var ?list<array{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: ?string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}> read once per request and again after a change */
     private ?array $conflicts = null;
 
     /** The roles that raise a case's sensitivity, as in cases.set_sensitivity (Q79). */
@@ -851,7 +851,7 @@ final class CasePage extends Page
 
         return array_map(fn (array $row): array => [
             'declared' => __('Declared by :name, :at', ['name' => $row['staff_name'], 'at' => MyWorkPage::time($row['declared_at'])]),
-            'reason' => $row['reason'],
+            'reason' => $row['reason'] ?? __('Cleared at retention'),
             'status' => $row['cleared_at'] === null
                 ? __('Open: the case is hidden from them')
                 : __('Cleared by :name, :at', ['name' => $names[$row['cleared_by'] ?? ''] ?? '', 'at' => MyWorkPage::time($row['cleared_at'])]),
@@ -1140,7 +1140,7 @@ final class CasePage extends Page
     /**
      * The declarations on the case, read once per request.
      *
-     * @return list<array{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}>
+     * @return list<array{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: ?string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}>
      */
     private function conflictRows(): array
     {
@@ -1869,7 +1869,7 @@ final class CasePage extends Page
             },
             'asked_by' => $letter['requested_by'] === null ? null : __('Asked for again by :name: :reason', [
                 'name' => $names[$letter['requested_by']] ?? '',
-                'reason' => (string) $letter['reissue_reason'],
+                'reason' => $letter['reissue_reason'] ?? __('Cleared at retention'),
             ]),
             'code' => $letter['verify_code'],
             'sha256' => $letter['content_sha256'],
@@ -2071,7 +2071,7 @@ final class CasePage extends Page
             'reference' => $link['reference'],
             'url' => self::urlFor($link['case_id']),
             'state' => MyWorkPage::state($link['state']),
-            'reason' => $link['reason'],
+            'reason' => $link['reason'] ?? __('Cleared at retention'),
             'by' => $link['created_by_name'],
             'at' => MyWorkPage::time($link['created_at']),
         ], $links);
@@ -2128,7 +2128,7 @@ final class CasePage extends Page
                 ? __('This case may duplicate it')
                 : __('It may duplicate this case'),
             'state' => MyWorkPage::state($suspicion['state']),
-            'reason' => $suspicion['reason'],
+            'reason' => $suspicion['reason'] ?? __('Cleared at retention'),
             'by' => $suspicion['marked_by_name'],
             'at' => MyWorkPage::time($suspicion['marked_at']),
         ], $suspicions);
