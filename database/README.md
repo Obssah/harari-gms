@@ -2506,10 +2506,10 @@ Migration `2026_12_10_014200_create_task_assignees.php` (screen-index.md C05e; s
 `CorrectiveActions::owners` wraps it. `CorrectiveActions::offices` lists the active offices the person manages: they act as a supervisor or office head, and their scope covers the office. `CorrectiveActionOwnersTest` covers the function.
 
 ## Whether a clock change is waiting (issue #538)
-Migration `2026_12_10_014600_grant_policy_version_at.php` lets the C05 case page tell whether a clock change is waiting (sla-escalation.md §2.3; Q67).
+Migration `2026_12_10_014600_create_clock_change_waiting.php` lets the C05 case page tell whether a clock change is waiting (sla-escalation.md §2.3; Q67).
 
-- `sla.policy_version_at(category, urgent, at)` becomes callable by `gms_staff`.
-- It is SECURITY INVOKER and reads only `sla.sla_policies` and `sla.sla_policy_versions`, which every staff member already reads, so it gives no access beyond that.
+- `sla.clock_change_waiting(case)` is SECURITY DEFINER and callable by `gms_staff`. It answers only for a case the person sees, and NULL for any other.
 - A change is waiting while the case's resolution clock runs and `sla.policy_version_at(category, urgent, registered at)` is a version other than the case's own: the same test `sla.confirm_clock_change` makes.
+- `sla.policy_version_at` stays private to the owner.
 
 `App\Actions\Sla\ListClockChanges` reads it, with the confirmed changes of `sla.policy_changes`, newest first. `CaseClockChangePageTest` covers it.

@@ -31,11 +31,9 @@ final class ListClockChanges
         return StaffContext::run($user->id, function () use ($caseId): array {
             /** @var ?object{waiting: bool} $case */
             $case = DB::selectOne(
-                "SELECT EXISTS (SELECT 1 FROM sla.case_clocks k WHERE k.case_id = c.id AND k.kind = 'resolution' AND k.stopped_at IS NULL)
-                        AND sla.policy_version_at(c.category_id, c.is_urgent, c.created_at) IS NOT NULL
-                        AND sla.policy_version_at(c.category_id, c.is_urgent, c.created_at) IS DISTINCT FROM c.sla_policy_version_id AS waiting
+                'SELECT coalesce(sla.clock_change_waiting(c.id), false) AS waiting
                  FROM cases.cases c
-                 WHERE c.id = ?::uuid AND c.tombstoned_at IS NULL",
+                 WHERE c.id = ?::uuid AND c.tombstoned_at IS NULL',
                 [$caseId],
             );
             if ($case === null) {

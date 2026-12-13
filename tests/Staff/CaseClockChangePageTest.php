@@ -6,6 +6,7 @@ use App\Domain\Cases\CaseNotFound;
 use App\Filament\Pages\CasePage;
 use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
+use App\Support\Database\StaffContext;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -136,6 +137,8 @@ it('reads no clock changes of a case the person cannot see, or that is gone', fu
     foreach ([$elsewhere, $this->gone, 'not-a-case'] as $case) {
         expect(fn () => app(ListClockChanges::class)->handle($this->supervisor, $case))->toThrow(CaseNotFound::class);
     }
+    $waiting = fn (string $case): mixed => StaffContext::run($this->supervisor->id, fn () => DB::scalar('SELECT sla.clock_change_waiting(?::uuid)', [$case]));
+    expect([$waiting($elsewhere), $waiting($this->gone), $waiting($this->urgent)])->toBe([null, null, true]);
 });
 
 it('says a clock change is waiting, and offers it only to a supervisor or office head', function () {
