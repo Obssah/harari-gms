@@ -324,6 +324,19 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   
   **Download** gives the exact text that was hashed and its hash, for anyone to check (Q173). No database change.
 - **Result (2026-12-13, #566): C14 part a, the desk receipt by SMS.** The receipt of a desk filing reaches the citizen only by SMS, to the phone they give at the desk (ADR-0027, proposed; Q174). `RegisterAssistedCase` takes the phone, seals it and the receipt with contact-kek, and queues the case's one receipt copy (#362; Q141) in the filing's own transaction, through `intake.send_desk_receipt` (`database/README.md`, "The desk receipt by SMS"). `DeskReceipts::state` tells the filing clerk, for a day, whether the text is `sending`, `sent` or `not_sent`, never what it said. The page is part b.
+- **Result (2026-12-13, #568): C14 part b, the desk filing page.** "File at the desk" (`/desk`) is in the staff panel for intake clerks only.
+  - **Its one action, "File for a citizen", takes:**
+    - the desk, from the active offices the clerk's scope covers (`DeskOffices`)
+    - whether the citizen is at the desk or handed in a paper form
+    - the free-of-charge notice
+    - the case language, the description and its language, and the incident date
+    - anonymous or confidential: for confidential, the name, the person filed for, and a contact
+    - the citizen's phone, typed twice
+    - the PIN, typed twice by the citizen
+  - **After filing,** the page shows the reference and what to tell the citizen about the receipt text: being sent (checked again every 10 seconds), sent, or not sent. Without a phone, it says that nothing carries the receipt.
+  - **The receipt is never shown** and is never in the page's payload. There is no reprint (ADR-0027, proposed; Q174).
+  - **Refusals file nothing:** a weak PIN, a phone that is not an Ethiopian mobile, or a desk outside the clerk's scope.
+  - **Left to triage:** the category and the questionnaire answers.
 ## 5. Screen map: the `admin` panel
 
 **Administrators cannot read case content by role alone** (domain model §7). The admin panel has no case resource.
