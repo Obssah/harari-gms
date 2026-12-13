@@ -51,6 +51,7 @@ use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseAppeal;
 use App\Actions\Cases\ShowCaseDescription;
 use App\Actions\Cases\ShowCaseOverview;
+use App\Actions\Cases\ShowIdentifiedFiler;
 use App\Actions\Cases\SplitCase;
 use App\Actions\Cases\TagRootCause;
 use App\Actions\Cases\TransitionCase;
@@ -74,9 +75,11 @@ use App\Domain\Cases\CaseTaskRefused;
 use App\Domain\Cases\ClosureReason;
 use App\Domain\Cases\CorrectiveActionNotFound;
 use App\Domain\Cases\CorrectiveActionRefused;
+use App\Domain\Cases\FilerContactNotAllowed;
 use App\Domain\Cases\HelpRequestNotFound;
 use App\Domain\Cases\HelpRequestRefused;
 use App\Domain\Cases\HoldReason;
+use App\Domain\Cases\IdentifiedFiler;
 use App\Domain\Cases\QueueNotAllowed;
 use App\Domain\Cases\RootCauseTagRefused;
 use App\Domain\Cases\TransitionNotAllowed;
@@ -457,6 +460,32 @@ final class CasePage extends Page
     }
 
     /**
+     * Who filed an identified case (Q150), read afresh, and audited, each
+     * time the officer opens it; null once they are no longer the
+     * assigned officer.
+     */
+    public function identifiedFiler(): ?IdentifiedFiler
+    {
+        try {
+            return app(ShowIdentifiedFiler::class)->handle($this->user(), $this->case, StaffAddress::current());
+        } catch (CaseNotFound) {
+            abort(404);
+        } catch (FilerContactNotAllowed) {
+            return null;
+        }
+    }
+
+    /** Whether the person is the officer on the identified case's open assignment, who sees the filer. */
+    private function seesFiler(): bool
+    {
+        $case = $this->overview();
+
+        return $case['identified'] === true
+            && $case['officer_id'] === $this->user()->id
+            && $this->actsAs(['case_officer', 'independent_queue_handler']);
+    }
+
+    /**
      * The overview, in words, ready to show.
      *
      * @return array<string, mixed>
@@ -484,11 +513,13 @@ final class CasePage extends Page
             'channel' => $case['channel'] === null ? null : MyWorkPage::state($case['channel']),
             'filed_by' => MyWorkPage::state($case['filed_by']),
             'identity_mode' => $case['identity_mode'] === null ? null : MyWorkPage::state($case['identity_mode']),
+            'identified' => $case['identity_mode'] === 'identified',
             'locale' => $case['locale'],
             'filed_at' => MyWorkPage::time($case['created_at']),
             'lead_office' => $case['lead_office_name'],
             'lead_office_id' => $case['lead_office_id'],
             'officer' => $case['officer_name'],
+            'officer_id' => $case['officer_id'],
             'accepted_at' => $case['accepted_at'] === null ? null : MyWorkPage::time($case['accepted_at']),
             'health' => $case['sla_health'] === null ? null : (MyWorkPage::healths()[$case['sla_health']] ?? $case['sla_health']),
             'health_key' => $case['sla_health'],
@@ -2498,6 +2529,16 @@ final class CasePage extends Page
                         return true;
                     });
                 }),
+            Action::make('show_filer')
+                ->label(__('Show who filed'))
+                ->icon('heroicon-o-identification')
+                ->color('gray')
+                ->modalHeading(__('Who filed this case'))
+                ->modalDescription(__('Only the officer on the case sees who filed it. Each time you open this, the audit log records it, without the number or the name.'))
+                ->visible(fn (): bool => $this->seesFiler())
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(__('Close'))
+                ->modalContent(fn () => view('filament.pages.case-filer', ['filer' => $this->identifiedFiler()])),
             Action::make('declare_conflict')
                 ->label(__('Declare a conflict of interest'))
                 ->icon('heroicon-o-hand-raised')
