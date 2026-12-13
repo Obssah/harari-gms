@@ -8,6 +8,7 @@ use App\Support\Auth\StaffSession;
 use App\Support\Auth\StaffSessionRegistry;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\Authenticate;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Filament's Authenticate, with the staff session limits of ADR-0023
@@ -19,6 +20,10 @@ use Filament\Http\Middleware\Authenticate;
  * would run after Filament had already answered a locked account with a
  * 403. Here, such a session is ended, audited and signed out, and the
  * person is sent to the sign-in page.
+ *
+ * A signed-in person refused the panel itself (a 403 for no role in it)
+ * leaves an auth.access_denied event, as AuditDeniedStaffRequests records
+ * for refusals further in (issue #755).
  */
 final class AuthenticateStaff extends Authenticate
 {
@@ -42,7 +47,16 @@ final class AuthenticateStaff extends Authenticate
             }
         }
 
-        parent::authenticate($request, $guards);
+        try {
+            parent::authenticate($request, $guards);
+        } catch (HttpExceptionInterface $e) {
+            $user = Filament::auth()->user();
+            if ($user instanceof StaffUser && in_array($e->getStatusCode(), AuditDeniedStaffRequests::STATUSES, true)) {
+                app(AuditDeniedStaffRequests::class)->record($user, $request, $e->getStatusCode());
+            }
+
+            throw $e;
+        }
 
         StaffSession::touch($request->session());
 

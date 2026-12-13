@@ -18,12 +18,15 @@ use Symfony\Component\HttpFoundation\Response;
  * outside their scope), leaves an auth.access_denied event in the audit
  * chain, with the route and the staff IP (ASVS V16.3.2; Q210; issue #755).
  *
- * Placed first among the auth middleware of both panels: it sees the 403
- * that AuthenticateStaff gives someone without a role for the panel, and
- * it writes the event in a transaction of its own, outside SetStaffContext,
- * so the event is kept even when the request's own transaction is not.
- * Someone whose session the site has just ended is no longer signed in,
- * and leaves no event here (that end is audited by itself).
+ * Listed first among the auth middleware of both panels, it runs after
+ * AuthenticateStaff all the same, because Laravel moves authentication
+ * middleware to the front. So the 403 that AuthenticateStaff gives someone
+ * without a role for the panel never reaches it: AuthenticateStaff calls
+ * record() itself for that refusal. The event is written in a transaction
+ * of its own, outside SetStaffContext, so it is kept even when the
+ * request's own transaction is not. Someone whose session the site has
+ * just ended is no longer signed in, and leaves no event here (that end is
+ * audited by itself).
  */
 final class AuditDeniedStaffRequests
 {
@@ -39,17 +42,22 @@ final class AuditDeniedStaffRequests
 
         $user = Filament::auth()->user();
         if ($user instanceof StaffUser && in_array($response->getStatusCode(), self::STATUSES, true)) {
-            $data = [
-                'status' => $response->getStatusCode(),
-                'route' => $request->route()?->getName(),
-                'method' => $request->method(),
-            ];
-
-            StaffContext::run($user->id, function () use ($user, $data): void {
-                $this->audit->record(AuditEvent::staff($user->id, 'auth.access_denied', data: $data, sourceIp: StaffAddress::current()));
-            });
+            $this->record($user, $request, $response->getStatusCode());
         }
 
         return $response;
+    }
+
+    public function record(StaffUser $user, Request $request, int $status): void
+    {
+        $data = [
+            'status' => $status,
+            'route' => $request->route()?->getName(),
+            'method' => $request->method(),
+        ];
+
+        StaffContext::run($user->id, function () use ($user, $data): void {
+            $this->audit->record(AuditEvent::staff($user->id, 'auth.access_denied', data: $data, sourceIp: StaffAddress::current()));
+        });
     }
 }
