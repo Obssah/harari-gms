@@ -175,4 +175,29 @@ describe('opening a receipt', function () {
         $last->assertStatus(423)->assertJsonStructure(['message', 'locked_until']);
         expect(new DateTimeImmutable($last->json('locked_until')))->toBeGreaterThan(new DateTimeImmutable);
     });
+
+    it('answers a locked unknown receipt as it answers a locked known one, even to the right PIN (TM-3.2)', function () {
+        [$known, $unknown] = asCitizen(function () {
+            $receipt = fileCase(filing())->json('receipt');
+            $made = ReceiptCode::generate()->display();
+            foreach ([$receipt, $made] as $code) {
+                for ($i = 0; $i < 5; $i++) {
+                    test()->postJson('/api/v1/receipts/open', ['receipt' => $code, 'pin' => '000999']);
+                }
+            }
+
+            return [
+                test()->postJson('/api/v1/receipts/open?lang=am', ['receipt' => $receipt, 'pin' => filing()['pin']]),
+                test()->postJson('/api/v1/receipts/open?lang=am', ['receipt' => $made, 'pin' => filing()['pin']]),
+            ];
+        });
+
+        $known->assertStatus(423);
+        $unknown->assertStatus(423);
+        expect(array_keys($known->json()))->toBe(array_keys($unknown->json()))->toBe(['message', 'locked_until'])
+            ->and($known->json('message'))->toBe($unknown->json('message'))
+            ->and(abs((new DateTimeImmutable($known->json('locked_until')))->getTimestamp() - (new DateTimeImmutable($unknown->json('locked_until')))->getTimestamp()))->toBeLessThanOrEqual(5)
+            ->and($known->headers->get('Cache-Control'))->toBe($unknown->headers->get('Cache-Control'))
+            ->and($known->headers->get('Content-Type'))->toBe($unknown->headers->get('Content-Type'));
+    });
 });
