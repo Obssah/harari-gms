@@ -62,5 +62,12 @@
             <p class="hint" data-stats="built">{{ __('stats.built', ['date' => $built]) }}</p>
         @endif
         <p class="hint">{{ __('stats.notes') }}</p>
+        <nav class="page-list" aria-labelledby="more-heading" data-stats="more">
+            <h2 id="more-heading">{{ __('stats.more') }}</h2>
+            <ul>
+                <li><a href="{{ route('citizen.stories') }}">{{ __('stories.title') }}</a></li>
+                <li><a href="{{ route('citizen.open-data') }}">{{ __('open_data.title') }}</a></li>
+            </ul>
+        </nav>
     </div>
 </x-citizen.layout>

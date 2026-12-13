@@ -270,6 +270,16 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .page-list ul { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s1); }
 .page-list a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
+/* "You said, we did" (A28b) and the open-data files (A28c). */
+.stories, .releases { list-style: none; margin: 0 0 var(--s6); padding: 0; display: grid; gap: var(--s3); }
+.story, .release { padding: var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.story h2, .release h2 { font-size: var(--fs-lg); margin-bottom: var(--s2); }
+.story dd { overflow-wrap: anywhere; }
+.story .hint, .release .hint { margin-bottom: var(--s2); }
+.release-files { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: center; margin: 0; }
+.release-files a:not(.button) { display: inline-flex; align-items: center; min-height: var(--tap); }
+.release-files .button { display: inline-flex; align-items: center; text-decoration: none; }
+
 @media (max-width: 30rem) {
   h1, .hero h1 { font-size: var(--fs-xl); }
   .hero p { font-size: var(--fs-md); }

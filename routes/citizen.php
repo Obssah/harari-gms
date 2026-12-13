@@ -35,6 +35,7 @@ use App\Http\Controllers\Citizen\TrackedCaseActions;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCasePage;
 use App\Http\Controllers\Citizen\TrackPage;
+use App\Http\Controllers\Citizen\TransparencyPages;
 use App\Http\Controllers\Citizen\WalkInPage;
 use App\Http\Controllers\CspReportController;
 use App\Http\Middleware\NoIndexOutsideProduction;
@@ -108,6 +109,8 @@ Route::prefix('{locale}')
         Route::get('walk-in', WalkInPage::class)->name('citizen.walk-in');
         // The public statistics (screen A28; issue #858; Q244): counts and shares, k = 5 (Q125).
         Route::get('statistics', StatisticsPage::class)->name('citizen.statistics');
+        Route::get('stories', [TransparencyPages::class, 'stories'])->name('citizen.stories');
+        Route::get('open-data', [TransparencyPages::class, 'openData'])->name('citizen.open-data');
         // Track a grievance with its receipt and PIN (screens A16, A16b, A17; issue #846; Q238).
         // The proofs stay in the server-side session; every page is no-store.
         Route::middleware(NoStore::class)->group(function (): void {
