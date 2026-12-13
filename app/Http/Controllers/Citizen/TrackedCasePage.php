@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Citizen;
 
+use App\Actions\Citizen\CaseChoices;
 use App\Actions\Citizen\CaseMessages;
+use App\Actions\Citizen\CitizenCaseActions;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
+use App\Domain\Intake\Submission;
 use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Letters\LetterComposer;
 use Carbon\CarbonImmutable;
@@ -25,12 +28,16 @@ use Illuminate\Http\Response;
  * form (A19). Reading the thread marks the office's messages read, as
  * the API does.
  *
+ * Then what the filer may do now (A17, A21, A22; issue #850; Q240):
+ * withdraw, rate the decision, appeal, each only while citizen.case_choices
+ * allows it, with the day its window ends.
+ *
  * Once the proofs end, or none of them opens a case any more, the
  * session forgets them and the filer is sent back to the form.
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, LetterComposer $composer): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -38,7 +45,8 @@ final class TrackedCasePage
         foreach (TrackedSession::proofs($request) as $caseId => $proof) {
             try {
                 $cases[] = self::shown($caseId, $view->handle($caseId, $proof, $locale), $composer, $locale)
-                    + self::thread($messages->list($caseId, $proof), $messages->openRequest($caseId, $proof), $composer, $locale);
+                    + self::thread($messages->list($caseId, $proof), $messages->openRequest($caseId, $proof), $composer, $locale)
+                    + ['choices' => self::choices($choices->handle($caseId, $proof), $composer, $locale)];
             } catch (CaseNotFound) {
                 continue;
             }
@@ -54,7 +62,31 @@ final class TrackedCasePage
             'cases' => $cases,
             'warning' => TrackedSession::failedSinceOpen($request),
             'max' => TrackedCaseMessages::MAX,
+            'commentMax' => TrackedCaseActions::COMMENT_MAX,
+            'groundsMax' => Submission::DESCRIPTION_MAX,
+            'grounds' => CitizenCaseActions::APPEAL_GROUNDS,
         ]);
+    }
+
+    /**
+     * The choices as the page shows them, their last days in the citizen's calendar.
+     *
+     * @param  array{can_withdraw: bool, can_rate: bool, score: ?int, can_appeal: bool, rate_until: ?string, appeal_until: ?string}  $choices
+     * @return array{withdraw: bool, rate: ?string, score: ?int, appeal: ?string}
+     */
+    private static function choices(array $choices, LetterComposer $composer, string $locale): array
+    {
+        $day = fn (?string $at): ?string => $at === null ? null : $composer->day(
+            CarbonImmutable::parse($at)->setTimezone(EthiopianCalendar::timezone())->format('Y-m-d'),
+            $locale,
+        );
+
+        return [
+            'withdraw' => $choices['can_withdraw'],
+            'rate' => $choices['can_rate'] ? $day($choices['rate_until']) : null,
+            'score' => $choices['score'],
+            'appeal' => $choices['can_appeal'] ? $day($choices['appeal_until']) : null,
+        ];
     }
 
     /**

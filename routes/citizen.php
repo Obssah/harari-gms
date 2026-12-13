@@ -27,6 +27,7 @@ use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\OpenTrackedReceipt;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
+use App\Http\Controllers\Citizen\TrackedCaseActions;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCasePage;
 use App\Http\Controllers\Citizen\TrackPage;
@@ -103,6 +104,10 @@ Route::prefix('{locale}')
             Route::prefix('track/case/{case}')->whereUuid('case')->middleware('throttle:citizen-case')->group(function (): void {
                 Route::post('message', [TrackedCaseMessages::class, 'message'])->name('citizen.track.message');
                 Route::post('answer', [TrackedCaseMessages::class, 'answer'])->name('citizen.track.answer');
+                // Withdraw, rate the decision and appeal (screens A17, A21, A22; issue #850; Q240).
+                Route::post('withdraw', [TrackedCaseActions::class, 'withdraw'])->name('citizen.track.withdraw');
+                Route::post('rate', [TrackedCaseActions::class, 'rate'])->name('citizen.track.rate');
+                Route::post('appeal', [TrackedCaseActions::class, 'appeal'])->name('citizen.track.appeal');
             });
         });
     });

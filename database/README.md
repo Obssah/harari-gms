@@ -2879,3 +2879,18 @@ Migration `2026_12_10_017900_sign_out_staff_everywhere.php` (ASVS V7.4.5; Q234).
 - `App\Actions\Access\EndStaffSessions` calls it, then destroys the person's sessions in the session registry at once and audits each as `auth.session_ended` with reason `ended_by_administrator`.
 
 "Sign out everywhere" on `App\Filament\Admin\Pages\StaffAccountsPage` uses it. `tests/Database/EndStaffSessionsTest.php` and `tests/Staff/StaffAccountsPageTest.php` cover it. `down()` drops the function.
+
+## What the filer may do now (issue #850)
+Migration `2026_12_10_018000_say_what_the_filer_may_do.php` (screens A17, A21, A22; Q240).
+
+- **`citizen.case_choices(case, proof)`**: with the case's proof, one row of what the filer may do now. It reads only, and mirrors the rules of `citizen.withdraw`, `citizen.rate` and `citizen.lodge_appeal`, which still decide:
+  - `can_withdraw`: T19 is allowed from the case's state (any state but `closed`).
+  - `can_rate`: a `resolved` case, not yet rated, within `cases.rating_window(case)`.
+  - `score`: the rating already given, if any.
+  - `can_appeal`: no appeal yet, and either T14 (`resolved`, a Poor rating, within the rating window) or T16 (`closed` as `redirected` or `not_accepted`, within `cases.appeal_window(case)`).
+  - `rate_until` and `appeal_until`: when those windows end, while they are open.
+  - A wrong proof is `no_data_found`, as for an unknown case.
+  - `gms_citizen` may execute it; PUBLIC, `gms_staff` and `gms_worker` may not.
+- `App\Actions\Citizen\CaseChoices` calls it. `App\Http\Controllers\Citizen\TrackedCasePage` uses it to offer only the forms the case takes.
+
+`tests/Database/CaseChoicesTest.php` and `tests/Database/TrackChoicesTest.php` cover it. `down()` drops the function.

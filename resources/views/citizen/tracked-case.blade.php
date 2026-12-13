@@ -1,4 +1,4 @@
-{{-- Screens A17-A19: the grievance as its filer sees it, and its thread with the office (issues #846, #848; Q238, Q239). Texts keep their own language. --}}
+{{-- Screens A17-A19, A21, A22: the grievance as its filer sees it, what they may do now, and the thread with the office (issues #846, #848, #850; Q238-Q240). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -64,6 +64,78 @@
                         @endif
                     </div>
                 @endif
+                @php($choices = $case['choices'])
+                @php($done = session(\App\Http\Controllers\Citizen\TrackedCaseActions::DONE))
+                @if ($done === 'rate-'.$case['id'])
+                    <p class="notice notice-ok" role="status" data-choice="rated">{{ __('track.rate.done') }}</p>
+                @elseif ($done === 'appeal_unlocked-'.$case['id'])
+                    <p class="notice notice-info" role="status" data-choice="appeal-unlocked">{{ __('track.rate.done_poor') }}</p>
+                @elseif ($done === 'appeal-'.$case['id'])
+                    <p class="notice notice-ok" role="status" data-choice="appealed">{{ __('track.appeal.done') }}</p>
+                @elseif ($done === 'withdraw-'.$case['id'])
+                    <p class="notice notice-ok" role="status" data-choice="withdrawn">{{ __('track.withdraw.done') }}</p>
+                @endif
+                {{-- A choice the case no longer takes has no form left to show its error next to. --}}
+                @foreach (['rate' => $choices['rate'] !== null, 'appeal' => $choices['appeal'] !== null, 'withdraw' => $choices['withdraw']] as $choice => $shown)
+                    @if (! $shown && $errors->has($choice.'-'.$case['id']))
+                        <p class="notice notice-warn" role="alert" data-choice="error">{{ $errors->first($choice.'-'.$case['id']) }}</p>
+                    @endif
+                @endforeach
+                @if ($choices['score'] !== null)
+                    <p data-choice="score">{{ __('track.rate.given', ['score' => $choices['score']]) }}</p>
+                @endif
+                @if ($choices['rate'] !== null)
+                    @php($field = 'rate-'.$case['id'])
+                    @php($refill = old('form') === $field)
+                    <form class="form choice" method="post" action="{{ route('citizen.track.rate', ['case' => $case['id']]) }}" data-choice="rate">
+                        @csrf
+                        <h2>{{ __('track.rate.title') }}</h2>
+                        <p class="hint">{{ __('track.rate.until', ['date' => $choices['rate']]) }}</p>
+                        <fieldset class="field">
+                            <legend>{{ __('track.rate.question') }}</legend>
+                            <div class="options">
+                                @foreach ([1, 2, 3, 4, 5] as $score)
+                                    <label class="option"><input type="radio" name="score" value="{{ $score }}" required @checked($refill && (int) old('score') === $score)> {{ __('track.rate.score.'.$score) }}</label>
+                                @endforeach
+                            </div>
+                            <p class="hint">{{ __('track.rate.poor_hint') }}</p>
+                        </fieldset>
+                        <div class="field">
+                            <label for="{{ $field }}-comment">{{ __('track.rate.comment') }}</label>
+                            <textarea id="{{ $field }}-comment" name="comment" rows="4" maxlength="{{ $commentMax }}">{{ $refill ? old('comment') : '' }}</textarea>
+                        </div>
+                        @error($field)
+                            <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
+                        @enderror
+                        <button class="button" type="submit">{{ __('track.rate.send') }}</button>
+                    </form>
+                @endif
+                @if ($choices['appeal'] !== null)
+                    @php($field = 'appeal-'.$case['id'])
+                    @php($refill = old('form') === $field)
+                    <form class="form choice" method="post" action="{{ route('citizen.track.appeal', ['case' => $case['id']]) }}" data-choice="appeal">
+                        @csrf
+                        <h2>{{ __('track.appeal.title') }}</h2>
+                        <p>{{ __('track.appeal.lead') }}</p>
+                        <p class="hint">{{ __('track.appeal.until', ['date' => $choices['appeal']]) }}</p>
+                        <fieldset class="field">
+                            <legend>{{ __('track.appeal.grounds') }}</legend>
+                            <div class="options options-column">
+                                @foreach ($grounds as $code)
+                                    <label class="option"><input type="radio" name="grounds_code" value="{{ $code }}" required @checked($refill && old('grounds_code') === $code)> {{ __('track.appeal.grounds.'.$code) }}</label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                        <div class="field">
+                            <label for="{{ $field }}-grounds">{{ __('track.appeal.explain') }}</label>
+                            <textarea id="{{ $field }}-grounds" name="grounds" rows="5" maxlength="{{ $groundsMax }}">{{ $refill ? old('grounds') : '' }}</textarea>
+                        </div>
+                        @error($field)
+                            <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
+                        @enderror
+                        <button class="button" type="submit">{{ __('track.appeal.send') }}</button>
+                    </form>
+                @endif
                 <div class="thread" data-case="thread">
                     <h2>{{ __('track.messages') }}</h2>
                     @if (session(\App\Http\Controllers\Citizen\TrackedCaseMessages::SENT) === 'message-'.$case['id'])
@@ -119,6 +191,21 @@
                         </div>
                         <button class="button" type="submit">{{ __('track.message.send') }}</button>
                     </form>
+                    @if ($choices['withdraw'])
+                        @php($field = 'withdraw-'.$case['id'])
+                        <details class="withdraw" data-choice="withdraw"{{ $errors->has($field) ? ' open' : '' }}>
+                            <summary>{{ __('track.withdraw.title') }}</summary>
+                            <form class="form" method="post" action="{{ route('citizen.track.withdraw', ['case' => $case['id']]) }}">
+                                @csrf
+                                <p>{{ __('track.withdraw.text') }}</p>
+                                <label class="option"><input type="checkbox" name="confirm" value="1" required> {{ __('track.withdraw.confirm') }}</label>
+                                @error($field)
+                                    <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
+                                @enderror
+                                <button class="button button-danger" type="submit">{{ __('track.withdraw.send') }}</button>
+                            </form>
+                        </details>
+                    @endif
                 </div>
             </section>
         @endforeach
