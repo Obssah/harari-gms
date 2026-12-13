@@ -33,6 +33,7 @@ const RMX_GRANTS = [
     'gms_staff INSERT directory.units (active, code, name, office_id)',
     'gms_staff INSERT directory.walk_in_points (active, closes, days, kebele_id, office_id, opens)',
     'gms_staff INSERT directory.woredas (active, code, kind, name)',
+    'gms_staff SELECT access.account_requests',
     'gms_staff SELECT access.mfa_recovery_codes',
     'gms_staff SELECT access.role_assignments',
     'gms_staff SELECT access.role_catalogue',

@@ -61,6 +61,7 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0029](0029-staff-security-keys.md) | Hardware security keys for the privileged staff roles, through web-auth/webauthn-lib behind our own Filament MFA provider | Proposed |
 | [0030](0030-desk-paired-display.md) | A desk filing's receipt can be shown on a citizen display paired with the desk, sealed to a key only that display holds | Proposed |
 | [0032](0032-first-administrator.md) | The first administrator is made once by a console command, granted by a disabled installation account | Proposed |
+| [0033](0033-staff-invitations.md) | A new staff account is asked for by one administrator, approved by another, and opened by a one-use invitation link sent to the joiner | Proposed |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 
