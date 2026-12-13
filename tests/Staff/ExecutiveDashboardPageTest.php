@@ -160,6 +160,9 @@ it('shows the region month by month, hiding small counts and rates over too few 
         ->and($cells[edpMonth(2)->format('Y-m-d').'|region'])->toMatchArray(['filed' => null, 'on_time' => null, 'median' => null, 'appeals' => null, 'rating' => null])
         ->and($page->instance()->builtAt)->toBe($built);
 
+    $placeholders = array_map(fn (string $column): mixed => $page->instance()->getTable()->getColumn($column)?->getPlaceholder(), ['filed', 'still_open', 'at_l3', 'on_time', 'median', 'appeals', 'rating']);
+    expect($placeholders)->toBe(['Hidden', 'Hidden', 'Hidden', 'Too few', 'Too few', 'Too few', 'Too few']);
+
     $page->assertSeeInOrder([edpMonth()->format('F Y'), 'The whole region', '6', 'Hidden', 'Hidden', '80%', '10.0', '17%', '3.6 / 5'])
         ->assertSee('Too few')
         ->assertSee("Figures as of {$built}.");
@@ -209,10 +212,24 @@ it('says why when the months cannot be used', function () {
         ->and($page->instance()->problem)->toBe($message)
         ->and($page->instance()->cells(edpShow(['by' => 'kebele'])))->toBe([])
         ->and($page->instance()->cells(edpShow([])))->toHaveCount(12)
+        ->and(array_keys($page->instance()->cells(null)))->toBe(array_map(fn (int $back): string => edpMonth($back)->format('Y-m-d').'|region', range(11, 0)))
         ->and($page->instance()->problem)->toBeNull();
 
     $page->filterTable('show', edpShow(['from' => edpMonth(0)->format('Y-m-d'), 'to' => edpMonth(1)->format('Y-m-d')])['show'])
         ->assertSee($message);
+});
+
+it('says so when the person\'s role ended after the page opened', function () {
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->viewer);
+    $page = Livewire::test(ExecutiveDashboardPage::class);
+
+    DB::statement('RESET ROLE');
+    DB::update("UPDATE access.role_assignments SET valid_from = now() - interval '1 day', valid_to = now() - interval '1 minute' WHERE staff_user_id = ?", [$this->viewer->id]);
+    DB::statement('SET ROLE gms_staff');
+
+    expect($page->instance()->cells(edpShow([])))->toBe([])
+        ->and($page->instance()->problem)->toBe('Only the President\'s Office viewer or an office head reads the dashboard.');
 });
 
 it('offers the last 60 months, newest first, and shows rates as whole percentages', function () {
