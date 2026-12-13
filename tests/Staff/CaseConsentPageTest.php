@@ -100,7 +100,7 @@ it('records how the represented person consented, once', function () {
         ->assertDontSee('The represented person\'s consent is not recorded yet.')
         ->assertActionHidden('record_consent');
 
-    expect(rcnAsOwner(fn () => DB::selectOne('SELECT consent_how, consent_recorded_by::text AS by, consent_recorded_role AS role FROM identity.representations WHERE case_id = ?', [$this->case])))
+    expect(rcnAsOwner(fn () => DB::selectOne('SELECT consent_how AS how, consent_recorded_by::text AS by, consent_recorded_role AS role FROM identity.representations WHERE case_id = ?', [$this->case])))
         ->toEqual((object) ['how' => 'phone', 'by' => $this->officer->id, 'role' => 'case_officer']);
 });
 
