@@ -47,6 +47,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // scheme. Nothing else (host, port, prefix) is taken from them.
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
 
+        // Only the host of this process's own APP_URL is served: links and
+        // redirects are built from the Host header, and the citizen nginx
+        // answers any host on 443 (issue #757; Q211). Laravel skips the
+        // check in local and under tests.
+        $middleware->trustHosts(subdomains: false);
+
         // The language cookie holds only a language code, read before the
         // session starts on "/" (i18n.md §1). Nothing secret to encrypt.
         $middleware->encryptCookies(except: [Locales::COOKIE]);
