@@ -349,7 +349,8 @@ it('tells the citizen how many wrong PINs were tried since the receipt was last 
     $this->open->handle($this->code->display(), '000001');
     $rows = $this->asRole('gms_citizen', null, fn () => DB::select(
         'SELECT case_id, failed_since_open FROM citizen.receipt_attempt(?::uuid, false)', [$this->receipt]));
+    // asRole rolls back, so only the try through OpenReceipt is counted.
     expect($rows[0]->case_id)->toBeNull()
         ->and($rows[0]->failed_since_open)->toBeNull()
-        ->and($this->open->handle($this->code->display(), '492107')->failedSinceOpen)->toBe(2);
+        ->and($this->open->handle($this->code->display(), '492107')->failedSinceOpen)->toBe(1);
 });
