@@ -11,9 +11,9 @@ use PgSql\Result;
 | waits for the first, then ends the first and reads what the second got.
 |
 | The fixtures the second connection must see are committed, so each test
-| deletes them again in its finally block. Only the case test writes to the
-| audit chain for good: its one T15 event is a valid link and stays (issue
-| #832); the audit writer test rolls back.
+| deletes them again in its finally block. Nothing here stays in the audit
+| chain: the audit writer test rolls back, and the case test (issue #832)
+| removes its one T15 event and puts the chain head back as it was.
 */
 
 /** A new connection of its own, as the test's database user. */
@@ -132,14 +132,39 @@ function ccyCase(Connection $connection, string $state): string
 }
 
 /**
- * Removes a fixture case and every row that points at it. Clocks and other
- * case rows are never deleted in the running system, so the test's own
- * superuser connection turns triggers off for this one transaction only.
+ * The audit chain head as it is now: [last id, last hash in hex].
+ *
+ * @return array{0: string, 1: string}
  */
-function ccyForgetCase(Connection $connection, string $caseId): void
+function ccyChainHead(Connection $connection): array
+{
+    return [
+        (string) ccyValue($connection, 'SELECT last_id FROM audit.chain_head'),
+        (string) ccyValue($connection, "SELECT encode(last_hash, 'hex') FROM audit.chain_head"),
+    ];
+}
+
+/**
+ * Removes a fixture case, every row that points at it, and the audit events
+ * written for it since $head, and puts the chain head back to $head. Clocks,
+ * case rows and audit events are never deleted in the running system, so the
+ * test's own superuser connection turns triggers off for this one
+ * transaction only. Refuses, changing nothing, if any other event was
+ * appended since $head.
+ *
+ * @param  array{0: string, 1: string}  $head  from ccyChainHead()
+ */
+function ccyForgetCase(Connection $connection, string $caseId, array $head): void
 {
     ccyValue($connection, 'BEGIN');
     ccyValue($connection, 'SET LOCAL session_replication_role = replica');
+    ccyValue($connection, 'DELETE FROM audit.events WHERE id > $1 AND case_id = $2', [$head[0], $caseId]);
+    if (ccyValue($connection, 'SELECT count(*) FROM audit.events WHERE id > $1', [$head[0]]) !== '0') {
+        ccyValue($connection, 'ROLLBACK');
+
+        throw new RuntimeException('Another audit event was appended during the test; the chain is left as it is.');
+    }
+    ccyValue($connection, "UPDATE audit.chain_head SET last_id = $1, last_hash = decode($2, 'hex')", $head);
     $references = pg_query($connection, <<<'SQL'
         SELECT c.conrelid::regclass::text AS tbl, a.attname AS col
         FROM pg_constraint c
@@ -244,6 +269,7 @@ it('makes a second audit writer wait for the first, so the chain has one order',
 it('closes a case once when two transitions close it at the same moment', function () {
     [$setup, $first, $second] = [ccyConnect(), ccyConnect(), ccyConnect()];
     $case = ccyCase($setup, 'resolved');
+    $head = ccyChainHead($setup);
     $close = "SELECT cases.system_transition($1::uuid, 'close_after_rating')";
     try {
         ccyBegin($first, 'gms_worker');
@@ -265,7 +291,10 @@ it('closes a case once when two transitions close it at the same moment', functi
     } finally {
         pg_close($first);
         pg_close($second);
-        ccyForgetCase($setup, $case);
+        ccyForgetCase($setup, $case, $head);
+        $after = ccyChainHead($setup);
         pg_close($setup);
     }
+
+    expect($after)->toBe($head);
 });
