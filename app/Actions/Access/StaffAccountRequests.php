@@ -168,7 +168,7 @@ final class StaffAccountRequests
      *
      * @return array{string, string, string|null, string|null}
      */
-    private function seal(string $email): array
+    public function seal(string $email): array
     {
         $token = self::newToken();
         $sealed = $this->vault->seal(

@@ -2829,3 +2829,19 @@ Migration `2026_12_10_017500_alert_on_undelivered_invitations.php` (ADR-0033; Q2
   - No name, address or token.
 
 `App\Domain\Messaging\SystemAlertKind::InvitationsNotDelivered` shows it in the notification centre. `tests/Database/StaffInvitationAlertTest.php` covers it. `down()` puts back the function as of issue #717.
+
+## Resetting a staff member's sign-in (issue #803)
+Migration `2026_12_10_017600_create_factor_resets.php` (ADR-0034; Q229).
+
+- **`access.factor_resets`**: one row per reset asked for.
+  - It holds the account, the reason, who asked and when, and the decision: who, when, and a reason for a rejection.
+  - Checks: never one's own account; the decider is neither the asker nor the person; a rejection has a reason. One pending reset per account.
+  - Row-level security, enabled and forced: administrators read it. `gms_staff` has SELECT; it is written only through the functions below.
+- **`access.staff_invitations`** gains `factor_reset_id`. `account_request_id` may now be NULL: each invitation belongs to exactly one account request or one reset.
+- **`access.request_factor_reset(staff, reason, source_ip)`**: an administrator, with the step-up `access.factor_reset_request`, asks to reset an active account with a password, not their own. Event `access.factor_reset_requested`.
+- **`access.decide_factor_reset(reset, approve, reason, token_hash, wrapped_dek, contact_enc, token_enc, source_ip)`**: a second administrator, with the step-up `access.factor_reset_approve`, decides.
+  - Approving clears the password, the authenticator secret and its confirmation, the lock and the failed sign-ins, sets `sessions_valid_after`, deletes the recovery codes, and adds an invitation valid 24 hours, sealed for the sender as for a new account.
+  - Events `access.factor_reset` or `access.factor_reset_rejected`. None holds the address or the token.
+- `access.staff_invitation_states()` now leaves reset invitations out. `access.resend_invitation` looks at the account's newest invitation, whichever it belongs to. The `invitations_not_delivered` alert counts each account once, reset invitations included.
+
+`App\Actions\Access\StaffFactorResets` and `App\Filament\Admin\Pages\FactorResetsPage` use them. `tests/Database/StaffFactorResetTest.php` covers them. `down()` puts back the functions as of issues #799 and #801, deletes the reset invitations and drops the table.

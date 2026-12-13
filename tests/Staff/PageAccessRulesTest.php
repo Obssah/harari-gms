@@ -71,6 +71,7 @@ const PGA_TABLE = [
     'RoleRequestsPage' => ['administrator'],
     'StaffAccountsPage' => ['administrator'],
     'AccountRequestsPage' => ['administrator'],
+    'FactorResetsPage' => ['administrator'],
     'ReferralDirectoryPage' => ['content_owner'],
     'GeographyPage' => ['content_owner'],
     'OrgDirectoryPage' => ['content_owner'],
