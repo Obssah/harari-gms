@@ -67,6 +67,41 @@ final class ScheduledReports
     }
 
     /**
+     * Where the person may schedule a report now: the region when they are
+     * the President's Office viewer, and the active offices they may
+     * schedule for (every one for the viewer, their own for an office
+     * head), by name. analytics.schedule_report decides again on each call.
+     *
+     * @return array{region: bool, offices: array<string, string>}
+     */
+    public function scopes(StaffUser $user): array
+    {
+        /** @var list<object{id: ?string, name: ?string, region: bool}> $rows */
+        $rows = StaffContext::run($user->id, fn (): array => DB::select(
+            "WITH mine AS (
+                 SELECT coalesce(bool_or(a.role = 'president_office_viewer' AND a.scope_kind = 'region'), false) AS region,
+                        coalesce(array_agg(a.scope_id) FILTER (WHERE a.role = 'office_head' AND a.scope_kind = 'office'), '{}') AS offices
+                   FROM access.role_assignments a
+                  WHERE a.staff_user_id = access.current_staff_id()
+                    AND now() <@ tstzrange(a.valid_from, a.valid_to)
+             )
+             SELECT o.id, o.name, m.region
+               FROM mine m
+               LEFT JOIN directory.offices o ON o.active AND (m.region OR o.id = ANY (m.offices))
+              ORDER BY o.name, o.id",
+        ));
+
+        $offices = [];
+        foreach ($rows as $row) {
+            if ($row->id !== null) {
+                $offices[$row->id] = (string) $row->name;
+            }
+        }
+
+        return ['region' => $rows !== [] && $rows[0]->region, 'offices' => $offices];
+    }
+
+    /**
      * Schedules a monthly report for the region ($officeId null) or one office.
      *
      * @param  list<string>  $formats  'pdf', 'docx' or both

@@ -20,6 +20,7 @@ use App\Filament\Pages\MySessions;
 use App\Filament\Pages\MyWorkPage;
 use App\Filament\Pages\OfficeScorecardsPage;
 use App\Filament\Pages\QueuesPage;
+use App\Filament\Pages\ScheduledReportsPage;
 use App\Filament\Pages\SearchPage;
 use App\Filament\Pages\TranslationRequestsPage;
 use App\Filament\Pages\UnsealPage;
@@ -80,7 +81,7 @@ final class StaffPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class, OfficeScorecardsPage::class])
+            ->pages([Dashboard::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class, OfficeScorecardsPage::class, ScheduledReportsPage::class])
             ->userMenuItems([
                 Action::make('my-sessions')
                     ->label(fn (): string => __('My sessions'))
