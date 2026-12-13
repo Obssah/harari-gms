@@ -111,6 +111,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-3.4 | S | A forged or replayed Fayda token | Signature against the pinned JWKS, plus `iss`, `aud`, `exp`, `nonce` and `acr` checks (ASVS V9, V10.5) | Low | Forged-token tests |
 | TM-3.5 | I | OTP SMS bombing costs money and harasses a person | Per-phone, per-prefix and daily budgets with an alert (ADR-0014) | Low | Budget tests |
 
+- **Result (2026-12-13, #679): TM-3.4, the `acr` check.** `EsignetClient` checked `iss`, `aud`, `exp`, `nonce` and the signature, but not `acr`, so a token showing a weaker sign-in than the one asked for was accepted. It now refuses an id_token whose `acr` is missing or not one of `GMS_FAYDA_ACR_VALUES`, the values it asks eSignet for (OpenID Connect Core 1.0 §3.1.3.7, step 12). `tests/Unit/FaydaClientTest.php`: "refuses an id_token that shows another kind of sign-in, or none (TM-3.4)" and "takes any of the kinds asked for, and asks for exactly those". That eSignet puts `acr` in its id_token is to be confirmed against the Fayda sandbox (Q190). The JWKS is still re-read for an unknown key rather than pinned; pinning waits for the production keys.
+
 ### 5.4 TB3: staff network → staff site
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
