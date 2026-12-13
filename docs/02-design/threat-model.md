@@ -116,6 +116,7 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 - **Result (2026-12-13, #679): TM-3.4, the `acr` check.** `EsignetClient` checked `iss`, `aud`, `exp`, `nonce` and the signature, but not `acr`, so a token showing a weaker sign-in than the one asked for was accepted. It now refuses an id_token whose `acr` is missing or not one of `GMS_FAYDA_ACR_VALUES`, the values it asks eSignet for (OpenID Connect Core 1.0 §3.1.3.7, step 12). `tests/Unit/FaydaClientTest.php`: "refuses an id_token that shows another kind of sign-in, or none (TM-3.4)" and "takes any of the kinds asked for, and asks for exactly those". That eSignet puts `acr` in its id_token is to be confirmed against the Fayda sandbox (Q190). The JWKS is still re-read for an unknown key rather than pinned; pinning waits for the production keys.
 - **Result (2026-12-13, #691): TM-3.5, the per-prefix budget.** The GMS kept per-number and daily limits, and left per-prefix limits to the edge (Q145). The edge sees addresses, not numbers, so one block of numbers could still take the whole daily budget. `citizen.start_phone_otp` now takes the block of the number (`+251` and three digits, e.g. `+251911`; `PhoneSignIn::prefix`) and refuses a 101st code for one block in a rolling hour; a call without a block, or with one that is not `+2517xx`/`+2519xx`, is refused. `tests/Database/PhoneOtpSignInTest.php`: "spends at most 100 codes an hour on one block of numbers (threat model TM-3.5; Q191)" and "refuses a code without its block, or with a block that is not one". The number 100 and whether the block limit gets its own alert are Q191.
 - **Result (2026-12-13, #699): TM-3.3 part a, the receipt.** A correct PIN reset the receipt's failure counter and said nothing, so a citizen whose receipt someone else had found never learned of the tries. `identity.receipts.failed_since_open` now counts every wrong PIN checked since the last opening, across locks; `citizen.receipt_attempt` returns it with the proofs and resets it, and `/api/v1/receipts/open` answers `failed_since_last_open` with a warning in the asked language when it is above 0. Tries refused while the receipt is locked never reach the PIN check and are not counted. `tests/Database/ReceiptCredentialTest.php` and `tests/Database/CitizenFilingApiTest.php`. The phone account already had this: `citizen.sign_in_phone_otp` returns `failed_tries`, the wrong codes on the number since the last sign-in (#374, `tests/Database/SignInApiTest.php`), counted from code rows kept 2 days. What the citizen is shown is Q195.
+- **Result (2026-12-13, #703): TM-3.3 part b, phone sign-in.** The phone side was built with the citizen accounts (#374): a correct code answers `failed_tries`, the wrong codes since the last sign-in. `tests/Database/SignInApiTest.php` "signs in with the right code once, telling of the wrong tries". OTP goes only to an Ethiopian mobile number ("refuses a number that is not an Ethiopian mobile, and a fourth code in an hour"); Fayda is the stronger option (`tests/Database/FaydaSignInTest.php`). With part a (#699) the row's Test is covered.
 
 ### 5.4 TB3: staff network → staff site
 
@@ -128,6 +129,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-4.5 | D | Internet shutdown cuts staff off (R6) | WoredaNet if available (Q26); outbox and clock pauses (SLA design §7) | Medium | — |
 
 - **Result (2026-12-13, #685): TM-4.4, the `__Host-` cookie.** On the staff site the session cookie is now `__Host-gms-staff-session`: Secure, HttpOnly, `Path=/`, no `Domain` (`StaffSiteServiceProvider::SESSION_COOKIE`). A browser keeps a `__Host-` cookie only on those terms, so no other host under the same domain can set or overwrite the staff session. The citizen site is unchanged. `tests/Staff/StaffSessionCookieTest.php` reads the cookies the sign-in page sends, the session and `XSRF-TOKEN`; it fails when the setting is taken out. The timeouts and the list of sessions were already tested (`StaffLockoutAndSessionTest.php`, `MySessionsTest.php`).
+- **Result (2026-12-13, #703): TM-4.2, no relay from outside, and step-up.** `tests/Feature/RestrictStaffNetworkTest.php` and `tests/Feature/StaffSiteRoutesGuardTest.php` "refuses a client outside the ranges on every route of the staff site" (fail closed when no range is set; X-Forwarded-For believed only from the trusted edge proxy), so a phishing site outside the network cannot complete a relay. `tests/Staff/StepUpEveryActionTest.php` checks that every sensitive action spends a step-up for that action and target, once. Hardware keys for privileged roles (DEV-2, §6.2) are still a proposal; no test yet.
+- **Result (2026-12-13, #703): TM-4.5, clocks during a shutdown.** `tests/Database/SlaClocksTest.php` "pauses every running clock during a shutdown, from a backdated start, and starts new clocks paused", "counts a backdated shutdown from its start, not from its declaration" and "counts a shutdown during awaiting_citizen once (rule 4)"; `tests/Database/InformationRemindersTest.php` moves reminders on by the shutdown; `tests/Database/ShutdownActionsTest.php` and `tests/Staff/ShutdownsPageTest.php` cover declaring and ending one with a step-up. WoredaNet (Q26) is a hosting matter and has no test.
 
 ### 5.5 TB4: `staff-web` → database (the conflict-of-interest boundary)
 
@@ -165,6 +168,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-7.2 | T | A crafted complaint (prompt or data poisoning) steers routing or hides duplicates | Suggestions only, never decisions; staff accept or reject; acceptance rates watched (D15); no generative models in MVP | Low | — |
 | TM-7.3 | I | A suggestion reveals a link between cases to someone excluded from one of them | Duplicate hints are computed and shown under the same RLS as the cases | Low | Leak tests include `ai.suggestions` |
 
+- **Result (2026-12-13, #703): TM-7.2, suggestions only.** `tests/Database/AiSuggestionsTest.php`: a suggestion is recorded and decided once ("keeps a suggestion as recorded and decided once"), only staff with a case role accept or reject it, Harari is never translated or transcribed by machine, and administrators and the DPO get the acceptance counts per capability and language (D15). `tests/Database/AiOffPathTest.php` takes a grievance from filing to closure with every AI capability off, and `tests/Database/StaffQueuesTest.php` (#689, TM-1.7) shows a spam flag never closes or moves a case. `tests/Staff/CaseSuggestionsPageTest.php` shows suggestions as plain text and never what a duplicate hint names.
+
 ### 5.8 TB8: notices leaving the GMS (AD6, AD8)
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
@@ -174,6 +179,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-8.3 | I | A compromised sender reads every contact | It reads only contacts with a queued notice, through `identity.notification_contact`, and every read is audited (§6.7) | Low | Data model §11 test 13 |
 | TM-8.4 | I | An aggregator or FCM keeps or leaks metadata (phone number + "GMS" sender) | Discreet mode; FCM carries only `{"t":"sync"}`; ntfy as an alternative; no content in any notice. The aggregator still knows that a number got a message from the GMS ⚠ needs legal confirmation (the DPIA covers the contract terms) | Medium | — |
 
+- **Result (2026-12-13, #703): TM-8.4, no content in any notice.** `tests/Unit/TemplateLinterTest.php` holds every outside text to the template's variables and refuses the deny-list words (rule 3: category, office and place names, state labels, decision words), and `gms:notices-lint` re-checks approved templates (notifications design, Results #186 and #264). The push channel is not built, so the FCM payload `{"t":"sync"}` has no test yet; the aggregator's metadata is the DPIA's (⚠ needs legal confirmation).
+
 ### 5.9 TB9: the citizen's device
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
@@ -181,6 +188,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-9.1 | I | Someone with the phone opens the app and reads the case (AD6) | App lock (PIN or biometric), screenshot protection, no lock-screen preview, badge off in discreet mode (ADR-0009, notifications design §3) | Medium (a person who knows the app PIN) | App tests |
 | TM-9.2 | I | A PWA draft is read from browser storage | Drafts encrypted with an in-memory key and cleared after submit; no receipt or PIN in storage (ADR-0021) | Low | Browser tests |
 | TM-9.3 | I | The receipt copy SMS is read by someone else | Opt-in only, with a warning; never in discreet mode; useless without the PIN (notifications design §5.4) | Medium | — |
+
+- **Result (2026-12-13, #703): TM-9.3, the receipt copy.** `tests/Database/ReceiptCopiesTest.php`: the copy is opt-in, one per case, only within the hour of filing ("takes a request only within the hour of filing"), "never offers a copy in discreet mode, chosen or by default", gives up once the case goes discreet, keeps the address sealed and forgets it once sent, and audits only the channel. The PIN never travels with it (notifications design §5.4).
 
 ### 5.10 TB5, TB10, TB11: keys, supply chain, host
 
@@ -191,6 +200,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-10.3 | I | The host reads disks or backups (AD8, TB11) | LUKS disks; app-level encryption for P2/P3/evidence with keys the host never holds; backups encrypted with an offline key (H4, §7) | Medium (a host with hypervisor access can read memory: ASVS V11.7.1 gap) | — |
 | TM-10.4 | T/R | A rogue admin deletes audit rows or edits the database directly (AD4) | Append-only grants; the audit chain with daily anchors kept **outside** the database (§7.7); OpenBao audit device; bastion sessions logged; two people for production deploys | Medium | `audit.verify` tests |
 | TM-10.5 | I | Coercion to reveal an identity outside the law (AD9) | Unseal needs two people with step-up, and every attempt is audited; disclosure to outside bodies only through the two-person workflow and a legal order checked by counsel (LEG-21, LEG-41) ⚠ needs legal confirmation | Medium | Unseal tests |
+
+- **Result (2026-12-13, #703): TM-10.3, keys the host never holds.** `tests/Unit/FieldCipherTest.php` checks the field encryption (a new envelope each time, bound to its column, a changed envelope refused), and `tests/Database/EvidenceTest.php` "stores only ciphertext, in quarantine, with the plaintext hash and an encrypted name". LUKS disks and backups under an offline key are the hosting annex's and ADR-0025's (proposed); they have no test in this repository. The memory gap (ASVS V11.7.1) stays.
 
 ## 6. Special topics
 
@@ -309,6 +320,8 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
 - every table in the database, each row read whole as text (the case's description is found; the name and the person filed for are not: they are only in the vault, sealed).
 
 It fails when the page logs the name, puts it in the session, shows it in a pop-up, or writes anything to a table. The earlier lines of this section that list the C12 screen, its `no-store` page, the reason-code list and the monthly report as still to build are out of date: they are built (#544, #546, #590; §11 item 4 below lists their tests). The OpenBao policy is still to build.
+
+**Result (2026-12-13, #703): row 2, approvers rubber-stamp.** `tests/Staff/UnsealMonthlyReportTest.php` "lists every request asked in the chosen month, with what became of them, for the DPO" and "gives the report to the DPO alone" (#590, Q180); `tests/Staff/UnsealPageTest.php` "labels the reasons, and shows an unknown code as itself", so both approvers see the reason code with the free text. Whether the approvers look at it is a matter for audit, not a test.
 
 ### 6.5 The staff site's CSP (`unsafe-eval`)
 - **The citizen site** runs a strict CSP: nonces, `'self'` only, no `unsafe-eval`, no `unsafe-inline`.
