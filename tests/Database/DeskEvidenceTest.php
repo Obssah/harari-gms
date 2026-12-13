@@ -146,7 +146,8 @@ it('lets the filing clerk add the scan, sealed in quarantine, with custody and a
         ]);
     Bus::assertDispatched(ScanEvidenceJob::class, fn (ScanEvidenceJob $job): bool => $job->evidenceId === $id);
 
-    expect(DB::scalar('SELECT kind FROM evidence.evidence_items WHERE id = ?', [dscAdd(kind: EvidenceKind::File)]))->toBe('file');
+    expect(DB::scalar('SELECT kind FROM evidence.evidence_items WHERE id = ?', [dscAdd(kind: EvidenceKind::File)]))->toBe('file')
+        ->and(DB::scalar('SELECT kind FROM evidence.evidence_items WHERE id = ?', [app(UploadEvidence::class)->atDesk($this->clerk, $this->case, 'form.pdf', DSC_PDF.'%2')]))->toBe('paper_scan');
 });
 
 it('refuses another clerk, a supervisor, a disabled clerk and a case not filed at the desk, and keeps nothing', function () {

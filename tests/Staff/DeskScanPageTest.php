@@ -154,6 +154,9 @@ it('offers the scan only after a filing, and seals it onto that case with no cop
             'scan_status' => 'pending', 'by' => $this->clerk->id,
         ]]);
     Bus::assertDispatched(ScanEvidenceJob::class);
+    DB::statement('RESET ROLE');
+    expect(DB::scalar("SELECT host(source_ip) FROM audit.events WHERE action = 'evidence.uploaded' AND case_id = ?", [$case]))->toBe('127.0.0.1');
+    DB::statement('SET ROLE gms_staff');
 
     $page->callAction('add_scan', data: ['kind' => 'file', 'file' => UploadedFile::fake()->createWithContent('id card.pdf', DSU_PDF.'%2')])
         ->assertHasNoActionErrors();
