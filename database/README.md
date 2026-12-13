@@ -2869,7 +2869,7 @@ Migration `2026_12_10_017800_resend_reset_invitations.php` (ADR-0034).
 `StaffFactorResets::resend` and `invitationStates` use them, on the sign-in resets page. `tests/Database/StaffFactorResetTest.php` covers them. `down()` drops both functions.
 
 ## Signing another staff member out everywhere (issue #836)
-Migration `2026_12_10_017900_end_staff_sessions.php` (ASVS V7.4.5; Q234).
+Migration `2026_12_10_017900_sign_out_staff_everywhere.php` (ASVS V7.4.5; Q234).
 
 - **`access.end_staff_sessions(staff, source_ip)`**: an administrator, with the step-up `access.staff_sessions_end`, moves an active account's `sessions_valid_after` to now. Every session of that person then ends at its next request (`StaffSession::endReason`, reason `revoked`).
   - Not one's own account (that is "My sessions"), and not a disabled account (its sessions ended when it was disabled).

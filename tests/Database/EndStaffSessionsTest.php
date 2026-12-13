@@ -140,9 +140,9 @@ it('refuses what an administrator may not do', function (Closure $call, string $
         essEnd($this->admin, 'not-a-uuid');
     }, RoleChangeNotFound::class, 'No such staff account.'],
     'a disabled account' => [function () {
-        DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = now() WHERE id = ?", [$this->officer->id]);
+        DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = now() WHERE id = ?", [$this->bystander->id]);
         essStepUp($this->admin);
-        essEnd($this->admin, $this->officer->id);
+        essEnd($this->admin, $this->bystander->id);
     }, RoleChangeNotAllowed::class, 'This account is disabled; its sessions have already ended.'],
     'no step-up' => [fn () => essEnd($this->admin, $this->officer->id), StepUpRequired::class, 'A fresh authenticator code is needed for access.staff_sessions_end.'],
     'a step-up for another action' => [function () {
