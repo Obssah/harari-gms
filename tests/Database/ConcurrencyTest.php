@@ -11,8 +11,9 @@ use PgSql\Result;
 | waits for the first, then ends the first and reads what the second got.
 |
 | The fixtures the second connection must see are committed, so each test
-| deletes them again in its finally block. Nothing here writes to the
-| audit chain for good: the one test that appends to it rolls back.
+| deletes them again in its finally block. Only the case test writes to the
+| audit chain for good: its one T15 event is a valid link and stays (issue
+| #832); the audit writer test rolls back.
 */
 
 /** A new connection of its own, as the test's database user. */
@@ -115,6 +116,48 @@ function ccyForget(Connection $connection, string $staffId): void
     ccyValue($connection, 'DELETE FROM access.staff_users WHERE id = $1', [$staffId]);
 }
 
+/**
+ * A committed case in $state (a test fixture: the state is set directly,
+ * as the state machine's own tests do), removed again by ccyForgetCase().
+ */
+function ccyCase(Connection $connection, string $state): string
+{
+    ccyValue($connection, 'BEGIN');
+    $case = (string) ccyValue($connection, 'INSERT INTO cases.cases (reference) VALUES ($1) RETURNING id', ['GMS-CCY-'.strtoupper(bin2hex(random_bytes(4)))]);
+    ccyValue($connection, "SELECT set_config('app.in_transition', 'on', true)");
+    ccyValue($connection, 'UPDATE cases.cases SET state = $1 WHERE id = $2', [$state, $case]);
+    ccyValue($connection, 'COMMIT');
+
+    return $case;
+}
+
+/**
+ * Removes a fixture case and every row that points at it. Clocks and other
+ * case rows are never deleted in the running system, so the test's own
+ * superuser connection turns triggers off for this one transaction only.
+ */
+function ccyForgetCase(Connection $connection, string $caseId): void
+{
+    ccyValue($connection, 'BEGIN');
+    ccyValue($connection, 'SET LOCAL session_replication_role = replica');
+    $references = pg_query($connection, <<<'SQL'
+        SELECT c.conrelid::regclass::text AS tbl, a.attname AS col
+        FROM pg_constraint c
+        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+        WHERE c.confrelid = 'cases.cases'::regclass AND c.contype = 'f' AND cardinality(c.conkey) = 1
+        SQL);
+    if ($references === false) {
+        throw new RuntimeException(pg_last_error($connection));
+    }
+    /** @var list<array{tbl: string, col: string}> $rows */
+    $rows = pg_fetch_all($references);
+    foreach ($rows as $row) {
+        ccyValue($connection, sprintf('DELETE FROM %s WHERE %s = $1', $row['tbl'], pg_escape_identifier($connection, $row['col'])), [$caseId]);
+    }
+    ccyValue($connection, 'DELETE FROM cases.cases WHERE id = $1', [$caseId]);
+    ccyValue($connection, 'COMMIT');
+}
+
 it('spends a step-up grant once when two requests spend it at the same moment', function () {
     [$setup, $first, $second] = [ccyConnect(), ccyConnect(), ccyConnect()];
     $staff = ccyStaff($setup);
@@ -195,5 +238,34 @@ it('makes a second audit writer wait for the first, so the chain has one order',
     } finally {
         pg_close($first);
         pg_close($second);
+    }
+});
+
+it('closes a case once when two transitions close it at the same moment', function () {
+    [$setup, $first, $second] = [ccyConnect(), ccyConnect(), ccyConnect()];
+    $case = ccyCase($setup, 'resolved');
+    $close = "SELECT cases.system_transition($1::uuid, 'close_after_rating')";
+    try {
+        ccyBegin($first, 'gms_worker');
+        ccyBegin($second, 'gms_worker');
+        $closed = ccyValue($first, $close, [$case]);
+        pg_send_query_params($second, $close, [$case]);
+
+        $waited = ccyWaitsFor($second, $first);
+        ccyValue($first, 'COMMIT');
+        $outcome = ccyOutcome($second);
+        ccyValue($second, 'ROLLBACK');
+
+        // 55000: close_after_rating is not allowed from closed.
+        expect($closed)->toBe('T15')
+            ->and($waited)->toBeTrue()
+            ->and($outcome)->toBe(['value' => null, 'sqlstate' => '55000'])
+            ->and(ccyValue($setup, 'SELECT state FROM cases.cases WHERE id = $1', [$case]))->toBe('closed')
+            ->and(ccyValue($setup, 'SELECT count(*) FROM audit.events WHERE case_id = $1', [$case]))->toBe('1');
+    } finally {
+        pg_close($first);
+        pg_close($second);
+        ccyForgetCase($setup, $case);
+        pg_close($setup);
     }
 });
