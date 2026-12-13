@@ -20,6 +20,9 @@ final class EvidenceType
 
     public const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
+    /** The "version made by" host of a ZIP entry whose external attributes hold a Unix mode. */
+    private const ZIP_MADE_ON_UNIX = 3;
+
     /** What libmagic says => the type we store. */
     private const DETECTED = [
         'image/jpeg' => 'image/jpeg',
@@ -68,7 +71,7 @@ final class EvidenceType
         }
 
         foreach ($names as $name) {
-            if (str_ends_with(strtolower($name), 'vbaproject.bin')) {
+            if (str_ends_with(strtolower($name), 'vbaproject.bin') || ! self::isPlainPartName($name)) {
                 return null;
             }
         }
@@ -81,8 +84,32 @@ final class EvidenceType
     }
 
     /**
+     * Whether a part name could be in an Office package: a relative path
+     * with no "." or ".." step, no backslash and no control character
+     * (ECMA-376 Part 2 §6.2.2; ASVS V5.2; issue #819). A name that climbs
+     * out of the folder it is unpacked into is refused wherever it ends up.
+     */
+    private static function isPlainPartName(string $name): bool
+    {
+        if ($name === '' || str_starts_with($name, '/') || str_contains($name, '\\') || preg_match('/[\x00-\x1F\x7F]/', $name) === 1) {
+            return false;
+        }
+
+        foreach (explode('/', rtrim($name, '/')) as $step) {
+            if ($step === '' || $step === '.' || $step === '..') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * The file names in a ZIP's central directory, or null when it is not
-     * a well-formed single-disk ZIP.
+     * a well-formed single-disk ZIP, or when an entry is a symbolic link
+     * (a Unix mode of 0120000 in its external attributes; ASVS V5.2; issue
+     * #819): an Office package holds none, and unpacked, one could point
+     * anywhere on the disk.
      *
      * @return list<string>|null
      */
@@ -111,8 +138,11 @@ final class EvidenceType
                 return null;
             }
 
-            /** @var array{name: int, extra: int, comment: int} $entry */
-            $entry = unpack('vname/vextra/vcomment', $bytes, $pos + 28);
+            /** @var array{made: int, name: int, extra: int, comment: int, disk: int, internal: int, external: int} $entry */
+            $entry = unpack('vmade', $bytes, $pos + 4) + unpack('vname/vextra/vcomment/vdisk/vinternal/Vexternal', $bytes, $pos + 28);
+            if ($entry['made'] >> 8 === self::ZIP_MADE_ON_UNIX && ($entry['external'] >> 16 & 0170000) === 0120000) {
+                return null;
+            }
             $names[] = substr($bytes, $pos + 46, $entry['name']);
             $pos += 46 + $entry['name'] + $entry['extra'] + $entry['comment'];
         }

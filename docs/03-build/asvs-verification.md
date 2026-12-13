@@ -162,6 +162,13 @@ Found while checking. Each has a question or a follow-up; none is changed here.
   - tries before the last sign-in are not counted.
 
   An e-mail at once for a right password with a wrong code is Q232.
+- **Result (2026-12-13, #819): the upload fixture suite now has polyglots, symbolic links and unsafe names (V5.2).** `EvidenceType` now refuses an Office package that holds a symbolic link, or a part name that climbs out of where it is unpacked (`..`, `.`, an empty step, a leading `/`, a backslash or a control character; ECMA-376 Part 2 §6.2.2). `tests/Unit/UploadFixturesTest.php` (22 cases) checks:
+  - the symbolic link and each kind of unsafe name, against a plain package that is accepted (8 of these cases fail without the change);
+  - that SVG, HTML, a GIF that is also JavaScript, PHP, a shell script, Windows and Linux programs and a Java archive are refused;
+  - that PHP, a ZIP or HTML hidden after a JPEG or PNG, or a script in a PNG text chunk, is not in the image's safe copy;
+  - that a ZIP hidden after a PDF is not in qpdf's safe copy.
+
+  The edge/tus size limit still waits for staging.
 
 ## 4. Tools the "asked for" column names that are not in this repository
 - **Semgrep** (V1.2, V1.3, V1.5, V11.1, V11.2, V11.5), the **ZAP** baseline and **Coraza CRS** wait for staging (Q30; threat model Result #731). For V11.1 a Pest test does the job instead (`CryptoDiscoveryTest`, threat model Result #669).
