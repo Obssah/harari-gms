@@ -1,7 +1,9 @@
 <?php
 
+use App\Events\RateLimitReached;
 use App\Ports\KeyManager;
 use Illuminate\Cache\ArrayStore;
+use Illuminate\Support\Facades\Event;
 
 /*
 | Adaptive proof-of-work on the citizen API (issue #390; ADR-0014; Q154):
@@ -221,8 +223,11 @@ it('counts per route, with nothing about the client in the key', function () {
 });
 
 it('stops a flood of challenges with 429', function () {
+    // The audit write needs the database (tests/Database/RateLimitAuditTest.php).
+    Event::fake([RateLimitReached::class]);
     config(['gms.rate_limits.challenge_per_minute' => 1]);
 
     $this->getJson('/api/v1/challenge')->assertOk();
     $this->getJson('/api/v1/challenge')->assertStatus(429);
+    Event::assertDispatchedTimes(RateLimitReached::class, 1);
 });
