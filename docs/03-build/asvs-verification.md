@@ -187,6 +187,11 @@ Found while checking. Each has a question or a follow-up; none is changed here.
   - "makes a second audit writer wait for the first, so the chain has one order": both writers roll back, so nothing stays in the append-only chain.
 
   The fixtures the second connection must see are committed and deleted again in `finally`. Two transitions of one case at once are not tested yet: a committed case cannot be deleted again (the representation guard), so the V15.4 row stays partly met.
+- **Result (2026-12-13, #828): every write of the citizen API now has an invalid-input test (V2.2).** `tests/Database/ApiInvalidInputTest.php`, as `gms_citizen`, checks:
+  - "names every write of the API here, with an invalid body or as taking no input": the POST, PUT, PATCH and DELETE routes named `api.v1.*` are read from the router. Each must be named in the test with a body of the wrong type or size (19 writes) or listed as taking no input (4: sign-out, ending a sign-in, withdrawing, choosing check-ins). A new write fails this test until it is named;
+  - "refuses an empty body and a body of the wrong type or size, and runs nothing", for each of the 19 writes and both bodies (38 cases): the answer is 422, the wrong body's field is named, and no case, audit event or sign-in challenge is added.
+
+  Laravel's own 422 answers carry `Cache-Control: no-cache, private`, not the `no-store` of the API's other answers. They hold only the field messages, never the input. The staff console's forms are validated by Filament and are not in this test, so V2.2 stays partly met.
 
 ## 4. Tools the "asked for" column names that are not in this repository
 - **Semgrep** (V1.2, V1.3, V1.5, V11.1, V11.2, V11.5), the **ZAP** baseline and **Coraza CRS** wait for staging (Q30; threat model Result #731). For V11.1 a Pest test does the job instead (`CryptoDiscoveryTest`, threat model Result #669).
