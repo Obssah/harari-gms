@@ -1,5 +1,10 @@
 <?php
 
+use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Intake\OpenReceipt;
+use App\Actions\Intake\RegisterCase;
+use App\Domain\Intake\ReceiptOutcome;
+use App\Domain\Intake\Submission;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -457,6 +462,42 @@ it('merges into another open case, and a reopen clears the pointer', function ()
     expect(smAct($this->supervisor, $this->case, 'reopen_case', 'supervisor', ['reason' => 'merged_in_error', 'step_up' => true]))->toBe('T22')
         ->and(smCase($this->case)->primary_case_id)->toBeNull()
         ->and(smCase($this->case)->state)->toBe('investigation');
+});
+
+it('opens the citizen view with the receipt and PIN after a real T19 or T21 (domain model §1.8 rule 8)', function () {
+    $file = fn (string $pin) => app(RegisterCase::class)->handle(new Submission(
+        channel: 'web', locale: 'en', description: 'Synthetic complaint about a delayed permit.', descriptionLanguage: 'en',
+    ), $pin);
+    $withdrawn = $file('492107');
+    $merged = $file('583921');
+    $primary = $file('615243');
+
+    app(CitizenCaseActions::class)->withdraw($withdrawn->caseId, $withdrawn->proof);
+    expect(smAct($this->supervisor, $merged->caseId, 'merge_case', 'supervisor', ['primary' => $primary->caseId, 'step_up' => true]))->toBe('T21');
+
+    $view = function (string $caseId, string $proof): object {
+        DB::beginTransaction();
+        DB::statement('SET LOCAL ROLE gms_citizen');
+        $row = DB::selectOne('SELECT reference, public_stage, closure_reason FROM citizen.case_view(?::uuid, ?)', [$caseId, $proof]);
+        DB::statement('RESET ROLE');
+        DB::commit();
+
+        return $row;
+    };
+    $open = app(OpenReceipt::class);
+    $afterWithdrawal = $open->handle($withdrawn->receipt->display(), '492107');
+    $afterMerge = $open->handle($merged->receipt->display(), '583921');
+
+    expect($afterWithdrawal->outcome)->toBe(ReceiptOutcome::Opened)
+        ->and(array_keys($afterWithdrawal->proofs))->toBe([$withdrawn->caseId])
+        ->and((array) $view($withdrawn->caseId, $afterWithdrawal->proofs[$withdrawn->caseId]))
+        ->toBe(['reference' => $withdrawn->reference, 'public_stage' => 'closed', 'closure_reason' => 'withdrawn'])
+        ->and($afterMerge->outcome)->toBe(ReceiptOutcome::Opened)
+        ->and(array_keys($afterMerge->proofs))->toBe([$merged->caseId])
+        // A merged case shows its primary case's progress (ADR-0017).
+        ->and((array) $view($merged->caseId, $afterMerge->proofs[$merged->caseId]))
+        ->toBe(['reference' => $merged->reference, 'public_stage' => 'received', 'closure_reason' => null])
+        ->and(smCase($merged->caseId)->state)->toBe('closed');
 });
 
 it('reopens only with step-up and a reason, and never a withdrawn case (T22)', function () {

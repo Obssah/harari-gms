@@ -179,6 +179,7 @@ T19 (withdraw) and T21 (merge) go from any open state to `closed`. They are left
    - the actor's role (never a citizen's identity)
    - the reason code
 8. After T19 or T21 the receipt and PIN still open the citizen's view.
+- **Result (2026-12-13, #651): rule 8 after a real T19 and T21.** `tests/Database/CaseStateMachineTest.php` "opens the citizen view with the receipt and PIN after a real T19 or T21" files three cases through `RegisterCase`, each with its own receipt and PIN. One is withdrawn by the citizen through `citizen.withdraw`; one is merged into another by a supervisor with a step-up through `cases.staff_transition`. Afterwards `OpenReceipt` opens each receipt with its PIN, and `citizen.case_view` with the new proof shows the withdrawn case as closed and withdrawn, and the merged case with its primary case's progress. Three faults put in on purpose were caught: no proof for a closed case, the withdrawn case hidden from the view, and a merged case showing itself instead of its primary case.
 
 ### 1.9 Changes from the Gate D prototype (screen C05 state strip)
 
