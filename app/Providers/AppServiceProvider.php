@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Support\Health\HealthChecks;
 use App\Support\Locale\FallbackTranslator;
 use App\Support\Locale\GmsMessageSelector;
+use App\Support\Logging\ScrubbingLogProcessor;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Log\ContextLogProcessor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -28,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
 
             return $gms;
         });
+
+        // Every log channel scrubs what it writes (ADR-0015; threat model
+        // TM-1.1): Laravel adds this processor to each channel it builds.
+        $this->app->extend(ContextLogProcessor::class, fn (ContextLogProcessor $inner): ScrubbingLogProcessor => new ScrubbingLogProcessor($inner));
     }
 
     /**
