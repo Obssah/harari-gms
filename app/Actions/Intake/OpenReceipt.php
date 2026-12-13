@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\DB;
  *   manager holds.
  * - The PIN is checked here with Argon2id. The database keeps the lockout
  *   and, on success, returns a 15-minute proof per case.
+ * - On success, it also says how many wrong PINs were tried since the
+ *   receipt was last opened, so the citizen notices someone else trying
+ *   (TM-3.3).
  * - An unknown receipt behaves like a known one: the same Argon2id work
  *   against a dummy hash, the same answer, and the same lockout, counted in
  *   the cache by lookup hash.
@@ -60,17 +63,19 @@ final class OpenReceipt
 
         $ok = ReceiptPin::verify($pin, $row->pin_hash);
         $rows = DB::select(
-            'SELECT case_id, proof, expires_at, locked_until FROM citizen.receipt_attempt(?::uuid, ?)',
+            'SELECT case_id, proof, expires_at, locked_until, failed_since_open FROM citizen.receipt_attempt(?::uuid, ?)',
             [$row->receipt_id, $ok],
         );
 
         $proofs = [];
         $expiresAt = null;
         $lockedUntil = null;
+        $failedSinceOpen = 0;
         foreach ($rows as $r) {
             if ($r->case_id !== null) {
                 $proofs[(string) $r->case_id] = (string) $r->proof;
                 $expiresAt = new DateTimeImmutable($r->expires_at);
+                $failedSinceOpen = (int) $r->failed_since_open;
             }
             if ($r->locked_until !== null) {
                 $lockedUntil = new DateTimeImmutable($r->locked_until);
@@ -78,7 +83,7 @@ final class OpenReceipt
         }
 
         return match (true) {
-            $proofs !== [] => new ReceiptResult(ReceiptOutcome::Opened, $proofs, $expiresAt),
+            $proofs !== [] => new ReceiptResult(ReceiptOutcome::Opened, $proofs, $expiresAt, failedSinceOpen: $failedSinceOpen),
             $lockedUntil !== null => new ReceiptResult(ReceiptOutcome::Locked, lockedUntil: $lockedUntil),
             default => new ReceiptResult(ReceiptOutcome::Refused),
         };

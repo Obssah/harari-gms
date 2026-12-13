@@ -13,7 +13,8 @@ use Illuminate\Validation\ValidationException;
  * POST /api/v1/receipts/open (operation openReceipt; issue #110): the
  * cases of a receipt, with a 15-minute proof for each. An unknown receipt
  * and a wrong PIN get the same answer (TM-3.2); a mistyped receipt is
- * refused before any lookup.
+ * refused before any lookup. An opening says how many wrong PINs were
+ * tried since the last one, with a warning when there were any (TM-3.3).
  */
 final class OpenReceiptController
 {
@@ -35,6 +36,8 @@ final class OpenReceiptController
                     array_values($result->proofs),
                 ),
                 'proof_expires_at' => $result->expiresAt?->format(DATE_RFC3339),
+                'failed_since_last_open' => $result->failedSinceOpen,
+                'warning' => $result->failedSinceOpen > 0 ? __('api.receipt.failed_since_open') : null,
             ]),
             ReceiptOutcome::Mistyped => throw ValidationException::withMessages(['receipt' => [__('api.receipt.mistyped')]]),
             ReceiptOutcome::Locked => NoStore::json([

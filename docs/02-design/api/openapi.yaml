@@ -680,6 +680,8 @@ paths:
         A mistyped receipt (its check character does not match) is refused
         before any lookup and counts as no attempt. Answers carrying a proof
         are `Cache-Control: no-store`.
+        An opening also says how many wrong PINs were tried since the last
+        one, with a warning when there were any (TM-3.3).
       x-status: live
       x-action: App\Actions\Intake\OpenReceipt
       parameters:
@@ -2771,6 +2773,13 @@ components:
         proof_expires_at:
           type: string
           format: date-time
+        failed_since_last_open:
+          type: integer
+          minimum: 0
+          description: Wrong PINs tried since the receipt was last opened (TM-3.3); reset by this opening.
+        warning:
+          type: [string, 'null']
+          description: In the asked language, when `failed_since_last_open` is above 0; null otherwise.
 
     CaseView:
       type: object

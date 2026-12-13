@@ -2663,3 +2663,12 @@ Migration `2026_12_10_015900_budget_otp_codes_per_prefix.php` (threat model TM-3
 - `App\Actions\Citizen\PhoneSignIn::prefix` works the block out from the normalised number.
 
 `tests/Database/PhoneOtpSignInTest.php` covers it. `down()` drops the column and restores the 012600 function text byte for byte.
+
+## Wrong PINs since the receipt was last opened (issue #699)
+Migration `2026_12_10_016200_count_receipt_failures.php` (threat model TM-3.3; ADR-0017; Q195).
+
+- **`identity.receipts.failed_since_open`**: wrong PINs checked since the last opening, 0 to 1000000. Unlike `failed_attempts`, a lock does not reset it; only an opening does.
+- **`citizen.receipt_attempt`** returns it as a fifth column, `failed_since_open`, with each proof (null on a refusal or a lock), and resets it. The return type changed, so the function was dropped and created again with the same grant.
+- `App\Actions\Intake\OpenReceipt` passes it on as `ReceiptResult::$failedSinceOpen`; `/api/v1/receipts/open` answers it as `failed_since_last_open`.
+
+`tests/Database/ReceiptCredentialTest.php` covers it. `down()` restores the 000900 function text byte for byte and drops the column.

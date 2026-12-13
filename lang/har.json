@@ -23,6 +23,7 @@
     "api.message.too_many": "",
     "api.open_data.not_found": "",
     "api.pages.not_found": "",
+    "api.receipt.failed_since_open": "",
     "api.receipt.locked": "",
     "api.receipt.mistyped": "",
     "api.receipt.refused": "",

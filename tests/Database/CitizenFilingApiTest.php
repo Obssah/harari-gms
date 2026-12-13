@@ -142,6 +142,26 @@ describe('opening a receipt', function () {
         expect($wrong->json())->toBe($unknown->json())->toBe(['message' => __('api.receipt.refused', [], 'en')]);
     });
 
+    it('says how many wrong PINs were tried since the last opening, and warns only then (TM-3.3)', function () {
+        [$warned, $quiet] = asCitizen(function () {
+            $receipt = fileCase(filing())->json('receipt');
+            test()->postJson('/api/v1/receipts/open', ['receipt' => $receipt, 'pin' => '000999'])->assertStatus(401);
+            test()->postJson('/api/v1/receipts/open', ['receipt' => $receipt, 'pin' => '000998'])->assertStatus(401);
+
+            return [
+                test()->postJson('/api/v1/receipts/open?lang=am', ['receipt' => $receipt, 'pin' => filing()['pin']]),
+                test()->postJson('/api/v1/receipts/open?lang=am', ['receipt' => $receipt, 'pin' => filing()['pin']]),
+            ];
+        });
+
+        $warned->assertOk()
+            ->assertJsonPath('failed_since_last_open', 2)
+            ->assertJsonPath('warning', __('api.receipt.failed_since_open', [], 'am'));
+        $quiet->assertOk()
+            ->assertJsonPath('failed_since_last_open', 0)
+            ->assertJsonPath('warning', null);
+    });
+
     it('locks the receipt after five failures and says until when', function () {
         $last = asCitizen(function () {
             $receipt = fileCase(filing())->json('receipt');

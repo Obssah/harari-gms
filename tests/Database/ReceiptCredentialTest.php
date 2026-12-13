@@ -326,3 +326,30 @@ it('stops a proof once its receipt no longer opens the case', function () {
 
     expect(rcView($this->case, $proof))->toBeNull();
 });
+
+it('tells the citizen how many wrong PINs were tried since the receipt was last opened, locks included (TM-3.3, #699)', function () {
+    expect($this->open->handle($this->code->display(), '492107')->failedSinceOpen)->toBe(0);
+
+    foreach (range(1, 5) as $n) {
+        $this->open->handle($this->code->display(), '000001');
+    }
+    // Tried while locked: never checked, so not counted.
+    expect($this->open->handle($this->code->display(), '000001')->outcome)->toBe(ReceiptOutcome::Locked);
+    DB::update("UPDATE identity.receipts SET locked_until = now() - interval '1 second' WHERE id = ?", [$this->receipt]);
+    foreach (range(1, 2) as $n) {
+        $this->open->handle($this->code->display(), '000001');
+    }
+
+    $opened = $this->open->handle($this->code->display(), '492107');
+    expect($opened->outcome)->toBe(ReceiptOutcome::Opened)
+        ->and($opened->failedSinceOpen)->toBe(7)
+        ->and(DB::scalar('SELECT failed_since_open FROM identity.receipts WHERE id = ?', [$this->receipt]))->toBe(0)
+        ->and($this->open->handle($this->code->display(), '492107')->failedSinceOpen)->toBe(0);
+
+    $this->open->handle($this->code->display(), '000001');
+    $rows = $this->asRole('gms_citizen', null, fn () => DB::select(
+        'SELECT case_id, failed_since_open FROM citizen.receipt_attempt(?::uuid, false)', [$this->receipt]));
+    expect($rows[0]->case_id)->toBeNull()
+        ->and($rows[0]->failed_since_open)->toBeNull()
+        ->and($this->open->handle($this->code->display(), '492107')->failedSinceOpen)->toBe(2);
+});
