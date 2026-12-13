@@ -30,6 +30,7 @@ use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
 use App\Http\Controllers\Citizen\ReferralsPage;
 use App\Http\Controllers\Citizen\RightsPages;
+use App\Http\Controllers\Citizen\StatisticsPage;
 use App\Http\Controllers\Citizen\TrackedCaseActions;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCasePage;
@@ -105,6 +106,8 @@ Route::prefix('{locale}')
         Route::get('pages/{page}', [RightsPages::class, 'show'])->where('page', '[a-z_]{1,40}')->name('citizen.page');
         // Where to file in person (screen A29; issue #856; Q243).
         Route::get('walk-in', WalkInPage::class)->name('citizen.walk-in');
+        // The public statistics (screen A28; issue #858; Q244): counts and shares, k = 5 (Q125).
+        Route::get('statistics', StatisticsPage::class)->name('citizen.statistics');
         // Track a grievance with its receipt and PIN (screens A16, A16b, A17; issue #846; Q238).
         // The proofs stay in the server-side session; every page is no-store.
         Route::middleware(NoStore::class)->group(function (): void {

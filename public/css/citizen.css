@@ -243,6 +243,21 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .referral .facts { margin: 0; }
 .referral dd { overflow-wrap: anywhere; }
 
+/* Public statistics (A28): a table that scrolls inside its box on a phone, never the page. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.table-wrap { overflow-x: auto; margin: 0 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.table-wrap:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.stats caption { text-align: start; font-weight: 700; padding: var(--s3) var(--s4); }
+.stats th, .stats td { padding: var(--s2) var(--s3); border-top: 1px solid var(--line); text-align: end; white-space: nowrap; }
+.stats th[scope="row"], .stats thead th:first-child { text-align: start; white-space: normal; min-width: 8rem; }
+.stats thead th { font-size: var(--fs-sm); color: var(--ink-2); vertical-align: bottom; white-space: normal; }
+.stats-hidden { color: var(--ink-2); }
+.search-row select {
+  flex: 1 1 12rem; min-width: 0; min-height: var(--tap); padding: var(--s2) var(--s3); font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+}
+
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); }
 .site-footer .wrap { padding-block: var(--s5); }
 .site-footer p { margin: 0; max-width: 48rem; }
