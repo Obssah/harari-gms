@@ -55,6 +55,8 @@ const CDR_INVENTORY = [
     ],
     // A unique scratch file name for the Office safe copy, not a secret (TM-6.2).
     'app/Adapters/MetadataStripper/OfficeMetadataStripper.php' => ['random_bytes'],
+    // Unique scratch file names for the PDF safe copy, not a secret (TM-6.2).
+    'app/Adapters/MetadataStripper/QpdfMetadataStripper.php' => ['random_bytes'],
     // Receipt codes: a CSPRNG with a check character (DEV-1 control 1).
     'app/Domain/Intake/ReceiptCode.php' => ['random_int'],
     'app/Ports/KeyManager.php' => ['KeyManager'],

@@ -26,6 +26,7 @@ use App\Support\Database\StaffContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\Process\Process;
 
 /*
 | Evidence records, encrypted storage and the chain of custody (issue #70;
@@ -332,7 +333,7 @@ it('records a scan only in a consistent shape', function (string $args, string $
     'quarantined without a finding' => ['false, NULL, NULL, NULL, NULL, NULL, NULL', '22023'],
     'quarantined with a safe copy' => ["false, 'X', repeat('a', 64), 'image/png', 10, decode(repeat('00', 32), 'hex'), 'k'", '22023'],
     'half a safe copy' => ["true, NULL, repeat('a', 64), 'image/png', NULL, NULL, NULL", 'evidence_safe_copy_whole'],
-    'a safe copy of a PDF type' => ["true, NULL, repeat('a', 64), 'application/pdf', 10, decode(repeat('00', 32), 'hex'), 'k'", 'safe_mime_type'],
+    'a safe copy of an audio type' => ["true, NULL, repeat('a', 64), 'audio/mpeg', 10, decode(repeat('00', 32), 'hex'), 'k'", 'safe_mime_type'],
 ]);
 
 it('keeps custody events append-only and the tables closed to direct writes', function () {
@@ -397,4 +398,42 @@ it('gives a clean DOCX a safe copy without its properties, which staff view (TM-
 
     expect($core)->not->toContain('Abebe')
         ->and($body)->toContain('Synthetic statement');
+});
+
+it('gives a clean PDF a safe copy without its metadata, which staff view (TM-6.2, #705)', function () {
+    $objects = [
+        1 => '<< /Type /Catalog /Pages 2 0 R >>',
+        2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        3 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [4 0 R] >>',
+        4 => '<< /Type /Annot /Subtype /Text /Rect [72 600 92 620] /Contents (Synthetic statement) /T (Abebe Kebede Note) >>',
+        5 => '<< /Author (Abebe Kebede Info) >>',
+    ];
+    $pdf = "%PDF-1.7\n";
+    $offsets = [];
+    foreach ($objects as $number => $body) {
+        $offsets[] = sprintf("%010d 00000 n \n", strlen($pdf));
+        $pdf .= "{$number} 0 obj\n{$body}\nendobj\n";
+    }
+    $xref = strlen($pdf);
+    $pdf .= "xref\n0 6\n0000000000 65535 f \n".implode('', $offsets)."trailer\n<< /Size 6 /Root 1 0 R /Info 5 0 R >>\nstartxref\n{$xref}\n%%EOF\n";
+
+    $id = app(AddEvidence::class)->handle($this->case, $this->proof, 'statement.pdf', $pdf);
+    evScan($id);
+    $opened = app(OpenEvidence::class)->handle($this->officer, $id, EvidenceAccess::View, 'review');
+
+    expect(DB::selectOne('SELECT mime_type, metadata_stripped, safe_mime_type FROM evidence.evidence_items WHERE id = ?', [$id]))
+        ->mime_type->toBe('application/pdf')->metadata_stripped->toBeTrue()->safe_mime_type->toBe('application/pdf')
+        ->and($opened)->isOriginal->toBeFalse()->mimeType->toBe('application/pdf')
+        ->and(EvidenceType::detect($opened->bytes))->toBe('application/pdf')
+        ->and(evCustody($id))->toBe(['uploaded citizen', 'scanned system clean_safe_copy', 'viewed staff review']);
+
+    // Uncompressed, so a name cannot hide in a compressed stream.
+    $copy = sys_get_temp_dir().'/gms-evidence-pdf-'.bin2hex(random_bytes(6));
+    file_put_contents($copy, $opened->bytes);
+    $qdf = new Process(['qpdf', '--qdf', '--object-streams=disable', $copy, '-']);
+    $qdf->run();
+    unlink($copy);
+
+    expect($qdf->getExitCode())->toBe(0)
+        ->and($qdf->getOutput())->not->toContain('Abebe')->toContain('Synthetic statement');
 });

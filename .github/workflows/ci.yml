@@ -126,6 +126,8 @@ jobs:
           restore-keys: composer-${{ runner.os }}-
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
+      - name: qpdf for the PDF safe copy (TM-6.2; Q197)
+        run: sudo apt-get update -q && sudo apt-get install -y -q qpdf && qpdf --version
       - name: Environment
         run: cp .env.example .env
       - name: Code style (Pint)

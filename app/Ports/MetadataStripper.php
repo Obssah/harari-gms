@@ -11,8 +11,9 @@ use App\Domain\Evidence\SafeCopy;
 interface MetadataStripper
 {
     /**
-     * The safe copy, or null when this type has none (PDF, audio, video and
-     * Office files until CDR in v1.1; images that cannot be decoded).
+     * The safe copy, or null when this type has none (audio and video until
+     * CDR in v1.1; images that cannot be decoded; Office files and PDFs
+     * that cannot be read).
      */
     public function safeCopy(#[\SensitiveParameter] string $bytes, string $mimeType): ?SafeCopy;
 }

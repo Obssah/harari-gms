@@ -149,6 +149,8 @@ One deploy runs at a time, and a running one is never cancelled. Production neve
 
 Every unit runs as `deploy` from `/srv/gms/current`, can write only `shared/storage`, and has `ProtectSystem=strict`, `PrivateTmp`, `NoNewPrivileges` and the other protections in the files.
 
+The worker host also needs the Debian package `qpdf`, which makes the safe copy of a PDF (TM-6.2; Q197). Without it the worker still runs, and every PDF keeps the original only. `GMS_QPDF` in `worker.env` names the program when it is not on the PATH.
+
 **No address or user agent for citizens** (CLAUDE.md; TM-1.1). On staging this nginx is the edge, so the citizen site's file does what citizen-edge does in production:
 - its access log has no address, user agent or query string, and every request PHP answers shows as `/index.php`, so no case id or letter code is logged;
 - its error log takes only `emerg` lines, because nginx writes the client's address into every error about a request (Q183);

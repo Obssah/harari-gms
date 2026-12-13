@@ -45,6 +45,14 @@ return [
     'clamd' => env('GMS_CLAMD'),
 
     /*
+    | Worker only: the qpdf program that makes a PDF's safe copy without its
+    | metadata (TM-6.2; Q194, Q197). Not installed, every PDF keeps the
+    | original only, behind its warning.
+    */
+
+    'qpdf' => env('GMS_QPDF', 'qpdf'),
+
+    /*
     | Sign-in with Fayda through eSignet (DPIA §4.2; citizen site, identified
     | filing only). Off until the issuer, client id and key are set. The
     | private key is a PEM file outside the repository. adapter "fake" is

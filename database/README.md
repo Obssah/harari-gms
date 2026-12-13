@@ -2699,3 +2699,11 @@ Migration `2026_12_10_016300_alert_on_evidence_quota.php` (threat model TM-6.4; 
 - `App\Domain\Messaging\SystemAlertKind::EvidenceQuotaNear` and the label on the Notifications page.
 
 `tests/Database/StaffSystemAlertsTest.php` covers it. `down()` restores the 015800 function text byte for byte.
+
+## Safe copies of PDFs (issue #705)
+Migration `2026_12_10_016400_keep_pdf_safe_copies.php` (threat model TM-6.2 and §10 item 2; ADR-0011 step 4; Q194, Q197).
+
+- **`evidence.evidence_items.safe_mime_type`** takes `application/pdf` as well as the image and Office types. `App\Adapters\MetadataStripper\QpdfMetadataStripper` writes the safe copy through qpdf, without the document information, XMP streams, application data, comment authors and file id; `evidence.record_scan` and the view are unchanged.
+- The column comment on `safe_object_key` says so.
+
+`tests/Database/EvidenceTest.php` covers it. `down()` restores the 016100 check and comment byte for byte.

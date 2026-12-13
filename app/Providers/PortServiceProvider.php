@@ -10,6 +10,7 @@ use App\Adapters\MalwareScanner\ClamdScanner;
 use App\Adapters\MetadataStripper\GdMetadataStripper;
 use App\Adapters\MetadataStripper\MetadataStrippers;
 use App\Adapters\MetadataStripper\OfficeMetadataStripper;
+use App\Adapters\MetadataStripper\QpdfMetadataStripper;
 use App\Ports\EvidenceStore;
 use App\Ports\FaydaClient;
 use App\Ports\KeyManager;
@@ -56,7 +57,11 @@ final class PortServiceProvider extends ServiceProvider
         });
 
         // Images by GD; DOCX and XLSX without their properties (TM-6.2).
-        $this->app->singleton(MetadataStripper::class, fn (): MetadataStripper => new MetadataStrippers(new GdMetadataStripper, new OfficeMetadataStripper));
+        $this->app->singleton(MetadataStripper::class, fn (): MetadataStripper => new MetadataStrippers(
+            new GdMetadataStripper,
+            new OfficeMetadataStripper,
+            new QpdfMetadataStripper(config()->string('gms.qpdf', 'qpdf')),
+        ));
 
         // Fayda is optional (DPIA §4.2): unconfigured, isConfigured() is
         // false and every other call throws.
