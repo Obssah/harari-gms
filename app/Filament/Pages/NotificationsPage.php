@@ -162,6 +162,7 @@ final class NotificationsPage extends Page
             SystemAlertKind::EvidenceQuotaNear => __('Citizens uploaded :tries files today, 90% of the day\'s quota. Past the quota, citizens cannot add files until midnight; their cases are not affected. The audit log lists each as evidence.uploaded.', ['tries' => $alert['tries'] ?? '']),
             SystemAlertKind::CaseViewsUnusual => __('Staff members over the line today: :tries. Each opened at least 50 cases, three times their usual day or more; the most by one person was :failed. The audit log lists each opening as case.viewed.', ['tries' => $alert['tries'] ?? '', 'failed' => $alert['failed'] ?? '']),
             SystemAlertKind::ReceiptGuessing => __('Receipts may be being guessed: in the 5 minutes from the time shown, :tries wrong PINs and :failed receipts that do not exist were tried, five times the usual or more. Each receipt locks after 5 wrong PINs; the hosting team can look at the traffic at the edge.', ['tries' => $alert['tries'] ?? '', 'failed' => $alert['failed'] ?? '']),
+            SystemAlertKind::InvitationsNotDelivered => __('New staff accounts waiting for a fresh invitation: :tries. The e-mail with their invitation link could not be delivered in time. On Account requests, use Resend the invitation.', ['tries' => $alert['tries'] ?? '']),
         };
     }
 

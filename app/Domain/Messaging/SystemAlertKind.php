@@ -35,4 +35,7 @@ enum SystemAlertKind: string
 
     /** In a 5-minute bucket of the past hour, wrong PINs and receipts that match nothing together reached five times the usual 5 minutes of the 7 days before, and at least 20 (threat model §6.1 control 5, TM-3.1; Q199). One alert, dated at the latest such bucket; tries is its wrong PINs, failed its unknown receipts. For administrators. */
     case ReceiptGuessing = 'receipt_guessing';
+
+    /** Approved account requests whose newest invitation the sender gave up on, while the account is still active with no password (ADR-0033; Q228). One alert, dated at the latest give-up; tries is how many wait for a resend. It names no one. For administrators. */
+    case InvitationsNotDelivered = 'invitations_not_delivered';
 }

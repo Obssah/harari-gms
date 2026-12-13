@@ -2818,3 +2818,14 @@ Migration `2026_12_10_017400_resend_staff_invitations.php` (ADR-0033; Q227).
 - Both are granted to `gms_staff` only.
 
 `App\Actions\Access\StaffAccountRequests::resend()` seals the approved address again, and the sender e-mails the new link as in issue #795. `tests/Database/StaffInvitationResendTest.php` covers it. `down()` drops both functions.
+
+## The alert on undelivered staff invitations (issue #801)
+Migration `2026_12_10_017500_alert_on_undelivered_invitations.php` (ADR-0033; Q228).
+
+- **`messaging.staff_system_alerts_at`** gains `invitations_not_delivered`, for administrators:
+  - It counts the approved account requests whose newest invitation the sender gave up on, while the account is still active with no password.
+  - One alert, dated at the latest give-up; `tries` is the count.
+  - It goes once each is resent, used, or its account disabled. An invitation that was sent and then expired is not counted.
+  - No name, address or token.
+
+`App\Domain\Messaging\SystemAlertKind::InvitationsNotDelivered` shows it in the notification centre. `tests/Database/StaffInvitationAlertTest.php` covers it. `down()` puts back the function as of issue #717.
