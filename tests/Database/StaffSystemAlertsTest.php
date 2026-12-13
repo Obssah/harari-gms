@@ -126,6 +126,24 @@ function sysReads(string $first, int $count, int $everySeconds = 0): void
 }
 
 /** A file of $bytes uploaded on $case by $actor at $at (an SQL time). */
+/**
+ * $cases openings of the case workspace by $staffId, $everySeconds apart from $from (an SQL time), each of a
+ * different case unless $case is given, put in with the chain trigger off as the audit writer would date them.
+ */
+function sysViews(string $staffId, int $cases, string $from, int $everySeconds = 60, ?string $case = null, string $action = 'case.viewed'): void
+{
+    DB::statement('ALTER TABLE audit.events DISABLE TRIGGER events_chain');
+    DB::insert(
+        "INSERT INTO audit.events (id, occurred_at, actor_kind, actor_ref, actor_role, action, case_id, prev_hash, hash)
+         SELECT (SELECT coalesce(max(id), 0) FROM audit.events) + 1 + g, ({$from})::timestamptz + make_interval(secs => g * ?),
+                'staff', ?, 'grievance_officer', ?, coalesce(?::uuid, gen_random_uuid()),
+                decode(repeat('ab', 32), 'hex'), decode(repeat('ab', 32), 'hex')
+         FROM generate_series(0, ? - 1) AS g",
+        [$everySeconds, $staffId, $action, $case, $cases],
+    );
+    DB::statement('ALTER TABLE audit.events ENABLE TRIGGER events_chain');
+}
+
 function sysUpload(string $case, int $bytes, string $at, string $actor = 'citizen'): void
 {
     $item = (string) DB::scalar(
@@ -355,6 +373,70 @@ it('shows administrators today\'s near quota, without naming a case or file', fu
         ->and($items[0])->toMatchArray(['tries' => 19, 'failed' => null, 'eth_year' => null, 'days' => null, 'channel' => null, 'unread' => true])
         ->and(NotificationsPage::alertLabel($items[0]))
         ->toBe('Citizens uploaded 19 files today, 90% of the day\'s quota. Past the quota, citizens cannot add files until midnight; their cases are not affected. The audit log lists each as evidence.uploaded.');
+});
+
+it('tells the DPO when a staff member opens 50 different cases in a day with no usual day to compare (TM-5.4; Q198)', function () {
+    $dpo = sysStaff('Dpo Sys', 'dpo');
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    $officer = test()->staff('Officer Sys');
+    $other = test()->staff('Other Sys');
+    $case = test()->case('GMS-2019-009303', null);
+
+    // 48 different cases since midnight and one opened ten times make 49; other actions on 20 more do not count: not yet.
+    sysViews($officer, 48, "'2027-07-01 00:30:00+03'");
+    sysViews($officer, 10, "'2027-07-01 02:00:00+03'", 60, $case);
+    sysViews($officer, 20, "'2027-07-01 03:00:00+03'", 60, null, 'case.note_added');
+    // Yesterday evening's openings are not today's.
+    sysViews($other, 49, "'2027-07-01 05:00:00+03'");
+    sysViews($other, 30, "'2027-06-30 23:00:00+03'");
+    expect(sysAlerts($dpo))->toBe([]);
+
+    // The 50th different case reaches it; the alert is dated there and names nobody.
+    sysViews($officer, 1, "'2027-07-01 09:00:00+03'");
+    sysViews($officer, 5, "'2027-07-01 09:40:00+03'");
+    expect(sysAlerts($dpo))->toBe(['case_views_unusual 1 /55 @ 2027-07-01 09:00:00+03'])
+        ->and(sysAlerts($admin))->toBe([])
+        // Openings after the time asked do not count.
+        ->and(sysAlerts($dpo, '2027-07-01 08:59:59+03'))->toBe([])
+        // The next day starts again.
+        ->and(sysAlerts($dpo, '2027-07-02 00:00:00+03'))->toBe([]);
+});
+
+it('tells the DPO only when the day is three times the person\'s average over the 7 days before (TM-5.4; Q198)', function () {
+    $dpo = sysStaff('Dpo Sys', 'dpo');
+    $busy = test()->staff('Busy Sys');
+    $new = test()->staff('New Sys');
+
+    // 30 different cases on each of the 7 days before, an average of 30: the line is 90 today.
+    for ($day = 1; $day <= 7; $day++) {
+        sysViews($busy, 30, "'2027-07-01 08:00:00+03'::timestamptz - interval '{$day} days'");
+    }
+    // Eight days before is not part of the average.
+    sysViews($busy, 700, "'2027-06-23 08:00:00+03'", 1);
+    sysViews($busy, 89, "'2027-07-01 00:30:00+03'");
+    sysViews($new, 60, "'2027-07-01 01:00:00+03'");
+    expect(sysAlerts($dpo))->toBe(['case_views_unusual 1 /60 @ 2027-07-01 01:49:00+03']);
+
+    // The 90th: two people over the line, dated at the later of them.
+    sysViews($busy, 1, "'2027-07-01 09:15:00+03'");
+    expect(sysAlerts($dpo))->toBe(['case_views_unusual 2 /90 @ 2027-07-01 09:15:00+03']);
+});
+
+it('shows the DPO today\'s unusual case openings, without naming the staff member or a case', function () {
+    $dpo = StaffUser::query()->findOrFail(sysStaff('Dpo Sys', 'dpo'));
+    $officer = test()->staff('Officer Sys');
+    // All at midnight today in Addis Ababa, never after now: the test may run just after midnight.
+    sysViews($officer, 52, "date_trunc('day', now() AT TIME ZONE 'Africa/Addis_Ababa') AT TIME ZONE 'Africa/Addis_Ababa'", 0);
+
+    $items = array_values(array_filter(
+        (new ListSystemAlerts)->handle($dpo)['items'],
+        fn (array $item): bool => $item['kind'] === SystemAlertKind::CaseViewsUnusual,
+    ));
+
+    expect($items)->toHaveCount(1)
+        ->and($items[0])->toMatchArray(['tries' => 1, 'failed' => 52, 'eth_year' => null, 'days' => null, 'channel' => null, 'unread' => true])
+        ->and(NotificationsPage::alertLabel($items[0]))
+        ->toBe('Staff members over the line today: 1. Each opened at least 50 cases, three times their usual day or more; the most by one person was 52. The audit log lists each opening as case.viewed.');
 });
 
 it('shows nothing to a disabled administrator or someone without a staff id', function () {

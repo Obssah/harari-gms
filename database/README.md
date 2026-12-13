@@ -2707,3 +2707,12 @@ Migration `2026_12_10_016400_keep_pdf_safe_copies.php` (threat model TM-6.2 and 
 - The column comment on `safe_object_key` says so.
 
 `tests/Database/EvidenceTest.php` covers it. `down()` restores the 016100 check and comment byte for byte.
+
+## The alert on unusual case openings (issue #711)
+Migration `2026_12_10_016500_alert_on_unusual_case_views.php` (threat model TM-5.4; Q156, Q198).
+
+- **`messaging.staff_system_alerts_at`** gains `case_views_unusual`, for the DPO: a staff member who has opened at least 50 different cases since midnight in Addis Ababa (`case.viewed` events up to the time asked), and at least three times their average day over the 7 days before. One alert, dated at the case that put the latest of them over the line. `tries` is how many staff members are over it, `failed` the most cases one of them opened. It names nobody.
+- **`audit.events_case_viewed_idx`** on `audit.events (actor_ref, occurred_at)` for `case.viewed` only, so the count reads only those events.
+- `App\Domain\Messaging\SystemAlertKind::CaseViewsUnusual` and the label on the Notifications page.
+
+`tests/Database/StaffSystemAlertsTest.php` covers it. `down()` restores the 016300 function text byte for byte and drops the index.

@@ -160,6 +160,7 @@ final class NotificationsPage extends Page
             SystemAlertKind::ExclusionDrift => __('The nightly check repaired the exclusions of :failed of :tries cases. The audit log lists them as case.exclusions_repaired.', ['failed' => $alert['failed'] ?? '', 'tries' => $alert['tries'] ?? '']),
             SystemAlertKind::ContactReadsCapped => __('The notice sender reached its limit of 600 citizen contacts in an hour and stopped until the hour has room. It read :tries contacts in the past 24 hours. The audit log lists each as contact.resolved.', ['tries' => $alert['tries'] ?? '']),
             SystemAlertKind::EvidenceQuotaNear => __('Citizens uploaded :tries files today, 90% of the day\'s quota. Past the quota, citizens cannot add files until midnight; their cases are not affected. The audit log lists each as evidence.uploaded.', ['tries' => $alert['tries'] ?? '']),
+            SystemAlertKind::CaseViewsUnusual => __('Staff members over the line today: :tries. Each opened at least 50 cases, three times their usual day or more; the most by one person was :failed. The audit log lists each opening as case.viewed.', ['tries' => $alert['tries'] ?? '', 'failed' => $alert['failed'] ?? '']),
         };
     }
 

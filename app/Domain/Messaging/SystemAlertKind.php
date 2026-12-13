@@ -29,4 +29,7 @@ enum SystemAlertKind: string
 
     /** Citizen uploads since midnight in Addis Ababa reached 90% of the day's quota (TM-6.4; Q193, Q196), so more files may soon be refused until tomorrow. One alert a day, dated at the upload that reached it; tries is the day's citizen uploads. For administrators. */
     case EvidenceQuotaNear = 'evidence_quota_near';
+
+    /** A staff member opened at least 50 different cases since midnight in Addis Ababa, and at least three times their average day over the 7 days before (TM-5.4; Q198). One alert, dated at the case that put the latest of them over the line; tries is how many staff members are over it, failed the most cases one of them opened. It names nobody. For the DPO. */
+    case CaseViewsUnusual = 'case_views_unusual';
 }
