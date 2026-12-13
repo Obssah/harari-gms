@@ -424,6 +424,30 @@ it('keeps the appellate officer outside the lead office, and apart from the appr
         ->lead_office_id->toBe(SM_OFFICE_B);
 });
 
+it('lets a conflict-of-interest transfer past the cap, and does not count it (SLA §4 rule 4, §9 rule 9)', function () {
+    smToInvestigation($this->case);
+    $transfer = fn (string $reason, string $office): string => smAct($this->officer, $this->case, 'transfer_case', 'case_officer', ['reason' => $reason, 'office' => $office]);
+
+    expect($transfer('conflict_of_interest', SM_OFFICE_B))->toBe('T6')
+        ->and($transfer('wrong_office', SM_OFFICE_C))->toBe('T6')
+        ->and($transfer('wrong_office', SM_OFFICE_A))->toBe('T6')
+        ->and(smCase($this->case)->transfer_count)->toBe(2)
+        ->and($transfer('wrong_office', SM_OFFICE_B))->toBe('error:42501')
+        ->and($transfer('conflict_of_interest', SM_OFFICE_B))->toBe('T6')
+        ->and($transfer('conflict_of_interest', SM_OFFICE_C))->toBe('T6')
+        ->and($transfer('needs_expertise', SM_OFFICE_A))->toBe('error:42501');
+
+    expect(smCase($this->case))
+        ->transfer_count->toBe(2)
+        ->lead_office_id->toBe(SM_OFFICE_C)
+        ->and(array_values(array_filter(array_map(function (object $e): ?string {
+            $data = json_decode($e->data, true, 512, JSON_THROW_ON_ERROR);
+
+            return ($data['transition'] ?? null) === 't6' ? $data['reason_code'] : null;
+        }, smEvents($this->case)))))
+        ->toBe(['conflict_of_interest', 'wrong_office', 'wrong_office', 'conflict_of_interest', 'conflict_of_interest']);
+});
+
 it('caps transfers: after two, only a supervisor transfers, once (A28)', function () {
     smToInvestigation($this->case);
 
