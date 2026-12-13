@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Actions\Access\CaseRoleAccess;
+use App\Actions\Intake\DeskCategories;
 use App\Actions\Intake\DeskOffices;
 use App\Actions\Intake\DeskReceipts;
 use App\Actions\Intake\RegisterAssistedCase;
@@ -24,7 +25,10 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use InvalidArgumentException;
 use LogicException;
 
@@ -57,6 +61,9 @@ final class DeskFilingPage extends Page
     public ?string $filedReference = null;
 
     public bool $filedWithPhone = false;
+
+    /** @var ?array<string, array{name: string, version_id: ?string, fields: list<array<string, mixed>>}> */
+    private ?array $categories = null;
 
     public static function canAccess(): bool
     {
@@ -132,6 +139,12 @@ final class DeskFilingPage extends Page
                     Select::make('locale')->label(__('Language for the case'))->options(self::locales())->required(),
                     Textarea::make('description')->label(__('What happened'))->required()->maxLength(Submission::DESCRIPTION_MAX)->rows(6),
                     Select::make('description_language')->label(__('Language of the description'))->options(self::textLanguages())->required(),
+                    Select::make('category_id')->label(__('Category (optional)'))->searchable()->live()
+                        ->options(fn (): array => array_map(fn (array $category): string => $category['name'], $this->categories()))
+                        ->afterStateUpdated(fn (Set $set) => $set('answers', [])),
+                    Fieldset::make(__('Questions for this category'))->key('questions', isInheritable: false)
+                        ->schema(fn (Get $get): array => $this->questionFields($get('category_id')))
+                        ->visible(fn (Get $get): bool => $this->questions($get('category_id')) !== []),
                     DatePicker::make('incident_date')->label(__('When it happened'))->maxDate(fn (): string => CarbonImmutable::now()->format('Y-m-d')),
                     Radio::make('identity')->label(__('Who the citizen is'))->required()->default('anonymous')->live()->options([
                         'anonymous' => __('Anonymous: no name is kept'),
@@ -172,6 +185,7 @@ final class DeskFilingPage extends Page
                 contact: self::optional($data, 'contact_channel') === null ? null : self::optional($data, 'contact'),
             ) : null;
             $incident = self::optional($data, 'incident_date');
+            $category = self::optional($data, 'category_id');
 
             $filed = app(RegisterAssistedCase::class)->handle(
                 $this->user(),
@@ -180,7 +194,10 @@ final class DeskFilingPage extends Page
                     locale: self::text($data, 'locale'),
                     description: self::text($data, 'description'),
                     descriptionLanguage: self::text($data, 'description_language'),
+                    categoryId: $category,
+                    questionnaireVersionId: $category === null ? null : $this->categories()[$category]['version_id'] ?? null,
                     incidentDate: $incident === null ? null : CarbonImmutable::parse($incident),
+                    answers: $this->answers($category, $data['answers'] ?? []),
                     atDesk: true,
                 ),
                 self::text($data, 'pin'),
@@ -204,6 +221,107 @@ final class DeskFilingPage extends Page
         unset($filed);
 
         Notification::make()->success()->title(__('Filed'))->body(__('Case :reference is filed.', ['reference' => (string) $this->filedReference]))->send();
+    }
+
+    /**
+     * The categories a desk filing may take, read once per request.
+     *
+     * @return array<string, array{name: string, version_id: ?string, fields: list<array<string, mixed>>}>
+     */
+    private function categories(): array
+    {
+        return $this->categories ??= app(DeskCategories::class)->for($this->user());
+    }
+
+    /** @return list<array<string, mixed>> the questions the category asks, from its published questionnaire */
+    private function questions(mixed $categoryId): array
+    {
+        return is_string($categoryId) ? $this->categories()[$categoryId]['fields'] ?? [] : [];
+    }
+
+    /**
+     * The category's questions as form fields, under answers.<key>, with
+     * the questionnaire's types, required flags and show-if rules (Q95,
+     * Q97). A yes/no question is a choice of "yes" or "no".
+     *
+     * @return list<Component>
+     */
+    private function questionFields(mixed $categoryId): array
+    {
+        $fields = [];
+        foreach ($this->questions($categoryId) as $question) {
+            $key = 'answers.'.self::string($question, 'key');
+            $field = match (self::string($question, 'type')) {
+                'choice' => Select::make($key)->live()->options(self::choices($question)),
+                'yes_no' => Radio::make($key)->live()->options(['yes' => __('Yes'), 'no' => __('No')]),
+                'date' => DatePicker::make($key)->maxDate(fn (): string => CarbonImmutable::now()->format('Y-m-d')),
+                'office' => Select::make($key)->searchable()->options(fn (): array => app(DeskCategories::class)->offices($this->user())),
+                default => TextInput::make($key)->maxLength(2000),
+            };
+            $field->label(self::string($question, 'label'))
+                ->helperText(is_string($question['help'] ?? null) ? $question['help'] : null)
+                ->required(($question['required'] ?? false) === true);
+
+            $condition = $question['show_if'] ?? null;
+            if (is_array($condition) && is_string($condition['field'] ?? null)) {
+                $expected = match ($condition['equals'] ?? null) {
+                    true => 'yes',
+                    false => 'no',
+                    default => $condition['equals'] ?? null,
+                };
+                $other = 'answers.'.$condition['field'];
+                $field->visible(fn (Get $get): bool => $get($other) === $expected);
+            }
+
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The answers to file: only the category's questions that were shown
+     * and answered, yes/no as a boolean.
+     *
+     * @return array<string, string|bool>
+     */
+    private function answers(?string $categoryId, mixed $given): array
+    {
+        $answers = [];
+        foreach ($this->questions($categoryId) as $question) {
+            $key = self::string($question, 'key');
+            $value = is_array($given) ? $given[$key] ?? null : null;
+            if (! is_string($value) || trim($value) === '') {
+                continue;
+            }
+            $answers[$key] = self::string($question, 'type') === 'yes_no' ? $value === 'yes' : $value;
+        }
+
+        return $answers;
+    }
+
+    /**
+     * @param  array<string, mixed>  $question
+     * @return array<string, string> option key => label
+     */
+    private static function choices(array $question): array
+    {
+        $choices = [];
+        foreach (is_array($question['options'] ?? null) ? $question['options'] : [] as $option) {
+            if (is_array($option) && is_string($option['key'] ?? null) && is_string($option['label'] ?? null)) {
+                $choices[$option['key']] = $option['label'];
+            }
+        }
+
+        return $choices;
+    }
+
+    /** @param  array<string, mixed>  $question */
+    private static function string(array $question, string $key): string
+    {
+        $value = $question[$key] ?? null;
+
+        return is_string($value) ? $value : '';
     }
 
     /** @param  array<string, mixed>  $data */

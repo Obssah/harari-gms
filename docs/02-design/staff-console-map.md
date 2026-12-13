@@ -337,6 +337,11 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **The receipt is never shown** and is never in the page's payload. There is no reprint (ADR-0027, proposed; Q174).
   - **Refusals file nothing:** a weak PIN, a phone that is not an Ethiopian mobile, or a desk outside the clerk's scope.
   - **Left to triage:** the category and the questionnaire answers.
+- **Result (2026-12-13, #570): C14 part c, the category and its questions at the desk.**
+  - "File for a citizen" takes an optional category, from the new read action `DeskCategories`. The categories are those the citizen site offers (Q98), named by their path, such as "Land › Permits".
+  - When the category asks a published questionnaire, its questions appear with the same keys, types, required flags and show-if rules as the citizen site. A yes/no question is a choice of Yes or No.
+  - Only the questions shown and answered are filed, with the version, and the database checks them (Q97).
+  - A category closed while the dialog was open files nothing, and the clerk is told why.
 ## 5. Screen map: the `admin` panel
 
 **Administrators cannot read case content by role alone** (domain model §7). The admin panel has no case resource.

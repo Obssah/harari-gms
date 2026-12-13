@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Intake\DeskCategories;
 use App\Actions\Intake\DeskOffices;
 use App\Actions\Messaging\SendReceiptCopies;
 use App\Adapters\NoticeGateway\FakeNoticeGateway;
@@ -9,6 +10,8 @@ use App\Support\Auth\StaffSession;
 use App\Support\Messaging\NoticeGateways;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Notifications\NotificationMailbox;
@@ -267,4 +270,158 @@ it('checks the form, and files nothing on a refusal', function () {
 
     DB::statement('RESET ROLE');
     expect(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(0);
+});
+
+/** A questionnaire with one version of $status, as the test superuser; returns the version. */
+function dfpQuestionnaire(string $key, string $status = 'published', int $version = 1, ?string $questionnaire = null): string
+{
+    $questionnaire ??= (string) DB::scalar(
+        "INSERT INTO config.questionnaires (key, name, created_by) VALUES (?, 'Synthetic questions', ?) RETURNING id",
+        [$key, test()->granter],
+    );
+    $schema = ['fields' => [
+        ['key' => 'kind', 'type' => 'choice', 'label' => 'Which service?', 'required' => true,
+            'options' => [['key' => 'water', 'label' => 'Water'], ['key' => 'roads', 'label' => 'Roads']]],
+        ['key' => 'office', 'type' => 'office', 'label' => 'Which office?', 'help' => 'The office that did not answer.'],
+        ['key' => 'since', 'type' => 'date', 'label' => 'Since when?'],
+        ['key' => 'urgent', 'type' => 'yes_no', 'label' => 'Is it urgent?', 'required' => true],
+        ['key' => 'detail', 'type' => 'text', 'label' => 'Why is it urgent?', 'required' => true,
+            'show_if' => ['field' => 'urgent', 'equals' => true]],
+        ['key' => 'calm', 'type' => 'text', 'label' => 'When may we call?', 'show_if' => ['field' => 'urgent', 'equals' => false]],
+        ['key' => 'water_area', 'type' => 'text', 'label' => 'Which area has no water?',
+            'show_if' => ['field' => 'kind', 'equals' => 'water']],
+    ]];
+    $published = $status === 'draft' ? null : '2026-01-01';
+
+    return (string) DB::scalar(
+        'INSERT INTO config.questionnaire_versions (questionnaire_id, version, schema, status, saved_by, published_by, published_at)
+         VALUES (?, ?, ?::jsonb, ?, ?, ?, ?::timestamptz) RETURNING id',
+        [$questionnaire, $version, json_encode($schema, JSON_THROW_ON_ERROR), $status, test()->granter,
+            $published === null ? null : test()->granter, $published],
+    );
+}
+
+function dfpCategory(string $key, string $name, ?string $parent = null, ?string $questionnaire = null, bool $active = true): string
+{
+    return (string) DB::scalar(
+        'INSERT INTO config.categories (key, name, parent_id, active, questionnaire_id) VALUES (?, ?, ?, ?, ?) RETURNING id',
+        [$key, $name, $parent, $active, $questionnaire],
+    );
+}
+
+/** The categories of the tests below: returns [permits, water, potholes, published version, fixes]. */
+function dfpCategories(): array
+{
+    $version = dfpQuestionnaire('dfp_service');
+    $questionnaire = (string) DB::scalar('SELECT questionnaire_id FROM config.questionnaire_versions WHERE id = ?', [$version]);
+    dfpQuestionnaire('dfp_service', 'draft', 2, $questionnaire);
+
+    $land = dfpCategory('dfp_land', 'Land');
+    $permits = dfpCategory('dfp_land_permits', 'Permits', $land, $questionnaire);
+    dfpCategory('dfp_land_closed', 'Closed', $land, active: false);
+    $water = dfpCategory('dfp_water', 'Water');
+    $old = dfpCategory('dfp_old', 'Old', active: false);
+    dfpCategory('dfp_old_child', 'Under old', $old);
+    $roads = dfpCategory('dfp_roads', 'Roads');
+    $potholes = dfpCategory('dfp_roads_potholes', 'Potholes', $roads);
+    $fixes = dfpCategory('dfp_fixes', 'Fixes');
+    dfpCategory('dfp_fixes_closed', 'Closed fixes', $fixes, active: false);
+
+    return [$permits, $water, $potholes, $version, $fixes];
+}
+
+it('offers the categories the citizen site offers, by path, with their published questions', function () {
+    DB::statement('DELETE FROM config.categories');
+    [$permits, $water, $potholes, $version, $fixes] = dfpCategories();
+    DB::statement('SET ROLE gms_staff');
+
+    // a category whose children are all closed is a leaf again
+    $categories = app(DeskCategories::class)->for($this->clerk);
+    expect(array_map(fn (array $c): array => [$c['name'], $c['version_id'], count($c['fields'])], $categories))->toBe([
+        $fixes => ['Fixes', null, 0],
+        $permits => ['Land › Permits', $version, 7],
+        $potholes => ['Roads › Potholes', null, 0],
+        $water => ['Water', null, 0],
+    ])
+        ->and($categories[$permits]['fields'][0]['key'])->toBe('kind')
+        ->and(app(DeskCategories::class)->offices($this->clerk))->toBe([
+            $this->officeA => 'OFF-DFP-A · Synthetic Office Dfp A', $this->officeB => 'OFF-DFP-B · Synthetic Office Dfp B',
+        ]);
+});
+
+it('asks the category\'s questions with their rules, and files the answers with the version', function () {
+    DB::statement('DELETE FROM config.categories');
+    [$permits, $water, , $version] = dfpCategories();
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->clerk);
+
+    Livewire::test(DeskFilingPage::class)->mountAction('file')
+        ->assertFormFieldDoesNotExist('answers.kind')->assertSchemaComponentHidden('questions')
+        ->fillForm(['category_id' => $water])->assertFormFieldDoesNotExist('answers.kind')->assertSchemaComponentHidden('questions')
+        ->fillForm(['category_id' => $permits])->assertSchemaComponentVisible('questions')
+        ->assertFormFieldExists('answers.kind', fn (Select $field): bool => $field->isLive() && $field->getHelperTextId() === null)
+        ->assertFormFieldExists('answers.urgent', fn (Radio $field): bool => $field->isLive())
+        ->assertFormFieldExists('answers.office', fn (Select $field): bool => $field->getHelperTextId() !== null)
+        ->assertFormFieldVisible('answers.kind')->assertFormFieldVisible('answers.office')->assertFormFieldVisible('answers.urgent')
+        ->assertFormFieldHidden('answers.detail')->assertFormFieldHidden('answers.calm')->assertFormFieldHidden('answers.water_area')
+        ->fillForm(['answers' => ['urgent' => 'yes', 'kind' => 'water']])
+        ->assertFormFieldVisible('answers.detail')->assertFormFieldHidden('answers.calm')->assertFormFieldVisible('answers.water_area')
+        ->fillForm(['answers' => ['urgent' => 'no', 'kind' => 'roads']])
+        ->assertFormFieldHidden('answers.detail')->assertFormFieldVisible('answers.calm')->assertFormFieldHidden('answers.water_area')
+        // another category drops the answers given so far
+        ->fillForm(['answers' => ['urgent' => 'yes']])->fillForm(['category_id' => $water])->fillForm(['category_id' => $permits])
+        ->assertFormFieldHidden('answers.detail')->assertFormFieldHidden('answers.calm');
+
+    $file = fn (array $answers) => Livewire::test(DeskFilingPage::class)->callAction('file', data: dfpForm(['category_id' => $permits, 'answers' => $answers]));
+    $file(['kind' => 'water'])->assertHasActionErrors(['answers.urgent' => 'required']);
+    $file(['kind' => 'water', 'urgent' => 'yes'])->assertHasActionErrors(['answers.detail' => 'required']);
+    $file(['kind' => 'water', 'urgent' => 'yes', 'detail' => str_repeat('a', 2001)])->assertHasActionErrors(['answers.detail' => 'max']);
+    $file(['kind' => 'gas', 'urgent' => 'no'])->assertHasActionErrors(['answers.kind' => 'in']);
+    $file(['kind' => 'water', 'urgent' => 'no', 'since' => '2999-01-01'])->assertHasActionErrors(['answers.since']);
+    $file(['kind' => 'water', 'urgent' => 'no', 'office' => $this->officeC])->assertHasActionErrors(['answers.office' => 'in']);
+
+    $file([
+        'kind' => 'water', 'office' => $this->officeB, 'since' => '2026-10-01', 'urgent' => 'yes',
+        'detail' => 'No water for three weeks.', 'water_area' => '  ', 'calm' => 'Hidden, so not filed.',
+    ])->assertHasNoActionErrors();
+
+    DB::statement('RESET ROLE');
+    $case = DB::selectOne('SELECT id, category_id, questionnaire_version_id FROM cases.cases');
+    expect([$case->category_id, $case->questionnaire_version_id])->toBe([$permits, $version])
+        ->and(DB::select('SELECT question_key, value::text AS value FROM cases.case_answers WHERE case_id = ? ORDER BY question_key', [$case->id]))->toEqual([
+            (object) ['question_key' => 'detail', 'value' => '"No water for three weeks."'],
+            (object) ['question_key' => 'kind', 'value' => '"water"'],
+            (object) ['question_key' => 'office', 'value' => '"'.$this->officeB.'"'],
+            (object) ['question_key' => 'since', 'value' => '"2026-10-01"'],
+            (object) ['question_key' => 'urgent', 'value' => 'true'],
+        ]);
+});
+
+it('files on a category without questions, and nothing on one no longer offered', function () {
+    DB::statement('DELETE FROM config.categories');
+    [$permits, $water] = dfpCategories();
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->clerk);
+
+    Livewire::test(DeskFilingPage::class)->callAction('file', data: dfpForm(['category_id' => $water]))->assertHasNoActionErrors();
+    Livewire::test(DeskFilingPage::class)->callAction('file', data: dfpForm(['category_id' => $permits, 'answers' => ['kind' => 'roads', 'urgent' => 'no']]))
+        ->assertHasNoActionErrors();
+
+    DB::statement('RESET ROLE');
+    expect(DB::select('SELECT category_id, questionnaire_version_id IS NULL AS bare FROM cases.cases ORDER BY created_at'))->toEqual([
+        (object) ['category_id' => $water, 'bare' => true],
+        (object) ['category_id' => $permits, 'bare' => false],
+    ])
+        ->and(DB::scalar("SELECT value::text FROM cases.case_answers WHERE question_key = 'urgent'"))->toBe('false');
+    DB::update('UPDATE config.categories SET active = false WHERE id = ?', [$water]);
+    DB::statement('SET ROLE gms_staff');
+    dfpNotices();
+
+    // the category closed while the dialog was open
+    $page = new DeskFilingPage;
+    expect(fn () => (fn () => $this->file(Action::make('file'), dfpForm(['category_id' => $water])))->call($page))->toThrow(Halt::class)
+        ->and(dfpNotices())->toBe(['Not filed The case cannot be filed on this category (category: this category is no longer offered).']);
+
+    DB::statement('RESET ROLE');
+    expect(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(2);
 });
