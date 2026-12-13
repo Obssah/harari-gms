@@ -113,3 +113,30 @@ Figures from `main` at `db63013` (CI run 49115665973):
   Several more wait for OpenBao, Alertmanager or staging. The ones a test can cover now are the next slices.
 - **Decisions waiting for `obssa`:** ADR-0025 to ADR-0030, all Proposed.
 - **Questions:** 133 rows are marked Open on `main`, including Q185 to Q188. Q189 is in #672.
+
+## 8. Since §7 (2026-12-13, night)
+- **Merged (#678 to #726):** each closes a threat-model row or a gap that row's test found.
+  - *Identity:* the `acr` check on Fayda tokens (#680, TM-3.4); OTP budgets per block of numbers (#692, TM-3.5); wrong PINs since the last opening, told to the citizen (#700, TM-3.3).
+  - *Receipt:* guesses counted with an alert to administrators (#718, §6.1 control 5); the saved receipt sheet as an A5 PDF (#724, control 6a).
+  - *Staff site:* the `__Host-` session cookie (#686, TM-4.4); global search, database notifications and broadcasts off by name (#684); mass assignment pinned (#688); each Filament upgrade stopped for a leak review (#716).
+  - *Evidence:* a per-day file cap and an early alert (#696, #702); safe copies of DOCX, XLSX and PDF without their properties, through qpdf, with a health check (#698, #706, #710).
+  - *Exclusions and leaks:* the unsealed identity kept nowhere (#682); the application log scrubbed (#694); the DPO alerted to unusual case openings (#712, TM-5.4); duplicate hints that name no case (#722, TM-7.3); a merged case and its primary share exclusions, and the merge link shows only to those who may open the primary (#726, TM-5.3).
+  - *Results recorded* for rows whose tests already existed (#704, #714, #720).
+- **Open pull requests,** a chain on #726:
+
+  | PR | What it does |
+  |---|---|
+  | #728 | A locked unknown receipt answers exactly as a locked known one (TM-3.1, TM-3.2) |
+  | #730 | Livewire state on staff pages holds scalars only (§6.3, TM-5.2) |
+  | #732 | A reviewed list of every SQL text built from a variable, and no unescaped Blade output (TM-1.3) |
+  | #734 | Results for TM-4.1 and TM-8.3 |
+  | #736 | The worker that parses uploads can no longer read interim replies (TM-6.1, Q203) |
+
+- **Threat model coverage:** once #736 is merged, every row has a Result except these, each waiting for something outside this repository:
+  - TM-1.2, load test: staging (Q30)
+  - TM-1.4, signed SMS webhook: the aggregator choice (Q13a)
+  - TM-1.6, the `.gov.et` domain and the official stores: hosting
+  - TM-7.1, the AI sidecar: ADR-0012
+  - TM-9.1 and TM-9.2, the app lock and PWA drafts: Lane 2's mobile and PWA builds
+  - TM-10.1 and TM-10.2, OpenBao policies and signed images: the OpenBao adapter and the in-country runner
+- **Decisions waiting for `obssa`:** ADR-0025 to ADR-0030, all Proposed. Q189 to Q203 were added in this stretch, each with a working assumption.
