@@ -1389,18 +1389,18 @@ final class CasePage extends Page
 
     /**
      * The open requests the person may withdraw, id => ":office, due :due":
-     * their own while they handle cases, and anyone's for a supervisor, an
-     * office head or the queue handler (cases.withdraw_help_request).
+     * their own, and anyone's for a supervisor, an office head or the
+     * queue handler (cases.withdraw_help_request, which also checks that
+     * whoever asked still handles cases).
      *
      * @return array<string, string>
      */
     private function withdrawableHelpRequests(): array
     {
         $overseer = $this->actsAs(['supervisor', 'office_head', 'independent_queue_handler']);
-        $handler = $this->actsAs(['case_officer', 'supervisor', 'office_head', 'independent_queue_handler', 'appellate_officer']);
         $open = [];
         foreach ($this->helpRequestRows() as $request) {
-            if ($request['status'] === 'open' && ($overseer || ($handler && $request['asked_by'] === $this->user()->id))) {
+            if ($request['status'] === 'open' && ($overseer || $request['asked_by'] === $this->user()->id)) {
                 $open[$request['id']] = __(':office, due :due', ['office' => $request['to_office_name'], 'due' => $request['due_on']]);
             }
         }

@@ -105,6 +105,8 @@ beforeEach(function () {
     $this->helperOffice = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-CXH-B', 'Synthetic helping office Cxh') RETURNING id");
     $this->thirdOffice = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-CXH-C', 'Synthetic third office Cxh') RETURNING id");
     $this->closedOffice = (string) DB::scalar("INSERT INTO directory.offices (code, name, active) VALUES ('OFF-CXH-D', 'Synthetic closed office Cxh', false) RETURNING id");
+    // Last by code, first by name.
+    $this->anotherOffice = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-CXH-E', 'Synthetic another office Cxh') RETURNING id");
 
     $this->officer = cxhStaff('officer.cxh@gms.invalid', 'case_officer', $this->office);
     $this->colleague = cxhStaff('colleague.cxh@gms.invalid', 'case_officer', $this->office);
@@ -113,6 +115,7 @@ beforeEach(function () {
     $this->queueHandler = cxhStaff('queue.cxh@gms.invalid', 'independent_queue_handler', null);
     $this->auditor = cxhStaff('appellate.cxh@gms.invalid', 'appellate_officer', $this->office);
     $this->helper = cxhStaff('helper.cxh@gms.invalid', 'case_officer', $this->helperOffice);
+    $this->triage = cxhStaff('triage.cxh@gms.invalid', 'triage_officer', $this->office);
 
     $this->case = cxhCase('GMS-2019-526001', $this->office, $this->officer, 'investigation');
     $this->closed = cxhCase('GMS-2019-526002', $this->office, $this->officer, 'closed');
@@ -125,6 +128,7 @@ beforeEach(function () {
     cxhRequest($this->history, $this->closedOffice, 'withdrawn', 7, 2, 2, 'Synthetic: no longer needed.');
     cxhRequest($this->history, $this->helperOffice, 'open', 6, 4);
     cxhRequest($this->history, $this->thirdOffice, 'open', 5, -1);
+    cxhRequest($this->history, $this->anotherOffice, 'declined', 10, 1, 4, 'Synthetic: declined long ago.');
 
     Filament::setCurrentPanel(Filament::getPanel('staff'));
     DB::statement('SET ROLE gms_staff');
@@ -138,7 +142,7 @@ it('lists the requests, open first by due day, then closed, most recently closed
     $this->actingAs($this->auditor);
 
     $asked = fn (int $days) => cxhAsOwner(fn () => MyWorkPage::time((string) DB::scalar('SELECT asked_at FROM cases.help_requests WHERE case_id = ? AND asked_at < now() - make_interval(days => ?) ORDER BY asked_at DESC LIMIT 1', [$this->history, $days - 1])));
-    $closed = fn (string $status) => cxhAsOwner(fn () => MyWorkPage::time((string) DB::scalar('SELECT closed_at FROM cases.help_requests WHERE case_id = ? AND status = ?', [$this->history, $status])));
+    $closed = fn (string $status) => cxhAsOwner(fn () => MyWorkPage::time((string) DB::scalar('SELECT closed_at FROM cases.help_requests WHERE case_id = ? AND status = ? AND to_office_id <> ?', [$this->history, $status, $this->anotherOffice])));
 
     Livewire::test(CasePage::class, ['case' => $this->history])
         ->assertDontSee('No other office has been asked for help.')
@@ -150,6 +154,7 @@ it('lists the requests, open first by due day, then closed, most recently closed
             'Why it was declined', 'Staff helper.cxh@gms.invalid, '.$closed('declined'), 'Synthetic: not our records.',
             'Synthetic closed office Cxh, due '.cxhDay(2).' · Withdrawn', 'Why it was withdrawn', 'Synthetic: no longer needed.',
             'Synthetic helping office Cxh, due '.cxhDay(2).' · Answered', 'Answer', 'Synthetic: yes, we hold it.',
+            'Synthetic another office Cxh, due '.cxhDay(1).' · Declined', 'Synthetic: declined long ago.',
             'Internal notes',
         ])
         ->assertActionHidden('withdraw_help_request');
@@ -162,13 +167,21 @@ it('offers to ask the other active offices without an open request, while the ca
     $this->actingAs($this->officer);
     $page = Livewire::test(CasePage::class, ['case' => $this->case])->assertActionVisible('ask_office_help');
     expect(cxhOptions($page->instance()))->toBe([
-        [$this->helperOffice => 'Synthetic helping office Cxh', $this->thirdOffice => 'Synthetic third office Cxh'],
+        [$this->anotherOffice => 'Synthetic another office Cxh', $this->helperOffice => 'Synthetic helping office Cxh', $this->thirdOffice => 'Synthetic third office Cxh'],
         [],
     ]);
 
-    // Both other active offices have an open request on this case.
-    Livewire::test(CasePage::class, ['case' => $this->history])->assertActionHidden('ask_office_help');
+    // Two offices have an open request on this case; the other's was declined.
+    $history = Livewire::test(CasePage::class, ['case' => $this->history])->assertActionVisible('ask_office_help');
+    expect(cxhOptions($history->instance())[0])->toBe([$this->anotherOffice => 'Synthetic another office Cxh']);
     Livewire::test(CasePage::class, ['case' => $this->closed])->assertActionHidden('ask_office_help');
+
+    // Triage sees the case but does not handle it.
+    $this->actingAs($this->triage);
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->assertSee('Help from other offices')
+        ->assertActionHidden('ask_office_help')
+        ->assertActionHidden('withdraw_help_request');
 
     $this->actingAs($this->handler);
     Livewire::test(CasePage::class, ['case' => $this->case])->assertActionVisible('ask_office_help');
@@ -193,7 +206,7 @@ it('asks another office, and shows the request at once', function () {
 
     $request = cxhAsOwner(fn () => (string) DB::scalar('SELECT id FROM cases.help_requests WHERE case_id = ?', [$this->case]));
     expect(cxhOptions($page->instance()))->toBe([
-        [$this->helperOffice => 'Synthetic helping office Cxh'],
+        [$this->anotherOffice => 'Synthetic another office Cxh', $this->helperOffice => 'Synthetic helping office Cxh'],
         [$request => 'Synthetic third office Cxh, due '.cxhDay(0)],
     ])->and(cxhAsOwner(fn () => DB::select(
         'SELECT from_office_id, to_office_id, question, due_on::text AS due_on, status, asked_by, asked_role FROM cases.help_requests WHERE case_id = ?',
