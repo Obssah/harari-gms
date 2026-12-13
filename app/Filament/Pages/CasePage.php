@@ -347,9 +347,6 @@ final class CasePage extends Page
     /** @var ?list<array{id: string, waiting: bool, label: string, model: string, made: string, says: list<string>, decision: string}> read once per request and again after a change */
     private ?array $suggestions = null;
 
-    /** Who decides on a suggestion, as in ai.decide_suggestion (Q111). */
-    private const SUGGESTION_DECIDERS = ['case_officer', 'triage_officer', 'supervisor', 'independent_queue_handler', 'office_head', 'grievance_office_head', 'appellate_officer'];
-
     /** The longest value of a suggestion shown, in characters. */
     private const SUGGESTION_VALUE_MAX = 300;
 
@@ -3562,7 +3559,8 @@ final class CasePage extends Page
             Action::make('decide_suggestion')
                 ->label(__('Accept or reject a suggestion'))
                 ->icon('heroicon-o-light-bulb')
-                ->visible(fn (): bool => $this->waitingSuggestions() !== [] && $this->actsAs(self::SUGGESTION_DECIDERS))
+                // Whoever opens the page acts in a case role (QueuesPage::ROLES), as ai.decide_suggestion asks.
+                ->visible(fn (): bool => $this->waitingSuggestions() !== [])
                 ->modalDescription(__('Accepting only records that the suggestion was right. Make the change it suggests yourself, with its own checks.'))
                 ->schema([
                     Select::make('suggestion')->label(__('Suggestion'))->options(fn (): array => $this->waitingSuggestions())->required(),

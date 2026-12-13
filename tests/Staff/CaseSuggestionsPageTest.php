@@ -100,7 +100,7 @@ afterEach(function () {
 });
 
 it('lists the suggestions newest first as plain text, and never what a duplicate hint names', function () {
-    $category = csgSuggest('category', ['top' => ['land-permits', 'water-supply'], 'score' => 0.82, 'urgent' => false, 'note' => null], 30);
+    $category = csgSuggest('category', ['top' => ['land-permits', 'water-supply'], 'score' => 0.82, 'is_urgent' => false, 'note' => null], 30);
     $spam = csgSuggest('spam', ['spam' => true, 'reason' => '<b>bold</b> '.str_repeat('x', 400)], 20);
     csgSuggest('duplicate', ['of' => 'HR-2026-CSG99'], 10, 'om');
     $translation = csgSuggest('translation', ['text' => 'Synthetic staff translation of the complaint.'], 5);
@@ -119,7 +119,7 @@ it('lists the suggestions newest first as plain text, and never what a duplicate
             'Possible duplicate, in Afaan Oromoo', 'Another case may be the same.', 'Waiting for a decision',
             'Possible spam, in Amharic', 'spam: Yes', 'Rejected by Staff officer.csg@gms.invalid',
             'Category, in Amharic', // jsonb keeps the keys shortest first
-            'top: ["land-permits","water-supply"]', 'note: —', 'score: 0.82', 'urgent: No', 'Accepted by Staff supervisor.csg@gms.invalid',
+            'top: ["land-permits","water-supply"]', 'note: —', 'score: 0.82', 'is urgent: No', 'Accepted by Staff supervisor.csg@gms.invalid',
         ])
         ->assertSee('Machine suggestion by synthetic-e5, version 2026.1')
         ->assertDontSee('HR-2026-CSG99')
@@ -168,7 +168,8 @@ it('records an acceptance or a rejection once, by whoever has a case role', func
     expect(csgDecision($second))->toEqual((object) ['decision' => 'rejected', 'decided_by' => $this->supervisor->id]);
 
     DB::statement('RESET ROLE');
-    expect(DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'suggestion.decided' AND case_id = ?", [$this->case]))->toBe(2);
+    expect(DB::select("SELECT host(source_ip) AS ip FROM audit.events WHERE action = 'suggestion.decided' AND case_id = ?", [$this->case]))
+        ->toEqual([(object) ['ip' => '127.0.0.1'], (object) ['ip' => '127.0.0.1']]);
 });
 
 it('says why the database refused a decision', function () {
