@@ -287,5 +287,6 @@
     "track.withdraw.send": "አንሳ",
     "track.withdraw.confirm_needed": "ለማረጋገጥ ሳጥኑን ምልክት ያድርጉ።",
     "track.withdraw.done": "ቅሬታዎ ተነስቷል።",
-    "track.choice.not_now": "ይህ በዚህ ቅሬታ ላይ አሁን ሊደረግ አይችልም።"
+    "track.choice.not_now": "ይህ በዚህ ቅሬታ ላይ አሁን ሊደረግ አይችልም።",
+    "track.withdraw.pressure": "አንድ ሰው ቅሬታውን እንዲያነሱ እያስገደደዎት ነው? ማንሳት አይጠበቅብዎትም። በሚስጥር የስልክ መስመር መደወል ይችላሉ።"
 }

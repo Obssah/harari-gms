@@ -76,6 +76,8 @@ it('offers only withdrawing an open case, behind a confirmation', function () {
 
     expect($html)->toContain('<details class="withdraw" data-choice="withdraw">')
         ->and($html)->toContain('<input type="checkbox" name="confirm" value="1" required>')
+        ->and($html)->toContain('data-choice="pressure"')
+        ->and($html)->toContain('<a href="'.url('/en/emergency').'">')
         ->and($html)->not->toContain('data-choice="rate"')
         ->and($html)->not->toContain('data-choice="appeal"');
 });

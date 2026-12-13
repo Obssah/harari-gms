@@ -287,5 +287,6 @@
     "track.withdraw.send": "Withdraw",
     "track.withdraw.confirm_needed": "Tick the box to confirm.",
     "track.withdraw.done": "Your grievance was withdrawn.",
-    "track.choice.not_now": "This cannot be done on this grievance now."
+    "track.choice.not_now": "This cannot be done on this grievance now.",
+    "track.withdraw.pressure": "Is someone pressing you to withdraw? You do not have to. You can call a hotline in confidence."
 }

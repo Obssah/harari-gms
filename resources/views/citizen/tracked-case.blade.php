@@ -198,6 +198,7 @@
                             <form class="form" method="post" action="{{ route('citizen.track.withdraw', ['case' => $case['id']]) }}">
                                 @csrf
                                 <p>{{ __('track.withdraw.text') }}</p>
+                                <p class="notice notice-info" data-choice="pressure">{{ __('track.withdraw.pressure') }} <a href="{{ route('citizen.emergency') }}">{{ __('site.emergency_link') }}</a></p>
                                 <label class="option"><input type="checkbox" name="confirm" value="1" required> {{ __('track.withdraw.confirm') }}</label>
                                 @error($field)
                                     <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>

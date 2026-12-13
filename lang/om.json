@@ -287,5 +287,6 @@
     "track.withdraw.send": "",
     "track.withdraw.confirm_needed": "",
     "track.withdraw.done": "",
-    "track.choice.not_now": ""
+    "track.choice.not_now": "",
+    "track.withdraw.pressure": ""
 }
