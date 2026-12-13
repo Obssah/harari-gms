@@ -67,3 +67,49 @@ Each has a working assumption in [`00-open-questions.md`](../00-open-questions.m
 - **Q174's follow-up:** ADR-0030 (Proposed, in PR #624, not yet on `main`) shows a desk filing's receipt on a citizen display paired with the desk, sealed to a key only that display holds. It is for citizens with no phone and for discreet cases. Part a, the database and the seal, is #625. Q184 asks the client about the devices.
 - **Decisions waiting for `obssa`:** add ADR-0030 to the table in §4.
 - **Questions open on `main`:** 130, with Q184.
+
+## 7. Since §6 (2026-12-13, evening)
+Figures from `main` at `db63013` (CI run 49115665973):
+
+| Measure | Figure |
+|---|---|
+| Tests | 3,812, with 50,476 assertions |
+| Line coverage | `app/Actions` 98.7%, `app/Domain` 98.7%, `app/Audit` 95.3% (the gate is 90%) |
+| Migrations | 158 |
+| Action classes | 228 |
+| Console commands | 30 |
+| Filament pages | 49 |
+
+- **ADR-0030 and the paired desk display** are on `main`: the ADR (#624) and parts a–d (#625–#628). The decision stays Proposed.
+- **The retention gap** found by data model §11 test 11 is fixed on `main` (#622).
+- **Tests from the design documents' own lists, now on `main`:**
+  - architecture.md §11 tests 1, 2 and 6: entry points write nothing themselves, each site refuses the other's routes, and the staff network guard holds with a valid session (#636, #630, #634).
+  - data model §11 test 1: every runtime role is refused every table right it is not given (#644).
+  - notifications.md rules 3, 4 and 7, and a notice never gets another case's contact (#642, #650).
+  - domain model rules 2, 5 and 6, and data rule 3: the public stage is a pure function of state and closure reason (#646, #658; Q185, Q186).
+  - the receipt and PIN after a real T19 and T21, and the discreet switch through the citizen function (#652, #648).
+  - the exclusion in every state and on every staff transition, and a raw-SQL leak test for the four excluded personas (#656, #654).
+  - threat model §6.1 test 3b: a wrong PIN takes the time of a right one (#640).
+  - the tests behind data model §11 rules 5–10 and 12, and behind i18n.md §8, recorded (#660, #664).
+- **Two flaws were found by these tests and fixed:**
+  - **A conflict-of-interest transfer was counted against the transfer cap,** so a case with a real conflict could be stuck in a conflicted office. It now passes the cap, uncounted (#662). Q187 asks whether it should need a recorded conflict.
+  - **A split part, or a retaliation follow-up, kept a frozen copy of its original's exclusions.** A later change to the original never reached it. Exclusions now follow the original live, and a nightly check repairs and records any drift (#666; Q188). The DPO sees each repair as a system alert (#668).
+- **Flaky tests fixed:** the breach register (#632) and receipt character frequencies (#638). One more, in `SubjectRequestsPageTest`, is fixed in #676, open.
+- **Open pull requests:**
+
+  | PR | What it does |
+  |---|---|
+  | #670 | The crypto discovery rule (threat model §7.2): every crypto call stays in 28 reviewed files |
+  | #672 | An alert to administrators and the DPO when the contact-read cap is reached (threat model §6.7; Q189) |
+  | #674 | Results for threat model §11 items 1–4, 8 and 9, and a leak test on the Livewire state each page sends |
+  | #676 | The `SubjectRequestsPageTest` flake |
+
+- **Threat model coverage:** a pass over every TM row found five controls not built yet:
+  - TM-1.4, the signed SMS webhook
+  - TM-7.1, the AI sidecar
+  - TM-8.4, push metadata
+  - TM-9.1 and TM-9.2, the mobile app and PWA drafts
+
+  Several more wait for OpenBao, Alertmanager or staging. The ones a test can cover now are the next slices.
+- **Decisions waiting for `obssa`:** ADR-0025 to ADR-0030, all Proposed.
+- **Questions:** 133 rows are marked Open on `main`, including Q185 to Q188. Q189 is in #672.
