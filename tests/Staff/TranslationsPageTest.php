@@ -264,6 +264,17 @@ it('shows what the database finds, and keeps what was typed', function () {
         ->and(tspStored('letter.greeting'))->toBe('none');
 });
 
+it('refuses a translation longer than the database keeps, as a form error (issue #834)', function () {
+    $this->actingAs($this->translator);
+
+    Livewire::test(TranslationsPage::class)
+        ->callTableAction('translate', 'letter.greeting', ['text' => '[am] synthetic dear :name, '.str_repeat('x', 4000)])
+        ->assertHasTableActionErrors(['text' => 'max']);
+
+    expect(tspNotices())->toBe([])
+        ->and(tspStored('letter.greeting'))->toBe('none');
+});
+
 it('approves another person\'s draft and shows it at once', function () {
     $this->actingAs($this->reviewer);
 

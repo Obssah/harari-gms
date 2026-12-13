@@ -86,7 +86,8 @@ final class AcceptInvitation extends SimplePage
                     ->label(__('The same password again'))
                     ->password()
                     ->autocomplete('new-password')
-                    ->required(),
+                    ->required()
+                    ->maxLength(128),
             ]);
     }
 

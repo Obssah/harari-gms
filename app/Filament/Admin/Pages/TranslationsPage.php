@@ -173,7 +173,7 @@ final class TranslationsPage extends Page implements HasTable
                     ->modalDescription(fn (array $record): string => __('English: :text', ['text' => $record['english']]))
                     ->fillForm(fn (array $record): array => ['text' => $record['text']])
                     ->schema([
-                        Textarea::make('text')->label(__('Translation'))->required()->rows(4)
+                        Textarea::make('text')->label(__('Translation'))->required()->maxLength(4000)->rows(4)
                             ->helperText(__('Keep every placeholder, such as :name, as it is. A different language reviewer approves the translation before citizens see it.')),
                     ])
                     ->action(fn (array $data, array $record, Action $action) => ConsoleChange::run($action, function () use ($data, $record): bool {
