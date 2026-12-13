@@ -469,6 +469,12 @@ A user with several roles sees the union, always inside the exclusion set.
   - For each of the 28, the spend is refused with no grant, with a grant for another action, with a grant for another case, and with a grant more than five minutes old. A grant works once.
 
   Nine mutants were caught: a renamed or dropped spend, merging without its rule, a page asking for no case where the database spends on one, and each condition of `access.use_step_up`.
+- **Result (2026-12-13, #596): item 7, transitions only in their allowed states.** `tests/Staff/CaseTransitionStatesTest.php` puts one case in each of the ten states. One member of staff holds, across the region, every role a staff rule names.
+  - **C05:** the 24 header actions that change a case's state, or ask for or decide such a change, each show only in a state their rule starts from. The page does show them in their own states, so the check can fail.
+  - **Forged requests:** each of the 17 staff transitions is asked for, the way the site would ask, from every state it does not start from: 143 requests in all. The database refuses each one, and the case does not move. The refusal names the action and the state. T20 is refused earlier, because the no-reply period cannot have passed, and an appeal decision is refused earlier, because there is no appeal under review.
+  - **Hidden buttons:** mounting a hidden action is refused, and a mounted action written straight into the Livewire state does not run either.
+
+  Six mutants were caught: the state check dropped from `cases.apply_transition`, the state dropped from `ListCaseTransitions`, and four buttons shown in the wrong states.
 
 ## 9. Findings and open points
 
