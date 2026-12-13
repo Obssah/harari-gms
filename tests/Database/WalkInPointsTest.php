@@ -198,7 +198,7 @@ it('keeps the table to its rules on a row written without the action', function 
         ->and($insert('{1,NULL}'))->toBe('23514')
         ->and($insert('{1,1,1,1,1,1,1,1}'))->toBe('23514')
         ->and($insert('{1}', '12:00', '12:00'))->toBe('23514')
-        ->and(wlkState('TRUNCATE directory.walk_in_points'))->toBe('42501');
+        ->and(wlkState('TRUNCATE directory.walk_in_points CASCADE'))->toBe('42501');
 });
 
 it('shows the citizen the active locations of active offices, by woreda, office and kebele, with translated names', function () {
