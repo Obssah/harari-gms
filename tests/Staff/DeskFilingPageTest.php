@@ -125,7 +125,7 @@ it('is for intake clerks only', function () {
 
     StaffSession::start(session()->driver());
     $this->actingAs($this->clerk)->get('/desk')->assertOk()
-        ->assertSee('File at the desk')->assertSee('The receipt goes only by text to the phone the citizen gives')
+        ->assertSee('File at the desk')->assertSee('The receipt goes only by text to the phone the citizen gives, or to the citizen display you choose')
         ->assertDontSee('Your last filing');
 });
 

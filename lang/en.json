@@ -142,5 +142,19 @@
     "report.scope_office": "Office: :office",
     "report.scope_region": "The whole region",
     "report.title": "Monthly report on grievances, by office",
-    "staff.alert": "Harari GMS: you have :count cases that need attention."
+    "staff.alert": "Harari GMS: you have :count cases that need attention.",
+    "desk_display.title": "Citizen display",
+    "desk_display.enrol.intro": "This screen is not set up yet. An administrator gives you a one-time code. Type it here.",
+    "desk_display.enrol.code": "Set-up code",
+    "desk_display.enrol.submit": "Set up this screen",
+    "desk_display.enrol.failed": "That code did not work. Ask for a new code.",
+    "desk_display.unsupported": "This browser cannot keep a key safely. Use the kiosk browser.",
+    "desk_display.lost": "This screen is no longer set up. Ask an administrator for a new code.",
+    "desk_display.ready": "Ready. Your receipt will show here.",
+    "desk_display.failed": "The receipt could not be shown. Tell the person at the desk.",
+    "desk_display.receipt.heading": "Your receipt",
+    "desk_display.receipt.intro": "Write it down or take a photo of it now. With your PIN, it opens your complaint. It is shown only once.",
+    "desk_display.receipt.clears": "It clears by itself in 3 minutes.",
+    "desk_display.receipt.done": "I have it",
+    "desk_display.name": "This screen: :name"
 }
