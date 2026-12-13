@@ -233,7 +233,9 @@ it('shows the last 3 months by default, and says why when the months cannot be u
     $message = 'Choose a first month no later than the last, at most 12 months apart.';
 
     expect(OfficeScorecardsPage::defaultFrom())->toBe(ospMonth(2)->format('Y-m-d'))
-        ->and($page->instance()->offices(null))->toHaveCount(3)
+        ->and(OfficeScorecardsPage::getNavigationLabel())->toBe('Office scorecards')
+        ->and($page->instance()->offices(null)[$this->officeA]['actions_done'] ?? null)->toBe('4 (2 late)')
+        ->and($page->instance()->offices(ospShow(['from' => '']))[$this->officeA]['actions_done'] ?? null)->toBe('4 (2 late)')
         ->and($page->instance()->problem)->toBeNull()
         ->and($page->instance()->offices(ospShow(['from' => ospMonth(0)->format('Y-m-d'), 'to' => ospMonth(1)->format('Y-m-d')])))->toBe([])
         ->and($page->instance()->problem)->toBe($message)
