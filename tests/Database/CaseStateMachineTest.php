@@ -680,6 +680,60 @@ it('caps transfers by the policy version the case was registered with (#131)', f
         ->and(smAct($this->officer, $this->case, 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_C]))->toBe('T6');
 });
 
+it('shows none of a case to the four excluded personas, in any case table, the audit log or search (data model §11 rule 2)', function () {
+    smToInvestigation($this->case);
+    smRequestInformation($this->officer, $this->case);
+    smCitizen($this->case, 'provide_information');
+    smAct($this->officer, $this->case, 'propose_resolution', 'case_officer', ['reason' => 'remedied']);
+
+    // Each persona holds a role that sees the case, then is excluded from it.
+    // How each exclusion is derived is tested in the parties and declaration tests.
+    $personas = [
+        'reported official' => [smStaff('Reported Official Sm', ['case_officer'], SM_OFFICE_A), 'reported_official'],
+        'their supervisor' => [smStaff('Line Manager Sm', ['supervisor'], SM_OFFICE_A), 'line_manager'],
+        'a declarer' => [smStaff('Declarer Sm', ['case_officer'], SM_OFFICE_A), 'declaration'],
+        'a regional role on the list' => [smStaff('Regional Sm', ['supervisor']), 'manual'],
+    ];
+
+    $tables = DB::select(<<<'SQL'
+        WITH t AS MATERIALIZED (
+          SELECT c.oid, format('%I.%I', n.nspname, c.relname) AS name, CASE WHEN c.oid = 'cases.cases'::regclass THEN 'id' ELSE 'case_id' END AS col
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition AND n.nspname <> 'information_schema' AND n.nspname !~ '^pg_'
+            AND (c.oid = 'cases.cases'::regclass OR EXISTS (
+                  SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'case_id' AND NOT a.attisdropped))
+        )
+        SELECT name, col FROM t WHERE has_column_privilege('gms_staff', t.oid, t.col, 'SELECT') ORDER BY 1
+        SQL);
+    // What $staffId sees of the case: the tables with a row of it, and search hits.
+    $sees = fn (string $staffId): array => $this->asRole('gms_staff', $staffId, function () use ($tables): array {
+        $seen = array_values(array_filter(array_map(
+            fn (object $t): ?string => DB::scalar("SELECT count({$t->col}) FROM {$t->name} WHERE {$t->col} = ?", [$this->case]) > 0 ? $t->name : null,
+            $tables,
+        )));
+        $hits = DB::scalar("SELECT count(*) FROM cases.search_cases('GMS-2019-000501', NULL, NULL, 50) s WHERE s.id = ?", [$this->case]);
+
+        return $hits > 0 ? [...$seen, 'search'] : $seen;
+    });
+
+    $before = [];
+    foreach ($personas as $name => [$staffId, $source]) {
+        $before[$name] = $sees($staffId);
+    }
+    foreach ($personas as [$staffId, $source]) {
+        DB::insert('INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, ?)', [$this->case, $staffId, $source]);
+    }
+    $after = [];
+    foreach ($personas as $name => [$staffId, $source]) {
+        $after[$name] = $sees($staffId);
+    }
+
+    // Before the exclusion each saw the case, so each check could fail.
+    foreach ($before as $name => $seen) {
+        expect($seen)->toContain('cases.cases', 'audit.events', 'messaging.messages', 'messaging.information_requests', 'cases.resolution_proposals', 'search');
+    }
+    expect($after)->toBe(array_fill_keys(array_keys($personas), []))
+        ->and($sees($this->officer))->toContain('cases.cases', 'audit.events', 'search');
 it('keeps an excluded person out in every state and from every staff transition (domain model §1.8 rule 4)', function () {
     $roles = ['triage_officer', 'case_officer', 'supervisor', 'appellate_officer'];
     $excluded = smStaff('Excluded Every Sm', $roles);
