@@ -173,11 +173,13 @@ it('lists each request, open ones first and soonest due, with its due date, exte
 
 it('lets the DPO record a request about a case by its reference, or about a staff member by email', function () {
     $this->actingAs($this->dpo);
+    // Once, so a minute turning during the test cannot make the check below differ.
+    $inPerson = sjpAgo(2);
 
     Livewire::test(SubjectRequestsPage::class)
         ->assertSee('No data-subject request yet.')
         ->callAction('record', data: [
-            'received_at' => sjpAgo(2), 'channel' => 'in_person', 'requester_kind' => 'case_filer',
+            'received_at' => $inPerson, 'channel' => 'in_person', 'requester_kind' => 'case_filer',
             'case_reference' => ' gms-2026-560001 ', 'rights' => ['access', 'portability'], 'summary' => SJP_SUMMARY,
         ])
         ->assertHasNoActionErrors()->assertSee(SJP_SUMMARY)->assertDontSee('No data-subject request yet.');
@@ -198,7 +200,7 @@ it('lets the DPO record a request about a case by its reference, or about a staf
     $register = app(SubjectRequests::class)->list($this->dpo);
     $byChannel = array_column($register, null, 'channel');
     expect($byChannel['in_person'])->toMatchArray(['requester_kind' => 'case_filer', 'case_id' => $this->case, 'staff_user_id' => null, 'rights' => ['access', 'portability']])
-        ->and(CarbonImmutable::parse($byChannel['in_person']['received_at'])->equalTo(CarbonImmutable::parse(sjpAgo(2), EthiopianCalendar::timezone())))->toBeTrue()
+        ->and(CarbonImmutable::parse($byChannel['in_person']['received_at'])->equalTo(CarbonImmutable::parse($inPerson, EthiopianCalendar::timezone())))->toBeTrue()
         ->and($byChannel['email'])->toMatchArray(['requester_kind' => 'staff_member', 'case_id' => null, 'staff_user_id' => $this->admin->id])
         ->and($byChannel['phone'])->toMatchArray(['requester_kind' => 'other', 'case_id' => null, 'staff_user_id' => null]);
 });
