@@ -294,6 +294,7 @@ Filament reads Eloquent models directly, not through our API. Every place Filame
 - `tests/Staff/PanelFeaturesOffTest.php`: both panels have no search provider, no database notifications, no broadcasts and no resources; My work and an admin page carry no global search field and no database-notifications component. It fails when the staff panel's lines are taken out.
 - `tests/Architecture/FilamentSearchTest.php`: no relation manager, no global search provider, and no use of Filament's global search or database-notifications components in App. It fails on a relation manager.
 - Staff search stays on C04, through the same scope (ADR-0005). Bulk actions: FilamentWritesTest item 2.
+- **Result (2026-12-13, #715): §10 item 6, each Filament upgrade.** `tests/Architecture/FilamentUpgradeReviewTest.php` holds the Filament and Livewire versions last reviewed against this table (Filament 5.12.5, Livewire 4.4.12) and fails when `composer.lock` moves one of them, drops one, or adds a package that requires Filament or Livewire (a plugin). Its header lists the review: the release notes since the reviewed version, `tests/Staff/ExclusionLeakTest.php`, `tests/Staff/PanelFeaturesOffTest.php`, `FilamentSearchTest` and `FilamentWritesTest`, then a new list and a Result here. Composer packages are not in Dependabot, so upgrades are made by hand and meet the test in CI. Item 6 stays Medium: the review is by people.
 
 ### 6.4 Break-glass unseal (AS1)
 The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
