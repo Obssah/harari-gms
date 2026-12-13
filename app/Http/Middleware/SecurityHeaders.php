@@ -12,6 +12,7 @@
  * - frame-src 'none': the GMS embeds no frames.
  * - Referrer-Policy is no-referrer (ASVS mapping V3.4).
  * - Cross-Origin-Resource-Policy: same-origin added.
+ * - Violations are reported to the site's own endpoint (issue #838).
  */
 
 namespace App\Http\Middleware;
@@ -31,9 +32,20 @@ use Symfony\Component\HttpFoundation\Response;
  * nonce with Vite::cspNonce(). The staff site gets its own policy, because
  * it is a separate host with its own needs (ADR-0020). A policy set by a
  * controller, such as a sandbox for an evidence preview, is kept.
+ *
+ * Each policy sends its violations to the site's own endpoint, never to
+ * another origin (ASVS V3.4; issue #838): report-to names the
+ * Reporting-Endpoints entry "csp", and report-uri the same path for
+ * browsers without the Reporting API. CspReportController logs them.
  */
 final class SecurityHeaders
 {
+    /** Where the citizen site's browsers report CSP violations. */
+    public const CITIZEN_REPORTS = '/csp-reports/citizen';
+
+    /** Where the staff site's browsers report CSP violations. */
+    public const STAFF_REPORTS = '/csp-reports/staff';
+
     public function handle(Request $request, Closure $next): Response
     {
         $nonce = Str::random(32);
@@ -44,9 +56,9 @@ final class SecurityHeaders
         $headers = $response->headers;
 
         if (! $headers->has('Content-Security-Policy')) {
-            $headers->set('Content-Security-Policy', Site::current() === Site::Staff
-                ? self::staffPolicy($nonce)
-                : self::citizenPolicy($nonce));
+            $staff = Site::current() === Site::Staff;
+            $headers->set('Content-Security-Policy', $staff ? self::staffPolicy($nonce) : self::citizenPolicy($nonce));
+            $headers->set('Reporting-Endpoints', 'csp="'.($staff ? self::STAFF_REPORTS : self::CITIZEN_REPORTS).'"');
         }
 
         $headers->set('X-Content-Type-Options', 'nosniff');
@@ -85,6 +97,8 @@ final class SecurityHeaders
             "form-action 'self'",
             "frame-ancestors 'none'",
             'upgrade-insecure-requests',
+            'report-uri '.self::CITIZEN_REPORTS,
+            'report-to csp',
         ]);
     }
 
@@ -117,6 +131,8 @@ final class SecurityHeaders
             "form-action 'self'",
             "frame-ancestors 'none'",
             'upgrade-insecure-requests',
+            'report-uri '.self::STAFF_REPORTS,
+            'report-to csp',
         ]);
     }
 }

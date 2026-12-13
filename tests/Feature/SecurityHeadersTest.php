@@ -24,6 +24,10 @@ function cspExternalSources(string $policy): array
 
     foreach (explode(';', $policy) as $directive) {
         $parts = preg_split('/\s+/', trim($directive), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // Where reports go is not a source; CspReportTest checks it is this site's own path.
+        if (in_array($parts[0] ?? '', ['report-uri', 'report-to'], true)) {
+            continue;
+        }
         foreach (array_slice($parts, 1) as $source) {
             if (preg_match($allowed, $source) !== 1) {
                 $found[] = $source;
