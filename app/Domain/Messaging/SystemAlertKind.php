@@ -32,4 +32,7 @@ enum SystemAlertKind: string
 
     /** A staff member opened at least 50 different cases since midnight in Addis Ababa, and at least three times their average day over the 7 days before (TM-5.4; Q198). One alert, dated at the case that put the latest of them over the line; tries is how many staff members are over it, failed the most cases one of them opened. It names nobody. For the DPO. */
     case CaseViewsUnusual = 'case_views_unusual';
+
+    /** In a 5-minute bucket of the past hour, wrong PINs and receipts that match nothing together reached five times the usual 5 minutes of the 7 days before, and at least 20 (threat model §6.1 control 5, TM-3.1; Q199). One alert, dated at the latest such bucket; tries is its wrong PINs, failed its unknown receipts. For administrators. */
+    case ReceiptGuessing = 'receipt_guessing';
 }

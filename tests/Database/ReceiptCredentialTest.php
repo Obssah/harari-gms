@@ -163,6 +163,34 @@ it('treats an unknown receipt like a known one: same answer, same lock (control 
         ->and($this->open->handle($unknown, '492107')->outcome)->toBe(ReceiptOutcome::Locked);
 });
 
+it('counts each wrong PIN checked and each receipt that matches nothing, in 5-minute buckets, and nothing more (control 5, #717)', function () {
+    $count = fn (): array => (array) DB::selectOne(
+        'SELECT coalesce(sum(wrong_pins), 0)::integer AS wrong, coalesce(sum(unknown_lookups), 0)::integer AS unknown,
+                bool_and(bucket = date_bin(\'5 minutes\', bucket, timestamptz \'2000-01-01 00:00:00+00\')) IS NOT FALSE AS aligned
+         FROM identity.receipt_guesses',
+    );
+
+    // Three wrong, the right one, then five wrong (the fifth locks) and two refused while locked.
+    foreach (range(1, 3) as $n) {
+        $this->open->handle($this->code->display(), '000001');
+    }
+    expect($this->open->handle($this->code->display(), '492107')->outcome)->toBe(ReceiptOutcome::Opened);
+    foreach (range(1, 7) as $n) {
+        $this->open->handle($this->code->display(), '000001');
+    }
+    // Six tries of a receipt that does not exist, locked or not, and a mistyped one that never reaches the database.
+    $unknown = ReceiptCode::generate()->display();
+    foreach (range(1, 6) as $n) {
+        $this->open->handle($unknown, '492107');
+    }
+    expect($this->open->handle('not-a-receipt', '492107')->outcome)->toBe(ReceiptOutcome::Mistyped);
+
+    expect($count())->toBe(['wrong' => 8, 'unknown' => 6, 'aligned' => true])
+        ->and(array_column(DB::select(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = 'identity' AND table_name = 'receipt_guesses' ORDER BY column_name",
+        ), 'column_name'))->toBe(['bucket', 'unknown_lookups', 'wrong_pins']);
+});
+
 it('gives staff and the citizen site no way to read or reset a receipt (control 4c)', function (string $role, string $sql) {
     expect($this->asRole($role, null, fn () => $this->isDenied(fn () => DB::statement($sql))))->toBeTrue();
 })->with([
@@ -171,6 +199,9 @@ it('gives staff and the citizen site no way to read or reset a receipt (control 
     ['gms_staff', "SELECT * FROM citizen.receipt_lookup('x')"],
     ['gms_citizen', 'SELECT * FROM identity.receipts'],
     ['gms_citizen', 'SELECT * FROM identity.proof_secrets'],
+    ['gms_citizen', 'SELECT * FROM identity.receipt_guesses'],
+    ['gms_citizen', 'SELECT identity.count_receipt_guess(true)'],
+    ['gms_staff', 'SELECT * FROM identity.receipt_guesses'],
     ['gms_citizen', 'UPDATE identity.receipts SET locked_until = NULL'],
     ['gms_citizen', "SELECT identity.make_proof(gen_random_uuid(), gen_random_uuid(), now() + interval '1 hour')"],
     ['gms_citizen', 'SELECT identity.rotate_proof_secret()'],

@@ -2716,3 +2716,14 @@ Migration `2026_12_10_016500_alert_on_unusual_case_views.php` (threat model TM-5
 - `App\Domain\Messaging\SystemAlertKind::CaseViewsUnusual` and the label on the Notifications page.
 
 `tests/Database/StaffSystemAlertsTest.php` covers it. `down()` restores the 016300 function text byte for byte and drops the index.
+
+## Counting receipt guesses (issue #717)
+Migration `2026_12_10_016600_alert_on_receipt_guessing.php` (threat model §6.1 control 5, TM-3.1; ADR-0017; Q199).
+
+- **`identity.receipt_guesses`**: per 5-minute bucket (on a 5-minute mark), `wrong_pins` and `unknown_lookups`. Counts only. RLS on and forced; no role has rights on it.
+- **`identity.count_receipt_guess(p_unknown)`** adds one to the current bucket. Only the owner's functions call it.
+- **`citizen.receipt_attempt`** counts each wrong PIN it checks (not tries refused while locked); otherwise as in 016200. **`citizen.receipt_lookup`** becomes plpgsql and counts a lookup that finds no receipt; its result is unchanged.
+- **`messaging.staff_system_alerts_at`** gains `receipt_guessing`, for administrators: the latest bucket of the past hour whose two counts together reach five times the usual bucket of the 7 days before (up to an hour ago, 2004 buckets) and at least 20. `tries` is its wrong PINs, `failed` its unknown receipts.
+- `App\Domain\Messaging\SystemAlertKind::ReceiptGuessing` and the label on the Notifications page.
+
+`tests/Database/ReceiptCredentialTest.php` and `tests/Database/StaffSystemAlertsTest.php` cover it. `down()` restores the 016500 alert text, the 016200 `receipt_attempt` text and the 000900 `receipt_lookup` text byte for byte, and drops the table and function.

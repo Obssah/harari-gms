@@ -144,6 +144,15 @@ function sysViews(string $staffId, int $cases, string $from, int $everySeconds =
     DB::statement('ALTER TABLE audit.events ENABLE TRIGGER events_chain');
 }
 
+/** The receipt guesses counted in the 5 minutes from $bucket (an SQL time on a 5-minute mark). */
+function sysGuesses(string $bucket, int $wrongPins, int $unknown): void
+{
+    DB::insert(
+        "INSERT INTO identity.receipt_guesses (bucket, wrong_pins, unknown_lookups) VALUES (({$bucket})::timestamptz, ?, ?)",
+        [$wrongPins, $unknown],
+    );
+}
+
 function sysUpload(string $case, int $bytes, string $at, string $actor = 'citizen'): void
 {
     $item = (string) DB::scalar(
@@ -437,6 +446,57 @@ it('shows the DPO today\'s unusual case openings, without naming the staff membe
         ->and($items[0])->toMatchArray(['tries' => 1, 'failed' => 52, 'eth_year' => null, 'days' => null, 'channel' => null, 'unread' => true])
         ->and(NotificationsPage::alertLabel($items[0]))
         ->toBe('Staff members over the line today: 1. Each opened at least 50 cases, three times their usual day or more; the most by one person was 52. The audit log lists each opening as case.viewed.');
+});
+
+it('tells administrators when receipts are guessed in 5 minutes, with no usual to compare (§6.1 control 5; Q199)', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    $dpo = sysStaff('Dpo Sys', 'dpo');
+
+    sysGuesses("'2027-07-01 09:50:00+03'", 12, 7);
+    expect(sysAlerts($admin))->toBe([]);
+
+    // 20 in one bucket reaches it; the alert is dated at the bucket.
+    sysGuesses("'2027-07-01 09:55:00+03'", 15, 5);
+    expect(sysAlerts($admin))->toBe(['receipt_guessing 15 /5 @ 2027-07-01 09:55:00+03'])
+        ->and(sysAlerts($dpo))->toBe([])
+        // A bucket after the time asked does not count.
+        ->and(sysAlerts($admin, '2027-07-01 09:54:59+03'))->toBe([])
+        // An hour later it is gone.
+        ->and(sysAlerts($admin, '2027-07-01 10:55:00+03'))->toBe([]);
+});
+
+it('tells administrators only at five times the usual 5 minutes of the 7 days before (§6.1 control 5; Q199)', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+
+    // 20040 guesses in the 7 days up to an hour ago, 2004 buckets: 10 a bucket is usual, so the line is 50.
+    sysGuesses("'2027-06-28 10:00:00+03'", 19040, 0);
+    sysGuesses("'2027-07-01 09:00:00+03'", 0, 1000);
+    // More than 7 days ago is not part of the usual.
+    sysGuesses("'2027-06-24 10:00:00+03'", 1000000, 0);
+    sysGuesses("'2027-07-01 09:30:00+03'", 30, 19);
+    expect(sysAlerts($admin))->toBe([]);
+
+    sysGuesses("'2027-07-01 09:45:00+03'", 25, 25);
+    expect(sysAlerts($admin))->toBe(['receipt_guessing 25 /25 @ 2027-07-01 09:45:00+03']);
+
+    // The latest bucket over the line is the one shown, so the alert is unread again.
+    sysGuesses("'2027-07-01 09:50:00+03'", 0, 60);
+    expect(sysAlerts($admin))->toBe(['receipt_guessing 0 /60 @ 2027-07-01 09:50:00+03']);
+});
+
+it('shows administrators the guessing, without a receipt or an address', function () {
+    $admin = StaffUser::query()->findOrFail(sysStaff('Administrator Sys', 'administrator'));
+    sysGuesses("date_bin('5 minutes', now(), timestamptz '2000-01-01 00:00:00+00')", 20, 3);
+
+    $items = array_values(array_filter(
+        (new ListSystemAlerts)->handle($admin)['items'],
+        fn (array $item): bool => $item['kind'] === SystemAlertKind::ReceiptGuessing,
+    ));
+
+    expect($items)->toHaveCount(1)
+        ->and($items[0])->toMatchArray(['tries' => 20, 'failed' => 3, 'eth_year' => null, 'days' => null, 'channel' => null, 'unread' => true])
+        ->and(NotificationsPage::alertLabel($items[0]))
+        ->toBe('Receipts may be being guessed: in the 5 minutes from the time shown, 20 wrong PINs and 3 receipts that do not exist were tried, five times the usual or more. Each receipt locks after 5 wrong PINs; the hosting team can look at the traffic at the edge.');
 });
 
 it('shows nothing to a disabled administrator or someone without a staff id', function () {

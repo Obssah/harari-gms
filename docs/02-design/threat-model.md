@@ -254,6 +254,7 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
   - The same measurement at the production cost, on the production VM, waits for staging (Q30).
 
 **Residual:** an attacker needs both a database copy and use of OpenBao's `receipt-pepper` key to attempt offline guessing, and then still faces about 2⁸⁰ receipts per PIN combination. Online guessing is bounded by control 4. Rated **Low**.
+- **Result (2026-12-13, #717): control 5, the guessing alert in the GMS.** `identity.receipt_guesses` counts, per 5 minutes, the wrong PINs checked on known receipts and the receipt lookups that matched nothing, inside `citizen.receipt_attempt` and `citizen.receipt_lookup`, so the citizen site makes no extra call and a right and a wrong PIN still take the same time. It holds counts only. Administrators get a system alert `receipt_guessing` when a 5-minute bucket of the past hour reaches five times the usual bucket of the 7 days before, and at least 20 (Q199). `tests/Database/ReceiptCredentialTest.php` "counts each wrong PIN checked and each receipt that matches nothing" and `tests/Database/StaffSystemAlertsTest.php` (three tests; 11 mutations caught). Still to come: 5a on staging and 5b, the page to the on-call officer through Alertmanager (Q30).
 
 ### 6.2 DEV-2: the staff second factor (LEG-39 vs ADR-0023)
 - **The conflict.** ASVS **V6.3.3** at L3 requires that one factor is **hardware-based**, and LEG-39 asks for a phishing-resistant factor for admins and identity-vault roles. ADR-0023 ships **TOTP** at launch, with passkeys in v1.1.
