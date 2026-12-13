@@ -12,7 +12,7 @@ use Illuminate\Testing\TestResponse;
 | translator's work, and none of it is legal advice.
 */
 
-function rtpStaff(string $name, string $role, ?string $locale = null): StaffUser
+function rgpStaff(string $name, string $role, ?string $locale = null): StaffUser
 {
     $id = test()->staff($name);
     DB::insert(
@@ -24,14 +24,14 @@ function rtpStaff(string $name, string $role, ?string $locale = null): StaffUser
 }
 
 /** Save and approve a page in a language, by two different people. */
-function rtpApproved(string $page, string $locale, string $title, string $body): void
+function rgpApproved(string $page, string $locale, string $title, string $body): void
 {
     $pages = app(CitizenPages::class);
     $pages->save($locale === 'en' ? test()->owner : test()->translator, $page, $locale, $title, $body);
     $pages->approve($locale === 'en' ? test()->enReviewer : test()->amReviewer, $page, $locale);
 }
 
-function rtpGet(string $uri): TestResponse
+function rgpGet(string $uri): TestResponse
 {
     return test()->asRole('gms_citizen', null, fn () => test()->get($uri));
 }
@@ -39,31 +39,31 @@ function rtpGet(string $uri): TestResponse
 beforeEach(function () {
     $this->granter = $this->staff('Granter Rtp');
     $this->approver = $this->staff('Approver Rtp');
-    $this->owner = rtpStaff('Content Owner Rtp', 'content_owner');
-    $this->enReviewer = rtpStaff('Reviewer En Rtp', 'language_reviewer', 'en');
-    $this->translator = rtpStaff('Translator Am Rtp', 'translator', 'am');
-    $this->amReviewer = rtpStaff('Reviewer Am Rtp', 'language_reviewer', 'am');
+    $this->owner = rgpStaff('Content Owner Rtp', 'content_owner');
+    $this->enReviewer = rgpStaff('Reviewer En Rtp', 'language_reviewer', 'en');
+    $this->translator = rgpStaff('Translator Am Rtp', 'translator', 'am');
+    $this->amReviewer = rgpStaff('Reviewer Am Rtp', 'language_reviewer', 'am');
 });
 
 it('says the pages are not there yet until an English is approved, and links the tasks', function () {
-    $html = (string) rtpGet('/en/rights')->assertOk()->getContent();
+    $html = (string) rgpGet('/en/rights')->assertOk()->getContent();
 
     expect($html)->toContain('data-pages="none"')
         ->and($html)->toContain(e(__('rights.none', [], 'en')))
         ->and($html)->not->toContain('data-pages="list"')
         ->and($html)->toContain('<a href="'.url('/en/file').'">'.e(__('rights.file_link', [], 'en')).'</a>');
 
-    rtpGet('/en/pages/rights')->assertNotFound()
+    rgpGet('/en/pages/rights')->assertNotFound()
         ->assertSee('data-page="missing"', escape: false)
         ->assertSee(__('api.pages.not_found', [], 'en'));
 });
 
 it('lists the approved pages in the site order, each in the page language where translated', function () {
-    rtpApproved('help', 'en', 'Help', 'How to use this site.');
-    rtpApproved('rights', 'en', 'Your rights', 'You may complain without giving your name.');
-    rtpApproved('rights', 'am', 'መብቶችዎ', 'ስምዎን ሳይሰጡ ቅሬታ ማቅረብ ይችላሉ።');
+    rgpApproved('help', 'en', 'Help', 'How to use this site.');
+    rgpApproved('rights', 'en', 'Your rights', 'You may complain without giving your name.');
+    rgpApproved('rights', 'am', 'መብቶችዎ', 'ስምዎን ሳይሰጡ ቅሬታ ማቅረብ ይችላሉ።');
 
-    $html = (string) rtpGet('/am/rights')->assertOk()->getContent();
+    $html = (string) rgpGet('/am/rights')->assertOk()->getContent();
 
     $rights = strpos($html, 'data-page="rights"');
     $help = strpos($html, 'data-page="help"');
@@ -75,10 +75,10 @@ it('lists the approved pages in the site order, each in the page language where 
 });
 
 it('shows a page as plain text in paragraphs, with the day it was approved and the other pages', function () {
-    rtpApproved('rights', 'en', 'Your rights', "You may complain without giving your name.\nOn any day.\n\n  \n\nNobody may punish you for <b>complaining</b>.");
-    rtpApproved('privacy', 'en', 'Privacy notice', 'We keep your data in Ethiopia.');
+    rgpApproved('rights', 'en', 'Your rights', "You may complain without giving your name.\nOn any day.\n\n  \n\nNobody may punish you for <b>complaining</b>.");
+    rgpApproved('privacy', 'en', 'Privacy notice', 'We keep your data in Ethiopia.');
 
-    $html = (string) rtpGet('/en/pages/rights')->assertOk()->getContent();
+    $html = (string) rgpGet('/en/pages/rights')->assertOk()->getContent();
 
     expect($html)->toContain('<article class="page-text" lang="en" data-page="rights">')
         ->and($html)->toContain('<h1>Your rights</h1>')
@@ -93,36 +93,36 @@ it('shows a page as plain text in paragraphs, with the day it was approved and t
 });
 
 it('shows the English with its language and says so when the page language has no approved translation', function () {
-    rtpApproved('rights', 'en', 'Your rights', 'You may complain without giving your name.');
+    rgpApproved('rights', 'en', 'Your rights', 'You may complain without giving your name.');
 
-    $html = (string) rtpGet('/am/pages/rights')->assertOk()->getContent();
+    $html = (string) rgpGet('/am/pages/rights')->assertOk()->getContent();
     expect($html)->toContain('<article class="page-text" lang="en" data-page="rights">')
         ->and($html)->toContain(e(__('rights.not_translated', [], 'am')))
         ->and($html)->toContain('<html lang="am">');
 
-    rtpApproved('rights', 'am', 'መብቶችዎ', 'ስምዎን ሳይሰጡ ቅሬታ ማቅረብ ይችላሉ።');
-    $html = (string) rtpGet('/am/pages/rights')->assertOk()->getContent();
+    rgpApproved('rights', 'am', 'መብቶችዎ', 'ስምዎን ሳይሰጡ ቅሬታ ማቅረብ ይችላሉ።');
+    $html = (string) rgpGet('/am/pages/rights')->assertOk()->getContent();
     expect($html)->toContain('<article class="page-text" lang="am" data-page="rights">')
         ->and($html)->toContain('<p>ስምዎን ሳይሰጡ ቅሬታ ማቅረብ ይችላሉ።</p>')
         ->and($html)->not->toContain('data-page="language"');
 
     // A new English makes the old translation stale: back to the English.
-    rtpApproved('rights', 'en', 'Your rights', 'You may complain without giving your name, by phone too.');
-    expect((string) rtpGet('/am/pages/rights')->getContent())->toContain('lang="en" data-page="rights"');
+    rgpApproved('rights', 'en', 'Your rights', 'You may complain without giving your name, by phone too.');
+    expect((string) rgpGet('/am/pages/rights')->getContent())->toContain('lang="en" data-page="rights"');
 });
 
 it('is a 404 for an unknown page, and for a page whose English is still a draft', function () {
-    rtpApproved('help', 'en', 'Help', 'How to use this site.');
+    rgpApproved('help', 'en', 'Help', 'How to use this site.');
     app(CitizenPages::class)->save($this->owner, 'privacy', 'en', 'Privacy notice', 'A draft.');
 
-    rtpGet('/en/pages/privacy')->assertNotFound()->assertSee(__('api.pages.not_found', [], 'en'))
+    rgpGet('/en/pages/privacy')->assertNotFound()->assertSee(__('api.pages.not_found', [], 'en'))
         ->assertSee('<a href="'.url('/en/pages/help').'" lang="en">Help</a>', escape: false);
-    rtpGet('/en/pages/nonsense')->assertNotFound();
-    rtpGet('/en/pages/Rights')->assertNotFound();
+    rgpGet('/en/pages/nonsense')->assertNotFound();
+    rgpGet('/en/pages/Rights')->assertNotFound();
 });
 
 it('links the rights, privacy, help and accessibility pages from every page footer, and home rights is a task', function () {
-    $html = (string) rtpGet('/om/emergency')->assertOk()->getContent();
+    $html = (string) rgpGet('/om/emergency')->assertOk()->getContent();
 
     expect($html)->toContain('<ul class="footer-links">')
         ->and($html)->toContain('<a href="'.url('/om/rights').'">')
@@ -130,5 +130,5 @@ it('links the rights, privacy, help and accessibility pages from every page foot
         ->and($html)->toContain('<a href="'.url('/om/pages/help').'">')
         ->and($html)->toContain('<a href="'.url('/om/pages/accessibility').'">');
 
-    expect((string) rtpGet('/en')->getContent())->toContain('<a href="'.url('/en/rights').'">'.e(__('home.rights', [], 'en')).'</a>');
+    expect((string) rgpGet('/en')->getContent())->toContain('<a href="'.url('/en/rights').'">'.e(__('home.rights', [], 'en')).'</a>');
 });
