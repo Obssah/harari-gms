@@ -1,7 +1,6 @@
 <?php
 
 use App\Support\Locale\Locales;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 
 /*
@@ -67,24 +66,15 @@ it('lists a hidden language only while the visitor is reading it', function () {
         ->assertSee('<a href="'.url('/har').'" lang="har" hreflang="har" aria-current="true">'.e(Locales::nativeName('har')).'</a>', escape: false);
 });
 
-it('shows the three tasks, each a link once its screens exist and marked as coming until then', function () {
+it('shows the three tasks, each a link to its screens', function () {
     $html = (string) $this->get('/en')->assertOk()->getContent();
 
-    foreach (['file', 'track', 'rights'] as $task) {
+    foreach (['file' => '/en/file', 'track' => '/en/track', 'rights' => '/en/rights'] as $task => $path) {
         expect($html)->toContain('data-task="'.$task.'"')
-            ->and($html)->toContain(e(__('home.'.$task, [], 'en')))
+            ->and($html)->toContain('<a href="'.url($path).'">'.e(__('home.'.$task, [], 'en')).'</a>')
             ->and($html)->toContain(e(__('home.'.$task.'_text', [], 'en')));
     }
-    expect(substr_count($html, e(__('home.soon', [], 'en'))))->toBe(1)
-        ->and($html)->toContain('<a href="'.url('/en/file').'">'.e(__('home.file', [], 'en')).'</a>')
-        ->and($html)->toContain('<a href="'.url('/en/track').'">'.e(__('home.track', [], 'en')).'</a>');
-
-    Route::get('{locale}/rights', fn () => 'synthetic rights page')->name('citizen.rights');
-    Route::getRoutes()->refreshNameLookups();
-
-    $html = (string) $this->get('/en')->assertOk()->getContent();
-    expect($html)->toContain('<a href="'.url('/en/rights').'">'.e(__('home.rights', [], 'en')).'</a>')
-        ->and($html)->not->toContain(e(__('home.soon', [], 'en')));
+    expect($html)->not->toContain(e(__('home.soon', [], 'en')));
 });
 
 it('states the four promises of the Gate D home page', function () {

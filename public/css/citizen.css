@@ -246,6 +246,14 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); }
 .site-footer .wrap { padding-block: var(--s5); }
 .site-footer p { margin: 0; max-width: 48rem; }
+.footer-links { list-style: none; margin: var(--s3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
+.footer-links a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.page-text { margin: 0 0 var(--s4); }
+.page-text p { white-space: pre-line; overflow-wrap: anywhere; }
+.page-list { margin: var(--s5) 0 var(--s4); padding-top: var(--s4); border-top: 1px solid var(--line); }
+.page-list h2 { font-size: var(--fs-lg); }
+.page-list ul { margin: 0; padding-left: var(--s5); display: grid; gap: var(--s1); }
+.page-list a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
 @media (max-width: 30rem) {
   h1, .hero h1 { font-size: var(--fs-xl); }

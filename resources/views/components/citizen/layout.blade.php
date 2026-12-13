@@ -31,6 +31,12 @@
     <footer class="site-footer">
         <div class="wrap">
             <p>{{ __('site.privacy') }}</p>
+            <ul class="footer-links">
+                <li><a href="{{ route('citizen.rights') }}">{{ __('rights.title') }}</a></li>
+                <li><a href="{{ route('citizen.page', ['page' => 'privacy']) }}">{{ __('site.privacy_link') }}</a></li>
+                <li><a href="{{ route('citizen.page', ['page' => 'help']) }}">{{ __('site.help_link') }}</a></li>
+                <li><a href="{{ route('citizen.page', ['page' => 'accessibility']) }}">{{ __('site.accessibility_link') }}</a></li>
+            </ul>
         </div>
     </footer>
 </body>

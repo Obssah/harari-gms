@@ -29,6 +29,7 @@ use App\Http\Controllers\Citizen\OpenTrackedReceipt;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
 use App\Http\Controllers\Citizen\ReferralsPage;
+use App\Http\Controllers\Citizen\RightsPages;
 use App\Http\Controllers\Citizen\TrackedCaseActions;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCasePage;
@@ -98,6 +99,9 @@ Route::prefix('{locale}')
         // "Is this the right place?" and where else to go (screens A02, A03; issue #852; Q241).
         Route::get('file', FilePage::class)->name('citizen.file');
         Route::get('where-else', ReferralsPage::class)->name('citizen.referrals');
+        // Your rights and policies, and help (screens A27, A29; issue #854; Q242): approved texts only (Q131).
+        Route::get('rights', [RightsPages::class, 'index'])->name('citizen.rights');
+        Route::get('pages/{page}', [RightsPages::class, 'show'])->where('page', '[a-z_]{1,40}')->name('citizen.page');
         // Track a grievance with its receipt and PIN (screens A16, A16b, A17; issue #846; Q238).
         // The proofs stay in the server-side session; every page is no-store.
         Route::middleware(NoStore::class)->group(function (): void {

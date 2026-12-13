@@ -337,5 +337,17 @@
     "referrals.kind.court": "",
     "referrals.kind.court.text": "",
     "referrals.kind.other": "",
-    "referrals.kind.other.text": ""
+    "referrals.kind.other.text": "",
+    "rights.title": "",
+    "rights.lead": "",
+    "rights.none": "",
+    "rights.file": "",
+    "rights.file_link": "",
+    "rights.not_translated": "",
+    "rights.approved": "",
+    "rights.other": "",
+    "rights.all": "",
+    "site.privacy_link": "",
+    "site.help_link": "",
+    "site.accessibility_link": ""
 }

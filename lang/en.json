@@ -337,5 +337,17 @@
     "referrals.kind.court": "Courts",
     "referrals.kind.court.text": "Matters already before a court, or that need a judge's decision.",
     "referrals.kind.other": "Other bodies",
-    "referrals.kind.other.text": "Other places that may help."
+    "referrals.kind.other.text": "Other places that may help.",
+    "rights.title": "Your rights and policies",
+    "rights.lead": "How you are protected, what we can handle, how we use your data, and how to get help.",
+    "rights.none": "These pages are not available yet. You can still file a grievance or call the hotline.",
+    "rights.file": "Ready to file?",
+    "rights.file_link": "Is this the right place?",
+    "rights.not_translated": "This page is not yet translated into your language, so it is shown in the language it was approved in.",
+    "rights.approved": "Approved on :date",
+    "rights.other": "Other pages",
+    "rights.all": "All rights and policy pages",
+    "site.privacy_link": "Privacy notice",
+    "site.help_link": "Help",
+    "site.accessibility_link": "Accessibility"
 }

@@ -337,5 +337,17 @@
     "referrals.kind.court": "ፍርድ ቤቶች",
     "referrals.kind.court.text": "አስቀድሞ በፍርድ ቤት ያሉ ወይም የዳኛ ውሳኔ የሚያስፈልጋቸው ጉዳዮች።",
     "referrals.kind.other": "ሌሎች አካላት",
-    "referrals.kind.other.text": "ሊረዱ የሚችሉ ሌሎች ቦታዎች።"
+    "referrals.kind.other.text": "ሊረዱ የሚችሉ ሌሎች ቦታዎች።",
+    "rights.title": "መብቶችዎ እና ፖሊሲዎች",
+    "rights.lead": "እንዴት እንደሚጠበቁ፣ ምን ማስተናገድ እንደምንችል፣ መረጃዎን እንዴት እንደምንጠቀም እና እርዳታ እንዴት እንደሚያገኙ።",
+    "rights.none": "እነዚህ ገጾች ገና አልቀረቡም። አሁንም ቅሬታ ማቅረብ ወይም የስልክ መስመሩን መደወል ይችላሉ።",
+    "rights.file": "ለማቅረብ ዝግጁ ነዎት?",
+    "rights.file_link": "ትክክለኛው ቦታ ነው?",
+    "rights.not_translated": "ይህ ገጽ ገና ወደ ቋንቋዎ አልተተረጎመም፤ ስለዚህ በጸደቀበት ቋንቋ ይታያል።",
+    "rights.approved": "የጸደቀበት ቀን፦ :date",
+    "rights.other": "ሌሎች ገጾች",
+    "rights.all": "ሁሉም የመብትና የፖሊሲ ገጾች",
+    "site.privacy_link": "የግላዊነት ማስታወቂያ",
+    "site.help_link": "እርዳታ",
+    "site.accessibility_link": "ተደራሽነት"
 }
