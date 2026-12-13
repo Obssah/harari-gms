@@ -158,5 +158,14 @@
     "desk_display.receipt.intro": "አሁኑኑ ይጻፉት ወይም ፎቶ ያንሱት። ከፒንዎ ጋር ቅሬታዎን ይከፍታል። የሚታየው አንድ ጊዜ ብቻ ነው።",
     "desk_display.receipt.clears": "በ3 ደቂቃ ውስጥ በራሱ ይጠፋል።",
     "desk_display.receipt.done": "ወስጃለሁ",
-    "desk_display.name": "ይህ ስክሪን፦ :name"
+    "desk_display.name": "ይህ ስክሪን፦ :name",
+    "receipt_sheet.title": "የቅሬታ ደረሰኝዎ",
+    "receipt_sheet.receipt": "ደረሰኝ",
+    "receipt_sheet.tag": "የማሳወቂያ መለያ",
+    "receipt_sheet.tag_note": "የምንልክልዎ የጽሑፍ መልዕክቶችና ኢሜይሎች ቅሬታዎን የሚጠሩት በዚህ መለያ ብቻ ነው። ቅሬታው ስለምን እንደሆነ በፍጹም አይገልጹም።",
+    "receipt_sheet.keep": "ይህን ወረቀት ሌላ ሰው በማያየው ቦታ ያስቀምጡ። ደረሰኙ ከፒንዎ ጋር ቅሬታዎን ይከፍታል።",
+    "receipt_sheet.pin": "ፒንዎ በዚህ ወረቀት ላይ የለም። እዚህ በፍጹም አይጻፉት፤ ሠራተኞችን ጨምሮ ለማንም አይንገሩ።",
+    "receipt_sheet.never": "ፒንዎን በስልክ፣ በጽሑፍ መልዕክት ወይም በኢሜይል በፍጹም አንጠይቅም።",
+    "receipt_sheet.open": "ቅሬታዎን ለመከታተል የቅሬታ ድረ-ገጹን ወይም መተግበሪያውን ከፍተው ደረሰኙን እና ፒንዎን ያስገቡ።",
+    "receipt_sheet.lost": "ደረሰኙ ከጠፋብዎ ማንም ሊፈልግልዎ አይችልም። ስምዎን ሳይገልጹ ካቀረቡ፣ ወደ ቅሬታዎ የሚመልስዎ ብቸኛው መንገድ እሱ ነው።"
 }

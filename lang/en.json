@@ -158,5 +158,14 @@
     "desk_display.receipt.intro": "Write it down or take a photo of it now. With your PIN, it opens your complaint. It is shown only once.",
     "desk_display.receipt.clears": "It clears by itself in 3 minutes.",
     "desk_display.receipt.done": "I have it",
-    "desk_display.name": "This screen: :name"
+    "desk_display.name": "This screen: :name",
+    "receipt_sheet.title": "Your grievance receipt",
+    "receipt_sheet.receipt": "Receipt",
+    "receipt_sheet.tag": "Notice tag",
+    "receipt_sheet.tag_note": "Our text messages and emails name your grievance only by this tag. They never say what it is about.",
+    "receipt_sheet.keep": "Keep this paper where no one else can see it. With your PIN, the receipt opens your grievance.",
+    "receipt_sheet.pin": "Your PIN is not on this paper. Never write it here, and never tell it to anyone, staff included.",
+    "receipt_sheet.never": "We never ask for your PIN by phone, text message or email.",
+    "receipt_sheet.open": "To follow your grievance, open the grievance site or app and enter the receipt and your PIN.",
+    "receipt_sheet.lost": "Nobody can look the receipt up for you if you lose it. If you filed anonymously, it is your only way back to your grievance."
 }

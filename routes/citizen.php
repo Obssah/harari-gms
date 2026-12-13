@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\OpenDataController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\PageController;
 use App\Http\Controllers\Api\V1\PaperFormController;
+use App\Http\Controllers\Api\V1\ReceiptSheetController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\SignInController;
 use App\Http\Controllers\Api\V1\StatisticsController;
@@ -112,6 +113,8 @@ Route::prefix('api/v1')
             Route::get('challenge', ChallengeController::class)->middleware('throttle:citizen-challenge')->name('api.v1.challenge');
             Route::post('cases', FileCaseController::class)->middleware('throttle:citizen-filing')->middleware(RequireProofOfWork::class.':filing')->name('api.v1.cases.file');
             Route::post('receipts/open', OpenReceiptController::class)->middleware('throttle:citizen-receipt')->middleware(RequireProofOfWork::class.':receipt')->name('api.v1.receipts.open');
+            // The receipt as a sheet to save or print (issue #723): looks nothing up, never cached.
+            Route::post('receipts/sheet', ReceiptSheetController::class)->middleware('throttle:citizen-receipt')->name('api.v1.receipts.sheet');
 
             // Phone OTP sign-in and the citizen's own sign-ins (issue #376): never cached, rate-limited.
             Route::middleware('throttle:citizen-sign-in')->group(function (): void {

@@ -736,6 +736,57 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /receipts/sheet:
+    post:
+      operationId: makeReceiptSheet
+      tags: [receipt]
+      summary: The receipt as a sheet to save or print, as a PDF (screen A15)
+      description: |
+        Issue #723; Q201; threat model §6.1 control 6a. An A5 sheet in the
+        answer's language with the receipt, the notice tag when given, and
+        how to keep and use them. It holds nothing about the case and no
+        PIN. It looks nothing up, so a known and an unknown receipt get the
+        same kind of sheet (TM-3.2). The receipt goes in the body, never in
+        the address, and the answer is `Cache-Control: no-store`. A
+        mistyped receipt is refused as in openReceipt.
+      x-status: live
+      x-action: App\Actions\Intake\ReceiptSheet::pdf
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receipt]
+              properties:
+                receipt:
+                  $ref: '#/components/schemas/Receipt'
+                notice_tag:
+                  type: [string, 'null']
+                  pattern: '^[0-9A-HJKMNP-TV-Z]{4}$'
+                  description: The tag fileCase gave with the receipt, printed with it when given.
+      responses:
+        '200':
+          description: The sheet.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '422':
+          description: The receipt is mistyped, or the notice tag is not one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /cases/{caseId}:
     get:
       operationId: viewCase
