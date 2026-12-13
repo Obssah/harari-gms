@@ -460,6 +460,8 @@ The Grievance Office head declares a shutdown, which pauses every clock (SLA des
 7. **No IP for citizens:** a filing run through the edge leaves no client IP in nginx logs, the app log, GlitchTip or the database (extends data model §11 test 8).
 8. **AI off:** with every AI switch off and the sidecar stopped, the full filing → resolution → closure path passes.
 
+- **Result (2026-12-13, #619): test 8.** `tests/Database/AiOffPathTest.php` turns every AI capability off for every language and stops every outgoing HTTP request, so any call to an AI sidecar fails the test. A citizen then files on `/api/v1`; staff triage, route and accept the case (T2, T3, T5); the officer proposes a resolution and the supervisor approves it with a step-up (T11, T12); the citizen sees the decision, rates it well and the case closes as resolved (T15). The audit trail holds each state change in order, and no AI suggestion was written. Two faults put into the code on purpose (a sidecar call when a resolution is proposed, a transition that needs an AI switch on) were each caught. The run with the real sidecar stopped waits for staging (Q30).
+
 ## 12. Hand-offs and open points
 - **#13 threat model:**
   - a STRIDE pass on each zone boundary in §5 and each flow in §8
