@@ -5,6 +5,7 @@
 use App\Support\Health\Checks\ClamdCheck;
 use App\Support\Health\Checks\ErrorLogCheck;
 use App\Support\Health\Checks\FailedJobsCheck;
+use App\Support\Health\Checks\PdfToolCheck;
 use App\Support\Health\Checks\QueueBacklogCheck;
 use App\Support\Health\Checks\StorageSizeCheck;
 use App\Support\Health\Checks\WalArchivingCheck;
@@ -61,6 +62,7 @@ it('runs the checks and keeps the latest results in the cache', function () {
         ->and($status('cache'))->toBe('ok')
         ->and($status('scheduler'))->toBe('failed')
         ->and($status('malware_scanner'))->toBe('skipped')
+        ->and($status('pdf_tool'))->toBe('skipped')
         ->and($status('valkey'))->toBe('skipped')
         ->and($status('optimized'))->toBe('skipped');
 });
@@ -74,6 +76,40 @@ it('runs the ClamAV check only where clamd is configured', function () {
 
     expect($check->shouldRun())->toBeTrue()
         ->and($check->run()->status->value)->toBe('failed');
+});
+
+it('runs the qpdf check only on the worker host, with the configured program (Q197)', function () {
+    config(['gms.clamd' => 'unix:///nowhere/clamd.sock', 'gms.qpdf' => '/nowhere/qpdf']);
+    Health::clearChecks();
+    HealthChecks::register();
+
+    $check = Health::registeredChecks()->first(fn ($c): bool => $c->getName() === 'pdf_tool');
+
+    expect($check->shouldRun())->toBeTrue()
+        ->and($check->run())->status->value->toBe('failed')->getShortSummary()->toBe('missing');
+});
+
+it('tells whether qpdf runs and is new enough for the PDF safe copy (TM-6.2; Q197)', function () {
+    $dir = healthTempDir('qpdf');
+    $fake = function (string $name, string $body) use ($dir): string {
+        file_put_contents("{$dir}/{$name}", "#!/bin/sh\n{$body}\n");
+        chmod("{$dir}/{$name}", 0755);
+
+        return "{$dir}/{$name}";
+    };
+
+    $installed = PdfToolCheck::new()->run();
+    $old = PdfToolCheck::new()->binary($fake('old', "echo 'qpdf version 10.6.3'"))->run();
+    $broken = PdfToolCheck::new()->binary($fake('broken', "echo 'qpdf version 11.9.0'; exit 2"))->run();
+    $other = PdfToolCheck::new()->binary($fake('other', "echo 'something else 12.0.0'"))->run();
+
+    expect($installed->status->value)->toBe('ok')
+        ->and($installed->getShortSummary())->toMatch('/^\d+\.\d+\.\d+$/')
+        ->and($old)->status->value->toBe('failed')->getShortSummary()->toBe('10.6.3')
+        ->and($old->getNotificationMessage())->toBe('qpdf 10.6.3 is older than 11.0, so every PDF keeps the original only.')
+        ->and($broken)->status->value->toBe('failed')->getShortSummary()->toBe('missing')
+        ->and($other)->status->value->toBe('failed')->getShortSummary()->toBe('missing')
+        ->and(PdfToolCheck::new()->binary("{$dir}/none")->run())->status->value->toBe('failed')->getShortSummary()->toBe('missing');
 });
 
 it('counts failed jobs through the failed-job store', function () {
