@@ -454,6 +454,8 @@ The latest audit hash is anchored every day (data model §8) in three places tha
 
 The retention periods above are working values, to be confirmed in the DPIA (#14).
 
+- **Result (2026-12-13, #693): TM-1.1 and the app log, the scrubber.** ADR-0015's allow-list scrubber did not exist; an error's message, its context and the shared context went to the log as they were, and a database error's message holds the values bound to its query. `App\Support\Logging\ScrubbingLogProcessor` now wraps Laravel's context processor, which Laravel adds to every channel it builds, so every record is cleaned before a handler sees it (`LogScrubber`). Context and extra fields not on the allow-list (`exception`, `request_id`, `job`, `job_id`, `queue`, `attempts`, `count`, `status`, `duration_ms`) are written as `[scrubbed]`, and no array or object is written. Addresses, Ethiopian phone numbers, email addresses, receipts, runs of seven or more digits and tokens of 16 or more letters and digits are masked in the message and the fields left. An exception is written as its class, cleaned message, place and frames without arguments; a database error with its SQL and placeholders and the first line of the server's message, without PostgreSQL's DETAIL. `tests/Feature/LogScrubberTest.php` (5 tests); `tests/Database/NoClientTraceTest.php`'s probe now writes its planted line past the scrubber. Free text that is not shaped like any of these (a name, case text) is kept out only by the allow-list and by the code not putting it in a message (Q192). GlitchTip, when it is added, needs the same rules in its own SDK (Q192).
+
 ## 10. Residual risks and decisions needed
 
 | # | Residual risk | Rating | Decision or action | Owner |
