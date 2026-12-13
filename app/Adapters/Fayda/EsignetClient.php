@@ -14,6 +14,8 @@
  *   answer is refused.
  * - Only sub and, if asked for, name are returned.
  * - The id_token's acr must be one of the acr_values asked for (TM-3.4).
+ * - max_age is sent, and the id_token's auth_time must be that recent
+ *   (ASVS V7.6, V6.8.4; Q231).
  * Kept: PKCE S256, private_key_jwt, the issuer, audience and nonce checks,
  * the sub match between id_token and userinfo, the JWKS re-read for an
  * unknown key, and the OpenID configuration cache.
@@ -46,6 +48,14 @@ final class EsignetClient implements FaydaClient
     public const LEEWAY = 60;
 
     /**
+     * Seconds since the citizen last proved who they are to eSignet, at
+     * most. Each Fayda sign-in starts a new GMS session, so eSignet must
+     * not sign the citizen in again from an older eSignet session (left
+     * open on a shared computer, for one) without asking (Q231).
+     */
+    public const MAX_AGE = 300;
+
+    /**
      * @param  array{issuer?: ?string, client_id?: ?string, private_key_path?: ?string, acr_values?: ?string}  $config
      */
     public function __construct(private readonly array $config) {}
@@ -72,6 +82,7 @@ final class EsignetClient implements FaydaClient
             'code_challenge' => $flow->challenge(),
             'code_challenge_method' => 'S256',
             'acr_values' => implode(' ', $this->acrValues()),
+            'max_age' => self::MAX_AGE,
             'ui_locales' => $locale === 'en' ? 'en' : $locale.' en',
             'claims' => json_encode(['userinfo' => $userinfo, 'id_token' => new stdClass], JSON_THROW_ON_ERROR),
         ], '', '&', PHP_QUERY_RFC3986);
@@ -109,6 +120,11 @@ final class EsignetClient implements FaydaClient
         // TM-3.4; OpenID Connect Core 1.0 §3.1.3.7 step 12: the sign-in must be one of the kinds asked for.
         if (! is_string($identity['acr'] ?? null) || ! in_array($identity['acr'], $this->acrValues(), true)) {
             throw new FaydaException('The id_token does not show a sign-in of the kind asked for.');
+        }
+        // OpenID Connect Core 1.0 §3.1.2.1 and §3.1.3.7 step 13: with max_age asked for, auth_time is required and checked.
+        $authTime = $identity['auth_time'] ?? null;
+        if (! is_int($authTime) || $authTime < time() - self::MAX_AGE - self::LEEWAY || $authTime > time() + self::LEEWAY) {
+            throw new FaydaException('The id_token does not show a recent sign-in.');
         }
 
         $info = Http::withToken($accessToken)->timeout(15)->get($configuration['userinfo_endpoint']);

@@ -82,7 +82,7 @@ function fakeEsignet(FaydaFlow $flow, array $person = [], array $idToken = [], s
 
             $claims = [
                 'iss' => ESIGNET, 'aud' => 'sample-client', 'sub' => $person['sub'], 'nonce' => $flow->nonce,
-                'iat' => time(), 'exp' => time() + 300, 'acr' => 'mosip:idp:acr:generated-code', ...$idToken,
+                'iat' => time(), 'exp' => time() + 300, 'auth_time' => time() - 30, 'acr' => 'mosip:idp:acr:generated-code', ...$idToken,
             ];
 
             return Http::response([
@@ -182,6 +182,39 @@ it('takes any of the kinds asked for, and asks for exactly those', function () {
     parse_str((string) parse_url($client->authorizationUrl($flow, FAYDA_CALLBACK, 'om'), PHP_URL_QUERY), $query);
     expect($query['acr_values'])->toBe('mosip:idp:acr:biometrics mosip:idp:acr:generated-code')
         ->and($client->exchange('sample-code', $flow, FAYDA_CALLBACK)->sub)->toBe('sample-psut-1');
+});
+
+it('asks eSignet for a sign-in at most 5 minutes old (V7.6)', function () {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow);
+
+    parse_str((string) parse_url(faydaClient()->authorizationUrl($flow, FAYDA_CALLBACK, 'en'), PHP_URL_QUERY), $query);
+
+    expect($query['max_age'])->toBe('300')
+        ->and(EsignetClient::MAX_AGE)->toBe(300);
+});
+
+it('refuses an id_token without a recent sign-in time (V7.6, V6.8.4)', function (Closure $authTime) {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, idToken: ['auth_time' => $authTime()]);
+
+    expect(fn () => faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK))
+        ->toThrow(FaydaException::class, 'not show a recent sign-in');
+    // Nothing past the id_token was asked for.
+    Http::assertNotSent(fn (HttpRequest $request): bool => str_ends_with($request->url(), '/userinfo'));
+})->with([
+    'none' => [fn () => null],
+    'as text' => [fn () => (string) time()],
+    'a second too old' => [fn () => time() - EsignetClient::MAX_AGE - EsignetClient::LEEWAY - 1],
+    'an hour old' => [fn () => time() - 3600],
+    'in the future' => [fn () => time() + EsignetClient::LEEWAY + 5],
+]);
+
+it('takes a sign-in time just inside the limit', function () {
+    $flow = FaydaFlow::start(false);
+    fakeEsignet($flow, idToken: ['auth_time' => time() - EsignetClient::MAX_AGE - EsignetClient::LEEWAY + 5]);
+
+    expect(faydaClient()->exchange('sample-code', $flow, FAYDA_CALLBACK)->sub)->toBe('sample-psut-1');
 });
 
 it('refuses an expired id_token', function () {
