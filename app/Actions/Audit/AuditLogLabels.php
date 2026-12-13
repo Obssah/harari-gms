@@ -58,7 +58,7 @@ final class AuditLogLabels
     {
         $id = StaffContext::run($user->id, fn (): mixed => DB::scalar(
             'SELECT id FROM access.staff_users WHERE lower(email) = lower(?)',
-            [trim($email)],
+            [$email],
         ));
 
         return is_string($id) ? $id : null;
@@ -69,7 +69,7 @@ final class AuditLogLabels
     {
         $id = StaffContext::run($user->id, fn (): mixed => DB::scalar(
             'SELECT id FROM cases.cases WHERE reference = upper(?)',
-            [trim($reference)],
+            [$reference],
         ));
 
         return is_string($id) ? $id : null;

@@ -143,7 +143,14 @@ it('finds events by who acted, the case, the action and the days, newest first',
         ->and($records(['action' => 'synthetic', 'reference' => 'gms-2019-548001']))->toBe([(string) $second, (string) $first])
         ->and($records(['action' => 'synthetic', 'from' => alpToday(), 'to' => alpToday()]))->toBe([(string) $third, (string) $second, (string) $first])
         ->and($records(['action' => 'synthetic', 'from' => CarbonImmutable::parse(alpToday())->addDay()->format('Y-m-d')]))->toBe([])
-        ->and($records(['action' => 'synthetic', 'to' => CarbonImmutable::parse(alpToday())->subDay()->format('Y-m-d')]))->toBe([]);
+        ->and($records(['action' => 'synthetic', 'to' => CarbonImmutable::parse(alpToday())->subDay()->format('Y-m-d')]))->toBe([])
+        ->and($records(['action' => 'synthetic', 'actor' => '   ', 'reference' => ' ', 'from' => 'soon', 'to' => 'later']))->toBe([(string) $third, (string) $second, (string) $first])
+        ->and($page->instance()->problem)->toBeNull();
+
+    $shown = $page->instance()->events(alpFind(['action' => 'synthetic']));
+    expect($shown[$first]['when'])->toBe(alpAsOwner(fn () => DB::scalar("SELECT to_char(occurred_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI:SS') FROM audit.events WHERE id = ?", [$first])))
+        ->and($shown[$first]['details'])->toBe('{"tab":"overview"}')
+        ->and($shown[$second]['details'])->toBeNull();
 
     expect($records(['actor' => 'nobody.alp@gms.invalid']))->toBe([])
         ->and($page->instance()->problem)->toBe('No staff account has the email nobody.alp@gms.invalid.')
@@ -215,11 +222,14 @@ it('exports the events of the days chosen with the filters set, after a step-up'
     expect(alpAsOwner(fn () => DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'audit.exported'")))->toBe(0);
 
     $day = CarbonImmutable::parse(alpToday())->format('Ymd');
-    Livewire::test(AuditLogPage::class)
+    $download = Livewire::test(AuditLogPage::class)
         ->filterTable('find', alpFind(['action' => 'synthetic.alp'])['find'])
         ->callAction('export', data: ['from' => alpToday(), 'to' => alpToday(), 'step_up_code' => alpCode($this->auditor)])
         ->assertHasNoActionErrors()
         ->assertFileDownloaded("audit-{$day}-{$day}.csv");
+    $csv = base64_decode((string) data_get($download->effects, 'download.content'), true);
+    expect($csv)->toContain('synthetic.alp.viewed')
+        ->and($csv)->not->toContain('synthetic.other');
 
     $exported = alpAsOwner(fn () => DB::selectOne("SELECT actor_ref::text AS actor, data FROM audit.events WHERE action = 'audit.exported'"));
     expect($exported->actor)->toBe($this->auditor->id)
