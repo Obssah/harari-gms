@@ -64,6 +64,38 @@ final class LegalHolds
         ));
     }
 
+    /**
+     * Every hold, open ones first, then newest first. Only an auditor or
+     * the DPO sees any (RLS). A held case shows its reference only to a
+     * reader who sees the case.
+     *
+     * @return list<array{id: string, scope_kind: string, case_id: ?string, case_reference: ?string, office_id: ?string, office_code: ?string, office_name: ?string, reason_code: string, reason: string, placed_by: string, placed_by_name: string, placed_at: string, released_by: ?string, released_by_name: ?string, released_at: ?string, release_reason: ?string}>
+     */
+    public function list(StaffUser $user): array
+    {
+        /** @var list<object{id: string, scope_kind: string, case_id: ?string, case_reference: ?string, office_id: ?string, office_code: ?string, office_name: ?string, reason_code: string, reason: string, placed_by: string, placed_by_name: string, placed_at: string, released_by: ?string, released_by_name: ?string, released_at: ?string, release_reason: ?string}> $rows */
+        $rows = StaffContext::run($user->id, fn (): array => DB::select(
+            'SELECT h.id, h.scope_kind, h.case_id, c.reference AS case_reference, h.office_id, o.code AS office_code, o.name AS office_name,
+                    h.reason_code, h.reason, h.placed_by, p.name AS placed_by_name, h.placed_at,
+                    h.released_by, r.name AS released_by_name, h.released_at, h.release_reason
+               FROM audit.legal_holds h
+               LEFT JOIN cases.cases c ON c.id = h.case_id
+               LEFT JOIN directory.offices o ON o.id = h.office_id
+               JOIN access.staff_users p ON p.id = h.placed_by
+               LEFT JOIN access.staff_users r ON r.id = h.released_by
+              ORDER BY h.released_at IS NOT NULL, h.placed_at DESC, h.id',
+        ));
+
+        return array_map(fn (object $r): array => [
+            'id' => $r->id, 'scope_kind' => $r->scope_kind, 'case_id' => $r->case_id, 'case_reference' => $r->case_reference,
+            'office_id' => $r->office_id, 'office_code' => $r->office_code, 'office_name' => $r->office_name,
+            'reason_code' => $r->reason_code, 'reason' => $r->reason,
+            'placed_by' => $r->placed_by, 'placed_by_name' => $r->placed_by_name, 'placed_at' => $r->placed_at,
+            'released_by' => $r->released_by, 'released_by_name' => $r->released_by_name,
+            'released_at' => $r->released_at, 'release_reason' => $r->release_reason,
+        ], $rows);
+    }
+
     public function caseOnHold(string $caseId): bool
     {
         return (bool) DB::scalar('SELECT audit.case_on_hold(?::uuid)', [$caseId]);

@@ -199,3 +199,40 @@ it('shows holds to auditors and the DPO only, and changes them through the funct
         ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select("SELECT audit.case_on_hold('00000000-0000-4000-8000-000000000000')"))))->toBeTrue()
         ->and($this->isDenied(fn () => $this->asRole('gms_worker', null, fn () => DB::select("SELECT audit.place_legal_hold('all', NULL, NULL, 'other', 'x', NULL)"))))->toBeTrue();
 });
+
+it('lists the holds, open ones first and newest first, with who placed and lifted them (#562)', function () {
+    $office = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-LH', 'Synthetic held office') RETURNING id");
+    $case = lhCase();
+    $caseHold = lhPlace($this->dpo, LegalHoldScope::Case, $case);
+    $officeHold = lhPlace($this->dpo, LegalHoldScope::Office, $office);
+    $allHold = lhPlace($this->dpo, LegalHoldScope::All, null);
+    lhStepUp($this->auditor, LegalHolds::RELEASE_ACTION);
+    $this->holds->release($this->auditor, $allHold, null, 'Synthetic: the matter is settled.');
+
+    // An auditor with no case scope sees every hold, but not the held case's reference.
+    $blind = StaffUser::query()->findOrFail($this->staff('Blind Auditor Lh'));
+    DB::insert(
+        "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, granted_by, approved_by) VALUES (?, 'auditor', 'region', ?, ?)",
+        [$blind->id, $this->granter, $this->approver],
+    );
+    $list = fn (StaffUser $u): array => $this->asRole('gms_staff', $u->id, fn (): array => $this->holds->list($u));
+    $reference = (string) DB::scalar('SELECT reference FROM cases.cases WHERE id = ?', [$case]);
+
+    $seen = $list($this->dpo);
+    expect(array_column($seen, 'id'))->toBe([$officeHold, $caseHold, $allHold])
+        ->and($seen[0])->toMatchArray([
+            'scope_kind' => 'office', 'case_id' => null, 'case_reference' => null, 'office_id' => $office, 'office_code' => 'OFF-LH',
+            'office_name' => 'Synthetic held office', 'reason_code' => 'litigation', 'reason' => LH_REASON,
+            'placed_by' => $this->dpo->id, 'placed_by_name' => 'Dpo Lh', 'released_by' => null, 'released_by_name' => null,
+            'released_at' => null, 'release_reason' => null,
+        ])
+        ->and($seen[1])->toMatchArray(['scope_kind' => 'case', 'case_id' => $case, 'case_reference' => $reference, 'office_name' => null])
+        ->and($seen[2])->toMatchArray([
+            'scope_kind' => 'all', 'released_by' => $this->auditor->id, 'released_by_name' => 'Auditor Lh',
+            'release_reason' => 'Synthetic: the matter is settled.',
+        ])
+        ->and($seen[2]['released_at'])->not->toBeNull()
+        ->and(array_column($list($blind), 'case_reference', 'id'))->toBe([$officeHold => null, $caseHold => null, $allHold => null])
+        ->and(array_column($list($blind), 'case_id'))->toBe([null, $case, null])
+        ->and($list($this->officer))->toBe([]);
+});
