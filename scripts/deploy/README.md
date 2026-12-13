@@ -6,6 +6,7 @@ Port list part 8; ADR-0018 (CI/CD), ADR-0024 (staging).
 |---|---|---|
 | `smoke.sh` | Checks a deployed site after a release. It only reads: it never files a case or signs in. | Ported from the ITA portal |
 | `release.sh`, `pre-release.sh`, `rollback.sh` | Release folders, an atomic symlink switch, migrations after a database snapshot, the smoke test, and a rollback of the code if it fails | To be rewritten with the staging server (work plan step 4) |
+| `pre-release.sh`, `release.sh`, `rollback.sh`, `lib.sh` | Rewritten (#607): see "Releases" below. The deploy workflow that calls them comes with the staging server | Written and tested; not yet run on a server |
 
 ## `smoke.sh`
 
@@ -44,3 +45,72 @@ scripts/deploy/smoke.sh https://gms.staging.example https://staff.gms.staging.ex
 - citizen pages and the citizen API are not on this host
 
 **Tested by:** run by hand against both sites served locally. Each wrong host fails it. `tests/Unit/DeployScriptsTest.php` checks the syntax, and that the script only reads.
+
+## Releases
+
+Rewritten for the GMS from the idea of the ITA portal's scripts, not their code (port-list.md part 8). The portal synced into one cPanel folder; the GMS keeps one folder per release, as ADR-0024 decides.
+
+### The server layout
+Under `GMS_DEPLOY_BASE` (default `/srv/gms`), owned by the deploy account. PHP-FPM, the workers, the sender and the scheduler run as that account.
+
+| Path | What |
+|---|---|
+| `releases/<UTC time>-<commit>/` | One built release, e.g. `20261213T120000Z-584ccfe`. Never changed once live. |
+| `shared/storage/` | The `storage/` of every release links here, including the Livewire temporary files (ADR-0028). |
+| `shared/env/<process>.env` | One file per process: `citizen`, `staff`, `worker`, `sender`, `scheduler`. Each holds that process's own settings, such as its database role (data-model.md §5.1). Mode 600 or 400, never a link. |
+| `shared/env/migrator.env` | The `gms_migrator` role's settings, used only by `release.sh` (data-model.md §5.1). |
+| `shared/env/deploy.env` | The scripts' own settings (below). |
+| `current` | A link to the live release. |
+| `previous-release` | The name of the release that ran before `current`. |
+| `failed-release` | Written by `rollback.sh`: the release it left. |
+
+A release holds no `.env` file; `release.sh` refuses one. Each process runs with `APP_CONFIG_CACHE=bootstrap/cache/config-<process>.php`; the sites also with `APP_ROUTES_CACHE=bootstrap/cache/routes-<process>.php`. Its PHP-FPM pool or service unit sets these, and Laravel then reads that cache, not any env file.
+
+`deploy.env` holds:
+- **`GMS_BACKUP_CMD`** (required): backs up the database before migrations, for example a `pg_dump` or a pgBackRest backup (ADR-0025). If it fails, nothing is migrated.
+- **`GMS_RELOAD_CMD`**: reloads PHP-FPM after the switch, for example `sudo systemctl reload php8.4-fpm`.
+- **`GMS_PROCESSES`**: the processes this server runs. Default: all five, as on staging.
+- **`GMS_KEEP_RELEASES`**: how many releases to keep, at least 2. Default 5.
+
+The scripts read env files as `KEY=value` lines. They never run them as shell code.
+
+### One release
+The runner builds the release (`composer install --no-dev`, writes the commit to `REVISION`) and then runs:
+
+```bash
+ssh deploy@staging GMS_DEPLOY_BASE=/srv/gms bash -s -- 20261213T120000Z-584ccfe < scripts/deploy/pre-release.sh
+```
+
+```bash
+rsync -a --exclude=.env --exclude=storage ./ deploy@staging:/srv/gms/releases/20261213T120000Z-584ccfe/
+```
+
+```bash
+ssh deploy@staging GMS_DEPLOY_BASE=/srv/gms /srv/gms/releases/20261213T120000Z-584ccfe/scripts/deploy/release.sh 20261213T120000Z-584ccfe
+```
+
+```bash
+scripts/deploy/smoke.sh https://gms.staging.example https://staff.gms.staging.example
+```
+
+If the smoke test fails:
+
+```bash
+ssh deploy@staging GMS_DEPLOY_BASE=/srv/gms /srv/gms/current/scripts/deploy/rollback.sh
+```
+
+- **`pre-release.sh`** checks that the server is set up and has room (`GMS_MIN_FREE_MB`, default 2048), and makes the empty release folder. It refuses a folder that already exists.
+- **`release.sh`**, stopping at the first failure:
+  1. checks the release and every env file
+  2. links `storage/` to `shared/storage`
+  3. caches each process's config, and the two sites' routes, each with its own env file
+  4. backs up the database (`GMS_BACKUP_CMD`)
+  5. migrates as `gms_migrator`, with no cached config
+  6. switches `current` in one rename and records the release before
+  7. reloads PHP-FPM and restarts the queue workers and the sender
+  8. removes old releases, never the live one or the one before it
+
+  Until step 6 the live release is untouched.
+- **`rollback.sh`** points `current` back at the release before, reloads, and records the failed release. It works once: a second run does not flip back. **Migrations are never reversed.** They expand first and contract in a later release, so the release before still runs on the new schema.
+
+**Tested by:** `tests/Unit/DeployReleaseTest.php` runs the three scripts for real against a server layout in a temporary folder, with a stub `php` that records each command and the settings it ran under. Sixteen changes to the scripts were each caught by the test. One change cannot be seen by it: replacing the one-rename switch with a delete and a new link gives the same end state, so the switch is checked by reading `switch_current` in `lib.sh`.

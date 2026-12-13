@@ -138,8 +138,8 @@ The module comes across **without any machine translation**: Harari text comes f
 | Source file | From | Verdict | Change on the way in | Status |
 |---|---|---|---|---|
 | `scripts/deploy/smoke.sh` (57) | ITA | Port + change | Keep the checks: `/up`, the language redirect, `lang` and `hreflang` for `/har /om /am /en`, no raw keys, CSP with nonce, the translated 404. Add the staff host, and checks that no response sets an IP-bearing cookie. Drop the `/storage/smoke.txt` check. | `scripts/deploy/smoke.sh`, with `scripts/deploy/README.md`, #114 |
-| `scripts/deploy/pre-release.sh` (25), `rollback.sh` (31) | ITA | **Rewrite** | Keep the shape: maintenance mode → snapshot → release → smoke → roll back the code; migrations are expand-then-contract and never reversed. Rewrite for the staging server (ADR-0024) and the in-country runner (ADR-0018), without cPanel. | planned |
-| `scripts/deploy/release.sh` (72) | — | **Rewrite** | Same reasons. The `chmod` steps for private storage and backups are worth keeping as ideas. | planned |
+| `scripts/deploy/pre-release.sh` (25), `rollback.sh` (31) | ITA | **Rewrite** | Keep the shape: maintenance mode → snapshot → release → smoke → roll back the code; migrations are expand-then-contract and never reversed. Rewrite for the staging server (ADR-0024) and the in-country runner (ADR-0018), without cPanel. | Rewritten: `scripts/deploy/pre-release.sh` and `rollback.sh`, with `lib.sh`, #607. Release folders replace the snapshot and maintenance mode. |
+| `scripts/deploy/release.sh` (72) | — | **Rewrite** | Same reasons. The `chmod` steps for private storage and backups are worth keeping as ideas. | Rewritten: `scripts/deploy/release.sh`, #607. Kept: private storage modes, and a backup before migrations. |
 | `scripts/deploy/uploads.htaccess`, `rsync-excludes.txt` | — | **Never** | cPanel and `.htaccess` hosting files. | — |
 | `.github/workflows/deploy.yml` | — | **Never** | Deploys to cPanel over SSH from GitHub. GMS production deploys run only from the in-country runner (ADR-0018). | — |
 

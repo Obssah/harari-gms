@@ -12,7 +12,7 @@ it('has deploy scripts that bash can parse', function (string $script) {
 
     expect($status)->toBe(0, implode("\n", $output))
         ->and(is_executable($path))->toBeTrue("{$script} is executable");
-})->with(['smoke.sh']);
+})->with(['smoke.sh', 'pre-release.sh', 'release.sh', 'rollback.sh']);
 
 it('only reads in the smoke test: no request body, no other method', function () {
     $lines = file(dirname(__DIR__, 2).'/scripts/deploy/smoke.sh', FILE_IGNORE_NEW_LINES) ?: [];
