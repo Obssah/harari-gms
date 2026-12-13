@@ -3,6 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Actions\Access\CaseRoleAccess;
+use App\Actions\Ai\DecideSuggestion;
+use App\Actions\Ai\ListCaseSuggestions;
 use App\Actions\Audit\ListCaseAuditTrail;
 use App\Actions\Audit\RecordCaseView;
 use App\Actions\Cases\AddInternalNote;
@@ -79,6 +81,8 @@ use App\Actions\Sla\EscalateManually;
 use App\Actions\Sla\ListClockChanges;
 use App\Actions\Sla\ListInterimReplies;
 use App\Actions\Sla\SendInterimReply;
+use App\Domain\Ai\SuggestionNotFound;
+use App\Domain\Ai\SuggestionRefused;
 use App\Domain\Cases\AppealDecision;
 use App\Domain\Cases\CaseAction;
 use App\Domain\Cases\CaseNotFound;
@@ -339,6 +343,15 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request and again after a change */
     private ?array $tasks = null;
+
+    /** @var ?list<array{id: string, waiting: bool, label: string, model: string, made: string, says: list<string>, decision: string}> read once per request and again after a change */
+    private ?array $suggestions = null;
+
+    /** Who decides on a suggestion, as in ai.decide_suggestion (Q111). */
+    private const SUGGESTION_DECIDERS = ['case_officer', 'triage_officer', 'supervisor', 'independent_queue_handler', 'office_head', 'grievance_office_head', 'appellate_officer'];
+
+    /** The longest value of a suggestion shown, in characters. */
+    private const SUGGESTION_VALUE_MAX = 300;
 
     /**
      * The case's help requests to other offices, read once per request.
@@ -1528,6 +1541,100 @@ final class CasePage extends Page
             return true;
         }, [CaseTaskNotFound::class, CaseTaskRefused::class]);
         $this->tasks = null;
+    }
+
+    /** @return array<string, string> what each AI capability is for (ADR-0012) */
+    public static function suggestionCapabilities(): array
+    {
+        return [
+            'category' => __('Category'),
+            'office' => __('Office to route to'),
+            'duplicate' => __('Possible duplicate'),
+            'spam' => __('Possible spam'),
+            'redaction' => __('Personal details to hide'),
+            'language_hint' => __('Language hint'),
+            'translation' => __('Translation for staff'),
+            'transcription' => __('Transcription of a voice note'),
+        ];
+    }
+
+    /**
+     * The AI suggestions on the case, newest first, as text to show (ADR-0012
+     * rule 7; Q111; Q177). What a duplicate hint suggests is never shown: it
+     * may name a case the reader cannot see.
+     *
+     * @return list<array{id: string, waiting: bool, label: string, model: string, made: string, says: list<string>, decision: string}>
+     */
+    public function suggestions(): array
+    {
+        return $this->suggestions ??= array_map(fn (array $s): array => [
+            'id' => $s['id'],
+            'waiting' => $s['decision'] === null,
+            'label' => __(':capability, in :language', [
+                'capability' => self::suggestionCapabilities()[$s['capability']] ?? $s['capability'],
+                'language' => self::languageName($s['locale']),
+            ]),
+            'model' => __(':model, version :version', ['model' => $s['model'], 'version' => $s['model_version']]),
+            'made' => MyWorkPage::time($s['created_at']),
+            'says' => $s['capability'] === 'duplicate'
+                ? [__('Another case may be the same. Search for it, and mark it as a suspected duplicate if it is.')]
+                : self::suggestionLines($s['output']),
+            'decision' => match ($s['decision']) {
+                null => __('Waiting for a decision'),
+                'accepted' => __('Accepted by :name, :at', ['name' => $s['decided_by_name'] ?? '', 'at' => MyWorkPage::time((string) $s['decided_at'])]),
+                'rejected' => __('Rejected by :name, :at', ['name' => $s['decided_by_name'] ?? '', 'at' => MyWorkPage::time((string) $s['decided_at'])]),
+                default => __('Nobody decided in time; counted as ignored'),
+            },
+        ], app(ListCaseSuggestions::class)->handle($this->user(), $this->case));
+    }
+
+    /**
+     * A suggestion's output as "key: value" lines of plain text, each value
+     * cut to SUGGESTION_VALUE_MAX characters.
+     *
+     * @param  array<string, mixed>  $output
+     * @return list<string>
+     */
+    private static function suggestionLines(array $output): array
+    {
+        $lines = [];
+        foreach ($output as $key => $value) {
+            $text = match (true) {
+                is_bool($value) => $value ? __('Yes') : __('No'),
+                is_string($value), is_int($value), is_float($value) => (string) $value,
+                $value === null => '—',
+                default => json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            };
+            $lines[] = __(':key: :value', ['key' => str_replace('_', ' ', (string) $key), 'value' => mb_strimwidth($text, 0, self::SUGGESTION_VALUE_MAX, '…')]);
+        }
+
+        return $lines;
+    }
+
+    /** @return array<string, string> the suggestions waiting for a decision, id => what they are */
+    private function waitingSuggestions(): array
+    {
+        $waiting = [];
+        foreach ($this->suggestions() as $suggestion) {
+            if ($suggestion['waiting']) {
+                $waiting[$suggestion['id']] = __(':label, :made', ['label' => $suggestion['label'], 'made' => $suggestion['made']]);
+            }
+        }
+
+        return $waiting;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function decideSuggestion(Action $action, array $data): void
+    {
+        ConsoleChange::run($action, function () use ($data): bool {
+            app(DecideSuggestion::class)->handle(
+                $this->user(), self::text($data, 'suggestion'), self::text($data, 'decision') === 'accepted', StaffAddress::current(),
+            );
+
+            return true;
+        }, [TransitionRefused::class, SuggestionNotFound::class, SuggestionRefused::class]);
+        $this->suggestions = null;
     }
 
     /**
@@ -3452,6 +3559,21 @@ final class CasePage extends Page
                 ->action(fn (array $data, Action $action) => $this->changeTask($action, fn () => app(CaseTasks::class)->cancel(
                     $this->user(), self::text($data, 'task'), self::reason($data), StaffAddress::current(),
                 ))),
+            Action::make('decide_suggestion')
+                ->label(__('Accept or reject a suggestion'))
+                ->icon('heroicon-o-light-bulb')
+                ->visible(fn (): bool => $this->waitingSuggestions() !== [] && $this->actsAs(self::SUGGESTION_DECIDERS))
+                ->modalDescription(__('Accepting only records that the suggestion was right. Make the change it suggests yourself, with its own checks.'))
+                ->schema([
+                    Select::make('suggestion')->label(__('Suggestion'))->options(fn (): array => $this->waitingSuggestions())->required(),
+                    Radio::make('decision')->label(__('Decision'))->required()->options([
+                        'accepted' => __('Accept: it is right'),
+                        'rejected' => __('Reject: it is wrong'),
+                    ]),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->decideSuggestion($action, $data);
+                }),
             Action::make('ask_office_help')
                 ->label(__('Ask another office for help'))
                 ->icon('heroicon-o-building-office-2')

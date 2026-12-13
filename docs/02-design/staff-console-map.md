@@ -350,6 +350,14 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **Who and when:** only the clerk who filed the case, with an active account, within 30 minutes of filing, on an open case. The database decides, so a case id the browser sets on the page is refused like any other case ("Only the clerk who filed the case adds its scan, within 30 minutes.").
   - **How many:** at most 10 files by the clerk on the filing, counted within the 50 staff may add to a case (Q75).
   - **The file:** as on the case page: up to 5 MB, typed by its bytes, in quarantine until the malware scan, never previewed, and the temporary file and its meta file deleted whatever happens (ADR-0028, proposed). The clerk cannot open it afterwards (Q83).
+- **Result (2026-12-13, #576): C05 part ee, AI suggestions on the case page.** The case page lists the case's AI suggestions, newest first, over `ListCaseSuggestions` (#301; Q111).
+  - **Each suggestion shows:**
+    - what it is for, in which language
+    - what it suggests, as plain text
+    - the model and its version, as "Machine suggestion by …"
+    - its decision: waiting, accepted or rejected by whom and when, or ignored
+  - **A duplicate hint never shows the case it names.** The panel only says that another case may be the same (Q177; §8 leak test 4).
+  - **"Accept or reject a suggestion"** is offered to the case roles of `ai.decide_suggestion` while a suggestion is waiting, over `DecideSuggestion`. Each suggestion is decided once and audited. Accepting only records that the suggestion was right: the change it suggests is still made by hand, with its own checks (ADR-0012 rule 7).
 ## 5. Screen map: the `admin` panel
 
 **Administrators cannot read case content by role alone** (domain model §7). The admin panel has no case resource.

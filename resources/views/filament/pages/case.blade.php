@@ -433,6 +433,26 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('AI suggestions')" :description="__('Newest first. A suggestion is a hint, never a decision: check it against what the citizen wrote, above. Accept or reject it so its rates can be watched for each language.')">
+        @php($suggestions = $this->suggestions())
+        @if ($suggestions === [])
+            <p class="text-sm">{{ __('No AI suggestion on this case.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($suggestions as $suggestion)
+                    <li class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                        <p class="font-medium">{{ $suggestion['label'] }}</p>
+                        @foreach ($suggestion['says'] as $line)
+                            <p class="whitespace-pre-line break-words">{{ $line }}</p>
+                        @endforeach
+                        <p class="text-gray-500 dark:text-gray-400">{{ __('Machine suggestion by :model, :made', ['model' => $suggestion['model'], 'made' => $suggestion['made']]) }}</p>
+                        <p>{{ $suggestion['decision'] }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('SLA clocks')" :description="__('In Addis Ababa time. A running clock\'s due time counts pauses, holidays and extensions.')">
         @php($clocks = $this->clocks())
         @if ($clocks === [])
