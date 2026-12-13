@@ -1,7 +1,9 @@
 <?php
 
+use App\Actions\Cases\CheckExclusions;
 use App\Actions\Messaging\ListSystemAlerts;
 use App\Domain\Messaging\SystemAlertKind;
+use App\Filament\Pages\NotificationsPage;
 use App\Models\StaffUser;
 use Illuminate\Support\Facades\DB;
 
@@ -205,6 +207,36 @@ it('does not alert below a quarter, or for tries outside the past hour', functio
     sysAttempts('email', 5, 5, -1);
     expect(sysAlerts($admin))->toBe(['delivery_failures email 10 /10 @ 2027-07-01 09:00:10+03'])
         ->and(sysAlerts($admin, '2027-07-01 10:00:01+03'))->toBe([]);
+});
+
+it('tells the DPO of each exclusion re-check in the past 7 days that repaired a case, and nobody else (threat model §6.8; Q188)', function () {
+    $dpo = sysStaff('Dpo Sys', 'dpo');
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    DB::insert(
+        "INSERT INTO cases.exclusion_checks (checked_at, cases_checked, cases_repaired, missing, extra) VALUES
+           ('2027-06-24 10:00:00+03', 39, 2, 2, 0), ('2027-06-24 10:00:01+03', 40, 1, 1, 0), ('2027-06-30 02:25:00+03', 41, 0, 0, 0),
+           ('2027-07-01 02:25:00+03', 42, 3, 1, 4), ('2027-07-01 10:00:01+03', 42, 2, 2, 0)",
+    );
+    $drift = fn (string $staffId): array => array_values(array_filter(sysAlerts($staffId), fn (string $line): bool => str_starts_with($line, 'exclusion_drift')));
+
+    expect(sysAlerts($dpo))->toBe(['exclusion_drift 40 /1 @ 2027-06-24 10:00:01+03', 'exclusion_drift 42 /3 @ 2027-07-01 02:25:00+03'])
+        ->and($drift($admin))->toBe([])
+        ->and(sysAlerts($dpo, '2027-07-08 02:25:00+03'))->toBe(['exclusion_drift 42 /2 @ 2027-07-01 10:00:01+03']);
+});
+
+it('shows the DPO a real run that repaired a case, without naming it', function () {
+    $dpo = StaffUser::query()->findOrFail(sysStaff('Dpo Sys', 'dpo'));
+    $case = $this->case('HR-2026-SYS01', null);
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'line_manager')", [$case, $this->granter]);
+
+    app(CheckExclusions::class)->handle();
+    $items = (new ListSystemAlerts)->handle($dpo)['items'];
+    $cases = (int) DB::scalar('SELECT count(*) FROM cases.cases');
+
+    expect(array_column($items, 'kind'))->toBe([SystemAlertKind::ExclusionDrift])
+        ->and($items[0])->toMatchArray(['tries' => $cases, 'failed' => 1, 'eth_year' => null, 'days' => null, 'channel' => null, 'unread' => true])
+        ->and(NotificationsPage::alertLabel($items[0]))
+        ->toBe("The nightly check repaired the exclusions of 1 of {$cases} cases. The audit log lists them as case.exclusions_repaired.");
 });
 
 it('shows nothing to a disabled administrator or someone without a staff id', function () {

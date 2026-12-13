@@ -3331,7 +3331,7 @@ final class CasePage extends Page
             Action::make('transfer_case')
                 ->label(__('Transfer to another office'))
                 ->icon('heroicon-o-arrows-right-left')
-                ->modalDescription(fn (): string => __('The case waits in the other office for an officer to accept it. It has been transferred :count times; past the transfer cap, only the Grievance Office supervisor may transfer it.', ['count' => $this->overview()['transfers']]))
+                ->modalDescription(fn (): string => __('The case waits in the other office for an officer to accept it. It has been transferred :count times; past the transfer cap, only the Grievance Office supervisor may transfer it. A transfer for a conflict of interest is always allowed and is not counted.', ['count' => $this->overview()['transfers']]))
                 ->visible(fn (): bool => isset($this->transitions()['transfer_case']))
                 ->schema([
                     Select::make('office')->label(__('Office'))->options(fn (): array => $this->offices())->required(),

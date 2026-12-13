@@ -1,9 +1,12 @@
 <?php
 
 use App\Actions\Cases\AddReportedParty;
+use App\Actions\Cases\CheckExclusions;
+use App\Actions\Cases\ClearConflict;
 use App\Actions\Cases\DeclareConflict;
 use App\Actions\Cases\ListReportedParties;
 use App\Actions\Cases\RemoveReportedParty;
+use App\Actions\Cases\SplitCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
@@ -509,4 +512,111 @@ it('shows parties only to staff who see the case, and to no other role', functio
             "SELECT grantee, privilege_type FROM information_schema.role_table_grants
              WHERE table_schema = 'cases' AND table_name = 'case_parties' AND grantee <> 'gms_owner' ORDER BY grantee, privilege_type"
         )))->toBe(['gms_staff:SELECT']);
+});
+
+/** A case split off $case by the supervisor, as cases.split_case makes it. */
+function rptSplit(string $case): string
+{
+    $category = (string) DB::scalar("INSERT INTO config.categories (key, name) VALUES ('rpt_split', 'Synthetic split') RETURNING id");
+
+    return app(SplitCase::class)->handle(test()->supervisor, $case, [$category], 'Two separate issues.', '192.0.2.97')[0];
+}
+
+/** A retaliation follow-up of $case, with the exclusions cases.answer_retaliation_checkin copies at that moment. */
+function rptFollowUp(string $case, string $reference): string
+{
+    $id = test()->case($reference, null, 'senior_official');
+    DB::insert(
+        "INSERT INTO cases.retaliation_checkins (case_id, after_days, due_on, chosen_at, asked_at, answered_at, answer, follow_up_case_id)
+         VALUES (?, 30, current_date, now(), now(), now(), 'yes', ?)",
+        [$case, $id],
+    );
+    DB::insert('INSERT INTO cases.case_exclusions (case_id, staff_id, source) SELECT ?, staff_id, source FROM cases.case_exclusions WHERE case_id = ?', [$id, $case]);
+
+    return $id;
+}
+
+it('keeps a split part and a retaliation follow-up excluded as their original is, through every later change (threat model §6.8; Q188)', function () {
+    $party = rptAdd($this->triage, $this->clerkOfficial);
+    $part = rptSplit($this->case);
+    $followUp = rptFollowUp($this->case, 'HR-2026-RPT10');
+    $later = rptFollowUp($part, 'HR-2026-RPT11');
+    $all = fn (): array => [rptExcluded(), rptExcluded($part), rptExcluded($followUp), rptExcluded($later)];
+    $same = fn (array $rows): array => [$rows, $rows, $rows, $rows];
+
+    expect($all())->toBe($same(['Clerk Rpt:reported_official', 'Manager Rpt:line_manager']));
+
+    // The clerk's post now reports to the head: every descendant follows.
+    DB::update('UPDATE directory.positions SET parent_position_id = ? WHERE id = ?', [$this->headPost, $this->clerkPost]);
+    expect($all())->toBe($same(['Clerk Rpt:reported_official', 'Head Rpt:line_manager']));
+
+    // A party named on the part adds to what it inherits, and keeps it.
+    rptAdd($this->triage, $this->clerk2Official, case: $part);
+    expect(rptExcluded($part))->toBe(['Clerk Rpt:reported_official', 'Clerk Two Rpt:reported_official', 'Head Rpt:line_manager'])
+        ->and(rptExcluded($later))->toBe(['Clerk Rpt:reported_official', 'Clerk Two Rpt:reported_official', 'Head Rpt:line_manager'])
+        ->and(rptExcluded())->toBe(['Clerk Rpt:reported_official', 'Head Rpt:line_manager'])
+        ->and(rptExcluded($followUp))->toBe(['Clerk Rpt:reported_official', 'Head Rpt:line_manager']);
+
+    // A conflict declared on the original reaches its descendants at once, and its clearing too.
+    $declaration = app(DeclareConflict::class)->handle($this->manager, $this->case, 'The complainant is my cousin.');
+    expect($all())->toBe([
+        ['Clerk Rpt:reported_official', 'Head Rpt:line_manager', 'Manager Rpt:declaration'],
+        ['Clerk Rpt:reported_official', 'Clerk Two Rpt:reported_official', 'Head Rpt:line_manager', 'Manager Rpt:declaration'],
+        ['Clerk Rpt:reported_official', 'Head Rpt:line_manager', 'Manager Rpt:declaration'],
+        ['Clerk Rpt:reported_official', 'Clerk Two Rpt:reported_official', 'Head Rpt:line_manager', 'Manager Rpt:declaration'],
+    ]);
+    StaffContext::run($this->supervisor->id, fn () => DB::select("SELECT access.record_step_up('conflict.clear', ?::uuid)", [$this->case]));
+    app(ClearConflict::class)->handle($this->supervisor, $declaration, 'Not related after all.');
+    expect(rptExcluded($followUp))->toBe(['Clerk Rpt:reported_official', 'Head Rpt:line_manager']);
+
+    // Removing the original's party lifts it from the descendants; the part keeps its own.
+    rptStepUp($this->supervisor);
+    rptRemove($this->supervisor, $party);
+    expect($all())->toBe([[], ['Clerk Two Rpt:reported_official', 'Head Rpt:line_manager'], [], ['Clerk Two Rpt:reported_official', 'Head Rpt:line_manager']]);
+});
+
+it('repairs drift each night, records the run and audits each repaired case by counts only (threat model §6.8 and §11 item 6)', function () {
+    $other = $this->case('HR-2026-RPT12', $this->office);
+    rptAdd($this->triage, $this->clerkOfficial);
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$other, $this->clerk2->id]);
+    $created = DB::scalar("SELECT created_at FROM cases.case_exclusions WHERE case_id = ? AND source = 'reported_official'", [$this->case]);
+    $cases = (int) DB::scalar('SELECT count(*) FROM cases.cases');
+
+    // No drift: nothing repaired, nothing audited, the run still recorded.
+    expect(app(CheckExclusions::class)->handle())->toBe(['cases_checked' => $cases, 'cases_repaired' => 0, 'missing' => 0, 'extra' => 0]);
+
+    // A row lost on one case and a stale row on another.
+    DB::delete("DELETE FROM cases.case_exclusions WHERE case_id = ? AND source = 'line_manager'", [$this->case]);
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'reported_official'), (?, ?, 'declaration')",
+        [$other, $this->head->id, $other, $this->manager->id]);
+    $before = (int) DB::scalar('SELECT count(*) FROM audit.events');
+
+    expect(app(CheckExclusions::class)->handle())->toBe(['cases_checked' => $cases, 'cases_repaired' => 2, 'missing' => 1, 'extra' => 2])
+        ->and(rptExcluded())->toBe(['Clerk Rpt:reported_official', 'Manager Rpt:line_manager'])
+        ->and(rptExcluded($other))->toBe(['Clerk Two Rpt:manual'])
+        ->and(DB::scalar("SELECT created_at FROM cases.case_exclusions WHERE case_id = ? AND source = 'reported_official'", [$this->case]))->toBe($created)
+        ->and((int) DB::scalar('SELECT count(*) FROM audit.events'))->toBe($before + 2)
+        ->and(DB::select("SELECT actor_kind, actor_ref, actor_role, case_id, data, source_ip FROM audit.events WHERE action = 'case.exclusions_repaired' AND subject IN (?, ?) ORDER BY subject = ? DESC",
+            ['cases.cases:'.$this->case, 'cases.cases:'.$other, 'cases.cases:'.$this->case]))
+        ->toEqual([
+            (object) ['actor_kind' => 'system', 'actor_ref' => null, 'actor_role' => null, 'case_id' => null, 'data' => '{"extra": 0, "missing": 1}', 'source_ip' => null],
+            (object) ['actor_kind' => 'system', 'actor_ref' => null, 'actor_role' => null, 'case_id' => null, 'data' => '{"extra": 2, "missing": 0}', 'source_ip' => null],
+        ])
+        ->and(DB::select('SELECT cases_checked, cases_repaired, missing, extra FROM cases.exclusion_checks ORDER BY checked_at'))->toEqual([
+            (object) ['cases_checked' => $cases, 'cases_repaired' => 0, 'missing' => 0, 'extra' => 0],
+            (object) ['cases_checked' => $cases, 'cases_repaired' => 2, 'missing' => 1, 'extra' => 2],
+        ]);
+
+    $this->artisan('gms:exclusions-check')->expectsOutput("Checked {$cases} case(s); repaired 0 (0 missing, 0 extra).")->assertSuccessful();
+});
+
+it('runs the re-check only as the worker, and shows its record to no staff role', function () {
+    expect(rptState('SELECT cases.check_exclusions()', [], 'gms_staff'))->toBe('42501')
+        ->and(rptState('SELECT cases.check_exclusions()', [], 'gms_citizen'))->toBe('42501')
+        ->and(rptState('SELECT cases.check_exclusions()', [], 'gms_worker'))->toBe('')
+        ->and(rptState('SELECT * FROM cases.exclusion_checks', [], 'gms_staff'))->toBe('42501')
+        ->and(rptState('SELECT * FROM cases.case_descent', [], 'gms_staff'))->toBe('42501')
+        ->and(rptState('SELECT cases.sync_exclusions(?::uuid)', [$this->case], 'gms_staff'))->toBe('42501')
+        ->and(rptState('SELECT cases.sync_exclusions(?::uuid)', [$this->case], 'gms_worker'))->toBe('42501')
+        ->and(rptState('SELECT * FROM cases.expected_exclusions(?::uuid)', [$this->case], 'gms_staff'))->toBe('42501');
 });
