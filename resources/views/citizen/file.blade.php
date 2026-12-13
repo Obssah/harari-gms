@@ -36,6 +36,7 @@
                         @endforeach
                     @endif
                 </li>
+                <li data-way="walk-in">{{ __('file.ways.walk_in') }} <a href="{{ route('citizen.walk-in') }}">{{ __('walk_in.title') }}</a></li>
                 <li data-way="paper">{{ __('file.ways.paper') }} <a href="{{ $paperForm }}">{{ __('file.ways.paper_link') }}</a></li>
             </ul>
             <p class="hint">{{ __('file.ways.receipt') }}</p>

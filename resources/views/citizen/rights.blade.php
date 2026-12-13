@@ -14,6 +14,7 @@
                 @endforeach
             </ul>
         @endif
+        <p data-pages="walk-in">{{ __('rights.walk_in') }} <a href="{{ route('citizen.walk-in') }}">{{ __('walk_in.title') }}</a></p>
         <p class="notice notice-info" data-pages="file">{{ __('rights.file') }} <a href="{{ route('citizen.file') }}">{{ __('rights.file_link') }}</a></p>
     </div>
 </x-citizen.layout>
