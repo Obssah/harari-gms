@@ -15,10 +15,13 @@ use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
 use App\Models\StaffUser;
+use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
@@ -38,6 +41,11 @@ use LogicException;
  * shows it: Livewire never sends a private property back, so it is in no
  * snapshot, session, notification or log. Every staff response is
  * no-store (StaffPanelProvider, NoStore).
+ *
+ * The DPO's monthly report (staff-console-map.md §8 item 11, part b;
+ * issue #590; Q180): the DPO picks a month, and the page lists every
+ * request asked that month, in Addis Ababa time, with a count of what
+ * became of them. It reads nothing more than the list.
  */
 final class UnsealPage extends Page implements HasTable
 {
@@ -56,6 +64,12 @@ final class UnsealPage extends Page implements HasTable
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-lock-open';
 
     protected static ?int $navigationSort = 7;
+
+    /** How many months back the DPO's monthly report reaches, this month included. */
+    public const REPORT_MONTHS = 24;
+
+    /** The month of the DPO's report, YYYY-MM in Addis Ababa, or null for every request. */
+    public ?string $month = null;
 
     /** What one read revealed, for this response only. */
     private ?UnsealedIdentity $revealed = null;
@@ -107,8 +121,12 @@ final class UnsealPage extends Page implements HasTable
     public function rows(): array
     {
         $me = $this->user()->id;
+        $month = $this->reportMonth();
         $rows = [];
         foreach (app(ListUnsealRequests::class)->handle($this->user()) as $request) {
+            if ($month !== null && self::monthOf($request['created_at']) !== $month) {
+                continue;
+            }
             $rows[$request['id']] = $request + [
                 'asked' => __(':name, :at', [
                     'name' => $request['requested_by'] === $me ? __('You') : $request['requester_name'],
@@ -129,6 +147,57 @@ final class UnsealPage extends Page implements HasTable
         }
 
         return $rows;
+    }
+
+    /**
+     * The months the DPO may report on, newest first: YYYY-MM => its name.
+     *
+     * @return array<string, string>
+     */
+    public static function months(?CarbonImmutable $now = null): array
+    {
+        $first = ($now ?? CarbonImmutable::now())->setTimezone(EthiopianCalendar::timezone())->startOfMonth();
+        $months = [];
+        for ($back = 0; $back < self::REPORT_MONTHS; $back++) {
+            $month = $first->subMonthsNoOverflow($back);
+            $months[$month->format('Y-m')] = $month->format('F Y');
+        }
+
+        return $months;
+    }
+
+    /** The month of the report shown, if the person is the DPO and chose one of months(). */
+    public function reportMonth(): ?string
+    {
+        return $this->month !== null && array_key_exists($this->month, self::months()) && $this->isDpo() ? $this->month : null;
+    }
+
+    /**
+     * What became of the requests asked in the report's month, by outcome, in
+     * a fixed order; empty when no month is chosen.
+     *
+     * @return array<string, int>
+     */
+    public function monthCounts(): array
+    {
+        if ($this->reportMonth() === null) {
+            return [];
+        }
+        $counts = [__('Asked') => 0, __('Shown to the person who asked') => 0, __('Approved, not yet shown') => 0,
+            __('Expired unused') => 0, __('Rejected') => 0, __('Still waiting') => 0];
+        foreach ($this->rows() as $row) {
+            $counts[__('Asked')]++;
+            $outcome = match (true) {
+                $row['status'] === 'used' => __('Shown to the person who asked'),
+                $row['status'] === 'approved' && $row['open'] === true => __('Approved, not yet shown'),
+                $row['status'] === 'approved', $row['status'] === 'expired' => __('Expired unused'),
+                $row['status'] === 'rejected' => __('Rejected'),
+                default => __('Still waiting'),
+            };
+            $counts[$outcome]++;
+        }
+
+        return $counts;
     }
 
     /** @param  array{status: string, open: bool, open_until: ?string, used_at: ?string, decisions: list<array{role: string}>}  $request */
@@ -181,6 +250,42 @@ final class UnsealPage extends Page implements HasTable
                         }
                     }),
             ]);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('month_report')
+                ->label(__('Monthly report'))
+                ->icon('heroicon-o-calendar')
+                ->visible(fn (): bool => $this->isDpo())
+                ->modalDescription(__('Lists every unseal request asked in the month you choose, on the cases you see, with what became of it.'))
+                ->schema([
+                    Select::make('month')->label(__('Month'))->required()->options(self::months()),
+                ])
+                ->action(function (array $data): void {
+                    $this->month = self::text($data, 'month');
+                }),
+            Action::make('all_requests')
+                ->label(__('Every request'))
+                ->icon('heroicon-o-list-bullet')
+                ->color('gray')
+                ->visible(fn (): bool => $this->reportMonth() !== null)
+                ->action(function (): void {
+                    $this->month = null;
+                }),
+        ];
+    }
+
+    /** YYYY-MM of a stored time, in Addis Ababa. */
+    private static function monthOf(string $at): string
+    {
+        return CarbonImmutable::parse($at)->setTimezone(EthiopianCalendar::timezone())->format('Y-m');
+    }
+
+    private function isDpo(): bool
+    {
+        return app(CaseRoleAccess::class)->actsAs($this->user(), ['dpo']);
     }
 
     /** Approve or reject as $role, with a step-up for the case. */

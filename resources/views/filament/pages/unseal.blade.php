@@ -19,5 +19,19 @@
         </section>
     @endif
 
+    @php($month = $this->reportMonth())
+    @if ($month !== null)
+        <section class="rounded-lg border p-4 text-sm">
+            <h2 class="font-semibold">{{ __('Monthly report, :month', ['month' => $this->months()[$month]]) }}</h2>
+            <p class="mt-1">{{ __('Every request asked this month, in Addis Ababa time, on the cases you see.') }}</p>
+            <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                @foreach ($this->monthCounts() as $label => $count)
+                    <dt>{{ $label }}</dt>
+                    <dd>{{ $count }}</dd>
+                @endforeach
+            </dl>
+        </section>
+    @endif
+
     {{ $this->table }}
 </x-filament-panels::page>

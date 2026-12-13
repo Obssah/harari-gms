@@ -457,6 +457,7 @@ A user with several roles sees the union, always inside the exclusion set.
   - a Livewire update of the C12 unseal page is sent with `no-store` too.
 
   Livewire adds a `no-store` of its own to any response that draws a component, so the header alone would not show that the GMS's own `NoStore` middleware ran. The test therefore also checks that `NoStore` is on every panel route and is among Livewire's persistent middleware, which Livewire runs again on each update. The DPO's monthly list of unseals does not exist yet; it is part b.
+- **Result (2026-12-13, #590): item 11, part b, the DPO's monthly report of unseals (Q180).** On C12 the DPO now has a **Monthly report** action. It offers the last 24 months, counted in Addis Ababa time. Choosing one narrows the list to the requests asked that month and shows six counts above it: asked, shown to the person who asked, approved and not yet shown, expired unused, rejected, and still waiting. **All requests** goes back to the full list. Nothing is built ahead or stored: the report is read from the same rows as the list, so it follows the DPO's own view, and a case the DPO is excluded from is not in it. Other roles get no report, and a month that is not offered is refused. `tests/Staff/UnsealMonthlyReportTest.php` checks the months offered, each count, the edges of a month in Addis Ababa time, the refusals and that a supervisor gets no report. Of 14 mutants, all 14 were caught.
 
 ## 9. Findings and open points
 
