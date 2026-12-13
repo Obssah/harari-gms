@@ -204,10 +204,15 @@ final class BreachRegisterPage extends Page implements HasTable
         return $breach['regulator_late'] === true ? __('Overdue since :due', $due) : __('Due by :due', $due);
     }
 
-    /** @param  array<string, mixed>  $record */
+    /**
+     * Whether the DPO may still tell the data subjects or record an
+     * exemption. A closed entry has always dealt with them already.
+     *
+     * @param  array<string, mixed>  $record
+     */
     private function subjectsOpen(array $record): bool
     {
-        return $this->isDpo() && $record['closed_at'] === null && $record['subjects_notified_at'] === null && $record['subjects_exemption'] === null;
+        return $this->isDpo() && $record['subjects_notified_at'] === null && $record['subjects_exemption'] === null;
     }
 
     private function isDpo(): bool
