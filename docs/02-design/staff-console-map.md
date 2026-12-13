@@ -435,6 +435,12 @@ A user with several roles sees the union, always inside the exclusion set.
 10. **Anonymous receipt (C14):** the receipt never appears in the clerk's page HTML, Livewire payload or logs, and no reprint route exists.
 11. **Unseal (C12):** a request expires 24 h after the second approval; the response has `Cache-Control: no-store`; every unseal appears in the DPO's monthly report.
 
+- **Result (2026-12-13, #580): leak tests for item 4, part a.** `tests/Staff/ExclusionLeakTest.php` names official X on a case X holds, with escalation alerts to X, X's line manager and a colleague. Once X is named:
+  - X and the line manager see nothing of the case on C02 My work, any C03 tab, C04 search (the reference typed finds no row) or the notification centre, and C05 answers 404.
+  - A duplicate hint on another case never names it.
+  - The colleague in the same office, who is not excluded, sees it on each screen, so each check can fail; without the party, five of the seven tests fail.
+  - The audit view (`AuditLogPageTest`) and the staff alert digests (`StaffAlertQueueTest`) already test exclusions. The C17 counts below k come later.
+
 ## 9. Findings and open points
 
 | # | Point | Owner | Logged as |
