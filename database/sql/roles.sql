@@ -83,3 +83,14 @@ $roles$;
 -- needs it for Laravel's own `migrations` table.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE, CREATE ON SCHEMA public TO gms_owner;
+
+-- Statement timeouts for the login roles of the two sites (threat model §8;
+-- issue #739; Q204, working values). They apply to each new connection of
+-- the role, so a runaway query from a page or the citizen API is cancelled
+-- and a transaction left open is ended. The worker and the report role have
+-- none: their nightly jobs and exports may read for longer. The staff case
+-- search sets its own, shorter one (config gms.search.timeout_ms).
+ALTER ROLE gms_staff SET statement_timeout = '30s';
+ALTER ROLE gms_staff SET idle_in_transaction_session_timeout = '60s';
+ALTER ROLE gms_citizen SET statement_timeout = '15s';
+ALTER ROLE gms_citizen SET idle_in_transaction_session_timeout = '30s';

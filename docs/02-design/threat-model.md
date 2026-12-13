@@ -485,6 +485,8 @@ The latest audit hash is anchored every day (data model §8) in three places tha
 | Notification bursts after a shutdown | SMS route flooding | Coalescing and batched sending (notifications design §7.4) |
 | `audit.verify` | Full chain scan | Nightly, incremental from the last verified id |
 
+- **Result (2026-12-13, #739): §8, staff search and statement timeouts.** The minimum length (2 characters) and the result cap (100) were already in `cases.search_cases` (#242). New: `database/sql/roles.sql` gives `gms_staff` a 30 s statement timeout and a 60 s idle-transaction timeout, and `gms_citizen` 15 s and 30 s; the worker and report roles have none (Q204, working values). `SearchCases` sets its own 5 s timeout for its transaction, and a cancelled search becomes `SearchTimedOut`. The C04 page runs at most 60 searches a minute for each staff member, counted by their id, then runs none and says to wait; a stopped search says to add words or choose a state. Tests: `tests/Database/RolesTest.php` "gives the two sites a statement timeout …"; `tests/Database/CaseSearchTest.php` "runs the search under its own statement timeout …" and "stops a search that runs past its timeout …", with a search function made slow inside the test; `tests/Staff/SearchPageTest.php` "runs at most the searches a minute each person has …" and "says when the database stopped a search …". Removing the timeout line, or the count of a search, each failed these tests.
+
 ## 9. Log inventory (ASVS V16.1.1)
 
 | Log | Layer | Contents | Never contains | Where | Who reads | Kept |

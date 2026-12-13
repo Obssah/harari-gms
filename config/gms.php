@@ -147,6 +147,8 @@ return [
         'challenge_per_minute' => (int) env('GMS_RATE_CHALLENGE_PER_MINUTE', 1200),
         // The citizen displays of the walk-in desks (issue #623): each polls every 3 seconds.
         'desk_display_per_minute' => (int) env('GMS_RATE_DESK_DISPLAY_PER_MINUTE', 1200),
+        // Case searches by one staff member on the C04 page (threat model §8; issue #739; Q204).
+        'staff_search_per_minute' => (int) env('GMS_RATE_STAFF_SEARCH_PER_MINUTE', 60),
     ],
 
     /*
@@ -198,5 +200,15 @@ return [
         'strtolower',
         array_map('trim', explode(',', (string) env('GMS_EGRESS_ALLOWED_HOSTS', ''))),
     ))),
+
+    /*
+    | The staff case search's own statement timeout, in milliseconds,
+    | shorter than the one gms_staff has for every statement
+    | (database/sql/roles.sql; threat model §8; issue #739; Q204).
+    */
+
+    'search' => [
+        'timeout_ms' => (int) env('GMS_SEARCH_TIMEOUT_MS', 5000),
+    ],
 
 ];

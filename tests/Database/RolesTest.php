@@ -109,3 +109,17 @@ it('lets runtime roles become the audit writer without inheriting its rights', f
     expect($membership->inherit_option)->toBeFalse()
         ->and($membership->set_option)->toBeTrue();
 })->with(['gms_citizen', 'gms_staff', 'gms_worker']);
+
+it('gives the two sites a statement timeout and ends their idle transactions, and leaves the worker and report roles without one (Q204)', function () {
+    $settings = fn (string $role): array => (array) json_decode((string) DB::scalar(<<<'SQL'
+        SELECT coalesce(json_agg(c ORDER BY c), '[]')::text
+        FROM pg_db_role_setting s, unnest(s.setconfig) AS c
+        WHERE s.setrole = ?::regrole AND s.setdatabase = 0
+          AND (c LIKE 'statement_timeout=%' OR c LIKE 'idle_in_transaction_session_timeout=%')
+        SQL, [$role]), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($settings('gms_staff'))->toBe(['idle_in_transaction_session_timeout=60s', 'statement_timeout=30s'])
+        ->and($settings('gms_citizen'))->toBe(['idle_in_transaction_session_timeout=30s', 'statement_timeout=15s'])
+        ->and($settings('gms_worker'))->toBe([])
+        ->and($settings('gms_report'))->toBe([]);
+});

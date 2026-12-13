@@ -2753,3 +2753,12 @@ Migration `2026_12_10_016900_keep_interim_replies_from_worker.php` (threat model
 
 `tests/Database/RoleMatrixTest.php` covers it: the reviewed grants no longer list the two tables, and the worker gets a permission error on both. `down()` restores the grants and policies from 002700.
 
+
+## Statement timeouts for the two sites (issue #739)
+`database/sql/roles.sql` now sets, for each new connection of the role (threat model §8; Q204, working values):
+
+- **`gms_staff`:** `statement_timeout` 30 s, `idle_in_transaction_session_timeout` 60 s.
+- **`gms_citizen`:** `statement_timeout` 15 s, `idle_in_transaction_session_timeout` 30 s.
+- `gms_worker` and `gms_report` have none, so nightly jobs and exports may read for longer.
+
+On a cluster where the roles script already ran, run it again (it is idempotent); connections opened before that keep the old settings until they reconnect. Tests act as a role with `SET ROLE`, which does not apply role settings, so these values never stop a test. The staff case search sets its own shorter timeout for its transaction (`SearchCases`, `GMS_SEARCH_TIMEOUT_MS`, 5 s). `tests/Database/RolesTest.php` checks the four roles' settings, and `tests/Database/CaseSearchTest.php` checks that a slow search is cancelled.

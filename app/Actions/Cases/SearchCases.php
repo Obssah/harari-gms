@@ -2,6 +2,7 @@
 
 namespace App\Actions\Cases;
 
+use App\Domain\Cases\SearchTimedOut;
 use App\Models\StaffUser;
 use App\Support\Database\StaffContext;
 use Illuminate\Database\QueryException;
@@ -17,6 +18,11 @@ use InvalidArgumentException;
  * an excluded person gets no hit and no count. It returns no case text.
  * Each hit names its lead office, for the C04 page (issue #456), in the
  * function's own order.
+ *
+ * A search has its own statement timeout, shorter than the one gms_staff
+ * has for every statement (database/sql/roles.sql), set for its
+ * transaction only (threat model §8; issue #739; Q204). A search the
+ * database cancels is SearchTimedOut.
  */
 final class SearchCases
 {
@@ -26,22 +32,30 @@ final class SearchCases
      * @return list<array{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, created_at: string, matched: string, rank: float}>
      *
      * @throws InvalidArgumentException
+     * @throws SearchTimedOut
      */
     public function handle(StaffUser $user, string $query, ?string $state = null, ?string $officeId = null, int $limit = 25): array
     {
         try {
             /** @var list<object{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, created_at: string, matched: string, rank: float}> $rows */
-            $rows = StaffContext::run($user->id, fn (): array => DB::select(
-                'SELECT f.id, f.reference, f.state, f.lead_office_id, o.name AS lead_office_name, f.created_at, f.matched, f.rank
+            $rows = StaffContext::run($user->id, function () use ($query, $state, $officeId, $limit): array {
+                DB::select("SELECT set_config('statement_timeout', ?, true)", [self::timeoutMs().'ms']);
+
+                return DB::select(
+                    'SELECT f.id, f.reference, f.state, f.lead_office_id, o.name AS lead_office_name, f.created_at, f.matched, f.rank
                  FROM cases.search_cases(?, ?, ?::uuid, ?::integer)
                    WITH ORDINALITY AS f (id, reference, state, lead_office_id, created_at, matched, rank, n)
                  LEFT JOIN directory.offices o ON o.id = f.lead_office_id
                  ORDER BY f.n',
-                [$query, $state, $officeId, $limit],
-            ));
+                    [$query, $state, $officeId, $limit],
+                );
+            });
         } catch (QueryException $e) {
             if ($e->getCode() === '22023') {
                 throw new InvalidArgumentException('A search is 2 to 200 characters and returns 1 to 100 cases.', previous: $e);
+            }
+            if ($e->getCode() === '57014') {
+                throw new SearchTimedOut('The search ran past its time limit.', previous: $e);
             }
 
             throw $e;
@@ -57,5 +71,11 @@ final class SearchCases
             'matched' => $row->matched,
             'rank' => (float) $row->rank,
         ], $rows);
+    }
+
+    /** The search's own statement timeout, in milliseconds: at least 100. */
+    public static function timeoutMs(): int
+    {
+        return max(100, (int) config('gms.search.timeout_ms'));
     }
 }

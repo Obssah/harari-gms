@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Cases\SearchCases;
+use App\Domain\Cases\SearchTimedOut;
 use App\Models\StaffUser;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -228,4 +229,39 @@ it('runs as the caller, for gms_staff only, and keeps the search column out of r
     }
     expect(fn () => DB::update("UPDATE cases.cases SET description_search = 'x' WHERE id = ?", [$this->water]))
         ->toThrow(QueryException::class);
+});
+
+it('runs the search under its own statement timeout, set for its transaction (Q204)', function () {
+    $seen = [];
+    DB::listen(function ($query) use (&$seen): void {
+        $seen[] = [$query->sql, $query->bindings];
+    });
+
+    expect(csrFind($this->officer, 'water'))->toBe(['HR-2026-CSR01']);
+
+    $timeout = array_search(["SELECT set_config('statement_timeout', ?, true)", ['5000ms']], $seen, true);
+    $search = array_key_first(array_filter($seen, fn (array $q): bool => str_contains($q[0], 'cases.search_cases(')));
+    expect($timeout)->toBeInt()
+        ->and($search)->toBeInt()
+        ->and($timeout)->toBeLessThan($search);
+
+    config(['gms.search.timeout_ms' => 20]);
+    expect(SearchCases::timeoutMs())->toBe(100);
+});
+
+it('stops a search that runs past its timeout, and says so (Q204)', function () {
+    // The search function made slow inside this test's transaction only.
+    DB::unprepared(<<<'SQL'
+        CREATE OR REPLACE FUNCTION cases.search_cases(p_query text, p_state text, p_office_id uuid, p_limit integer)
+        RETURNS TABLE (id uuid, reference text, state text, lead_office_id uuid, created_at timestamptz, matched text, rank real)
+        LANGUAGE plpgsql VOLATILE
+        SET search_path = pg_catalog, pg_temp
+        AS $$ BEGIN PERFORM pg_sleep(3); END $$
+        SQL);
+    config(['gms.search.timeout_ms' => 200]);
+
+    $started = microtime(true);
+    expect(fn () => csrFind($this->officer, 'water'))->toThrow(SearchTimedOut::class)
+        ->and(microtime(true) - $started)->toBeLessThan(2.0)
+        ->and(DB::scalar('SELECT 1'))->toBe(1);
 });

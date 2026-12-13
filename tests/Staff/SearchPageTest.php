@@ -6,6 +6,7 @@ use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -189,4 +190,60 @@ it('takes a search of 2 to 200 characters, trimmed, and a filter state only when
         ->and(SearchPage::state(null))->toBeNull()
         ->and(array_keys(SearchPage::states()))->toBe(array_map(fn (CaseState $s): string => $s->value, CaseState::cases()))
         ->and(SearchPage::matches())->toBe(['reference' => 'Reference', 'description' => 'Description']);
+});
+
+it('runs at most the searches a minute each person has, then says to wait (Q204)', function () {
+    config(['gms.rate_limits.staff_search_per_minute' => 3]);
+    DB::statement('RESET ROLE');
+    $other = srpStaff('other.srp@gms.invalid', 'case_officer', $this->office);
+    DB::statement('SET ROLE gms_staff');
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+    RateLimiter::clear(SearchPage::rateKey($other));
+    $this->actingAs($this->officer);
+
+    $page = Livewire::test(SearchPage::class)
+        ->searchTable('w')
+        ->searchTable('water')
+        ->assertSee('HR-2026-SRP01')
+        ->searchTable('electricity')
+        ->assertSee('HR-2026-SRP02')
+        ->searchTable('pipes')
+        ->assertSee('HR-2026-SRP04');
+    expect(RateLimiter::attempts(SearchPage::rateKey($this->officer)))->toBe(3);
+
+    $page->searchTable('water tank')
+        ->assertDontSee('HR-2026-SRP01')
+        ->assertSee('You have searched many times this minute. Wait a moment, then search again.');
+    expect(RateLimiter::attempts(SearchPage::rateKey($this->officer)))->toBe(3);
+
+    $this->actingAs($other);
+    Livewire::test(SearchPage::class)->searchTable('water')->assertSee('HR-2026-SRP01');
+
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+    RateLimiter::clear(SearchPage::rateKey($other));
+});
+
+it('says when the database stopped a search that took too long (Q204)', function () {
+    DB::statement('RESET ROLE');
+    DB::unprepared(<<<'SQL'
+        CREATE OR REPLACE FUNCTION cases.search_cases(p_query text, p_state text, p_office_id uuid, p_limit integer)
+        RETURNS TABLE (id uuid, reference text, state text, lead_office_id uuid, created_at timestamptz, matched text, rank real)
+        LANGUAGE plpgsql VOLATILE
+        SET search_path = pg_catalog, pg_temp
+        AS $$ BEGIN PERFORM pg_sleep(3); END $$
+        SQL);
+    DB::statement('SET ROLE gms_staff');
+    config(['gms.search.timeout_ms' => 200]);
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+    $this->actingAs($this->officer);
+
+    Livewire::test(SearchPage::class)
+        ->searchTable('water')
+        ->assertDontSee('HR-2026-SRP01')
+        ->assertSee('This search took too long and was stopped. Add more words, or choose a state.');
+
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+    expect(SearchPage::emptyHeading('water', 'too_many'))->toBe('You have searched many times this minute. Wait a moment, then search again.')
+        ->and(SearchPage::emptyHeading('w', 'too_many'))->toBe('Type a reference, or at least 2 characters of the description.')
+        ->and(SearchPage::emptyHeading('water', 'timed_out'))->toBe('This search took too long and was stopped. Add more words, or choose a state.');
 });
