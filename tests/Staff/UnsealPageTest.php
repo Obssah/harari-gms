@@ -256,3 +256,25 @@ it('hides the requests on cases the person cannot see', function () {
         ->assertSee('No unseal requests on the cases you see')
         ->assertDontSee([$this->reference, USP_REASON]);
 });
+
+it('never offers a decision to the person who asked, nor a second one to the person who decided', function () {
+    $request = app(Unseal::class)->request($this->supervisor, $this->case, 'court_order', USP_REASON, USP_BASIS);
+
+    $this->actingAs($this->supervisor);
+    Livewire::test(UnsealPage::class)
+        ->assertSeeInOrder([$this->reference, 'You, '])
+        ->assertTableActionHidden('decide_supervisor', $request);
+
+    $this->actingAs($this->both);
+    Livewire::test(UnsealPage::class)
+        ->assertTableActionVisible('decide_supervisor', $request)
+        ->assertTableActionVisible('decide_dpo', $request)
+        ->callTableAction('decide_dpo', $request, ['decision' => 'approve', 'step_up_code' => uspCode($this->both)])
+        ->assertNotified('Saved')
+        ->assertSeeInOrder(['Waiting for a supervisor', 'DPO: approved by you'])
+        ->assertTableActionHidden('decide_dpo', $request)
+        ->assertTableActionHidden('decide_supervisor', $request);
+
+    $this->actingAs($this->supervisor);
+    Livewire::test(UnsealPage::class)->assertTableActionHidden('decide_supervisor', $request);
+});
