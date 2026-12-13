@@ -58,6 +58,24 @@ final class StaffSiteServiceProvider extends ServiceProvider
         AdminPanelProvider::class,
     ];
 
+    /**
+     * The staff session cookie (threat model TM-4.4; ASVS V3.3.1). The
+     * __Host- prefix makes a browser keep it only when it is Secure, has
+     * Path=/ and no Domain, so another host under the same domain cannot
+     * set or overwrite it. Browsers treat http://localhost as secure, so
+     * local development still signs in. The name ends in -session for the
+     * deploy smoke script.
+     *
+     * @var array<string, mixed>
+     */
+    public const SESSION_COOKIE = [
+        'session.cookie' => '__Host-gms-staff-session',
+        'session.secure' => true,
+        'session.path' => '/',
+        'session.domain' => null,
+        'session.http_only' => true,
+    ];
+
     public function register(): void
     {
         if (Site::currentOrNull() !== Site::Staff) {
@@ -67,6 +85,8 @@ final class StaffSiteServiceProvider extends ServiceProvider
         foreach (self::PROVIDERS as $provider) {
             $this->app->register($provider);
         }
+
+        config(self::SESSION_COOKIE);
     }
 
     /**
