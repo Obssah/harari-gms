@@ -462,19 +462,25 @@ audit.events
    - every transition writes exactly one audit event
    - illegal transitions fail
 5. **Four-eyes, one appeal and step-up** fail at the database when the application check is bypassed.
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/CaseStateMachineTest.php` calls the database functions directly, without the application's checks: "enforces four-eyes and step-up on approval (T12)", "allows one appeal per case" and "keeps the appellate officer outside the lead office, and apart from the approver".
 6. **Unseal:** `identity.unseal_read` fails without two valid approvals, on reuse, after expiry and for anyone but the requester.
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/VaultUnsealTest.php`: "unseals once, to the requester, after a supervisor and the DPO approve with step-up" (no read before both approvals, none for the supervisor, none a second time), "keeps the requester and any one person from deciding alone", "expires an approval after 24 hours", "checks the approvals again at read time, whatever the status says" and "refuses the read to a requester excluded from the case since the request".
 7. **Audit:**
    - `UPDATE` and `DELETE` on `audit.events` fail
    - `audit.verify` detects a changed row
    - a citizen event with a `source_ip` fails
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/AuditChainTest.php`: "refuses updates, deletes and truncation even to the owner"; "finds a changed row", and the tests after it for a recomputed hash, removed rows and a moved chain head; and "refuses an IP address on a citizen or system event, at the database too".
 8. **No-IP schema test** (§10).
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/NoIpColumnsTest.php` reads `information_schema.columns` for every GMS schema and fails on any column named like an address or agent, but `audit.events.source_ip`.
 9. **Citizen functions:**
    - `case_view` never returns internal notes or other filers' messages
    - a `proof` for case A does not open case B
    - an expired `proof` fails
+   - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/InternalNotesTest.php`, "keeps notes from every role but the case staff, and from the citizen functions": no function in the `citizen` schema reads `internal_notes`. `tests/Database/MessagingThreadsTest.php`: "needs the proof of this very case" and "keeps each case its own thread, also after a merge". `tests/Database/ReceiptCredentialTest.php`: "opens only the case a proof was made for (data-model §11 rule 9)" and "refuses an expired proof".
 10. **Translation tables:**
     - `approved_by = translated_by` fails
     - a `machine` translation of `har` source text fails
+    - **Result (2026-12-13, #659): the tests already on `main`.** The "same person" rule: `tests/Database/ReferenceTranslationTest.php` ("never lets a reviewer approve their own string …"), `tests/Database/UiTranslationTest.php` ("never lets a reviewer approve their own string") and `tests/Database/GlossaryTest.php`. The `har` rule: `cases.case_text_translations.method` takes only `human` in the MVP (A19), and `tests/Database/CaseTranslationsTest.php`, "keeps requests and translations whole in the tables themselves", has a `machine` row refused; `ai.suggestions` refuses a `har` translation or transcription (`tests/Database/AiSuggestionsTest.php`).
 11. **Retention:** after the deletion job, no row in any schema refers to the case except the tombstone, the certificate and audit events, and the evidence objects are gone.
     - **Result (2026-12-13, #621): staff-written texts.** `tests/Database/RetentionLeavesNoTextTest.php` lists every free-text column of a table about a case from the catalog, writes a marked text into each, runs the deletion job and finds none of them in any table. It found nine that survived: a link's reasons, a removed party's reason, a conflict declaration's reasons, a duplicate suspicion's reasons, a letter's reissue reason, and an AI suggestion's output. They are now cleared at the tombstone (`database/README.md`, "Texts cleared at the tombstone"). Rows that only name the case (links, parties, declarations) are kept, without their texts.
 12. **SLA (from the SLA design §9):**
@@ -483,6 +489,7 @@ audit.events
     - a holiday confirmed by the person who entered it fails
     - a shutdown start more than 72 hours before its declaration fails
     - `met_original` does not change after an extension
+    - **Result (2026-12-13, #659): the tests already on `main`.** `tests/Database/SlaExtensionsTest.php`: "cannot extend without an interim reply", "refuses an extension beyond the maximum without L3 at the database" and "keeps “met the original deadline” false after an extension". `tests/Database/SlaCalendarTest.php`: holidays "are never confirmed by the person who entered them, by the function or by a direct write", and shutdowns "refuse a start more than 72 hours back or in the future, and a missing step-up".
 13. **Contact path:**
     - `identity.notification_contact` fails for an outbox row that is not `sending`, or that points to another contact
     - every successful call writes `contact.resolved`
