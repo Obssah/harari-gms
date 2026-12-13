@@ -64,6 +64,6 @@ Each has a working assumption in [`00-open-questions.md`](../00-open-questions.m
   - architecture.md §11 test 7, the application's part: no client address or user agent is left in any table, log or cache after a citizen's visit (#617).
   - architecture.md §11 test 8: with every AI switch off, the full path from filing to closure passes, with no outgoing request (#619).
 - **Data-model §11 test 11 (retention) found a gap,** fixed in #622, open: nine staff-written texts survived the deletion job (link, party, conflict and duplicate reasons, a letter's reissue reason, an AI suggestion's output). They are now cleared at the tombstone, and a catalog-driven test keeps any new free-text column from being missed.
-- **Q174's follow-up:** [ADR-0030](../adr/0030-desk-paired-display.md) (Proposed, #624) shows a desk filing's receipt on a citizen display paired with the desk, sealed to a key only that display holds. It is for citizens with no phone and for discreet cases. Part a, the database and the seal, is #625. Q184 asks the client about the devices.
+- **Q174's follow-up:** ADR-0030 (Proposed, in PR #624, not yet on `main`) shows a desk filing's receipt on a citizen display paired with the desk, sealed to a key only that display holds. It is for citizens with no phone and for discreet cases. Part a, the database and the seal, is #625. Q184 asks the client about the devices.
 - **Decisions waiting for `obssa`:** add ADR-0030 to the table in §4.
 - **Questions open on `main`:** 130, with Q184.
