@@ -268,6 +268,31 @@
         @endif
     </x-filament::section>
 
+    <x-filament::section :heading="__('Letters')" :description="__('The letters sent to the citizen at a decision, oldest first. The worker writes each one from the texts in force; once issued, a letter never changes.')">
+        @php($letters = $this->letters())
+        @if ($letters === [])
+            <p class="text-sm">{{ __('No letter yet.') }}</p>
+        @else
+            <ol class="space-y-3 text-sm">
+                @foreach ($letters as $letter)
+                    <li class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
+                        <p class="font-medium">{{ $letter['copy'] ? __(':kind, a copy asked for again', ['kind' => $letter['kind']]) : $letter['kind'] }}</p>
+                        <p>{{ $letter['status'] }}</p>
+                        @if ($letter['standing'] !== null)
+                            <p>{{ $letter['standing'] }}</p>
+                        @endif
+                        @if ($letter['asked_by'] !== null)
+                            <p class="whitespace-pre-line">{{ $letter['asked_by'] }}</p>
+                        @endif
+                        @if ($letter['code'] !== null)
+                            <p class="break-all font-mono text-xs text-gray-500 dark:text-gray-400">{{ __('Code :code · SHA-256 :hash', ['code' => $letter['code'], 'hash' => $letter['sha256']]) }}</p>
+                        @endif
+                    </li>
+                @endforeach
+            </ol>
+        @endif
+    </x-filament::section>
+
     <x-filament::section :heading="__('Tasks, hearings and field visits')" :description="__('Open ones first, soonest due; then closed ones, most recent first. Days and times in Addis Ababa.')">
         @php($tasks = $this->tasks())
         @if ($tasks === [])

@@ -70,6 +70,7 @@ use App\Actions\Evidence\ListCaseEvidence;
 use App\Actions\Evidence\OpenEvidence;
 use App\Actions\Identity\ListUnsealRequests;
 use App\Actions\Identity\Unseal;
+use App\Actions\Letters\CaseLetters;
 use App\Actions\Messaging\CaseThread;
 use App\Actions\Sla\ApproveExtension;
 use App\Actions\Sla\ConfirmClockChange;
@@ -110,6 +111,7 @@ use App\Filament\Support\StepUpCode;
 use App\Models\StaffUser;
 use App\Support\Auth\StepUpRequired;
 use App\Support\Calendar\EthiopianCalendar;
+use App\Support\Letters\LetterPdf;
 use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Actions\Action;
@@ -311,6 +313,9 @@ final class CasePage extends Page
 
     /** @var ?list<array{status: string, open: bool, open_until: ?string, used_at: ?string, decisions: list<array{role: string}>}> the case's unseal requests, newest first; read once per request and again after a change */
     private ?array $unseals = null;
+
+    /** @var ?list<array{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?array<string, mixed>, cleared: bool, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}> the case's letters (C15); read once per request and again after a change */
+    private ?array $letters = null;
 
     /** Who asks for an unseal (staff-console-map.md C12: "case officer or supervisor"). */
     private const UNSEAL_REQUESTERS = ['case_officer', 'supervisor'];
@@ -1714,6 +1719,119 @@ final class CasePage extends Page
         return response()->streamDownload(function () use ($bytes): void {
             echo $bytes;
         }, $opened->filename, ['Content-Type' => $opened->mimeType]);
+    }
+
+    /**
+     * The case's letters (C15), oldest decision first, ready to show.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function letters(): array
+    {
+        $names = StaffUser::query()->whereIn('id', array_filter(array_column($this->letterRows(), 'requested_by')))->pluck('name', 'id')->all();
+
+        return array_map(fn (array $letter): array => [
+            'id' => $letter['id'],
+            'kind' => self::letterKinds()[$letter['kind']] ?? $letter['kind'],
+            'copy' => $letter['reissue_of'] !== null,
+            'status' => match ($letter['status']) {
+                'issued' => __('Issued :at, in :language', [
+                    'at' => MyWorkPage::time((string) $letter['issued_at']),
+                    'language' => self::languages()[(string) $letter['locale']] ?? (string) $letter['locale'],
+                ]),
+                'cancelled' => __('Cancelled'),
+                default => __('Waiting to be written'),
+            },
+            'standing' => match (true) {
+                $letter['status'] !== 'issued' => null,
+                $letter['cleared'] => __('Its text was removed with the case\'s; the code and hash stay.'),
+                $letter['current'] => __('Current'),
+                default => __('Replaced by a newer copy'),
+            },
+            'asked_by' => $letter['requested_by'] === null ? null : __('Asked for again by :name: :reason', [
+                'name' => $names[$letter['requested_by']] ?? __('a staff account'),
+                'reason' => (string) $letter['reissue_reason'],
+            ]),
+            'code' => $letter['verify_code'],
+            'sha256' => $letter['content_sha256'],
+        ], $this->letterRows());
+    }
+
+    /** @return array<string, string> letter kind => what it is about */
+    public static function letterKinds(): array
+    {
+        return [
+            't4' => __('Referred or not accepted (T4)'),
+            't12' => __('Resolution (T12)'),
+            't17' => __('Appeal upheld (T17)'),
+            't18' => __('Appeal dismissed (T18)'),
+            't20' => __('Closed for no response (T20)'),
+        ];
+    }
+
+    /**
+     * The issued letters whose text is kept, id => label.
+     *
+     * @return array<string, string>
+     */
+    private function downloadableLetters(): array
+    {
+        $letters = array_filter($this->letterRows(), fn (array $letter): bool => $letter['content'] !== null);
+
+        return array_combine(array_column($letters, 'id'), array_map(fn (array $letter): string => self::letterLabel($letter), $letters));
+    }
+
+    /**
+     * For a supervisor, the letters that may be asked for again: issued,
+     * no copy asked for yet, on a case not tombstoned. id => label.
+     *
+     * @return array<string, string>
+     */
+    private function reissuableLetters(): array
+    {
+        if (! $this->supervises()) {
+            return [];
+        }
+        $letters = array_filter($this->letterRows(), fn (array $letter): bool => $letter['status'] === 'issued' && ! $letter['asked_again'] && ! $letter['cleared']);
+
+        return array_combine(array_column($letters, 'id'), array_map(fn (array $letter): string => self::letterLabel($letter), $letters));
+    }
+
+    /** @param  array{kind: string, verify_code: ?string}  $letter */
+    private static function letterLabel(array $letter): string
+    {
+        return __(':kind, code :code', ['kind' => self::letterKinds()[$letter['kind']] ?? $letter['kind'], 'code' => (string) $letter['verify_code']]);
+    }
+
+    /**
+     * @return list<array{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?array<string, mixed>, cleared: bool, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}>
+     */
+    private function letterRows(): array
+    {
+        return $this->letters ??= app(CaseLetters::class)->list($this->user(), $this->case);
+    }
+
+    /** The PDF of an issued letter of this case, as the citizen gets it. */
+    private function downloadLetter(Action $action, string $letterId): ?StreamedResponse
+    {
+        $letter = null;
+        foreach ($this->letterRows() as $row) {
+            if ($row['id'] === $letterId && $row['content'] !== null) {
+                $letter = $row;
+            }
+        }
+        if ($letter === null) {
+            Notification::make()->danger()->title(__('Not opened'))->body(__('That letter is not one of this case\'s issued letters.'))->send();
+            $action->halt();
+
+            return null;
+        }
+
+        $pdf = app(LetterPdf::class)->render($letter['content'], (string) $letter['verify_code'], (string) $letter['content_sha256']);
+
+        return response()->streamDownload(function () use ($pdf): void {
+            echo $pdf;
+        }, 'letter-'.$letter['verify_code'].'.pdf', ['Content-Type' => 'application/pdf']);
     }
 
     /** @return array<string, string> */
@@ -3141,6 +3259,31 @@ final class CasePage extends Page
                     StepUpCode::field()->visible(fn (Get $get): bool => $get('copy') === 'original'),
                 ])
                 ->action(fn (array $data, Action $action): ?StreamedResponse => $this->openEvidence($action, $data)),
+            Action::make('download_letter')
+                ->label(__('Download a letter'))
+                ->icon('heroicon-o-document-arrow-down')
+                ->visible(fn (): bool => $this->downloadableLetters() !== [])
+                ->modalDescription(__('The PDF of an issued letter, exactly as the citizen gets it.'))
+                ->schema([
+                    Select::make('letter')->label(__('Letter'))->options(fn (): array => $this->downloadableLetters())->required(),
+                ])
+                ->action(fn (array $data, Action $action): ?StreamedResponse => $this->downloadLetter($action, self::text($data, 'letter'))),
+            Action::make('reissue_letter')
+                ->label(__('Ask for a letter again'))
+                ->icon('heroicon-o-arrow-path')
+                ->visible(fn (): bool => $this->reissuableLetters() !== [])
+                ->modalDescription(__('A new copy of the letter is written for the same decision, with the texts in force now. Once it is issued it replaces the old one, which stays on record. A letter is asked for again once, from its newest copy.'))
+                ->schema([
+                    Select::make('letter')->label(__('Letter'))->options(fn (): array => $this->reissuableLetters())->required(),
+                    Textarea::make('reason')->label(__('Why the letter is needed again'))->required()->minLength(10)->maxLength(2000)->rows(3),
+                    StepUpCode::field(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    StepUpCode::grant($action, CaseLetters::STEP_UP_ACTION, $this->case, $data);
+                    $this->change($action, fn (): bool => app(CaseLetters::class)->reissue(
+                        $this->user(), self::text($data, 'letter'), self::reason($data), StaffAddress::current(),
+                    ) !== '');
+                }),
             Action::make('request_translation')
                 ->label(__('Ask for a translation'))
                 ->icon('heroicon-o-language')
@@ -3339,6 +3482,7 @@ final class CasePage extends Page
         $this->related = null;
         $this->duplicates = null;
         $this->unseals = null;
+        $this->letters = null;
         $this->thread = null;
         $this->translations = null;
         $this->replies = null;
