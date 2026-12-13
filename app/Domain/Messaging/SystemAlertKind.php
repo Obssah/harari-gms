@@ -26,4 +26,7 @@ enum SystemAlertKind: string
 
     /** The sender read 600 citizen contacts within an hour, the cap, and stopped (threat model §6.7; Q189). One alert, dated at the last read in the past 24 hours that reached the cap; tries is the reads in those 24 hours. For administrators and the DPO. */
     case ContactReadsCapped = 'contact_reads_capped';
+
+    /** Citizen uploads since midnight in Addis Ababa reached 90% of the day's quota (TM-6.4; Q193, Q196), so more files may soon be refused until tomorrow. One alert a day, dated at the upload that reached it; tries is the day's citizen uploads. For administrators. */
+    case EvidenceQuotaNear = 'evidence_quota_near';
 }

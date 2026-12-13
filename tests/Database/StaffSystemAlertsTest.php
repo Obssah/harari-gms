@@ -125,6 +125,20 @@ function sysReads(string $first, int $count, int $everySeconds = 0): void
     );
 }
 
+/** A file of $bytes uploaded on $case by $actor at $at (an SQL time). */
+function sysUpload(string $case, int $bytes, string $at, string $actor = 'citizen'): void
+{
+    $item = (string) DB::scalar(
+        "INSERT INTO evidence.evidence_items (case_id, kind, object_key, filename_enc, mime_type, size_bytes, sha256, key_id, wrapped_dek)
+         VALUES (?, 'file', ?, 'p2v1.synthetic', 'application/pdf', ?, decode(repeat('ab', 32), 'hex'), 'evidence-kek', 'synthetic') RETURNING id",
+        [$case, bin2hex(random_bytes(32)), $bytes],
+    );
+    DB::insert(
+        "INSERT INTO evidence.custody_events (evidence_id, event, actor_kind, actor_staff_id, occurred_at) VALUES (?, 'uploaded', ?, ?, ({$at})::timestamptz)",
+        [$item, $actor, $actor === 'staff' ? test()->granter : null],
+    );
+}
+
 beforeEach(function () {
     $this->granter = $this->staff('Granter Sys');
     $this->approver = $this->staff('Approver Sys');
@@ -295,6 +309,52 @@ it('shows administrators the cap reached by the sender, without naming a case or
         ->and($items[0])->toMatchArray(['tries' => 600, 'failed' => null, 'eth_year' => null, 'days' => null, 'channel' => null, 'unread' => true])
         ->and(NotificationsPage::alertLabel($items[0]))
         ->toBe('The notice sender reached its limit of 600 citizen contacts in an hour and stopped until the hour has room. It read 600 contacts in the past 24 hours. The audit log lists each as contact.resolved.');
+});
+
+it('tells administrators when citizen uploads since midnight in Addis Ababa reach 90% of the day\'s quota (TM-6.4; Q193, Q196)', function () {
+    $admin = sysStaff('Administrator Sys', 'administrator');
+    $dpo = sysStaff('Dpo Sys', 'dpo');
+    $case = test()->case('GMS-2019-009301', null);
+
+    // Yesterday's uploads and staff uploads do not count.
+    sysUpload($case, 104857600, "'2027-06-30 23:59:59+03'");
+    sysUpload($case, 104857600, "'2027-07-01 08:00:00+03'", 'staff');
+    // 18 files of 100 MiB and one of 45298483 bytes: one byte short of 90% of 2 GiB.
+    for ($i = 0; $i < 18; $i++) {
+        sysUpload($case, 104857600, "'2027-07-01 00:00:00+03'::timestamptz + make_interval(mins => {$i})");
+    }
+    sysUpload($case, 45298483, "'2027-07-01 09:00:00+03'");
+    expect(sysAlerts($admin))->toBe([]);
+
+    // One byte more reaches it; the alert is dated at that upload and counts the day's citizen files up to the time asked.
+    sysUpload($case, 1, "'2027-07-01 09:30:00+03'");
+    sysUpload($case, 5, "'2027-07-01 09:45:00+03'");
+    expect(sysAlerts($admin))->toBe(['evidence_quota_near 21 @ 2027-07-01 09:30:00+03'])
+        ->and(sysAlerts($dpo))->toBe([])
+        // Uploads after the time asked do not count.
+        ->and(sysAlerts($admin, '2027-07-01 09:29:59+03'))->toBe([])
+        // The next day starts again.
+        ->and(sysAlerts($admin, '2027-07-02 00:00:00+03'))->toBe([]);
+});
+
+it('shows administrators today\'s near quota, without naming a case or file', function () {
+    $admin = StaffUser::query()->findOrFail(sysStaff('Administrator Sys', 'administrator'));
+    $case = test()->case('GMS-2019-009302', null);
+    // From midnight today in Addis Ababa, a second apart, but never after now: the test may run just after midnight.
+    $midnight = "date_trunc('day', now() AT TIME ZONE 'Africa/Addis_Ababa') AT TIME ZONE 'Africa/Addis_Ababa'";
+    for ($i = 0; $i < 19; $i++) {
+        sysUpload($case, 104857600, "least(now(), {$midnight} + make_interval(secs => {$i}))");
+    }
+
+    $items = array_values(array_filter(
+        (new ListSystemAlerts)->handle($admin)['items'],
+        fn (array $item): bool => $item['kind'] === SystemAlertKind::EvidenceQuotaNear,
+    ));
+
+    expect($items)->toHaveCount(1)
+        ->and($items[0])->toMatchArray(['tries' => 19, 'failed' => null, 'eth_year' => null, 'days' => null, 'channel' => null, 'unread' => true])
+        ->and(NotificationsPage::alertLabel($items[0]))
+        ->toBe('Citizens uploaded 19 files today, 90% of the day\'s quota. Past the quota, citizens cannot add files until midnight; their cases are not affected. The audit log lists each as evidence.uploaded.');
 });
 
 it('shows nothing to a disabled administrator or someone without a staff id', function () {

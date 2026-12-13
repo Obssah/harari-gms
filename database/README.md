@@ -2690,3 +2690,12 @@ Migration `2026_12_10_016200_count_receipt_failures.php` (threat model TM-3.3; A
 - `App\Actions\Intake\OpenReceipt` passes it on as `ReceiptResult::$failedSinceOpen`; `/api/v1/receipts/open` answers it as `failed_since_last_open`.
 
 `tests/Database/ReceiptCredentialTest.php` covers it. `down()` restores the 000900 function text byte for byte and drops the column.
+
+## The alert before the quota on citizen files (issue #701)
+Migration `2026_12_10_016300_alert_on_evidence_quota.php` (threat model TM-6.4; Q193, Q196).
+
+- **`messaging.staff_system_alerts_at`** gains `evidence_quota_near`, for administrators: once the citizen uploads since midnight in Addis Ababa, summed in upload order, reach 90% of `evidence.citizen_daily_bytes()`, one alert for the day, dated at the upload that reached it. `tries` is the day's citizen uploads up to the time asked. Staff, desk and paper-scan uploads do not count.
+- A refused upload leaves no row, so the alert comes before the quota is reached, not when it is.
+- `App\Domain\Messaging\SystemAlertKind::EvidenceQuotaNear` and the label on the Notifications page.
+
+`tests/Database/StaffSystemAlertsTest.php` covers it. `down()` restores the 015800 function text byte for byte.
