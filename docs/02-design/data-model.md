@@ -458,10 +458,12 @@ audit.events
    They must return no case rows, child rows, search hits, counts or audit rows for that case.
    - **Result (2026-12-13, #653): raw SQL for all four personas.** Through the app, `tests/Staff/ExclusionLeakTest.php` (#580) covers the reported official and their supervisor on every staff page, and the dashboard counts below k are covered by #592. New in `tests/Database/CaseStateMachineTest.php`: a case is walked to a resolution proposal, through an information request and its answer. Four persons hold roles that see it: the reported official, their supervisor, a declarer and a regional supervisor on the exclusion list. Each first sees the case, its audit rows, messages, request and proposal, and finds it in `cases.search_cases`. Once each is on the exclusion list (with the matching source), none of them sees a row in any table with a case column that `gms_staff` may read, nor a search hit; the officer still does. How each exclusion is derived from parties, the directory and declarations is tested in their own files. Three faults put in on purpose were caught: a manual exclusion ignored, a declaration ignored, and case audit rows shown to any signed-in staff member.
 3. **Without `app.staff_id`,** `gms_staff` sees zero case rows.
+   - **Result (2026-12-13, #645).** `RowLevelSecurityTest.php` checked `cases.cases` only. New in `tests/Database/CaseStateMachineTest.php`: a case is walked to a resolution proposal, through an information request and its answer. Then every table with a case column that `gms_staff` may read (40) is counted for that case, as `gms_staff`. Signed in as the officer, the case, its audit events, request, messages, clocks and proposal are seen; without `app.staff_id`, no table shows a row. A row policy letting staff read every message, added on purpose, was caught.
 4. **State changes:**
    - an `UPDATE cases.cases SET state = …` outside `cases.transition` fails
    - every transition writes exactly one audit event
    - illegal transitions fail
+   - **Result (2026-12-13, #645).** "Exactly one audit event" is now tested for every transition T2–T22 with its full data (domain-model.md §1.8, Result for rule 7). An `UPDATE` outside the function and illegal transitions were already tested in `tests/Database/CaseStateMachineTest.php`.
 5. **Four-eyes, one appeal and step-up** fail at the database when the application check is bypassed.
 6. **Unseal:** `identity.unseal_read` fails without two valid approvals, on reuse, after expiry and for anyone but the requester.
 7. **Audit:**
