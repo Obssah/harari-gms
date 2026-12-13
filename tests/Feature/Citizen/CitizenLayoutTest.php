@@ -75,14 +75,16 @@ it('shows the three tasks, each a link once its screens exist and marked as comi
             ->and($html)->toContain(e(__('home.'.$task, [], 'en')))
             ->and($html)->toContain(e(__('home.'.$task.'_text', [], 'en')));
     }
-    expect(substr_count($html, e(__('home.soon', [], 'en'))))->toBe(2);
+    expect(substr_count($html, e(__('home.soon', [], 'en'))))->toBe(1)
+        ->and($html)->toContain('<a href="'.url('/en/file').'">'.e(__('home.file', [], 'en')).'</a>')
+        ->and($html)->toContain('<a href="'.url('/en/track').'">'.e(__('home.track', [], 'en')).'</a>');
 
     Route::get('{locale}/rights', fn () => 'synthetic rights page')->name('citizen.rights');
     Route::getRoutes()->refreshNameLookups();
 
     $html = (string) $this->get('/en')->assertOk()->getContent();
     expect($html)->toContain('<a href="'.url('/en/rights').'">'.e(__('home.rights', [], 'en')).'</a>')
-        ->and(substr_count($html, e(__('home.soon', [], 'en'))))->toBe(1);
+        ->and($html)->not->toContain(e(__('home.soon', [], 'en')));
 });
 
 it('states the four promises of the Gate D home page', function () {

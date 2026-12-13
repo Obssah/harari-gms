@@ -22,11 +22,13 @@ use App\Http\Controllers\Citizen\DeskDisplayEnrol;
 use App\Http\Controllers\Citizen\DeskDisplayPage;
 use App\Http\Controllers\Citizen\DeskDisplayReceipt;
 use App\Http\Controllers\Citizen\EmergencyPage;
+use App\Http\Controllers\Citizen\FilePage;
 use App\Http\Controllers\Citizen\LeaveTrackedCase;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\OpenTrackedReceipt;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
+use App\Http\Controllers\Citizen\ReferralsPage;
 use App\Http\Controllers\Citizen\TrackedCaseActions;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCasePage;
@@ -93,6 +95,9 @@ Route::prefix('{locale}')
         Route::get('desk-display', DeskDisplayPage::class)->middleware('throttle:citizen-desk-display')->name('citizen.desk-display');
         // The emergency and hotline numbers (screen A02b; Q160, Q237): the danger strip on every page links here.
         Route::get('emergency', EmergencyPage::class)->name('citizen.emergency');
+        // "Is this the right place?" and where else to go (screens A02, A03; issue #852; Q241).
+        Route::get('file', FilePage::class)->name('citizen.file');
+        Route::get('where-else', ReferralsPage::class)->name('citizen.referrals');
         // Track a grievance with its receipt and PIN (screens A16, A16b, A17; issue #846; Q238).
         // The proofs stay in the server-side session; every page is no-store.
         Route::middleware(NoStore::class)->group(function (): void {

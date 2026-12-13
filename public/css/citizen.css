@@ -213,6 +213,36 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .withdraw .form { margin: var(--s3) 0 0; }
 .button-danger { color: var(--surface); background: var(--red-700); border-color: var(--red-700); }
 
+/* Is this the right place? (A02) and where else to go (A03). */
+.routes { list-style: none; margin: 0 0 var(--s6); padding: 0; display: grid; gap: var(--s3); }
+.route { position: relative; padding: var(--s4); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+.route:has(> a:hover) { border-color: var(--primary); }
+.route > a { display: block; font-weight: 700; font-size: var(--fs-lg); text-decoration: none; min-height: var(--tap); }
+.route > a::after { content: ""; position: absolute; inset: 0; }
+.route p { margin: 0; color: var(--ink-2); }
+.route p.route-also { position: relative; z-index: 1; margin-top: var(--s2); }
+.route-also a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.ways { padding: var(--s4); background: var(--surface-2); border-left: 4px solid var(--primary); border-radius: var(--r-md); margin: 0 0 var(--s5); }
+.ways ul { margin: 0 0 var(--s3); padding-left: var(--s5); display: grid; gap: var(--s2); }
+.way-number { font-weight: 700; font-size: var(--fs-lg); display: inline-flex; align-items: center; min-height: var(--tap); }
+.search { display: grid; gap: var(--s1); margin: 0 0 var(--s4); }
+.search label { font-weight: 700; }
+.search-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.search-row input {
+  flex: 1 1 12rem; min-width: 0; min-height: var(--tap); padding: var(--s2) var(--s3); font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+}
+.kinds ul { list-style: none; margin: 0 0 var(--s5); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.kinds a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s3); border: 1px solid var(--line-strong); border-radius: var(--r-pill); text-decoration: none; }
+.kinds a[aria-current="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); font-weight: 700; }
+.referral-kind { margin: 0 0 var(--s5); }
+.referral-kind > .hint { margin-bottom: var(--s3); }
+.referrals { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.referral { padding: var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.referral h3 { margin-bottom: var(--s2); }
+.referral .facts { margin: 0; }
+.referral dd { overflow-wrap: anywhere; }
+
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); }
 .site-footer .wrap { padding-block: var(--s5); }
 .site-footer p { margin: 0; max-width: 48rem; }
