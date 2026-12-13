@@ -578,6 +578,30 @@ it('keeps the appellate officer outside the lead office, and apart from the appr
         ->lead_office_id->toBe(SM_OFFICE_B);
 });
 
+it('lets a conflict-of-interest transfer past the cap, and does not count it (SLA §4 rule 4, §9 rule 9)', function () {
+    smToInvestigation($this->case);
+    $transfer = fn (string $reason, string $office): string => smAct($this->officer, $this->case, 'transfer_case', 'case_officer', ['reason' => $reason, 'office' => $office]);
+
+    expect($transfer('conflict_of_interest', SM_OFFICE_B))->toBe('T6')
+        ->and($transfer('wrong_office', SM_OFFICE_C))->toBe('T6')
+        ->and($transfer('wrong_office', SM_OFFICE_A))->toBe('T6')
+        ->and(smCase($this->case)->transfer_count)->toBe(2)
+        ->and($transfer('wrong_office', SM_OFFICE_B))->toBe('error:42501')
+        ->and($transfer('conflict_of_interest', SM_OFFICE_B))->toBe('T6')
+        ->and($transfer('conflict_of_interest', SM_OFFICE_C))->toBe('T6')
+        ->and($transfer('needs_expertise', SM_OFFICE_A))->toBe('error:42501');
+
+    expect(smCase($this->case))
+        ->transfer_count->toBe(2)
+        ->lead_office_id->toBe(SM_OFFICE_C)
+        ->and(array_values(array_filter(array_map(function (object $e): ?string {
+            $data = json_decode($e->data, true, 512, JSON_THROW_ON_ERROR);
+
+            return ($data['transition'] ?? null) === 't6' ? $data['reason_code'] : null;
+        }, smEvents($this->case)))))
+        ->toBe(['conflict_of_interest', 'wrong_office', 'wrong_office', 'conflict_of_interest', 'conflict_of_interest']);
+});
+
 it('caps transfers: after two, only a supervisor transfers, once (A28)', function () {
     smToInvestigation($this->case);
 
@@ -678,4 +702,146 @@ it('caps transfers by the policy version the case was registered with (#131)', f
         // the case registered before the new version keeps a cap of 2
         ->and(smAct($this->officer, $this->case, 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_B]))->toBe('T6')
         ->and(smAct($this->officer, $this->case, 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_C]))->toBe('T6');
+});
+
+it('shows none of a case to the four excluded personas, in any case table, the audit log or search (data model §11 rule 2)', function () {
+    smToInvestigation($this->case);
+    smRequestInformation($this->officer, $this->case);
+    smCitizen($this->case, 'provide_information');
+    smAct($this->officer, $this->case, 'propose_resolution', 'case_officer', ['reason' => 'remedied']);
+
+    // Each persona holds a role that sees the case, then is excluded from it.
+    // How each exclusion is derived is tested in the parties and declaration tests.
+    $personas = [
+        'reported official' => [smStaff('Reported Official Sm', ['case_officer'], SM_OFFICE_A), 'reported_official'],
+        'their supervisor' => [smStaff('Line Manager Sm', ['supervisor'], SM_OFFICE_A), 'line_manager'],
+        'a declarer' => [smStaff('Declarer Sm', ['case_officer'], SM_OFFICE_A), 'declaration'],
+        'a regional role on the list' => [smStaff('Regional Sm', ['supervisor']), 'manual'],
+    ];
+
+    $tables = DB::select(<<<'SQL'
+        WITH t AS MATERIALIZED (
+          SELECT c.oid, format('%I.%I', n.nspname, c.relname) AS name, CASE WHEN c.oid = 'cases.cases'::regclass THEN 'id' ELSE 'case_id' END AS col
+          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition AND n.nspname <> 'information_schema' AND n.nspname !~ '^pg_'
+            AND (c.oid = 'cases.cases'::regclass OR EXISTS (
+                  SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'case_id' AND NOT a.attisdropped))
+        )
+        SELECT name, col FROM t WHERE has_column_privilege('gms_staff', t.oid, t.col, 'SELECT') ORDER BY 1
+        SQL);
+    // What $staffId sees of the case: the tables with a row of it, and search hits.
+    $sees = fn (string $staffId): array => $this->asRole('gms_staff', $staffId, function () use ($tables): array {
+        $seen = array_values(array_filter(array_map(
+            fn (object $t): ?string => DB::scalar("SELECT count({$t->col}) FROM {$t->name} WHERE {$t->col} = ?", [$this->case]) > 0 ? $t->name : null,
+            $tables,
+        )));
+        $hits = DB::scalar("SELECT count(*) FROM cases.search_cases('GMS-2019-000501', NULL, NULL, 50) s WHERE s.id = ?", [$this->case]);
+
+        return $hits > 0 ? [...$seen, 'search'] : $seen;
+    });
+
+    $before = [];
+    foreach ($personas as $name => [$staffId, $source]) {
+        $before[$name] = $sees($staffId);
+    }
+    foreach ($personas as [$staffId, $source]) {
+        DB::insert('INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, ?)', [$this->case, $staffId, $source]);
+    }
+    $after = [];
+    foreach ($personas as $name => [$staffId, $source]) {
+        $after[$name] = $sees($staffId);
+    }
+
+    // Before the exclusion each saw the case, so each check could fail.
+    foreach ($before as $name => $seen) {
+        expect($seen)->toContain('cases.cases', 'audit.events', 'messaging.messages', 'messaging.information_requests', 'cases.resolution_proposals', 'search');
+    }
+    expect($after)->toBe(array_fill_keys(array_keys($personas), []))
+        ->and($sees($this->officer))->toContain('cases.cases', 'audit.events', 'search');
+});
+
+it('keeps an excluded person out in every state and from every staff transition (domain model §1.8 rule 4)', function () {
+    $roles = ['triage_officer', 'case_officer', 'supervisor', 'appellate_officer'];
+    $excluded = smStaff('Excluded Every Sm', $roles);
+    $colleague = smStaff('Colleague Every Sm', $roles);
+    $other = $this->case('GMS-2019-000598', SM_OFFICE_A);
+    $args = [
+        'route_case' => ['office' => SM_OFFICE_B],
+        'close_early' => ['reason' => 'out_of_scope', 'closure' => 'redirected'],
+        'transfer_case' => ['reason' => 'wrong_office', 'office' => SM_OFFICE_B],
+        'put_on_hold' => ['reason' => 'court_case'],
+        'propose_resolution' => ['reason' => 'remedied'],
+        'approve_resolution' => ['step_up' => true],
+        'return_proposal' => ['reason' => 'needs_evidence'],
+        'uphold_appeal' => ['reason' => 'new_facts', 'office' => SM_OFFICE_B, 'step_up' => true],
+        'dismiss_appeal' => ['reason' => 'decision_stands', 'step_up' => true],
+        'merge_case' => ['primary' => $other, 'step_up' => true],
+        'reopen_case' => ['reason' => 'closed_in_error', 'step_up' => true],
+    ];
+    $rules = DB::select(
+        "SELECT code, action, from_state, (SELECT array_agg(x ORDER BY x) FROM unnest(roles) x WHERE x <> 'independent_queue_handler') AS roles
+         FROM cases.transition_rules WHERE actor_kind = 'staff' ORDER BY substring(code FROM 2)::int, action, from_state",
+    );
+    // T7 and T9 have their own functions (issues #137, #154); the rest go through cases.staff_transition.
+    $try = function (string $staffId, string $action, string $role) use ($args): string {
+        if ($action === 'request_information') {
+            $id = smRequestInformation($staffId, $this->case);
+
+            return str_starts_with($id, 'error:') ? $id : 'T7';
+        }
+        if ($action !== 'put_on_hold') {
+            return smAct($staffId, $this->case, $action, $role, $args[$action] ?? []);
+        }
+        DB::beginTransaction();
+        try {
+            DB::statement('SET LOCAL ROLE gms_staff');
+            DB::select("SELECT set_config('app.staff_id', ?, true)", [$staffId]);
+            DB::select(
+                "SELECT cases.put_on_hold(?::uuid, 'court_case', 'Synthetic: a court case decides this first.', 'en', ?::date, NULL)",
+                [$this->case, now('Africa/Addis_Ababa')->addDays(14)->toDateString()],
+            );
+            DB::statement('RESET ROLE');
+            DB::select("SELECT set_config('app.staff_id', '', true)");
+            DB::commit();
+
+            return 'T9';
+        } catch (QueryException $e) {
+            DB::rollBack();
+
+            return 'error:'.$e->getCode();
+        }
+    };
+    $sees = fn (string $staffId): int => $this->asRole('gms_staff', $staffId,
+        fn (): int => (int) DB::scalar('SELECT count(*) FROM cases.cases WHERE id = ?', [$this->case]));
+    DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $excluded]);
+
+    $states = [];
+    $tried = [];
+    foreach ($rules as $rule) {
+        smForce($this->case, ['state' => $rule->from_state, 'lead_office_id' => SM_OFFICE_A] + ($rule->from_state === 'closed'
+            ? ['closure_reason' => 'no_response', 'closed_at' => now()]
+            : ['closure_reason' => null, 'closed_at' => null]) + ['primary_case_id' => null]);
+        $states[$rule->from_state] = [$sees($excluded), $sees($colleague)];
+
+        foreach (explode(',', trim($rule->roles, '{}')) as $role) {
+            // The colleague is not refused as unknown, so the check below could fail.
+            DB::beginTransaction();
+            $control = $try($colleague, $rule->action, $role);
+            DB::rollBack();
+
+            $tried["{$rule->code} {$rule->action} from {$rule->from_state} as {$role}"] = [
+                $try($excluded, $rule->action, $role),
+                $control === 'error:P0002' ? 'colleague refused as unknown' : 'colleague not refused as unknown',
+                smCase($this->case)->state,
+            ];
+        }
+    }
+
+    expect($states)->toHaveCount(10)
+        ->and(array_values(array_unique(array_map(fn (array $s): string => implode('/', $s), $states))))->toBe(['0/1'])
+        ->and(count($tried))->toBeGreaterThanOrEqual(30);
+    foreach ($tried as $name => [$code, $control, $state]) {
+        $from = explode(' ', explode(' from ', $name)[1])[0];
+        expect([$code, $control, $state])->toBe(['error:P0002', 'colleague not refused as unknown', $from], $name);
+    }
 });
