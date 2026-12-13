@@ -180,6 +180,32 @@
 9. A retry after a timeout does not send twice (idempotency key).
 10. FCM payloads are exactly `{"t":"sync"}`.
 11. Switching discreet mode on cancels every queued non-discreet notice for the affected cases before the next send.
+- **Result (2026-12-13, #641): each rule traced to its tests.** The tests are under `tests/`:
+  - Rules 1, 2, 5, 6, 8 and 11 were tested already:
+    - rule 1: `Database/NoticeLintTest.php` and `Unit/TemplateLinterTest.php`, plus the staff alert, OTP and receipt copy texts in their own tests;
+    - rule 2: `Database/NotificationOutboxTest.php`, "queues one notice per chosen channel" and "is written in the same transaction as its cause";
+    - rule 5: `Database/StaffAlertQueueTest.php`, `StaffAlertChoicesTest.php` and `StaffNoticesTest.php`; a citizen notice goes only to the case's own contact;
+    - rule 6: `NotificationOutboxTest.php` (the database refuses to claim the wrong form), `SendNoticesTest.php` and `NoticeSenderTest.php`;
+    - rule 8: `NotificationOutboxTest.php` (citizen coalescing and the daily cap);
+    - rule 11: `NotificationOutboxTest.php`, `NoticeChoicesApiTest.php`, and `NoticeSenderTest.php` for a notice claimed just before discreet mode went on.
+  - Rule 4, new: `Database/NoticeTagTest.php`.
+    - `cases.new_notice_tag()` takes no argument and is volatile.
+    - Every function that writes a case takes its tag from it, and nothing but retention changes a tag later.
+    - 8,000 tags are spread evenly over the 32 characters in each position (chi-square, p = 1e-6).
+    - One tag's first character repeats the one before about once in 32.
+    - Two faults put in on purpose were each caught: a tag from the clock, and a tag from the receipt's lookup hash.
+  - Rule 7: the hold for SMS was tested (`NotificationOutboxTest.php`). New in `Database/OtpSenderTest.php`:
+    - a code never goes through the outbox and is sent at once;
+    - no OTP database step reads the local hour.
+    - The test passes at any hour. Run at night, it also shows a code going while a notice waits.
+    - A fault put in on purpose, an hour check in the OTP claim, was caught.
+  - Rule 3: `SendNoticesTest.php` "never stores or audits the contact or the text" looked at the audit log, the delivery attempts and the outbox, after a failed SMS only. New in the same file:
+    - after an SMS sent, an SMS failed and an email sent, every table in the database is read whole, as the owner, past row security, with bytea as hex;
+    - none holds the number (with or without its spaces), the address or the text sent;
+    - no log message or its context holds them either.
+    - Two faults put in on purpose were each caught: the number kept as the provider's message id on a sent notice, and the number written to the log.
+  - Rule 9, not yet: only the fake and email gateways exist. The outbox id goes as the client reference (`X-GMS-Reference` on email), and nothing yet checks a retry against it. The test comes with the SMS aggregator adapter (Q13).
+  - Rule 10, not yet: there is no push sender and no device table. Push notices are queued but never sent (`SendNoticesTest.php`, "has no sender for push yet"). The test comes with the app's push slice.
 
 ## 11. For other lanes and issues
 - **#12 Data model (Lane 1):**
