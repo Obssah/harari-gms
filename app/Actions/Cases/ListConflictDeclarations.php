@@ -20,12 +20,12 @@ use Illuminate\Support\Facades\DB;
 final class ListConflictDeclarations
 {
     /**
-     * @return list<array{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}>
+     * @return list<array{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: ?string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}>
      */
     public function handle(StaffUser $user, ?string $caseId = null, bool $openOnly = false, ?string $officialId = null): array
     {
         return StaffContext::run($user->id, function () use ($caseId, $openOnly, $officialId): array {
-            /** @var list<object{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}> $rows */
+            /** @var list<object{id: string, case_id: ?string, official_id: ?string, official_name: ?string, staff_id: string, staff_name: string, reason: ?string, declared_at: string, cleared_by: ?string, cleared_at: ?string, clear_reason: ?string}> $rows */
             $rows = DB::select(
                 'SELECT d.id, d.case_id, d.official_id, o.display_name AS official_name, d.staff_id, s.name AS staff_name,
                         d.reason, d.declared_at, d.cleared_by, d.cleared_at, d.clear_reason

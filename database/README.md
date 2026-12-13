@@ -2568,3 +2568,20 @@ Migration `2026_12_10_015100_add_desk_evidence.php` lets the clerk who filed a c
 - **The action:** `UploadEvidence::atDesk` seals the bytes exactly as `UploadEvidence::handle` does, calls the function, and deletes the object again if it refuses.
 
 `tests/Database/DeskEvidenceTest.php` and `tests/Staff/DeskScanPageTest.php` cover it.
+
+## Texts cleared at the tombstone (issue #621)
+Migration `2026_12_10_015200_clear_texts_at_tombstone.php` clears the staff-written texts that were still kept after the deletion job reduced a case (data-model.md §11 test 11).
+
+- **Six tables gain `texts_cleared_at`:** `cases.case_links`, `cases.case_parties`, `cases.conflict_declarations`, `cases.duplicate_suspicions`, `cases.letters` and `ai.suggestions`.
+- **`cases.texts_tombstoned()`**, SECURITY DEFINER, revoked from PUBLIC, run by the trigger `texts_tombstone` after `tombstoned_at` is set on `cases.cases`. For the case, it sets `texts_cleared_at` and:
+  - clears `reason` and `remove_reason` of every link to or from it;
+  - clears a removed party's `remove_reason`;
+  - clears `reason` and `clear_reason` of its conflict declarations;
+  - clears `reason` and `clear_reason` of every duplicate suspicion on either side;
+  - clears a letter's `reissue_reason`;
+  - sets an AI suggestion's `output` to `{}`. Its `model`, `model_version` and decision stay for D15's rates.
+- **The reasons may now be NULL, only once cleared.** A `*_texts_cleared` check on each table holds the text until `texts_cleared_at` is set, and none after. The `*_removed`, `*_cleared` and `letters_reissue` checks accept a cleared text.
+- **The guards let only that change through.** Each guard trigger accepts an update that sets `texts_cleared_at` once, changes nothing but the texts, and whose case (or either case) is a tombstone. Everything else they refused before is still refused. A cleared suggestion can still be counted as ignored by `ai.ignore_unanswered_suggestions`. The comparison leaves out `case_parties.is_unknown_official`: a generated column is still NULL in a BEFORE trigger.
+- **On the staff site,** a cleared reason shows as "Cleared at retention" on the case page.
+
+`tests/Database/RetentionLeavesNoTextTest.php` covers it. It also fails if a new free-text column on a table about a case (jsonb, or text with a length check) is not in its list.
