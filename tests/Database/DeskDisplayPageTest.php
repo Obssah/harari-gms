@@ -76,7 +76,7 @@ function dspPoll(?string $token): TestResponse
         $request = $request->withCookie(CitizenDeskDisplay::COOKIE, $token);
     }
 
-    return $request->getJson('/desk-display/receipt');
+    return $request->postJson('/desk-display/receipt');
 }
 
 /** Files a case as a citizen, then seals $receipt to the display as the desk would. Returns the case id. */
@@ -189,6 +189,18 @@ it('hands the display its sealed receipt once, which only its key opens', functi
     // Taken once: it is wiped as it is handed over.
     dspPoll($token)->assertNoContent();
     expect(dspOwner(fn () => DB::scalar('SELECT ciphertext IS NULL AND taken_at IS NOT NULL FROM intake.display_receipts')))->toBeTrue();
+});
+
+it('hands a receipt over only on a POST: a GET is refused and takes nothing (ASVS V3.5, #763)', function () {
+    $pair = dspKeyPair();
+    $token = (string) dspEnrol(dspRegister(), $pair['public'])->getCookie(CitizenDeskDisplay::COOKIE)?->getValue();
+    $display = dspOwner(fn () => (string) DB::scalar('SELECT id FROM intake.desk_displays'));
+    dspSeal($display, $pair['public'], '{"receipt":"7KQ2-M9XD-4TPA-HW3C"}');
+
+    $this->withCredentials()->withCookie(CitizenDeskDisplay::COOKIE, $token)->getJson('/desk-display/receipt')->assertMethodNotAllowed();
+    expect(dspOwner(fn () => DB::scalar('SELECT taken_at IS NULL AND ciphertext IS NOT NULL FROM intake.display_receipts')))->toBeTrue();
+
+    dspPoll($token)->assertOk();
 });
 
 it('gives a display that is not enrolled, or was retired, nothing, and clears its cookie', function () {

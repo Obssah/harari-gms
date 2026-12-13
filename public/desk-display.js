@@ -140,7 +140,12 @@
     async function poll() {
         let response;
         try {
-            response = await fetch(main.dataset.receiptUrl, { credentials: 'same-origin', cache: 'no-store' });
+            response = await fetch(main.dataset.receiptUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: { Accept: 'application/json' },
+            });
         } catch {
             setTimeout(poll, POLL_MS);
             return;

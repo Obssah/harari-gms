@@ -9,11 +9,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * GET /desk-display/receipt (C14; ADR-0030, proposed; issue #623): the
+ * POST /desk-display/receipt (C14; ADR-0030, proposed; issue #623): the
  * display, by its cookie, takes the receipt sealed for it, once, as
  * base64; 204 when none waits. A display that is not enrolled, or was
  * retired, gets 401 and its cookie is cleared. The display polls this
- * every few seconds while it waits.
+ * every few seconds while it waits. A POST, not a GET, because taking the
+ * receipt ends it (ASVS V3.5; issue #763; Q214).
  */
 final class DeskDisplayReceipt
 {

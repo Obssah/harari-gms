@@ -62,7 +62,8 @@ Route::prefix('desk-display')
     ->middleware([NoIndexOutsideProduction::class, 'throttle:citizen-desk-display'])
     ->group(function (): void {
         Route::post('enrol', DeskDisplayEnrol::class)->name('citizen.desk-display.enrol');
-        Route::get('receipt', DeskDisplayReceipt::class)->name('citizen.desk-display.receipt');
+        // A POST: taking the receipt ends it, and no GET changes state (ASVS V3.5; issue #763).
+        Route::post('receipt', DeskDisplayReceipt::class)->name('citizen.desk-display.receipt');
     });
 
 Route::prefix('{locale}')
