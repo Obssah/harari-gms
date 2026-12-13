@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Citizen;
 
+use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Support\Calendar\EthiopianCalendar;
@@ -19,26 +20,27 @@ use Illuminate\Http\Response;
  * citizen's calendar. Never internal states, notes or staff names
  * (ViewCase decides what is shown).
  *
+ * Below each case is its thread with the office (A18; issue #848; Q239):
+ * staff shown by role only, and an open question with its own answer
+ * form (A19). Reading the thread marks the office's messages read, as
+ * the API does.
+ *
  * Once the proofs end, or none of them opens a case any more, the
  * session forgets them and the filer is sent back to the form.
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, LetterComposer $composer): Response|RedirectResponse
     {
-        /** @var array{proofs?: array<string, string>, expires_at?: int, failed_since_open?: int}|null $track */
-        $track = $request->session()->get(OpenTrackedReceipt::SESSION);
-        $proofs = $track['proofs'] ?? [];
         $locale = app()->getLocale();
 
         $cases = [];
-        if (($track['expires_at'] ?? 0) > now()->getTimestamp()) {
-            foreach ($proofs as $caseId => $proof) {
-                try {
-                    $cases[] = self::shown($view->handle($caseId, $proof, $locale), $composer, $locale);
-                } catch (CaseNotFound) {
-                    continue;
-                }
+        foreach (TrackedSession::proofs($request) as $caseId => $proof) {
+            try {
+                $cases[] = self::shown($caseId, $view->handle($caseId, $proof, $locale), $composer, $locale)
+                    + self::thread($messages->list($caseId, $proof), $messages->openRequest($caseId, $proof), $composer, $locale);
+            } catch (CaseNotFound) {
+                continue;
             }
         }
 
@@ -50,17 +52,53 @@ final class TrackedCasePage
 
         return response()->view('citizen.tracked-case', [
             'cases' => $cases,
-            'warning' => ($track['failed_since_open'] ?? 0) > 0,
+            'warning' => TrackedSession::failedSinceOpen($request),
+            'max' => TrackedCaseMessages::MAX,
         ]);
+    }
+
+    /**
+     * The thread as the page shows it: who wrote (the filer, the office by
+     * role, or the system), the day in the citizen's calendar, and which
+     * message is the open question.
+     *
+     * @param  list<array{id: string, author_kind: string, author_role: ?string, body: ?string, language: ?string, created_at: string}>  $thread
+     * @param  array{question_message_id: string, asked_at: string}|null  $open
+     * @return array{messages: list<array{from: string, mine: bool, body: ?string, language: ?string, on: string, question: bool}>, question: ?string}
+     */
+    private static function thread(array $thread, ?array $open, LetterComposer $composer, string $locale): array
+    {
+        $day = fn (string $at): string => $composer->day(
+            CarbonImmutable::parse($at)->setTimezone(EthiopianCalendar::timezone())->format('Y-m-d'),
+            $locale,
+        );
+
+        return [
+            'messages' => array_map(fn (array $message): array => [
+                'from' => match ($message['author_kind']) {
+                    'citizen' => __('track.from.you'),
+                    'staff' => in_array($message['author_role'], ['case_officer', 'supervisor', 'independent_queue_handler'], true)
+                        ? __('track.from.'.$message['author_role'])
+                        : __('track.from.staff'),
+                    default => __('track.from.system'),
+                },
+                'mine' => $message['author_kind'] === 'citizen',
+                'body' => $message['body'],
+                'language' => $message['language'],
+                'on' => $day($message['created_at']),
+                'question' => $open !== null && $open['question_message_id'] === $message['id'],
+            ], $thread),
+            'question' => $open === null ? null : $day($open['asked_at']),
+        ];
     }
 
     /**
      * The case as the page shows it, its days in the citizen's calendar.
      *
      * @param  array{reference: string, public_stage: string, stage_since: string, expected_by: ?string, interim_reply: array{reason: string, explanation: string, language: string, new_date: string}|null, appeal_decision: array{decision: string, reasons: ?string, language: ?string, decided_on: string}|null, resolution: array{outcome: string, explanation: ?string, language: ?string, corrective_action: ?string, resolved_on: string}|null, early_closure: array{reason_code: string, explanation: ?string, language: ?string, referral: array{code: string, kind: string, name: string, name_lang: ?string, contact: string, hours: ?string, hours_lang: ?string}|null}|null}  $case
-     * @return array{reference: string, stage: string, since: string, expected_by: ?string, interim: array{explanation: string, language: string, new_date: string}|null, resolution: array{explanation: ?string, language: ?string, corrective_action: ?string, on: string}|null, appeal: array{upheld: bool, reasons: ?string, language: ?string, on: string}|null, early: array{redirected: bool, explanation: ?string, language: ?string, referral: ?string, contact: ?string, hours: ?string}|null}
+     * @return array{id: string, reference: string, stage: string, since: string, expected_by: ?string, interim: array{explanation: string, language: string, new_date: string}|null, resolution: array{explanation: ?string, language: ?string, corrective_action: ?string, on: string}|null, appeal: array{upheld: bool, reasons: ?string, language: ?string, on: string}|null, early: array{redirected: bool, explanation: ?string, language: ?string, referral: ?string, contact: ?string, hours: ?string}|null}
      */
-    private static function shown(array $case, LetterComposer $composer, string $locale): array
+    private static function shown(string $id, array $case, LetterComposer $composer, string $locale): array
     {
         $day = fn (string $date): string => $composer->day($date, $locale);
         $since = CarbonImmutable::parse($case['stage_since'])->setTimezone(EthiopianCalendar::timezone())->format('Y-m-d');
@@ -68,6 +106,7 @@ final class TrackedCasePage
         $referral = $early['referral'] ?? null;
 
         return [
+            'id' => $id,
             'reference' => $case['reference'],
             'stage' => $case['public_stage'],
             'since' => $day($since),

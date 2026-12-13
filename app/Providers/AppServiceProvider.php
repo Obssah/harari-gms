@@ -58,6 +58,13 @@ class AppServiceProvider extends ServiceProvider
                     // A refusal is an audit event (ASVS V16.3.3; Q233).
                     event(new RateLimitReached($name, $request->route()?->getName()));
 
+                    // A citizen web page gets a page, not JSON (issue #848; Q239); the desk display's
+                    // enrol and receipt calls are read by its script and keep JSON.
+                    $route = (string) $request->route()?->getName();
+                    if (str_starts_with($route, 'citizen.') && ! str_starts_with($route, 'citizen.desk-display.')) {
+                        return response()->view('citizen.busy', [], 429, $headers);
+                    }
+
                     return response()->json(['message' => __('api.error.too_many')], 429, $headers);
                 }));
         }

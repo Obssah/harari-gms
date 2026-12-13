@@ -27,6 +27,7 @@ use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\OpenTrackedReceipt;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
+use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCasePage;
 use App\Http\Controllers\Citizen\TrackPage;
 use App\Http\Controllers\CspReportController;
@@ -98,6 +99,11 @@ Route::prefix('{locale}')
             Route::post('track', OpenTrackedReceipt::class)->middleware('throttle:citizen-receipt')->name('citizen.track.open');
             Route::get('track/case', TrackedCasePage::class)->name('citizen.track.case');
             Route::post('track/leave', LeaveTrackedCase::class)->name('citizen.track.leave');
+            // Write to the office and answer its question (screens A18, A19; issue #848; Q239), held to the API's case limit.
+            Route::prefix('track/case/{case}')->whereUuid('case')->middleware('throttle:citizen-case')->group(function (): void {
+                Route::post('message', [TrackedCaseMessages::class, 'message'])->name('citizen.track.message');
+                Route::post('answer', [TrackedCaseMessages::class, 'answer'])->name('citizen.track.answer');
+            });
         });
     });
 

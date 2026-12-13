@@ -1,4 +1,4 @@
-{{-- Screen A17: the grievance as its filer sees it (issue #846; Q238). Texts the office wrote keep their own language. --}}
+{{-- Screens A17-A19: the grievance as its filer sees it, and its thread with the office (issues #846, #848; Q238, Q239). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -10,7 +10,7 @@
             <p class="notice notice-warn" role="alert" data-track="failed-since-open">{{ __('api.receipt.failed_since_open') }}</p>
         @endif
         @foreach ($cases as $case)
-            <section class="case" data-stage="{{ $case['stage'] }}">
+            <section class="case" id="case-{{ $case['id'] }}" data-stage="{{ $case['stage'] }}">
                 <h1>{{ __('track.reference', ['reference' => $case['reference']]) }}</h1>
                 <div class="stage">
                     <p class="stage-name">{{ __('track.stage.'.$case['stage']) }}</p>
@@ -64,6 +64,62 @@
                         @endif
                     </div>
                 @endif
+                <div class="thread" data-case="thread">
+                    <h2>{{ __('track.messages') }}</h2>
+                    @if (session(\App\Http\Controllers\Citizen\TrackedCaseMessages::SENT) === 'message-'.$case['id'])
+                        <p class="notice notice-ok" role="status" data-thread="sent">{{ __('track.message.sent') }}</p>
+                    @elseif (session(\App\Http\Controllers\Citizen\TrackedCaseMessages::SENT) === 'answer-'.$case['id'])
+                        <p class="notice notice-ok" role="status" data-thread="answered">{{ __('track.question.sent') }}</p>
+                    @endif
+                    @if ($case['messages'] === [])
+                        <p class="hint" data-thread="none">{{ __('track.messages.none') }}</p>
+                    @else
+                        <ol class="messages">
+                            @foreach ($case['messages'] as $message)
+                                <li @class(['message', 'message-mine' => $message['mine'], 'message-question' => $message['question']]) data-from="{{ $message['mine'] ? 'you' : 'office' }}">
+                                    <p class="message-from">{{ $message['from'] }}@if ($message['question']) · {{ __('track.question.mark') }}@endif <span class="hint">{{ $message['on'] }}</span></p>
+                                    @if ($message['body'] === null)
+                                        <p class="hint">{{ __('track.message.removed') }}</p>
+                                    @else
+                                        <p class="message-body" lang="{{ $message['language'] ?? 'und' }}">{{ $message['body'] }}</p>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endif
+                    @if ($case['question'] === null && $errors->has('answer-'.$case['id']))
+                        <p class="notice notice-warn" role="alert" data-thread="answer-error">{{ $errors->first('answer-'.$case['id']) }}</p>
+                    @endif
+                    @if ($case['question'] !== null)
+                        @php($field = 'answer-'.$case['id'])
+                        <form class="form notice notice-warn" method="post" action="{{ route('citizen.track.answer', ['case' => $case['id']]) }}" data-thread="question">
+                            @csrf
+                            <p><strong>{{ __('track.question', ['date' => $case['question']]) }}</strong></p>
+                            <p>{{ __('track.question.text') }}</p>
+                            <div class="field">
+                                <label for="{{ $field }}">{{ __('track.question.answer') }}</label>
+                                <textarea id="{{ $field }}" name="body" rows="5" maxlength="{{ $max }}" required @if ($errors->has($field))aria-invalid="true" aria-describedby="{{ $field }}-error"@endif>{{ old($field) }}</textarea>
+                                @error($field)
+                                    <p class="error" id="{{ $field }}-error">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <button class="button" type="submit">{{ __('track.question.send') }}</button>
+                        </form>
+                    @endif
+                    @php($field = 'message-'.$case['id'])
+                    <form class="form" method="post" action="{{ route('citizen.track.message', ['case' => $case['id']]) }}" data-thread="write">
+                        @csrf
+                        <div class="field">
+                            <label for="{{ $field }}">{{ __('track.message.label') }}</label>
+                            <textarea id="{{ $field }}" name="body" rows="5" maxlength="{{ $max }}" required aria-describedby="{{ $field }}-hint{{ $errors->has($field) ? ' '.$field.'-error' : '' }}"@if ($errors->has($field)) aria-invalid="true"@endif>{{ old($field) }}</textarea>
+                            <p class="hint" id="{{ $field }}-hint">{{ __('track.message.hint') }}</p>
+                            @error($field)
+                                <p class="error" id="{{ $field }}-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <button class="button" type="submit">{{ __('track.message.send') }}</button>
+                    </form>
+                </div>
             </section>
         @endforeach
     </div>

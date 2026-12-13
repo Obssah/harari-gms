@@ -184,6 +184,21 @@ main.has-hero > .hero + .wrap { padding-top: var(--s6); }
 .stage { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: var(--r-md); padding: var(--s4); margin: 0 0 var(--s4); }
 .stage-name { font-size: var(--fs-xl); font-weight: 700; margin-bottom: var(--s1); }
 
+/* A18, A19: the thread with the office; the filer's own messages sit to the end side. */
+.field textarea {
+  min-height: 8rem; padding: var(--s2) var(--s3); font: inherit; color: var(--ink); resize: vertical;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+}
+.field textarea[aria-invalid="true"] { border-color: var(--red-700); border-width: 2px; }
+.error { color: var(--red-700); font-weight: 700; margin: 0; }
+.thread { margin: var(--s5) 0 0; }
+.messages { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s3); }
+.message { max-width: 34rem; padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.message-mine { justify-self: end; background: var(--sky-100); border-color: var(--sky-700); }
+.message-question { border-left: 4px solid var(--gold-800); }
+.message-from { font-weight: 700; margin: 0 0 var(--s1); }
+.message-body { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); }
 .site-footer .wrap { padding-block: var(--s5); }
 .site-footer p { margin: 0; max-width: 48rem; }
