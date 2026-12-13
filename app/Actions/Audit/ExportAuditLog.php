@@ -9,6 +9,7 @@ use App\Domain\Audit\AuditLogRefused;
 use App\Models\StaffUser;
 use App\Support\Auth\StepUpRequired;
 use App\Support\Database\StaffContext;
+use App\Support\Translation\TranslationFile;
 use DateTimeInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,10 @@ use RuntimeException;
  * most 10 000 events; the same filters as the page. The export writes
  * the audit.exported event, with the range, the filters and the number
  * of rows, in the same transaction, so the export itself is on the log.
+ * A cell that a spreadsheet would read as a formula starts with an
+ * apostrophe, by the same rule as the translator kit and the open data
+ * (issue #745). The table's own checks keep every column from starting
+ * so today; the escape keeps the export safe if a column is added.
  */
 final class ExportAuditLog
 {
@@ -69,16 +74,29 @@ final class ExportAuditLog
             throw AuditLogErrors::map($e);
         }
 
+        return self::csv($rows);
+    }
+
+    /**
+     * The rows as CSV, with a header line.
+     *
+     * @param  list<object{id: int, occurred_at: string, actor_kind: string, actor_ref: ?string, actor_role: ?string, action: string, case_id: ?string, subject: ?string, data: string, source_ip: ?string}>  $rows
+     */
+    public static function csv(array $rows): string
+    {
         $out = fopen('php://temp', 'r+b');
         if ($out === false) {
             throw new RuntimeException('Cannot open a buffer for the export.');
         }
         fputcsv($out, self::COLUMNS, escape: '');
         foreach ($rows as $row) {
-            fputcsv($out, [
-                $row->id, $row->occurred_at, $row->actor_kind, $row->actor_ref, $row->actor_role,
-                $row->action, $row->case_id, $row->subject, $row->data, $row->source_ip,
-            ], escape: '');
+            fputcsv($out, array_map(
+                static fn (int|string|null $cell): string => TranslationFile::escapeCell((string) $cell),
+                [
+                    $row->id, $row->occurred_at, $row->actor_kind, $row->actor_ref, $row->actor_role,
+                    $row->action, $row->case_id, $row->subject, $row->data, $row->source_ip,
+                ],
+            ), escape: '');
         }
         rewind($out);
         $csv = (string) stream_get_contents($out);

@@ -110,6 +110,8 @@ Found while checking. Each has a question or a follow-up; none is changed here.
 | V6.3 | Sign-in rate limits tested | Filament's per-IP limit (5 a minute) is configured; no test checks it | Follow-up |
 | V14.3 | `Clear-Site-Data` on staff sign-out | Not built | Follow-up |
 
+- **Result (2026-12-13, #745): the C20 audit-log export now escapes formula prefixes, by the same rule as the translation kit (`TranslationFile::escapeCell`).** The table's own checks already keep every column from starting with `=`, `+`, `-`, `@`, a tab or a carriage return (the subject is `table:id`, the data a JSON object, the action and role fixed patterns), so the escape is defence in depth. `ExportAuditLog::csv` is tested in `tests/Unit/AuditExportCsvTest.php` "puts an apostrophe before a cell a spreadsheet would read as a formula" with each prefix; with the escape removed, 6 of its 8 cases fail. This closes the V1.2 CSV row above; the V1.2 row in section 1 keeps its other gaps (level 8, no Semgrep).
+
 ## 4. Tools the "asked for" column names that are not in this repository
 - **Semgrep** (V1.2, V1.3, V1.5, V11.1, V11.2, V11.5), the **ZAP** baseline and **Coraza CRS** wait for staging (Q30; threat model Result #731). For V11.1 a Pest test does the job instead (`CryptoDiscoveryTest`, threat model Result #669).
 - **testssl.sh** (V12.1, V12.2) needs a TLS endpoint: staging.
