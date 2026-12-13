@@ -29,6 +29,19 @@ final class StaffSessionRegistry
         $this->save($staffId, $entries);
     }
 
+    /**
+     * Follows a session to the new id it was given at a re-authentication
+     * (StepUpCode; ASVS V7.2.4; issue #821), keeping when it started.
+     */
+    public function replace(string $staffId, string $oldSessionId, string $newSessionId): void
+    {
+        $entries = $this->entries($staffId);
+        $old = $entries[self::handle($oldSessionId)] ?? null;
+        unset($entries[self::handle($oldSessionId)]);
+        $entries[self::handle($newSessionId)] = ['id' => $newSessionId, 'started_at' => $old['started_at'] ?? self::now(), 'last_seen_at' => self::now()];
+        $this->save($staffId, $entries);
+    }
+
     public function touch(string $staffId, string $sessionId): void
     {
         $entries = $this->entries($staffId);

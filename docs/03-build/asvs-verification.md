@@ -169,6 +169,11 @@ Found while checking. Each has a question or a follow-up; none is changed here.
   - that a ZIP hidden after a PDF is not in qpdf's safe copy.
 
   The edge/tus size limit still waits for staging.
+- **Result (2026-12-13, #821): a step-up now gives the staff session a new id, as a sign-in does (V7.2.4).** `StepUpCode::grant()` migrates the session after a right code and destroys the old id. `StaffSessionRegistry::replace()` keeps the session's place and start time in the person's list. `tests/Staff/StepUpSessionIdTest.php` checks:
+  - "gives the session a new id at a right code, and destroys the old one": the session keeps its contents and clocks, and the list shows one current session with the same start time;
+  - "keeps the session id when the code is wrong".
+
+  This closes the step-up part of the V7.2 row; the sign-in part and the id length were tested in #751. The V7.3 row's "citizen timeouts as designed in V7.1 not tested" no longer holds either. `tests/Database/AccountSessionsTest.php` "knows no token that is not live" checks the 30 days in all and 7 days unused of citizen account sessions (Q147).
 
 ## 4. Tools the "asked for" column names that are not in this repository
 - **Semgrep** (V1.2, V1.3, V1.5, V11.1, V11.2, V11.5), the **ZAP** baseline and **Coraza CRS** wait for staging (Q30; threat model Result #731). For V11.1 a Pest test does the job instead (`CryptoDiscoveryTest`, threat model Result #669).

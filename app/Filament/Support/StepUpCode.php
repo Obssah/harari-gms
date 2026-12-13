@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Actions\Access\GrantStepUp;
 use App\Models\StaffUser;
+use App\Support\Auth\StaffSessionRegistry;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
@@ -16,6 +17,11 @@ use LogicException;
  *
  * A wrong code is audited and counts towards the account lock
  * (GrantStepUp); the action stops with the dialog still open.
+ *
+ * A right code is a re-authentication, so the session gets a new id and
+ * the old one is destroyed (ASVS V7.2.4; issue #821), as at sign-in. The
+ * session keeps what it holds, its idle and absolute clocks included, and
+ * its place in the person's list of sessions.
  */
 final class StepUpCode
 {
@@ -45,6 +51,11 @@ final class StepUpCode
             Notification::make()->danger()->title(__('That code is not right. Try the newest code.'))->send();
             $action->halt();
         }
+
+        $session = session()->driver();
+        $old = $session->getId();
+        $session->migrate(true);
+        app(StaffSessionRegistry::class)->replace(self::user()->id, $old, $session->getId());
     }
 
     public static function user(): StaffUser
