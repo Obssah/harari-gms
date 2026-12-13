@@ -1,0 +1,96 @@
+# Deploys main to the staging server after CI is green (ADR-0024,
+# scripts/deploy/README.md). Staging holds synthetic data only.
+#
+# It does nothing until the server exists: the job runs only once the
+# repository variable STAGING_HOST is set (Q30). Production never deploys
+# from here: only the in-country runner does, with two-person approval
+# (ADR-0018).
+#
+# Settings, in the "staging" environment:
+#   variables  STAGING_HOST, STAGING_SSH_USER (default deploy),
+#              STAGING_DEPLOY_BASE (default /srv/gms), STAGING_CITIZEN_URL,
+#              STAGING_STAFF_URL (only if this runner can reach the staff site)
+#   secrets    STAGING_SSH_KEY, STAGING_KNOWN_HOSTS,
+#              STAGING_BASIC_AUTH (user:password, if the sites ask for it)
+name: Deploy staging
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and never cut one off half-way.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Release, smoke test, roll back on failure
+    if: >-
+      vars.STAGING_HOST != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 30
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      TARGET: ${{ vars.STAGING_SSH_USER || 'deploy' }}@${{ vars.STAGING_HOST }}
+      BASE: ${{ vars.STAGING_DEPLOY_BASE || '/srv/gms' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pgsql, pdo_pgsql, redis, sodium, intl, mbstring
+          coverage: none
+          tools: composer:v2
+      - name: Build the release
+        run: |
+          composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+          GMS_SITE=staff php artisan filament:assets --no-interaction
+          printf '%s\n' "$SHA" > REVISION
+          echo "NAME=$(date -u +%Y%m%dT%H%M%SZ)-${SHA:0:12}" >> "$GITHUB_ENV"
+      - name: SSH key and known host
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Prepare the release folder
+        run: ssh -o BatchMode=yes "$TARGET" "GMS_DEPLOY_BASE=$BASE bash -s -- $NAME" < scripts/deploy/pre-release.sh
+      - name: Copy the release
+        run: >-
+          rsync -a --exclude=/.git --exclude=/.github --exclude='/.env*' --exclude=/storage
+          --exclude=/tests --exclude=/docs --exclude=/design --exclude=/node_modules
+          ./ "$TARGET:$BASE/releases/$NAME/"
+      - name: Release
+        id: release
+        run: ssh -o BatchMode=yes "$TARGET" "GMS_DEPLOY_BASE=$BASE $BASE/releases/$NAME/scripts/deploy/release.sh $NAME"
+      - name: Smoke test
+        env:
+          BASIC_AUTH: ${{ secrets.STAGING_BASIC_AUTH }}
+          CITIZEN_URL: ${{ vars.STAGING_CITIZEN_URL }}
+          STAFF_URL: ${{ vars.STAGING_STAFF_URL || '-' }}
+        run: |
+          # curl reads .curlrc from CURL_HOME, so smoke.sh sends the sites' basic auth without knowing it.
+          export CURL_HOME="$RUNNER_TEMP/curl"
+          install -m 700 -d "$CURL_HOME"
+          if [ -n "$BASIC_AUTH" ]; then printf 'user = "%s"\n' "$BASIC_AUTH" > "$CURL_HOME/.curlrc"; fi
+          scripts/deploy/smoke.sh "$CITIZEN_URL" "$STAFF_URL" yes
+      - name: Roll back
+        if: failure() && steps.release.outcome == 'success'
+        run: ssh -o BatchMode=yes "$TARGET" "GMS_DEPLOY_BASE=$BASE $BASE/current/scripts/deploy/rollback.sh"
+      - name: Forget the key
+        if: always()
+        run: rm -rf ~/.ssh "$RUNNER_TEMP/curl"

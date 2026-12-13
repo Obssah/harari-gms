@@ -7,6 +7,7 @@ Port list part 8; ADR-0018 (CI/CD), ADR-0024 (staging).
 | `smoke.sh` | Checks a deployed site after a release. It only reads: it never files a case or signs in. | Ported from the ITA portal |
 | `release.sh`, `pre-release.sh`, `rollback.sh` | Release folders, an atomic symlink switch, migrations after a database snapshot, the smoke test, and a rollback of the code if it fails | To be rewritten with the staging server (work plan step 4) |
 | `pre-release.sh`, `release.sh`, `rollback.sh`, `lib.sh` | Rewritten (#607): see "Releases" below. The deploy workflow that calls them comes with the staging server | Written and tested; not yet run on a server |
+| `.github/workflows/deploy-staging.yml` | Runs the scripts after CI is green on `main` (#609) | Waits for the server: does nothing until `STAGING_HOST` is set |
 
 ## `smoke.sh`
 
@@ -114,3 +115,20 @@ ssh deploy@staging GMS_DEPLOY_BASE=/srv/gms /srv/gms/current/scripts/deploy/roll
 - **`rollback.sh`** points `current` back at the release before, reloads, and records the failed release. It works once: a second run does not flip back. **Migrations are never reversed.** They expand first and contract in a later release, so the release before still runs on the new schema.
 
 **Tested by:** `tests/Unit/DeployReleaseTest.php` runs the three scripts for real against a server layout in a temporary folder, with a stub `php` that records each command and the settings it ran under. Sixteen changes to the scripts were each caught by the test. One change cannot be seen by it: replacing the one-rename switch with a delete and a new link gives the same end state, so the switch is checked by reading `switch_current` in `lib.sh`.
+
+## The staging workflow
+`.github/workflows/deploy-staging.yml` runs the steps above after CI is green on `main`, or by hand. Until the staging server exists (Q30) it does nothing: the job runs only once the repository variable `STAGING_HOST` is set.
+
+It runs in the GitHub environment `staging`:
+- **Variables:** `STAGING_HOST`, `STAGING_SSH_USER` (default `deploy`), `STAGING_DEPLOY_BASE` (default `/srv/gms`), `STAGING_CITIZEN_URL`, and `STAGING_STAFF_URL` only if the runner can reach the staff site (otherwise the smoke test skips it)
+- **Secrets:** `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS`, and `STAGING_BASIC_AUTH` (`user:password`) if the sites ask for one (ADR-0024). Staging secrets are never reused in production.
+
+What it does:
+1. builds the release from the commit CI passed: `composer install --no-dev`, Filament's assets, `REVISION`
+2. runs `pre-release.sh` over SSH, then copies the release with rsync, leaving out `.env*`, `storage`, `.git`, `.github`, `tests`, `docs` and `design`
+3. runs `release.sh`, then `smoke.sh` against the sites
+4. runs `rollback.sh` if the smoke test fails, and the job fails
+
+One deploy runs at a time, and a running one is never cancelled. Production never deploys from this workflow; only the in-country runner does, with two-person approval (ADR-0018).
+
+**Tested by:** `actionlint` with shellcheck, and `tests/Unit/DeployScriptsTest.php`, which checks the triggers, the `STAGING_HOST` gate, the order of the steps, the rollback condition and what the copy leaves out. Seven changes to the workflow were each caught.
