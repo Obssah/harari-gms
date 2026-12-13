@@ -74,6 +74,7 @@ const PGA_TABLE = [
     'GeographyPage' => ['content_owner'],
     'OrgDirectoryPage' => ['content_owner'],
     'WalkInLocationsPage' => ['content_owner'],
+    'DeskDisplaysPage' => ['administrator'],
     'CategoriesPage' => ['content_owner'],
     'QuestionnairesPage' => ['content_owner'],
     'TemplatesPage' => ['translator', 'content_owner'],
