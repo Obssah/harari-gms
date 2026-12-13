@@ -481,6 +481,7 @@ audit.events
     - `identity.notification_contact` fails for an outbox row that is not `sending`, or that points to another contact
     - every successful call writes `contact.resolved`
     - `gms_worker` cannot select `vault_entries` or `vault_contacts`
+    - **Result (2026-12-13, #649).** `tests/Database/NoticeSenderTest.php` already tested a row that is not `sending`, the `contact.resolved` event without the value, and a channel the case has no contact for; `VaultUnsealTest.php` tests that `gms_worker` cannot read `vault_contacts`. New: three cases with an sms and an email contact each, all different; each of the six claimed notices gets exactly its own case's contact on its own channel, and each read is audited on its own case. Reading by channel alone, or by case alone, was put in on purpose and caught.
 14. **Discreet switch (threat model §6.9):**
     - after `citizen.set_notice_preferences` turns discreet mode on, no `queued` non-discreet row remains for the affected cases, and each such row is `cancelled`, not deleted
     - a row claimed as non-discreet before the switch fails at `identity.notification_contact` after it
