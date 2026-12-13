@@ -17,7 +17,7 @@ Phase 1B was planned in two lanes ([`00-collaboration.md`](../00-collaboration.m
 | 3.5 | Port: health checks and backups | ✅ Done; backups are ADR-0025, still Proposed | #102, #104 |
 | 3.6 | Port: Filament panels with required MFA | ⏳ Open in #47: TOTP, step-up, lockout and session limits are done. Hardware keys for the most privileged staff wait for Q38 and ADR-0029 (Proposed). | #47; ADR-0023; ADR-0029 |
 | 3.7 | Port: Fayda eSignet client | ✅ Done | #48, #386, #388 |
-| 3.8 | Port: deploy scripts | ✅ Done: smoke test, release, pre-release and rollback, and the staging workflow, which waits for the server. The server's own files (PHP-FPM, nginx, systemd) are in review in #616 | #114, #607, #609, #615; [`scripts/deploy/README.md`](../../scripts/deploy/README.md) |
+| 3.8 | Port: deploy scripts | ✅ Done: smoke test, release, pre-release and rollback, and the staging workflow, which waits for the server. The server's own files (PHP-FPM, nginx, systemd) are in `scripts/deploy/server/` | #114, #607, #609, #615; [`scripts/deploy/README.md`](../../scripts/deploy/README.md) |
 | 4 | **Staging live** (ADR-0024) | ⛔ **Blocked:** no server yet. Location and who pays are Q30. | [`hosting-annex.md`](../02-design/hosting-annex.md) §11 |
 | 5 | API contracts: OpenAPI 3.1 and AsyncAPI | ✅ Done | #106, #404; [`api/`](../02-design/api/README.md) |
 | 6 | GMS features, module by module, each with its leak tests | ✅ Done for the MVP modules: intake and receipt, cases and workflow, SLA, messaging, evidence, directory, audit, identity, analytics, letters, data protection, configuration. The staff and admin panels cover every screen of the staff console map. | [`staff-console-map.md`](../02-design/staff-console-map.md) §8 |
@@ -48,7 +48,7 @@ Work does not wait for these. Each runs on its working assumption.
 | [ADR-0029](../adr/0029-staff-security-keys.md) | Hardware security keys for the privileged staff roles | Proposed |
 
 ## 5. Decisions waiting for the client
-Each has a working assumption in [`00-open-questions.md`](../00-open-questions.md); 128 questions are open on `main`. Those that most affect go-live:
+Each has a working assumption in [`00-open-questions.md`](../00-open-questions.md); 129 questions are open on `main`. Those that most affect go-live:
 
 | Question | Topic |
 |---|---|
