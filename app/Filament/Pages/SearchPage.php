@@ -6,6 +6,8 @@ use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Cases\SearchCases;
 use App\Domain\Cases\CaseState;
 use App\Domain\Cases\SearchTimedOut;
+use App\Events\RateLimitReached;
+use App\Filament\Support\StaffAddress;
 use App\Models\StaffUser;
 use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
@@ -88,6 +90,8 @@ final class SearchPage extends Page implements HasTable
         $key = self::rateKey($user);
         if (RateLimiter::tooManyAttempts($key, self::perMinute())) {
             $this->stopped = 'too_many';
+            // The first refusal in a minute is an audit event (ASVS V16.3.3; Q233).
+            event(new RateLimitReached('staff-search', staffId: $user->id, sourceIp: StaffAddress::current()));
 
             return [];
         }

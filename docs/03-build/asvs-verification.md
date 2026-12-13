@@ -174,6 +174,13 @@ Found while checking. Each has a question or a follow-up; none is changed here.
   - "keeps the session id when the code is wrong".
 
   This closes the step-up part of the V7.2 row; the sign-in part and the id length were tested in #751. The V7.3 row's "citizen timeouts as designed in V7.1 not tested" no longer holds either. `tests/Database/AccountSessionsTest.php` "knows no token that is not live" checks the 30 days in all and 7 days unused of citizen account sessions (Q147).
+- **Result (2026-12-13, #824): a rate limit that refuses a request now leaves `abuse.rate_limited` in the audit chain (V16.3.3; Q233).** The citizen API's backstop limits write a citizen event with the limiter and the route, and nothing about the client. The staff search limit writes the staff member's event with their IP. Only the first refusal of each limiter (for staff, of each limiter and person) in a minute is written, so a flood cannot fill the chain or queue behind its lock. `tests/Database/RateLimitAuditTest.php` checks, as `gms_citizen`:
+  - "writes the first refusal of a limiter in a minute, with the limiter and the route only", with a client address and user agent that appear nowhere in the event;
+  - "writes nothing more for the rest of the flood in that minute, and again in the next";
+  - "writes each limiter on its own";
+  - "writes nothing while the limits are not reached".
+
+  `tests/Staff/SearchRateLimitAuditTest.php` checks "writes the first refused search of a person in a minute, as theirs, with their IP" and "counts each person on their own, and writes nothing for searches within the limit". Without the listener, 5 of these 6 cases fail. The sign-in throttles, the per-phone and per-case caps, and refused input are not audited yet (Q233), so V16.3 stays partly met.
 
 ## 4. Tools the "asked for" column names that are not in this repository
 - **Semgrep** (V1.2, V1.3, V1.5, V11.1, V11.2, V11.5), the **ZAP** baseline and **Coraza CRS** wait for staging (Q30; threat model Result #731). For V11.1 a Pest test does the job instead (`CryptoDiscoveryTest`, threat model Result #669).

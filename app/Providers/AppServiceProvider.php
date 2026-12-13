@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Actions\Audit\RecordRateLimitReached;
+use App\Events\RateLimitReached;
 use App\Support\Health\HealthChecks;
 use App\Support\Locale\FallbackTranslator;
 use App\Support\Locale\GmsMessageSelector;
@@ -9,6 +11,7 @@ use App\Support\Logging\ScrubbingLogProcessor;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Log\ContextLogProcessor;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -51,8 +54,17 @@ class AppServiceProvider extends ServiceProvider
         foreach (['citizen-filing' => 'filing_per_minute', 'citizen-receipt' => 'receipt_per_minute', 'citizen-case' => 'case_per_minute', 'citizen-letter-check' => 'letter_check_per_minute', 'citizen-sign-in' => 'sign_in_per_minute', 'citizen-challenge' => 'challenge_per_minute', 'citizen-desk-display' => 'desk_display_per_minute'] as $name => $setting) {
             RateLimiter::for($name, fn (): Limit => Limit::perMinute((int) config("gms.rate_limits.{$setting}"))
                 ->by($name)
-                ->response(fn (Request $request, array $headers) => response()->json(['message' => __('api.error.too_many')], 429, $headers)));
+                ->response(function (Request $request, array $headers) use ($name) {
+                    // A refusal is an audit event (ASVS V16.3.3; Q233).
+                    event(new RateLimitReached($name, $request->route()?->getName()));
+
+                    return response()->json(['message' => __('api.error.too_many')], 429, $headers);
+                }));
         }
+
+        // The first refusal of each limiter in a minute goes in the audit
+        // chain (ASVS V16.3.3; Q233).
+        Event::listen(RateLimitReached::class, RecordRateLimitReached::class);
 
         // Outbound calls follow no redirect (ASVS V15.3.2; issue #779; Q220).
         // A service that answers with a redirect has its answer refused; the

@@ -1,7 +1,9 @@
 <?php
 
 use App\Domain\Intake\ReceiptCode;
+use App\Events\RateLimitReached;
 use Illuminate\Cache\ArrayStore;
+use Illuminate\Support\Facades\Event;
 
 /*
 | The citizen API's own checks that need no database (issue #110): a
@@ -18,6 +20,8 @@ it('refuses a mistyped receipt before any lookup', function () {
 });
 
 it('stops a flood with 429, in the language asked for', function (string $uri, string $setting) {
+    // The audit write needs the database (tests/Database/RateLimitAuditTest.php).
+    Event::fake([RateLimitReached::class]);
     config(["gms.rate_limits.{$setting}" => 2]);
 
     $this->postJson($uri, [])->assertUnprocessable();
@@ -27,6 +31,8 @@ it('stops a flood with 429, in the language asked for', function (string $uri, s
         ->assertStatus(429)
         ->assertHeader('Retry-After')
         ->assertJsonPath('message', __('api.error.too_many', [], 'en'));
+    Event::assertDispatchedTimes(RateLimitReached::class, 1);
+    Event::assertDispatched(RateLimitReached::class, fn (RateLimitReached $event): bool => $event->staffId === null && $event->sourceIp === null);
 })->with([
     'filing' => ['/api/v1/cases', 'filing_per_minute'],
     'receipts' => ['/api/v1/receipts/open', 'receipt_per_minute'],
