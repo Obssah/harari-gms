@@ -257,6 +257,11 @@ Filament reads Eloquent models directly, not through our API. Every place Filame
 
 **Architecture tests** (architecture §11) fail if a case-linked resource enables global search or a bulk action without an allow-listed action class. The **leak tests** run each feature above against a seeded case with an excluded user.
 
+**Result (2026-12-13, #683): global search, database notifications and broadcasts are off by name.** The GMS has no Filament resources (`tests/Architecture/FilamentWritesTest.php`), so global search had nothing to search, but both panels still carried Filament's default search provider and broadcasting. Both panel providers now call `globalSearch(false)`, `databaseNotifications(false)` and `broadcasting(false)`.
+- `tests/Staff/PanelFeaturesOffTest.php`: both panels have no search provider, no database notifications, no broadcasts and no resources; My work and an admin page carry no global search field and no database-notifications component. It fails when the staff panel's lines are taken out.
+- `tests/Architecture/FilamentSearchTest.php`: no relation manager, no global search provider, and no use of Filament's global search or database-notifications components in App. It fails on a relation manager.
+- Staff search stays on C04, through the same scope (ADR-0005). Bulk actions: FilamentWritesTest item 2.
+
 ### 6.4 Break-glass unseal (AS1)
 The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
 
