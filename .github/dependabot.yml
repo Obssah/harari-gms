@@ -11,3 +11,16 @@ updates:
     # Playwright is pinned to match the browser in the dev container; bump deliberately.
     ignore:
       - dependency-name: playwright
+  # The PHP packages (ASVS V15.2; issue #815). Filament and Livewire come
+  # together, and stay red until FilamentUpgradeReviewTest is updated
+  # after the review it asks for (threat model §6.3, §10 item 6).
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      filament-livewire:
+        patterns:
+          - filament/*
+          - livewire/*
