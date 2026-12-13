@@ -282,6 +282,15 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
   - the reason-code list
   - the DPO's monthly report
 
+**Result (2026-12-13, #681): row 3, the revealed identity is kept nowhere.** `tests/Staff/UnsealPageTest.php` "keeps the revealed identity out of the session, the log, notifications, queued jobs and every table (threat model §6.4)" takes a request through both approvals to the one view, then reads:
+- the session;
+- every log message (a listener on `MessageLogged`, which hears a control line);
+- Filament's pop-up notifications, which Filament keeps in the cache until the browser pulls them (the two "Saved" are there; nothing with the name);
+- outside notifications and mail (none), and the queued jobs;
+- every table in the database, each row read whole as text (the case's description is found; the name and the person filed for are not: they are only in the vault, sealed).
+
+It fails when the page logs the name, puts it in the session, shows it in a pop-up, or writes anything to a table. The earlier lines of this section that list the C12 screen, its `no-store` page, the reason-code list and the monthly report as still to build are out of date: they are built (#544, #546, #590; §11 item 4 below lists their tests). The OpenBao policy is still to build.
+
 ### 6.5 The staff site's CSP (`unsafe-eval`)
 - **The citizen site** runs a strict CSP: nonces, `'self'` only, no `unsafe-eval`, no `unsafe-inline`.
 - **The staff site** runs Filament, which uses Livewire and Alpine.js. Alpine's standard build evaluates expressions with `new Function`, which needs `unsafe-eval`. Alpine also offers a CSP build that avoids it. ⚠ Whether Filament 5's components work with a CSP-safe Alpine has to be verified in the Phase 1B skeleton.
