@@ -125,7 +125,8 @@ it('is for everyone who handles cases, and not for an auditor', function () {
         return ConflictsPage::canAccess();
     })->call($this);
 
-    expect([$who($this->officer), $who($this->supervisor), $who($this->head), $who($this->auditor)])->toBe([true, true, true, false]);
+    expect(ConflictsPage::canAccess())->toBeFalse()
+        ->and([$who($this->officer), $who($this->supervisor), $who($this->head), $who($this->auditor)])->toBe([true, true, true, false]);
 
     StaffSession::start(session()->driver());
     $this->actingAs($this->officer)->get('/conflicts')->assertOk()->assertSee('Conflicts of interest')->assertSee('No conflict declarations');
