@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Filament\Auth\SignOutResponse;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Providers\Filament\StaffPanelProvider;
 use App\Rules\NotBreachedPassword;
@@ -9,6 +10,7 @@ use App\Support\Site;
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
 use Filament\Actions\ActionsServiceProvider;
+use Filament\Auth\Http\Responses\Contracts\LogoutResponse;
 use Filament\FilamentServiceProvider;
 use Filament\Forms\FormsServiceProvider;
 use Filament\Infolists\InfolistsServiceProvider;
@@ -87,6 +89,9 @@ final class StaffSiteServiceProvider extends ServiceProvider
         }
 
         config(self::SESSION_COOKIE);
+
+        // After FilamentServiceProvider, which binds its own (issue #749).
+        $this->app->bind(LogoutResponse::class, SignOutResponse::class);
     }
 
     /**
