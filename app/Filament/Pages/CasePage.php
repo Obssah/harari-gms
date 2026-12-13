@@ -10,6 +10,7 @@ use App\Actions\Cases\AddReportedParty;
 use App\Actions\Cases\CaseTasks;
 use App\Actions\Cases\ClaimAppeal;
 use App\Actions\Cases\ClearConflict;
+use App\Actions\Cases\ClearDuplicateSuspicion;
 use App\Actions\Cases\ClearUrgent;
 use App\Actions\Cases\CloseEarly;
 use App\Actions\Cases\CorrectiveActions;
@@ -25,6 +26,7 @@ use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListCaseTranslations;
 use App\Actions\Cases\ListConflictDeclarations;
+use App\Actions\Cases\ListDuplicateSuspicions;
 use App\Actions\Cases\ListHandoverCandidates;
 use App\Actions\Cases\ListHoldRequests;
 use App\Actions\Cases\ListHolds;
@@ -35,10 +37,12 @@ use App\Actions\Cases\ListNoResponseRequests;
 use App\Actions\Cases\ListReportedParties;
 use App\Actions\Cases\ListResolutionProposals;
 use App\Actions\Cases\ListSensitivityChanges;
+use App\Actions\Cases\MarkDuplicateSuspected;
 use App\Actions\Cases\OfficeHelp;
 use App\Actions\Cases\ProposeResolution;
 use App\Actions\Cases\PutOnHold;
 use App\Actions\Cases\ReassignAppeal;
+use App\Actions\Cases\RecordRepresentationConsent;
 use App\Actions\Cases\RemoveReportedParty;
 use App\Actions\Cases\RenewHold;
 use App\Actions\Cases\RequestHold;
@@ -52,6 +56,8 @@ use App\Actions\Cases\ShowCaseAppeal;
 use App\Actions\Cases\ShowCaseDescription;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\ShowIdentifiedFiler;
+use App\Actions\Cases\ShowRepresentation;
+use App\Actions\Cases\ShowRetaliationOrigin;
 use App\Actions\Cases\SplitCase;
 use App\Actions\Cases\TagRootCause;
 use App\Actions\Cases\TransitionCase;
@@ -287,6 +293,15 @@ final class CasePage extends Page
     private ?array $related = null;
 
     /** @var ?list<array<string, mixed>> read once per request and again after a change */
+    private ?array $duplicates = null;
+
+    /** The roles that mark a suspected duplicate, as in cases.mark_duplicate_suspected (Q80). */
+    private const DUPLICATE_MARKERS = ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head'];
+
+    /** The roles that clear one, as in cases.clear_duplicate_suspicion (Q80). */
+    private const DUPLICATE_CLEARERS = ['supervisor', 'office_head', 'grievance_office_head'];
+
+    /** @var ?list<array<string, mixed>> read once per request and again after a change */
     private ?array $tasks = null;
 
     /**
@@ -483,6 +498,87 @@ final class CasePage extends Page
         return $case['identified'] === true
             && $case['officer_id'] === $this->user()->id
             && $this->actsAs(['case_officer', 'independent_queue_handler']);
+    }
+
+    /**
+     * For a retaliation follow-up case (A24; Q124), the earlier case it
+     * follows, in words, ready to show; null for any other case. The
+     * earlier case is a link only for a person who sees it: the
+     * independent queue may not.
+     *
+     * @return ?array<string, mixed>
+     */
+    public function retaliationOrigin(): ?array
+    {
+        try {
+            $origin = app(ShowRetaliationOrigin::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+        if ($origin === null) {
+            return null;
+        }
+
+        try {
+            app(ShowCaseOverview::class)->handle($this->user(), $origin['case_id']);
+            $url = self::urlFor($origin['case_id']);
+        } catch (CaseNotFound) {
+            $url = null;
+        }
+        $offices = array_column(app(OrgDirectory::class)->tree($this->user()), 'name', 'id');
+
+        return [
+            'reference' => $origin['reference'],
+            'url' => $url,
+            'office' => $offices[$origin['lead_office_id'] ?? ''] ?? null,
+            'closure_reason' => $origin['closure_reason'] === null ? null : MyWorkPage::state($origin['closure_reason']),
+            'closed_on' => $origin['closed_on'],
+            'checkin' => __(':days days after it closed', ['days' => $origin['after_days']]),
+            'reported_at' => MyWorkPage::time($origin['reported_at']),
+        ];
+    }
+
+    /**
+     * For a case filed by a representative (A06; Q155), whether the
+     * represented person's consent is recorded, and when and how; null
+     * for any other case.
+     *
+     * @return ?array{recorded: bool, text: string}
+     */
+    public function representation(): ?array
+    {
+        try {
+            $representation = app(ShowRepresentation::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+        if ($representation === null) {
+            return null;
+        }
+        if ($representation['consent_recorded_at'] === null) {
+            return ['recorded' => false, 'text' => __('Not recorded yet')];
+        }
+
+        $how = $representation['consent_how'] ?? '';
+
+        return ['recorded' => true, 'text' => __('Recorded :at, :how', [
+            'at' => MyWorkPage::time($representation['consent_recorded_at']),
+            'how' => self::consentHows()[$how] ?? $how,
+        ])];
+    }
+
+    /**
+     * How a represented person gives consent, as in RecordRepresentationConsent::HOWS.
+     *
+     * @return array<string, string>
+     */
+    public static function consentHows(): array
+    {
+        return [
+            'in_person' => __('in person'),
+            'phone' => __('by phone'),
+            'letter' => __('by letter'),
+        ];
     }
 
     /**
@@ -1647,6 +1743,67 @@ final class CasePage extends Page
     }
 
     /**
+     * The case's open duplicate suspicions (Q80), either way round, oldest
+     * first; one naming a case the person cannot see is left out.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function duplicates(): array
+    {
+        if ($this->duplicates !== null) {
+            return $this->duplicates;
+        }
+
+        try {
+            $suspicions = app(ListDuplicateSuspicions::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+
+        return $this->duplicates = array_map(fn (array $suspicion): array => [
+            'id' => $suspicion['id'],
+            'reference' => $suspicion['reference'],
+            'url' => self::urlFor($suspicion['case_id']),
+            'side' => $suspicion['this_case_is'] === 'duplicate'
+                ? __('This case may duplicate it')
+                : __('It may duplicate this case'),
+            'state' => MyWorkPage::state($suspicion['state']),
+            'reason' => $suspicion['reason'],
+            'by' => $suspicion['marked_by_name'],
+            'at' => MyWorkPage::time($suspicion['marked_at']),
+        ], $suspicions);
+    }
+
+    /** Whether the person marks this case as a suspected duplicate: an open case, a role of Q80. */
+    private function marksDuplicates(): bool
+    {
+        return ! in_array($this->overview()['state_key'], ['resolved', 'closed'], true)
+            && $this->actsAs(self::DUPLICATE_MARKERS);
+    }
+
+    /**
+     * The open suspicions the person may clear, id => the other case's
+     * reference; a pair is suspected once, so the reference is unique.
+     *
+     * @return array<string, string>
+     */
+    private function clearableDuplicates(): array
+    {
+        if (! $this->actsAs(self::DUPLICATE_CLEARERS)) {
+            return [];
+        }
+
+        $suspicions = [];
+        foreach ($this->duplicates() as $suspicion) {
+            if (is_string($suspicion['id']) && is_string($suspicion['reference'])) {
+                $suspicions[$suspicion['id']] = $suspicion['reference'];
+            }
+        }
+
+        return $suspicions;
+    }
+
+    /**
      * The links a supervisor may remove: id => the other case's reference.
      * A split is not a link to remove.
      *
@@ -2539,6 +2696,58 @@ final class CasePage extends Page
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel(__('Close'))
                 ->modalContent(fn () => view('filament.pages.case-filer', ['filer' => $this->identifiedFiler()])),
+            Action::make('mark_duplicate')
+                ->label(__('Mark as a suspected duplicate'))
+                ->icon('heroicon-o-document-duplicate')
+                ->modalDescription(__('This case is flagged as perhaps repeating the other, until a supervisor clears the suspicion. Neither case changes otherwise.'))
+                ->visible(fn (): bool => $this->marksDuplicates())
+                ->schema([
+                    TextInput::make('other')->label(__('Reference of the case it may duplicate'))->required()->maxLength(20)->placeholder('GMS-2026-000001'),
+                    Textarea::make('reason')->label(__('Why it may be a duplicate'))->required()->maxLength(1000)->rows(3),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $other = $this->otherCase(self::text($data, 'other'));
+                    if ($other === null) {
+                        $this->noOtherCase($action);
+
+                        return;
+                    }
+
+                    $this->change($action, fn (): bool => app(MarkDuplicateSuspected::class)->handle(
+                        $this->user(), $this->case, $other, self::reason($data), StaffAddress::current(),
+                    ) !== '');
+                }),
+            Action::make('clear_duplicate')
+                ->label(__('Clear a duplicate suspicion'))
+                ->icon('heroicon-o-check-badge')
+                ->modalDescription(__('The suspicion ends on both cases. It, and why it was cleared, are kept.'))
+                ->visible(fn (): bool => $this->clearableDuplicates() !== [])
+                ->schema([
+                    Select::make('suspicion')->label(__('Suspected duplicate of or by'))->options(fn (): array => $this->clearableDuplicates())->required(),
+                    Textarea::make('reason')->label(__('Why the suspicion is cleared'))->required()->maxLength(1000)->rows(3),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->change($action, function () use ($data): bool {
+                        app(ClearDuplicateSuspicion::class)->handle($this->user(), self::text($data, 'suspicion'), self::reason($data), StaffAddress::current());
+
+                        return true;
+                    });
+                }),
+            Action::make('record_consent')
+                ->label(__('Record the represented person\'s consent'))
+                ->icon('heroicon-o-hand-thumb-up')
+                ->modalDescription(__('The case was filed by a representative. Record how the person they represent said they agree to it. Consent is recorded once.'))
+                ->visible(fn (): bool => ($this->representation()['recorded'] ?? true) === false)
+                ->schema([
+                    Select::make('how')->label(__('How they gave consent'))->options(self::consentHows())->required(),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $this->change($action, function () use ($data): bool {
+                        app(RecordRepresentationConsent::class)->handle($this->user(), $this->case, self::text($data, 'how'), StaffAddress::current());
+
+                        return true;
+                    });
+                }),
             Action::make('declare_conflict')
                 ->label(__('Declare a conflict of interest'))
                 ->icon('heroicon-o-hand-raised')
@@ -3019,6 +3228,7 @@ final class CasePage extends Page
         $this->holds = null;
         $this->noResponseRequests = null;
         $this->related = null;
+        $this->duplicates = null;
         $this->thread = null;
         $this->translations = null;
         $this->replies = null;
