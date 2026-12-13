@@ -68,6 +68,8 @@ function powSalt(int $minutes = 10): string
 
 it('gives a fresh ALTCHA challenge that is never cached and ends after the set minutes', function () {
     config(['gms.proof_of_work.ttl_minutes' => 7]);
+    // One clock for the challenge and the check, so a second boundary between them cannot fail the test.
+    $this->freezeTime();
 
     $response = $this->getJson('/api/v1/challenge')->assertOk();
     $challenge = $response->json();
