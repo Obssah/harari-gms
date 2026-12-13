@@ -140,3 +140,25 @@ Figures from `main` at `db63013` (CI run 49115665973):
   - TM-9.1 and TM-9.2, the app lock and PWA drafts: Lane 2's mobile and PWA builds
   - TM-10.1 and TM-10.2, OpenBao policies and signed images: the OpenBao adapter and the in-country runner
 - **Decisions waiting for `obssa`:** ADR-0025 to ADR-0030, all Proposed. Q189 to Q203 were added in this stretch, each with a working assumption.
+
+## 9. Since §8 (2026-12-13, late night)
+Figures from `main` at `2e1c788` (CI run 49168617989):
+
+| Measure | Figure |
+|---|---|
+| Tests | 4,278, with 53,495 assertions |
+| Line coverage | `app/Actions` 98.7%, `app/Domain` 98.7%, `app/Audit` 95.3% (the gate is 90%) |
+| Migrations | 179 |
+
+- **The ASVS verification ledger** ([`asvs-verification.md`](asvs-verification.md), #744; Q206, Q207) lists every chapter at its target level with the tests behind it. Each gap a test could close was closed by its own pull request and recorded as a Result:
+  - *Input and output:* formula cells escaped in the audit-log CSV (#746); every citizen API answer checked against its OpenAPI schema (#788); an invalid-input test for every citizen API write (#829); a length limit on every staff form field (#835).
+  - *HTTP:* the site's own host only, and redirects that stay on the site (#758); no GET changes stored state (#764); the Content-Type of every answer and the HTTPS redirect (#770); no CORS headers for any other origin (#785); a cookie-size test (#810, Q230); `no-store` on the citizen API's errors (#831); CSP violation reports to each site's own endpoint (#839, Q235).
+  - *Staff sign-in and sessions:* the per-address sign-in limit (#748); Clear-Site-Data at sign-out (#750); session IDs and Argon2id hashes (#752); ending other sessions, and all of them on a password change (#754); a password and a code before any second-factor change, which is audited (#760, #762); a TOTP code refused once used (#766); pasting allowed and no expiry (#768); a new session ID at each step-up (#822); a notice to staff about failed sign-ins to their account (#818, Q232); an administrator signs another person out everywhere (#837, Q234).
+  - *Staff accounts:* the first administrator by a console command (#792, ADR-0032); new accounts by request, second approval and a one-use invitation, with its e-mail, its page, its state and resend, and an alert when it is not delivered (#794–#802, ADR-0033); the reset of a lost authenticator (#804–#808, ADR-0034).
+  - *Fayda:* forged and wrong-algorithm id_tokens refused (#784); `max_age` and `auth_time` (#812, Q231); eSignet's issuer metadata pinned (#814); a circuit breaker, so sign-in answers 503 at once when eSignet is down (#841, Q236).
+  - *Errors, logs and code:* a generic answer that fails closed on an unexpected error (#783, Q218); staff pages refused with 403 or 404 are audited (#756), and so are rate-limit refusals (#825, Q233); no secret compared with `==` (#786); no redirect followed on outbound calls (#787); upload fixtures with polyglots, symbolic links and unsafe names (#820); concurrency tests for the step-up, the lockout, the audit chain and two transitions of one case (#827, #833); Dependabot for the Composer packages (#816).
+- **Also merged:** statement timeouts and a per-person limit on staff search (#740, Q204); notices held during a declared shutdown, then sent one per case (#742, Q205).
+- **What the ledger still waits for,** each outside this repository: staging (Q30) for load tests, TLS between services, Valkey ACLs and the egress proxy; OpenBao; Loki and GlitchTip; Semgrep and the ZAP baseline on staging. The citizen sessions' lengths stay the recorded deviation of Q147.
+- **Decisions waiting for `obssa`:** ADR-0025 to ADR-0030 and ADR-0032 to ADR-0034, all Proposed. ADR-0031 (the mobile app after the first release, Q222) is `Obssah`'s draft #790, waiting for `obssa`'s decision.
+- **Questions:** 148 rows are marked Open on `main`; Q204 to Q236 were added in this stretch, each with a working assumption.
+- **Next, after Gate 1B:** the citizen site's screens A01–A30 are Phase 2 in the work plan. Beyond the home page, the letter check and the desk display, they are not built; the API they call is.
