@@ -34,6 +34,20 @@
                 </dl>
                 <p><a href="{{ route('citizen.filing.what') }}">{{ __('filing.review.change', ['step' => __('filing.step.what')]) }}</a></p>
             </div>
+            <div class="summary-part" data-summary="where">
+                <h2>{{ __('filing.step.where') }}</h2>
+                <dl class="facts">
+                    <dt>{{ __('filing.where.place') }}</dt>
+                    @if ($place === null)
+                        <dd>{{ __('filing.review.not_given') }}</dd>
+                    @else
+                        <dd lang="{{ $place['lang'] }}">{{ $place['name'] }}</dd>
+                    @endif
+                    <dt>{{ __('filing.where.date') }}</dt>
+                    <dd>{{ $day ?? __('filing.review.not_given') }}</dd>
+                </dl>
+                <p><a href="{{ route('citizen.filing.where') }}">{{ __('filing.review.change', ['step' => __('filing.step.where')]) }}</a></p>
+            </div>
         </section>
         @if ($errors->any())
             <div class="notice notice-danger" role="alert" data-filing="error">

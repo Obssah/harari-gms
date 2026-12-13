@@ -298,11 +298,23 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .summary-part h2 { font-size: var(--fs-lg); }
 .summary-part > p:last-child { margin: 0; }
 .summary-text { white-space: pre-line; overflow-wrap: anywhere; }
+.summary-part .facts { grid-template-columns: minmax(0, 1fr); gap: 0 var(--s4); }
+.summary-part .facts dd { margin: 0 0 var(--s2); overflow-wrap: anywhere; }
+@media (min-width: 40rem) { .summary-part .facts { grid-template-columns: max-content 1fr; gap: var(--s2) var(--s4); } .summary-part .facts dd { margin: 0; } }
 .receipt dd { overflow-wrap: anywhere; }
 .receipt-pdf { margin: var(--s3) 0 var(--s6); }
 .receipt-code { font-size: var(--fs-xl); font-weight: 700; letter-spacing: .05em; }
 .page-list-plain { margin: 0 0 var(--s4); padding-left: var(--s5); }
 .page-list-plain a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+/* A10: the place list and the three parts of an Ethiopian date. */
+.field select {
+  min-height: var(--tap); max-width: 100%; padding: var(--s2) var(--s3); font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+}
+.field select[aria-invalid="true"] { border-color: var(--red-700); border-width: 2px; }
+.date-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 6rem; gap: var(--s2); }
+.date-row .field { min-width: 0; }
 
 @media (max-width: 30rem) {
   h1, .hero h1 { font-size: var(--fs-xl); }

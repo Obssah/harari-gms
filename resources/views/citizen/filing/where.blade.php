@@ -1,0 +1,73 @@
+{{-- Screen A10: where and when, both optional (issue #864; Q247). The day is picked by the Ethiopian calendar. --}}
+<x-citizen.layout :title="__('filing.where.title')">
+    <div class="wrap narrow">
+        <x-citizen.steps current="where" />
+        <h1>{{ __('filing.where.title') }}</h1>
+        <p>{{ __('filing.where.lead') }}</p>
+        @if (($draft['mode'] ?? null) === 'anonymous')
+            <p class="notice notice-info" data-filing="where-anonymous">{{ __('filing.where.anonymous') }}</p>
+        @endif
+        @php
+            $chosen = old('place', $place);
+        @endphp
+        <form class="form" method="post" action="{{ route('citizen.filing.where.save') }}">
+            @csrf
+            <div class="field">
+                <label for="place">{{ __('filing.where.place') }}</label>
+                <p class="hint" id="place-hint">{{ __('filing.where.place_hint') }}</p>
+                <select id="place" name="place" aria-describedby="place-hint" aria-invalid="{{ $errors->has('place') ? 'true' : 'false' }}">
+                    <option value="">{{ __('filing.where.place_none') }}</option>
+                    @foreach ($woredas as $woreda)
+                        <optgroup label="{{ $woreda['name'] }}">
+                            <option value="W:{{ $woreda['id'] }}" lang="{{ $woreda['lang'] }}"{{ $chosen === 'W:'.$woreda['id'] ? ' selected' : '' }}>{{ __('filing.where.whole_woreda', ['woreda' => $woreda['name']]) }}</option>
+                            @foreach ($woreda['kebeles'] as $kebele)
+                                <option value="K:{{ $kebele['id'] }}" lang="{{ $kebele['lang'] }}"{{ $chosen === 'K:'.$kebele['id'] ? ' selected' : '' }}>{{ $kebele['name'] }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+                @error('place')
+                    <p class="error" role="alert">{{ $message }}</p>
+                @enderror
+            </div>
+            <fieldset class="field">
+                <legend>{{ __('filing.where.date') }}</legend>
+                <p class="hint" id="date-hint">{{ __('filing.where.date_hint') }}</p>
+                <div class="date-row">
+                    <div class="field">
+                        <label for="day">{{ __('filing.where.day') }}</label>
+                        <select id="day" name="day" aria-describedby="date-hint" aria-invalid="{{ $errors->has('day') ? 'true' : 'false' }}">
+                            <option value="">–</option>
+                            @foreach (range(1, 30) as $option)
+                                <option value="{{ $option }}"{{ (int) old('day', $day) === $option ? ' selected' : '' }}>{{ $option }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="month">{{ __('filing.where.month') }}</label>
+                        <select id="month" name="month" aria-invalid="{{ $errors->has('day') ? 'true' : 'false' }}">
+                            <option value="">–</option>
+                            @foreach (range(1, 13) as $option)
+                                <option value="{{ $option }}"{{ (int) old('month', $month) === $option ? ' selected' : '' }}>{{ __('common.month.ec.'.$option) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="year">{{ __('filing.where.year') }}</label>
+                        <select id="year" name="year" aria-invalid="{{ $errors->has('day') ? 'true' : 'false' }}">
+                            <option value="">–</option>
+                            @foreach ($years as $option)
+                                <option value="{{ $option }}"{{ (int) old('year', $year) === $option ? ' selected' : '' }}>{{ $option }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                @error('day')
+                    <p class="error" role="alert">{{ $message }}</p>
+                @enderror
+            </fieldset>
+            <button class="button" type="submit">{{ __('filing.next') }}</button>
+        </form>
+        <p><a href="{{ route('citizen.filing.what') }}">{{ __('filing.back') }}</a></p>
+    </div>
+</x-citizen.layout>

@@ -514,5 +514,21 @@
     "filing.receipt.next": "",
     "filing.receipt.next_text": "",
     "filing.receipt.see": "",
-    "filing.receipt.done": ""
+    "filing.receipt.done": "",
+    "filing.step.where": "",
+    "filing.where.title": "",
+    "filing.where.lead": "",
+    "filing.where.anonymous": "",
+    "filing.where.place": "",
+    "filing.where.place_hint": "",
+    "filing.where.place_none": "",
+    "filing.where.whole_woreda": "",
+    "filing.where.date": "",
+    "filing.where.date_hint": "",
+    "filing.where.day": "",
+    "filing.where.month": "",
+    "filing.where.year": "",
+    "filing.where.date_invalid": "",
+    "filing.where.date_future": "",
+    "filing.review.not_given": ""
 }

@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\ProofOfWork;
+use App\Actions\Directory\CitizenDirectory;
 use App\Actions\Intake\ReceiptSheet;
 use App\Actions\Intake\RegisterCase;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ReceiptCode;
 use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\Submission;
+use App\Support\Calendar\EthiopianCalendar;
+use App\Support\Letters\LetterComposer;
+use Carbon\CarbonImmutable;
 use Closure;
+use DateTimeImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +30,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * 1. how to be known: anonymous, or confidential with a name, the person
  *    filed for and a contact for the receipt (A04, A06);
  * 2. what happened, in which language, and whether it is urgent (A11);
+ * 2b. where and when, both optional: a woreda or one of its kebeles, and
+ *    the day by the Ethiopian calendar (A10; issue #864; Q247);
  * 3. a review with links back to each step, the privacy notice and a PIN
  *    (A13); sending it registers the case (A14);
  * 4. the receipt code, its notice tag and a PDF of both (A15).
@@ -52,6 +59,9 @@ final class FilingWizard
     public const RECEIPT_MINUTES = 30;
 
     public const MODES = ['anonymous', 'confidential'];
+
+    /** How many Ethiopian years back the date may go. */
+    public const YEARS_BACK = 5;
 
     public function how(Request $request): Response
     {
@@ -88,7 +98,7 @@ final class FilingWizard
             $draft += ['name' => $input['name'] ?? null, 'represented' => $input['represented'] ?? null, 'contact_channel' => $channel, 'contact' => $contact];
         }
 
-        self::put($request, $draft + array_intersect_key(self::draft($request), array_flip(['description', 'description_language', 'is_urgent'])));
+        self::put($request, $draft + array_intersect_key(self::draft($request), array_flip(['description', 'description_language', 'is_urgent', 'woreda_id', 'kebele_id', 'incident_date', 'where_done'])));
 
         return redirect()->route(self::draft($request)['description'] ?? null ? 'citizen.filing.review' : 'citizen.filing.what');
     }
@@ -126,10 +136,91 @@ final class FilingWizard
             'is_urgent' => ($input['is_urgent'] ?? null) === '1',
         ] + self::draft($request));
 
+        return redirect()->route(isset(self::draft($request)['where_done']) ? 'citizen.filing.review' : 'citizen.filing.where');
+    }
+
+    public function where(Request $request, CitizenDirectory $directory, EthiopianCalendar $calendar): Response|RedirectResponse
+    {
+        $draft = self::draft($request);
+        if (! isset($draft['description'])) {
+            return redirect()->route(isset($draft['mode']) ? 'citizen.filing.what' : 'citizen.filing.how');
+        }
+
+        $date = isset($draft['incident_date']) ? $calendar->toEthiopian(new DateTimeImmutable($draft['incident_date'])) : null;
+        $today = $calendar->toEthiopian(CarbonImmutable::now(EthiopianCalendar::timezone()));
+
+        return response()->view('citizen.filing.where', [
+            'draft' => $draft,
+            'woredas' => self::woredas($directory),
+            'place' => isset($draft['kebele_id']) ? 'K:'.$draft['kebele_id'] : (isset($draft['woreda_id']) ? 'W:'.$draft['woreda_id'] : ''),
+            'day' => $date?->day,
+            'month' => $date?->month,
+            'year' => $date?->year,
+            'years' => range($today->year, $today->year - self::YEARS_BACK),
+        ]);
+    }
+
+    public function saveWhere(Request $request, CitizenDirectory $directory, EthiopianCalendar $calendar): RedirectResponse
+    {
+        if (! isset(self::draft($request)['description'])) {
+            return redirect()->route('citizen.filing.how');
+        }
+
+        /** @var array{place?: ?string, day?: ?string, month?: ?string, year?: ?string} $input */
+        $input = $request->validate([
+            'place' => ['nullable', 'string', 'max:80'],
+            'day' => ['nullable', 'integer', 'between:1,30'],
+            'month' => ['nullable', 'integer', 'between:1,13'],
+            'year' => ['nullable', 'integer', 'between:1900,2200'],
+        ]);
+
+        // A place is a woreda (W:id) or a kebele (K:id) from the list, or nothing.
+        [$woredaId, $kebeleId] = [null, null];
+        $place = (string) ($input['place'] ?? '');
+        foreach (self::woredas($directory) as $woreda) {
+            if ($place === 'W:'.$woreda['id']) {
+                $woredaId = $woreda['id'];
+            }
+            foreach ($woreda['kebeles'] as $kebele) {
+                if ($place === 'K:'.$kebele['id']) {
+                    [$woredaId, $kebeleId] = [$woreda['id'], $kebele['id']];
+                }
+            }
+        }
+        if ($place !== '' && $woredaId === null) {
+            return redirect()->route('citizen.filing.where')->withErrors(['place' => __('api.filing.place')])->withInput();
+        }
+
+        // A day is all three parts, or none; a real Ethiopian date, not after today in Addis Ababa.
+        $parts = [$input['day'] ?? null, $input['month'] ?? null, $input['year'] ?? null];
+        $given = count(array_filter($parts, fn (mixed $part): bool => $part !== null && $part !== ''));
+        $incidentDate = null;
+        if ($given > 0) {
+            try {
+                if ($given < 3 || (int) $parts[0] > EthiopianCalendar::daysInMonth((int) $parts[2], (int) $parts[1])) {
+                    throw new InvalidArgumentException('Not a whole Ethiopian date.');
+                }
+                $gregorian = $calendar->toGregorian((int) $parts[2], (int) $parts[1], (int) $parts[0]);
+            } catch (InvalidArgumentException) {
+                return redirect()->route('citizen.filing.where')->withErrors(['day' => __('filing.where.date_invalid')])->withInput();
+            }
+            if ($gregorian->format('Y-m-d') > CarbonImmutable::now(EthiopianCalendar::timezone())->format('Y-m-d')) {
+                return redirect()->route('citizen.filing.where')->withErrors(['day' => __('filing.where.date_future')])->withInput();
+            }
+            $incidentDate = $gregorian->format('Y-m-d');
+        }
+
+        self::put($request, [
+            'woreda_id' => $woredaId,
+            'kebele_id' => $kebeleId,
+            'incident_date' => $incidentDate,
+            'where_done' => true,
+        ] + self::draft($request));
+
         return redirect()->route('citizen.filing.review');
     }
 
-    public function review(Request $request): Response|RedirectResponse
+    public function review(Request $request, CitizenDirectory $directory, LetterComposer $composer): Response|RedirectResponse
     {
         $draft = self::draft($request);
         if (! isset($draft['mode'])) {
@@ -138,9 +229,14 @@ final class FilingWizard
         if (! isset($draft['description'])) {
             return redirect()->route('citizen.filing.what');
         }
+        if (! isset($draft['where_done'])) {
+            return redirect()->route('citizen.filing.where');
+        }
 
         return response()->view('citizen.filing.review', [
             'draft' => $draft,
+            'place' => self::placeName(self::woredas($directory), $draft['woreda_id'] ?? null, $draft['kebele_id'] ?? null),
+            'day' => isset($draft['incident_date']) ? $composer->day($draft['incident_date'], app()->getLocale()) : null,
             'checkNeeded' => (bool) $request->session()->get(self::CHECK, false),
         ]);
     }
@@ -150,6 +246,9 @@ final class FilingWizard
         $draft = self::draft($request);
         if (! isset($draft['mode'], $draft['description'], $draft['description_language'])) {
             return redirect()->route('citizen.filing.how');
+        }
+        if (! isset($draft['where_done'])) {
+            return redirect()->route('citizen.filing.where');
         }
 
         /** @var array{pin: string} $input */
@@ -183,9 +282,9 @@ final class FilingWizard
                 descriptionLanguage: $draft['description_language'],
                 categoryId: null,
                 questionnaireVersionId: null,
-                incidentDate: null,
-                woredaId: null,
-                kebeleId: null,
+                incidentDate: isset($draft['incident_date']) ? new DateTimeImmutable($draft['incident_date']) : null,
+                woredaId: $draft['woreda_id'] ?? null,
+                kebeleId: $draft['kebele_id'] ?? null,
                 isUrgent: (bool) ($draft['is_urgent'] ?? false),
                 answers: [],
             ), $input['pin'], $confidential);
@@ -244,14 +343,56 @@ final class FilingWizard
     }
 
     /**
-     * @return array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool}
+     * @return array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool}
      */
     public static function draft(Request $request): array
     {
-        /** @var array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool}|null $draft */
+        /** @var array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool}|null $draft */
         $draft = $request->session()->get(self::DRAFT);
 
         return is_array($draft) ? $draft : [];
+    }
+
+    /**
+     * The active woredas with their kebeles, in the page's language.
+     *
+     * @return list<array{id: string, name: string, lang: string, kebeles: list<array{id: string, name: string, lang: string}>}>
+     */
+    private static function woredas(CitizenDirectory $directory): array
+    {
+        $woredas = [];
+        foreach ($directory->geography(app()->getLocale()) as $row) {
+            $woredas[$row->woreda_id] ??= ['id' => $row->woreda_id, 'name' => $row->woreda_name, 'lang' => $row->woreda_name_lang, 'kebeles' => []];
+            if ($row->kebele_id !== null && $row->kebele_name !== null) {
+                $woredas[$row->woreda_id]['kebeles'][] = ['id' => $row->kebele_id, 'name' => $row->kebele_name, 'lang' => $row->kebele_name_lang ?? $row->woreda_name_lang];
+            }
+        }
+
+        return array_values($woredas);
+    }
+
+    /**
+     * The chosen place as the review names it, with its language.
+     *
+     * @param  list<array{id: string, name: string, lang: string, kebeles: list<array{id: string, name: string, lang: string}>}>  $woredas
+     * @return array{name: string, lang: string}|null
+     */
+    private static function placeName(array $woredas, ?string $woredaId, ?string $kebeleId): ?array
+    {
+        foreach ($woredas as $woreda) {
+            if ($woreda['id'] !== $woredaId) {
+                continue;
+            }
+            foreach ($woreda['kebeles'] as $kebele) {
+                if ($kebele['id'] === $kebeleId) {
+                    return ['name' => $kebele['name'].', '.$woreda['name'], 'lang' => $kebele['lang']];
+                }
+            }
+
+            return ['name' => $woreda['name'], 'lang' => $woreda['lang']];
+        }
+
+        return null;
     }
 
     /** @param array<string, mixed> $draft */

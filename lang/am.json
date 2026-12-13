@@ -514,5 +514,21 @@
     "filing.receipt.next": "ቀጥሎ ምን ይሆናል",
     "filing.receipt.next_text": "አንድ ኃላፊ ቅሬታውን አንብቦ መልስ መስጠት ወዳለበት ቢሮ ይመራዋል። በደረሰኝ ኮዱና በፒኑ ያለበትን ደረጃ በማንኛውም ጊዜ ማየት ይችላሉ።",
     "filing.receipt.see": "ቅሬታዎን አሁን ይመልከቱ",
-    "filing.receipt.done": "የደረሰኝ ኮዱን አስቀምጫለሁ"
+    "filing.receipt.done": "የደረሰኝ ኮዱን አስቀምጫለሁ",
+    "filing.step.where": "የትና መቼ",
+    "filing.where.title": "የትና መቼ ሆነ?",
+    "filing.where.lead": "ሁለቱም አማራጭ ናቸው፤ ግን ቅሬታውን በፍጥነት ወደ ትክክለኛው ቢሮ ለመላክ ይረዱናል።",
+    "filing.where.anonymous": "ማንነትዎን ሳይገልጹ እያቀረቡ ነው። ቀበሌ ወይም ትክክለኛ ቀን ማንነትዎን ሊያሳይ ይችላል፤ ይህ የሚያሳስብዎ ከሆነ ወረዳውን ብቻ ይምረጡ፣ ወይም ሁለቱንም ይተዉ።",
+    "filing.where.place": "ቦታ",
+    "filing.where.place_hint": "ቀበሌውን ይምረጡ፤ ቀበሌውን ካላወቁ መላውን ወረዳ ይምረጡ።",
+    "filing.where.place_none": "መናገር አልፈልግም፣ ወይም አላውቅም",
+    "filing.where.whole_woreda": "በ:woreda ውስጥ የሆነ ቦታ",
+    "filing.where.date": "የሆነበት ቀን",
+    "filing.where.date_hint": "በኢትዮጵያ ዘመን አቆጣጠር። ቀኑን ካላወቁ ሦስቱንም ባዶ ይተዉ።",
+    "filing.where.day": "ቀን",
+    "filing.where.month": "ወር",
+    "filing.where.year": "ዓመት",
+    "filing.where.date_invalid": "ቀኑን፣ ወሩንና ዓመቱን ይምረጡ፤ ወሩ ያለውን ቀን ይምረጡ፤ አለበለዚያ ሦስቱንም ባዶ ይተዉ።",
+    "filing.where.date_future": "ያ ቀን ገና አልደረሰም። ዛሬን ወይም ከዚያ በፊት ያለ ቀን ይምረጡ።",
+    "filing.review.not_given": "አልተሰጠም"
 }

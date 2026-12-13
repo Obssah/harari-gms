@@ -514,5 +514,21 @@
     "filing.receipt.next": "What happens next",
     "filing.receipt.next_text": "An officer reads the grievance and routes it to the office that should answer. You can see where it stands at any time with the receipt code and PIN.",
     "filing.receipt.see": "See your grievance now",
-    "filing.receipt.done": "I have saved the receipt code"
+    "filing.receipt.done": "I have saved the receipt code",
+    "filing.step.where": "Where and when",
+    "filing.where.title": "Where and when did it happen?",
+    "filing.where.lead": "Both are optional, but they help us send the grievance to the right office quickly.",
+    "filing.where.anonymous": "You are filing anonymously. A kebele or an exact day can narrow down who you are; choose only the woreda, or leave both out, if that worries you.",
+    "filing.where.place": "Place",
+    "filing.where.place_hint": "Choose the kebele, or the whole woreda if you do not know the kebele.",
+    "filing.where.place_none": "I prefer not to say, or I do not know",
+    "filing.where.whole_woreda": "Somewhere in :woreda",
+    "filing.where.date": "Day it happened",
+    "filing.where.date_hint": "By the Ethiopian calendar. Leave all three empty if you do not know the day.",
+    "filing.where.day": "Day",
+    "filing.where.month": "Month",
+    "filing.where.year": "Year",
+    "filing.where.date_invalid": "Choose the day, the month and the year, and a day the month has, or leave all three empty.",
+    "filing.where.date_future": "That day has not come yet. Choose today or an earlier day.",
+    "filing.review.not_given": "Not given"
 }
