@@ -48,6 +48,10 @@ fi
 check_private "$GMS_DEPLOY_BASE/shared/env/migrator.env"
 for process in $GMS_PROCESSES; do
     check_private "$GMS_DEPLOY_BASE/shared/env/$process.env"
+    # A copied file would run one process as another: a citizen site with
+    # the staff panel, or a scheduler that takes the sender's commands.
+    [ "$(env_site "$GMS_DEPLOY_BASE/shared/env/$process.env")" = "$process" ] \
+        || die "$process.env must set GMS_SITE=$process."
 done
 [ -n "${GMS_BACKUP_CMD:-}" ] || die "GMS_BACKUP_CMD is not set in deploy.env; a release never migrates without a backup."
 
