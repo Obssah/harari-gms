@@ -23,6 +23,7 @@ use App\Http\Controllers\Citizen\DeskDisplayPage;
 use App\Http\Controllers\Citizen\DeskDisplayReceipt;
 use App\Http\Controllers\Citizen\EmergencyPage;
 use App\Http\Controllers\Citizen\FilePage;
+use App\Http\Controllers\Citizen\FilingWizard;
 use App\Http\Controllers\Citizen\LeaveTrackedCase;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\OpenTrackedReceipt;
@@ -114,6 +115,17 @@ Route::prefix('{locale}')
         // Track a grievance with its receipt and PIN (screens A16, A16b, A17; issue #846; Q238).
         // The proofs stay in the server-side session; every page is no-store.
         Route::middleware(NoStore::class)->group(function (): void {
+            // File a grievance on this site (screens A04, A06, A11, A13-A15; issue #862; Q246).
+            // The draft and the receipt stay in the server-side session; sending is held to the API's filing limit.
+            Route::get('file/online', [FilingWizard::class, 'how'])->name('citizen.filing.how');
+            Route::post('file/online', [FilingWizard::class, 'saveHow'])->name('citizen.filing.how.save');
+            Route::get('file/online/what', [FilingWizard::class, 'what'])->name('citizen.filing.what');
+            Route::post('file/online/what', [FilingWizard::class, 'saveWhat'])->name('citizen.filing.what.save');
+            Route::get('file/online/review', [FilingWizard::class, 'review'])->name('citizen.filing.review');
+            Route::post('file/online/send', [FilingWizard::class, 'send'])->middleware('throttle:citizen-filing')->name('citizen.filing.send');
+            Route::get('file/online/receipt', [FilingWizard::class, 'receipt'])->name('citizen.filing.receipt');
+            Route::post('file/online/receipt', [FilingWizard::class, 'sheet'])->middleware('throttle:citizen-receipt')->name('citizen.filing.sheet');
+            Route::post('file/online/done', [FilingWizard::class, 'done'])->name('citizen.filing.done');
             Route::get('track', TrackPage::class)->name('citizen.track');
             Route::post('track', OpenTrackedReceipt::class)->middleware('throttle:citizen-receipt')->name('citizen.track.open');
             Route::get('track/case', TrackedCasePage::class)->name('citizen.track.case');

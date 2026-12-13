@@ -26,6 +26,7 @@
             <h2>{{ __('file.ways.title') }}</h2>
             <p>{{ __('file.ways.lead') }}</p>
             <ul>
+                <li data-way="online"><a href="{{ route('citizen.filing.how') }}">{{ __('file.ways.online') }}</a> {{ __('file.ways.online_text') }}</li>
                 <li data-way="hotline">
                     @if ($hotlines === [])
                         {{ __('file.ways.hotline_none') }} <a href="{{ route('citizen.emergency') }}">{{ __('file.ways.numbers') }}</a>
