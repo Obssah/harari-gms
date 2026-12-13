@@ -35,7 +35,11 @@ foreach (['App\Domain', 'App\Actions', 'App\Audit'] as $inner) {
         ->not->toUse('Filament');
 }
 
-foreach (['Aws', 'Kreait', 'Google', 'Twilio', 'OpenAI', 'Vault'] as $sdk) {
+// Firebase\JWT checks the Fayda ID token (EsignetClient, #386): an outside
+// service's protocol, so it stays in the adapter too. Name a package by
+// its own namespace as Composer maps it: Pest matches nothing on a bare
+// "Firebase", so that rule could never fail (issue #635).
+foreach (['Aws', 'Kreait', 'Google', 'Twilio', 'OpenAI', 'Vault', 'Firebase\JWT'] as $sdk) {
     arch("rule 6: the {$sdk} SDK is used only in adapters")
         ->expect($sdk)
         ->toOnlyBeUsedIn('App\Adapters');
