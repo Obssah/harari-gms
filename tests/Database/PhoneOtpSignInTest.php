@@ -258,6 +258,44 @@ it('stops at the daily budget across all numbers', function () {
     });
 });
 
+it('spends at most 100 codes an hour on one block of numbers (threat model TM-3.5; Q191)', function () {
+    otpAsCitizen(function () {
+        DB::statement('SET LOCAL ROLE NONE');
+        $past = fn (string $prefix, int $count, string $ago) => DB::insert(
+            "INSERT INTO identity.otp_challenges (id, phone_lookup, phone_prefix, locale, code_hash, requested_at)
+             SELECT gen_random_uuid(), 'hmac:block-' || ? || '-' || n, ?, 'en', 'hmac:synthetic', clock_timestamp() - ?::interval
+             FROM generate_series(1, ?) AS n",
+            [$prefix.$ago, $prefix, $ago, $count],
+        );
+        $past('+251911', 98, '59 minutes');
+        $past('+251911', 50, '61 minutes');
+        $past('+251712', 300, '10 minutes');
+        DB::statement('SET LOCAL ROLE gms_citizen');
+
+        $first = otpSignIn()->start(OTP_PHONE, 'en');
+        expect(otpRow($first)->phone_prefix)->toBe('+251911');
+        DB::statement('SET LOCAL ROLE gms_citizen');
+
+        expect(otpSignIn()->start('0911 000 103', 'en'))->toBeString()
+            ->and(fn () => otpSignIn()->start('+251 911 000 104', 'en'))->toThrow(OtpLimitReached::class)
+            // Another block, and a number of the next block up, are not held up.
+            ->and(otpSignIn()->start('+251913000105', 'en'))->toBeString()
+            ->and(PhoneSignIn::prefix('0911000101'))->toBe('+251911');
+    });
+});
+
+it('refuses a code without its block, or with a block that is not one', function () {
+    $call = fn (?string $prefix) => otpAsCitizen(fn () => DB::select(
+        "SELECT citizen.start_phone_otp(gen_random_uuid(), 'hmac:no-block', ?, 'en', 'hmac:synthetic', NULL, NULL, NULL, NULL)",
+        [$prefix],
+    ));
+
+    expect(fn () => $call(null))->toThrow(QueryException::class, 'a code needs the block of its number')
+        ->and(fn () => $call('+25191'))->toThrow(QueryException::class, 'otp_challenges_phone_prefix_check')
+        ->and(fn () => $call('+251511'))->toThrow(QueryException::class, 'otp_challenges_phone_prefix_check')
+        ->and($call('+251711'))->toHaveCount(1);
+});
+
 it('refuses what is not a number, a language or a code', function () {
     expect(fn () => otpSignIn()->start('+12025550123', 'en'))->toThrow(InvalidArgumentException::class)
         ->and(fn () => otpSignIn()->start('0811 000 101', 'en'))->toThrow(InvalidArgumentException::class)

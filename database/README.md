@@ -2654,3 +2654,12 @@ Migration `2026_12_10_015800_alert_on_contact_read_cap.php` (threat model §6.7 
 - `App\Domain\Messaging\SystemAlertKind::ContactReadsCapped`; the notification centre page labels it.
 
 `tests/Database/StaffSystemAlertsTest.php` covers it. `down()` restores the 015700 text byte for byte.
+
+## The OTP budget per block of numbers (issue #691)
+Migration `2026_12_10_015900_budget_otp_codes_per_prefix.php` (threat model TM-3.5; ADR-0014; Q191).
+
+- **`identity.otp_challenges.phone_prefix`**: the block of the number, `+251` and three digits (`+2517xx` or `+2519xx`, checked), indexed with `requested_at`. Rows from before the migration have none.
+- **`citizen.start_phone_otp`** takes it as its third argument (nine in all) and refuses a call without it, then refuses a 101st code for one block in a rolling hour (`program_limit_exceeded`), before the daily budget. The old eight-argument function is dropped.
+- `App\Actions\Citizen\PhoneSignIn::prefix` works the block out from the normalised number.
+
+`tests/Database/PhoneOtpSignInTest.php` covers it. `down()` drops the column and restores the 012600 function text byte for byte.

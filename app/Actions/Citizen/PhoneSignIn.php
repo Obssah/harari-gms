@@ -39,6 +39,16 @@ final class PhoneSignIn
         private readonly VaultCipher $vault,
     ) {}
 
+    /**
+     * The block a number belongs to (threat model TM-3.5; Q191): +251 and
+     * the first three digits, about a million numbers. The hourly budget
+     * of codes is counted per block.
+     */
+    public static function prefix(#[\SensitiveParameter] string $phone): string
+    {
+        return substr(ContactAddress::normalise('sms', $phone), 0, 7);
+    }
+
     /** The number's blind index, as the account keeps it. */
     public function phoneLookup(#[\SensitiveParameter] string $phone): string
     {
@@ -49,7 +59,7 @@ final class PhoneSignIn
      * @return string the challenge, to send back with the code
      *
      * @throws InvalidArgumentException for a number that is not an Ethiopian mobile, or an unknown language
-     * @throws OtpLimitReached past the limits for this number or the day's budget
+     * @throws OtpLimitReached past the limits for this number, its block of numbers or the day's budget
      */
     public function start(#[\SensitiveParameter] string $phone, string $locale): string
     {
@@ -64,9 +74,9 @@ final class PhoneSignIn
 
         try {
             DB::transaction(fn () => DB::select(
-                'SELECT citizen.start_phone_otp(?::uuid, ?, ?, ?, ?, ?, ?, ?)',
+                'SELECT citizen.start_phone_otp(?::uuid, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [
-                    $challenge, $this->phoneLookup($number), $locale, $this->codeHash($challenge, $code),
+                    $challenge, $this->phoneLookup($number), self::prefix($number), $locale, $this->codeHash($challenge, $code),
                     $this->fields->encrypt($number, 'identity.citizen_accounts.phone_enc'),
                     $sealed['wrapped_dek'], $sealed['fields']['phone_enc'], $sealed['fields']['code_enc'],
                 ],
