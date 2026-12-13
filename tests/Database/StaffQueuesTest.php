@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Ai\DecideSuggestion;
+use App\Actions\Ai\IgnoreUnansweredSuggestions;
 use App\Actions\Cases\ListQueue;
 use App\Domain\Cases\CaseQueue;
 use App\Domain\Cases\QueueNotAllowed;
@@ -397,6 +399,44 @@ it('lists the new cases the AI flagged as spam until a triage officer rejects th
         ->and(sqQueue($this->triage, CaseQueue::Triage))->toBe([
             'GMS-2019-000828', 'GMS-2019-000822', 'GMS-2019-000823', 'GMS-2019-000824', 'GMS-2019-000825', 'GMS-2019-000821',
         ]);
+});
+
+it('never closes or moves a case the AI flagged as spam, whatever becomes of the flag (threat model TM-1.7)', function () {
+    $accepted = sqCase('GMS-2019-000831', 'registered', null, 30);
+    sqSuggest($accepted);
+    $unanswered = sqCase('GMS-2019-000832', 'triage', null, 30);
+    sqSuggest($unanswered, 'spam', null, null, 60 * 24 * 40);
+    $flag = (string) DB::scalar("SELECT id FROM ai.suggestions WHERE case_id = ? AND capability = 'spam'", [$accepted]);
+    $state = fn (string $case): string => (string) DB::scalar('SELECT state FROM cases.cases WHERE id = ?', [$case]);
+
+    // A triage officer agrees it looks like spam; the old flag nobody answered is set aside.
+    $afterAccepting = $this->asRole('gms_staff', null, function () use ($flag, $accepted, $state): array {
+        app(DecideSuggestion::class)->handle($this->triage, $flag, true);
+
+        return [(string) DB::scalar('SELECT decision FROM ai.suggestions WHERE id = ?', [$flag]), $state($accepted)];
+    });
+    $ignored = app(IgnoreUnansweredSuggestions::class)->handle();
+
+    expect($afterAccepting)->toBe(['accepted', 'registered'])
+        ->and($ignored)->toBe(1)
+        ->and([$state($accepted), $state($unanswered)])->toBe(['registered', 'triage'])
+        ->and(sqQueue($this->triage, CaseQueue::SuspectedSpam))->toBe(['GMS-2019-000831'])
+        ->and(sqQueue($this->triage, CaseQueue::Triage))->toContain('GMS-2019-000831', 'GMS-2019-000832');
+
+    // In the database: only the acceptance-rate report reads the word, and no AI function writes to a case.
+    $spam = array_column(DB::select("SELECT n.nspname || '.' || p.proname AS name FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.prosrc ILIKE '%spam%' ORDER BY 1"), 'name');
+    $writers = fn (string $schema): array => array_column(DB::select(
+        "SELECT n.nspname || '.' || p.proname AS name FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = ? AND p.prosrc ~* '(update|insert\\s+into|delete\\s+from)\\s+(cases|sla|messaging)\\.' ORDER BY 1",
+        [$schema],
+    ), 'name');
+    $ai = (int) DB::scalar("SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'ai'");
+
+    expect($spam)->toBe(['ai.acceptance_rates'])
+        ->and($ai)->toBeGreaterThan(3)
+        ->and($writers('ai'))->toBe([])
+        // The same search finds the case functions' own writes.
+        ->and(count($writers('cases')))->toBeGreaterThan(10);
 });
 
 it('keeps the suspected spam tab inside RLS and the exclusion set, for triage officers only', function () {

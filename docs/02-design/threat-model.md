@@ -87,6 +87,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-1.6 | S | Fake look-alike sites or apps harvest receipts | A `.gov.et` domain with DNSSEC (ADR-0013), the app in official stores only, public guidance "we never ask for your PIN by phone" | Medium (social engineering) | Content check |
 | TM-1.7 | D | False accusations flood an official or an office (R10) | Spam review queue; nothing auto-closed; duplicates hinted; officers see volume patterns (ADR-0014, ADR-0012) | Medium | — |
 
+- **Result (2026-12-13, #689): TM-1.7, nothing auto-closed.** `tests/Database/StaffQueuesTest.php` "never closes or moves a case the AI flagged as spam, whatever becomes of the flag": a triage officer accepting a spam flag, and a flag nobody answered being set aside, leave both cases in their state and in the triage queue. In the database, only `ai.acceptance_rates` mentions spam and no `ai.*` function writes to a case, SLA or messaging table (the same search finds the case functions' own writes). It fails on a probe function in `ai` that closes a case.
+
 ### 5.2 TB2: `citizen-web` → database
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
@@ -112,6 +114,7 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-3.5 | I | OTP SMS bombing costs money and harasses a person | Per-phone, per-prefix and daily budgets with an alert (ADR-0014) | Low | Budget tests |
 
 - **Result (2026-12-13, #679): TM-3.4, the `acr` check.** `EsignetClient` checked `iss`, `aud`, `exp`, `nonce` and the signature, but not `acr`, so a token showing a weaker sign-in than the one asked for was accepted. It now refuses an id_token whose `acr` is missing or not one of `GMS_FAYDA_ACR_VALUES`, the values it asks eSignet for (OpenID Connect Core 1.0 §3.1.3.7, step 12). `tests/Unit/FaydaClientTest.php`: "refuses an id_token that shows another kind of sign-in, or none (TM-3.4)" and "takes any of the kinds asked for, and asks for exactly those". That eSignet puts `acr` in its id_token is to be confirmed against the Fayda sandbox (Q190). The JWKS is still re-read for an unknown key rather than pinned; pinning waits for the production keys.
+- **Result (2026-12-13, #691): TM-3.5, the per-prefix budget.** The GMS kept per-number and daily limits, and left per-prefix limits to the edge (Q145). The edge sees addresses, not numbers, so one block of numbers could still take the whole daily budget. `citizen.start_phone_otp` now takes the block of the number (`+251` and three digits, e.g. `+251911`; `PhoneSignIn::prefix`) and refuses a 101st code for one block in a rolling hour; a call without a block, or with one that is not `+2517xx`/`+2519xx`, is refused. `tests/Database/PhoneOtpSignInTest.php`: "spends at most 100 codes an hour on one block of numbers (threat model TM-3.5; Q191)" and "refuses a code without its block, or with a block that is not one". The number 100 and whether the block limit gets its own alert are Q191.
 
 ### 5.4 TB3: staff network → staff site
 
@@ -122,6 +125,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-4.3 | E | A leaver keeps access | Same-day disable, WireGuard peer removed, sessions revoked (ADR-0023, D12) | Low | Leaver tests |
 | TM-4.4 | S | Session theft on a shared office PC | 15-minute idle and 10-hour absolute timeouts; `__Host-` cookies; sessions listed and revocable | Medium | Session tests |
 | TM-4.5 | D | Internet shutdown cuts staff off (R6) | WoredaNet if available (Q26); outbox and clock pauses (SLA design §7) | Medium | — |
+
+- **Result (2026-12-13, #685): TM-4.4, the `__Host-` cookie.** On the staff site the session cookie is now `__Host-gms-staff-session`: Secure, HttpOnly, `Path=/`, no `Domain` (`StaffSiteServiceProvider::SESSION_COOKIE`). A browser keeps a `__Host-` cookie only on those terms, so no other host under the same domain can set or overwrite the staff session. The citizen site is unchanged. `tests/Staff/StaffSessionCookieTest.php` reads the cookies the sign-in page sends, the session and `XSRF-TOKEN`; it fails when the setting is taken out. The timeouts and the list of sessions were already tested (`StaffLockoutAndSessionTest.php`, `MySessionsTest.php`).
 
 ### 5.5 TB4: `staff-web` → database (the conflict-of-interest boundary)
 
@@ -134,6 +139,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-5.5 | T/R | A staff member changes a decision or a deadline and denies it | State only through `cases.transition`; append-only tables; hash-chained audit with anchors (data model §6, §8) | Low | Data model §11 tests 4, 7 |
 | TM-5.6 | E | Mass assignment or IDOR in a Filament form | Writes only through actions with explicit fields (ADR-0022 rule 2); `$fillable` empty | Low | Architecture tests |
 | TM-5.7 | I | **The intake clerk learns an anonymous filer's receipt** during assisted or paper filing (C14), and can later open the case as the filer | The receipt appears only on the citizen-facing handset or on a slip printed face-down; never on the clerk's screen, in the page payload or in a log; no reprint. The citizen types the PIN (staff console map C14) | Medium (a clerk who looks over the citizen's shoulder) | Pest: the C14 response and logs never contain the receipt |
+
+- **Result (2026-12-13, #687): TM-5.6, mass assignment.** The `$fillable` lists are not empty, but hold no column that grants anything: `StaffUser` takes `name` and `email`; `MfaRecoveryCode` takes `staff_user_id` and `code_hash`, which `StaffUser` uses to save new codes. Case data has no model (`FilamentWritesTest.php` item 3). `tests/Staff/ModelMassAssignmentTest.php` reads each table's columns from the database and checks that only those are fillable, so a new column starts out guarded, and that a mass assignment with status, password, authenticator secret, MFA confirmation, lockout or `used_at` keeps none of them. It fails when `status` is made fillable or a model is unguarded.
 
 ### 5.6 TB6: uploads → object store → scanner
 
@@ -259,6 +266,11 @@ Filament reads Eloquent models directly, not through our API. Every place Filame
 
 **Architecture tests** (architecture §11) fail if a case-linked resource enables global search or a bulk action without an allow-listed action class. The **leak tests** run each feature above against a seeded case with an excluded user.
 
+**Result (2026-12-13, #683): global search, database notifications and broadcasts are off by name.** The GMS has no Filament resources (`tests/Architecture/FilamentWritesTest.php`), so global search had nothing to search, but both panels still carried Filament's default search provider and broadcasting. Both panel providers now call `globalSearch(false)`, `databaseNotifications(false)` and `broadcasting(false)`.
+- `tests/Staff/PanelFeaturesOffTest.php`: both panels have no search provider, no database notifications, no broadcasts and no resources; My work and an admin page carry no global search field and no database-notifications component. It fails when the staff panel's lines are taken out.
+- `tests/Architecture/FilamentSearchTest.php`: no relation manager, no global search provider, and no use of Filament's global search or database-notifications components in App. It fails on a relation manager.
+- Staff search stays on C04, through the same scope (ADR-0005). Bulk actions: FilamentWritesTest item 2.
+
 ### 6.4 Break-glass unseal (AS1)
 The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
 
@@ -283,6 +295,15 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
   - the C12 screen and its `no-store` page
   - the reason-code list
   - the DPO's monthly report
+
+**Result (2026-12-13, #681): row 3, the revealed identity is kept nowhere.** `tests/Staff/UnsealPageTest.php` "keeps the revealed identity out of the session, the log, notifications, queued jobs and every table (threat model §6.4)" takes a request through both approvals to the one view, then reads:
+- the session;
+- every log message (a listener on `MessageLogged`, which hears a control line);
+- Filament's pop-up notifications, which Filament keeps in the cache until the browser pulls them (the two "Saved" are there; nothing with the name);
+- outside notifications and mail (none), and the queued jobs;
+- every table in the database, each row read whole as text (the case's description is found; the name and the person filed for are not: they are only in the vault, sealed).
+
+It fails when the page logs the name, puts it in the session, shows it in a pop-up, or writes anything to a table. The earlier lines of this section that list the C12 screen, its `no-store` page, the reason-code list and the monthly report as still to build are out of date: they are built (#544, #546, #590; §11 item 4 below lists their tests). The OpenBao policy is still to build.
 
 ### 6.5 The staff site's CSP (`unsafe-eval`)
 - **The citizen site** runs a strict CSP: nonces, `'self'` only, no `unsafe-eval`, no `unsafe-inline`.
