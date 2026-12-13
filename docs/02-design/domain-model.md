@@ -173,6 +173,7 @@ T19 (withdraw) and T21 (merge) go from any open state to `closed`. They are left
 4. The conflict-of-interest exclusion holds in **every** state and on every transition, including transfer and appeal.
 5. The resolution clock is unchanged by T6. It pauses only in S5 and S6 and during a declared shutdown.
 6. The public stage is a pure function of (state, closure reason, flags). Snapshot tests cover every row of §1.5 in all four languages.
+   - **Result (2026-12-13, #657): the pure function, without the four languages.** `tests/Database/ReceiptCredentialTest.php` opens the citizen's view of one case forced through every row of §1.5: the nine open states, the six closure reasons and `merged`, which shows its primary case. Each row is shown with the case plain, `sensitive`, `sea_sh`, urgent, escalated to level 3, carrying the `duplicate_suspected` and `retaliation_reported` flags, and transferred twice. The stage, the sub-note and the closure reason are the same in every variant and match §1.5. The "flags" of this rule are the two sub-notes, which come from the state; the case's own `flags` column does not change what the citizen sees. The stage labels are not yet in `lang/*.json` (the API returns keys), so the snapshots in four languages wait for them (Q186).
 7. Every transition writes exactly one `case.state_changed` audit event with:
    - the old and new state
    - the action
