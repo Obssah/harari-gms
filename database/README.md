@@ -2645,3 +2645,12 @@ Migration `2026_12_10_015700_alert_dpo_on_exclusion_drift.php` (threat model §6
 - `App\Domain\Messaging\SystemAlertKind::ExclusionDrift`; the notification centre page labels it.
 
 `tests/Database/StaffSystemAlertsTest.php` covers it. `down()` restores the 012700 text byte for byte.
+
+## The alert on the contact-read cap (issue #671)
+Migration `2026_12_10_015800_alert_on_contact_read_cap.php` (threat model §6.7 and §11 item 5; notifications.md §6; Q189).
+
+- **`messaging.staff_system_alerts_at`** gains `contact_reads_capped`, for the roles `administrator` and `dpo`. There is at most one, dated at the last row of `messaging.contact_reads` in the 24 hours up to the time asked at which the hour up to it, `(read - 1 hour, read]`, held 600 reads: the same window and number as the cap in `identity.notification_contact`. `tries` is the reads in those 24 hours. It names no case and no contact; the audit log (C20) lists each read as `contact.resolved`.
+- Reaching the cap again moves the alert's time on, so it is unread again.
+- `App\Domain\Messaging\SystemAlertKind::ContactReadsCapped`; the notification centre page labels it.
+
+`tests/Database/StaffSystemAlertsTest.php` covers it. `down()` restores the 015700 text byte for byte.

@@ -320,6 +320,7 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
 - **Residual threats:**
   - **A sender bug that loops** would read many contacts. Mitigation: a per-hour cap on `contact.resolved` events, with an alert and an automatic pause of the queue.
   - **An insider who can insert outbox rows** could make the sender read a chosen contact. Mitigation: `gms_staff` cannot insert outbox rows directly; only actions do, and each row ties to an audited event on its case.
+- **Result (2026-12-13, #671): the alert (§11 item 5).** The cap and the pause were built with the sender (#146, #148): `identity.notification_contact` refuses with 53400 once 600 contacts were read in the past hour, and `SendNotices` stops its batch at that refusal. Nobody was told. Migration `2026_12_10_015800_alert_on_contact_read_cap.php` adds the system alert `contact_reads_capped` for administrators and the DPO: dated at the last read in the past 24 hours that brought the hour up to it to 600, with the reads in those 24 hours, and no case or contact. `tests/Database/StaffSystemAlertsTest.php` "tells administrators and the DPO for 24 hours …" and "shows administrators the cap reached …"; both failed before the migration. The pause stays the rolling refusal; whether the queue should stay paused until someone acts is Q189.
 
 ### 6.8 RLS performance and the exclusion re-check
 - **Performance:** `cases.staff_can_see` runs per row.
