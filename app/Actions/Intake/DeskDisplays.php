@@ -21,6 +21,24 @@ final class DeskDisplays
 {
     public function __construct(private readonly DisplaySeal $seal) {}
 
+    /** @return array<string, string> display id => name, the active displays of an office's walk-in points, for an intake clerk whose scope covers it */
+    public function forOffice(StaffUser $clerk, string $officeId): array
+    {
+        if (! Str::isUuid($officeId)) {
+            return [];
+        }
+
+        /** @var list<object{id: string, name: string}> $rows */
+        $rows = StaffContext::run($clerk->id, fn (): array => DB::select('SELECT id, name FROM intake.desk_displays_for_office(?::uuid)', [$officeId]));
+
+        $displays = [];
+        foreach ($rows as $row) {
+            $displays[$row->id] = $row->name;
+        }
+
+        return $displays;
+    }
+
     /** @return array<string, string> display id => name, for the clerk who filed the case, within 10 minutes */
     public function forCase(StaffUser $clerk, string $caseId): array
     {

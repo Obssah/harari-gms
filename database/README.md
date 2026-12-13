@@ -2608,3 +2608,11 @@ Migration `2026_12_10_015300_create_desk_displays.php` lets a desk filing's rece
 - **The seal** (`App\Support\Crypto\DisplaySeal`): ECDH P-256 with a one-time key pair, HKDF-SHA256 (salt: the one-time public key; info: `gms-desk-receipt-v1|<display>|<receipt id>`), AES-256-GCM with the receipt id as associated data and the tag appended. `App\Actions\Intake\DeskDisplays` lists the displays, seals and reads the state.
 
 `tests/Database/DeskDisplaysTest.php` covers it. The display's key pair is made with OpenSSL there, and the receipt opened with it, as the display's browser will do (part c).
+
+## The citizen display paired with a desk, part d (issue #623)
+Migration `2026_12_10_015400_add_desk_displays_for_office.php` lets the clerk choose a display before filing.
+
+- **`intake.desk_displays_for_office(office)`**, SECURITY DEFINER, revoked from PUBLIC, granted to `gms_staff`: the enrolled, unretired displays of the office's active walk-in points (and only while the office is active), by name. Only the id and the name come back. Anyone who is not an intake clerk in force, or whose scope does not cover the office, gets no rows.
+- After filing, `intake.desk_displays_for_case` and `intake.seal_display_receipt` still decide whether the receipt may be sealed to that display.
+
+`tests/Staff/DeskFilingDisplayTest.php` covers it.
