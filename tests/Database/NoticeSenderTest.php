@@ -103,6 +103,7 @@ beforeEach(function () {
         channel: 'web', locale: 'om', description: 'Synthetic test complaint about a delayed permit.', descriptionLanguage: 'en',
     ), '492107');
     $this->case = $registered->caseId;
+    $this->proof = $registered->proof;
     nsdVault('sms');
     nsdPrefs('{sms,push}');
 });
@@ -238,6 +239,29 @@ describe('the contact path', function () {
         'channel off' => ['{push}', null],
         'discreet on' => ['{sms,push}', true],
     ]);
+
+    it('cancels every queued generic notice and refuses a claimed one when the citizen goes discreet (data model §11 rule 14)', function () {
+        $claimed = nsdNotice('sms');
+        nsdClaim();
+        $queued = [nsdNotice('sms'), nsdNotice('push'), nsdNotice('push', availableAt: "clock_timestamp() + interval '1 hour'")];
+        $discreet = nsdNotice('push', template: 'citizen.notice.discreet');
+        $other = nsdNotice('sms', case: nsdNewCase());
+        $before = DB::scalar('SELECT count(*) FROM messaging.notification_outbox');
+
+        // The switch as the citizen makes it, with the case's proof.
+        nsdAs('gms_citizen', fn () => DB::select(
+            "SELECT citizen.set_notice_preferences(?::uuid, ?, '{sms,push}'::text[], true)",
+            [test()->case, test()->proof],
+        ));
+
+        expect(array_map(fn (string $id): string => nsdStatus($id), $queued))->toBe(['cancelled', 'cancelled', 'cancelled'])
+            ->and(nsdStatus($discreet))->toBe('queued')
+            ->and(nsdStatus($other))->toBe('queued')
+            ->and(DB::scalar("SELECT count(*) FROM messaging.notification_outbox WHERE case_id = ? AND status = 'queued' AND template_key <> 'citizen.notice.discreet'", [test()->case]))->toBe(0)
+            ->and(DB::scalar('SELECT count(*) FROM messaging.notification_outbox'))->toBe($before)
+            ->and(nsdContact($claimed))->toBe('SQLSTATE 55000')
+            ->and(DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'contact.resolved'"))->toBe(0);
+    });
 
     it('refuses a channel the case has no contact for', function () {
         $id = nsdNotice('email');

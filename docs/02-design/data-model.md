@@ -484,6 +484,7 @@ audit.events
 14. **Discreet switch (threat model §6.9):**
     - after `citizen.set_notice_preferences` turns discreet mode on, no `queued` non-discreet row remains for the affected cases, and each such row is `cancelled`, not deleted
     - a row claimed as non-discreet before the switch fails at `identity.notification_contact` after it
+    - **Result (2026-12-13, #647).** Both parts were tested with the choices written straight into `messaging.notice_preferences` (`tests/Database/NoticeSenderTest.php`), or through `citizen.set_notice_preferences` with one queued notice (`NotificationOutboxTest.php`, `NoticeChoicesApiTest.php`). New in `NoticeSenderTest.php`: the citizen goes discreet through `citizen.set_notice_preferences` with the case's proof. Every queued generic notice on the case is then `cancelled`, on both channels and including one not yet due; a queued discreet notice and another case's notice stay `queued`; no row is deleted; and a generic notice claimed before the switch is refused at `identity.notification_contact`, with no `contact.resolved` event. Four faults put in on purpose were caught: cancelling only by channel, sparing notices not yet due, cancelling other cases' notices, and dropping the check in `identity.notification_contact`.
 
 ## 12. Hand-offs and open points
 - **#13 threat model:**
