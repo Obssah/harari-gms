@@ -227,8 +227,8 @@ final class NotificationsPage extends Page
         app(SetStaffAlerts::class)->handle(
             $this->user(),
             $channel,
-            $channel === null ? null : $cadence,
-            $channel === null || ! is_string($locale) ? null : $locale,
+            $cadence,
+            is_string($locale) ? $locale : null,
             $channel === 'sms' && is_string($phone) ? ContactAddress::normalise('sms', $phone) : null,
             StaffAddress::current(),
         );

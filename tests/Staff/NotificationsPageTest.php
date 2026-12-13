@@ -114,15 +114,34 @@ it('lists my items newest first, links each case, and marks all as seen', functi
         ->assertDontSee('System alerts')
         ->assertSee('Off: nothing is sent outside the staff site.')
         ->assertActionVisible('mark_seen');
-    expect($page->instance()->centre()['unread'])->toBe(2);
+    expect($page->instance()->centre()['unread'])->toBe(2)
+        ->and($page->instance()->centre()['items'][0]['at'])->toMatch('/^20[0-9]{2}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$/');
 
-    $page->callAction('mark_seen')->assertHasNoActionErrors();
+    $page->callAction('mark_seen')->assertHasNoActionErrors()->assertDontSee('New');
     expect(ntcNotices())->toBe(['Marked as seen']);
 
     Livewire::test(NotificationsPage::class)
         ->assertSee('HR-2026-NTC02')
         ->assertDontSee('New')
         ->assertActionHidden('mark_seen');
+});
+
+it('is in the staff site\'s menu at /notifications, and shows a case without a link to whoever may not open it', function () {
+    $case = ntcCase('HR-2026-NTC04', $this->officer);
+    $dpo = ntcStaff('dpo.ntc@gms.invalid', 'dpo');
+    DB::insert(
+        "INSERT INTO identity.unseal_requests (case_id, requested_by, reason_code, reason, legal_basis)
+         VALUES (?, ?, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order 1/2019')",
+        [$case, $this->officer->id],
+    );
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($dpo);
+
+    expect(NotificationsPage::getUrl())->toEndWith('/notifications')
+        ->and(CasePage::canAccess())->toBeFalse();
+    Livewire::test(NotificationsPage::class)
+        ->assertSeeInOrder(['Waits for your approval', 'HR-2026-NTC04', 'New'])
+        ->assertDontSeeHtml('href="'.CasePage::urlFor($case).'"');
 });
 
 it('says when there is nothing, and never shows a case I am excluded from', function () {
@@ -176,7 +195,7 @@ it('sets, shows and turns off the alerts outside the staff site', function () {
         ->and(app(ShowStaffAlerts::class)->handle($this->officer)['cadence'] ?? null)->toBe('daily');
 
     Livewire::test(NotificationsPage::class)
-        ->callAction('alerts', ['channel' => 'email', 'cadence' => 'immediate', 'locale' => 'en', 'phone' => '0911 234 567'])
+        ->callAction('alerts', ['channel' => 'email', 'cadence' => 'immediate', 'locale' => 'en', 'phone' => 'not a number'])
         ->assertHasNoActionErrors();
     expect(app(ShowStaffAlerts::class)->handle($this->officer))->toMatchArray(['channel' => 'email', 'cadence' => 'immediate', 'locale' => 'en', 'phone_ending' => null]);
     Livewire::test(NotificationsPage::class)
@@ -209,7 +228,8 @@ it('says what each item is, and leads an item with no case to its page', functio
 
     $labels = array_map(fn (StaffNoticeKind $kind): string => NotificationsPage::noticeLabel($kind, 2), StaffNoticeKind::cases());
     expect(array_unique($labels))->toHaveCount(count(StaffNoticeKind::cases()))
-        ->and(NotificationsPage::noticeLabel(StaffNoticeKind::Escalation, 2))->toBe('Escalated, level L2');
+        ->and(NotificationsPage::noticeLabel(StaffNoticeKind::Escalation, 2))->toBe('Escalated, level L2')
+        ->and(NotificationsPage::noticeLabel(StaffNoticeKind::Escalation, null))->toBe('Escalated, level L0');
 
     $this->actingAs($translator);
     $page = new NotificationsPage;
