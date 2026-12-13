@@ -313,6 +313,7 @@ Each zone is its own subnet or VLAN with **default-deny** firewall rules at the 
 4. **Application guard (`RestrictStaffNetwork` middleware):** `staff-web` also checks the client address forwarded by `staff-edge` (trusted proxy only) against the same ranges and **fails closed**. This is the second guard that #26's review deferred to this issue. It catches a mis-set edge rule or a proxy that is bypassed inside Z3. It replaces the portals' `RestrictAdminByIp` (port list, ADR-0019) and never runs on the citizen site.
 5. **Then sign-in:** password + required TOTP, step-up for sensitive actions (ADR-0023). The VPN does not replace MFA.
 6. **Staff IP addresses are logged** in the audit log at sign-in and step-up (ADR-0023, data model §8). Staff are not anonymous.
+- **Result (2026-12-13, #582): the application guard covers every route.** Step 4 runs as global middleware on the staff site (`GuardStaffSite`), so routes added by packages (Livewire, Filament, served files, `/up`) are behind it too. A monitoring host that checks the staff site's `/up` must be in the allowed ranges (Q179).
 
 **Fallback if Q26 says "public internet only" and a VPN cannot be rolled out to every office:** publish `staff-edge` on 443 with the allow-list limited to known office ranges, plus mutual TLS with a client certificate per staff device, issued and revoked through D12. This needs a new ADR before it is used.
 

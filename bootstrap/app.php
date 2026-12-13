@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\GuardStaffSite;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SecurityHeaders;
@@ -35,6 +36,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Global, so that /up, errors and every site get the headers too.
         $middleware->append(SecurityHeaders::class);
+
+        // The staff site's network guard before routing, so that the
+        // routes packages add (Livewire uploads, Filament downloads, served
+        // files, /up) are behind it too (issue #582; Q179).
+        $middleware->append(GuardStaffSite::class);
 
         // Forwarded headers are believed only from the proxies listed in
         // config/trustedproxy.php, and only for the client address and the

@@ -440,6 +440,7 @@ A user with several roles sees the union, always inside the exclusion set.
   - A duplicate hint on another case never names it.
   - The colleague in the same office, who is not excluded, sees it on each screen, so each check can fail; without the party, five of the seven tests fail.
   - The audit view (`AuditLogPageTest`) and the staff alert digests (`StaffAlertQueueTest`) already test exclusions. The C17 counts below k come later.
+- **Result (2026-12-13, #582): item 8, the network guard on every route.** On a staff deployment `RestrictStaffNetwork` ran only on the site's route file and the two panels. A client outside the ranges still reached the routes that packages register: Livewire's upload, preview, assets and update endpoint; Filament's export and import downloads; the local disk's served files; and `/up`. Panel routes even redirected such a client to sign-in. `GuardStaffSite`, a global middleware, now applies the guard to every request on the staff site before routing, and nothing on other sites. `tests/Feature/StaffSiteRoutesGuardTest.php` calls every route the staff site registers from outside the ranges and expects 403 from each (Q179).
 
 ## 9. Findings and open points
 
