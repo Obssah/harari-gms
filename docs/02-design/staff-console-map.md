@@ -463,6 +463,12 @@ A user with several roles sees the union, always inside the exclusion set.
   - **X's line manager** sees the same office, woreda and channel figures with and without the case. Only the region's total moves, from 10 to 11, which is at least k. Office B's 7 and woreda 2's 10 are hidden too, so the region's total cannot be used to work out office O's count or woreda 1's.
   - Five mutants of the k rule in `analytics.dashboard` (a smaller k, no second hidden cell, a wrong count of hidden cells, an office head reading every office) were all caught.
   - **Above k (Q181):** once office O has 5 or more cases in a month, X sees a count one higher than the cases X can open. The rule does not cover this, and it is logged as Q181 for the client and the DPO.
+- **Result (2026-12-13, #594): item 6, step-up on every action.** The staff site asks for a fresh authenticator code with `StepUpCode::grant`. The database spends the grant with `access.use_step_up` inside the action's own function, or through the `needs_step_up` rules of the case state machine. `tests/Staff/StepUpEveryActionTest.php` reads both sides: the 31 places the two panels ask for a code, covering 28 step-ups, and every database function as it now stands.
+  - Every step-up a page asks for is spent by the database under the same name, and on the same kind of target: one case, or none. So a request that skips the page still needs the grant.
+  - Every step-up the database spends is offered on a page, so none of them is out of reach of the staff site.
+  - For each of the 28, the spend is refused with no grant, with a grant for another action, with a grant for another case, and with a grant more than five minutes old. A grant works once.
+
+  Nine mutants were caught: a renamed or dropped spend, merging without its rule, a page asking for no case where the database spends on one, and each condition of `access.use_step_up`.
 
 ## 9. Findings and open points
 
