@@ -1,0 +1,295 @@
+<?php
+
+namespace App\Filament\Admin\Pages;
+
+use App\Actions\Audit\AuditLogLabels;
+use App\Actions\Audit\ExportAuditLog;
+use App\Actions\Audit\SearchAuditLog;
+use App\Domain\Audit\AuditExportTooLarge;
+use App\Domain\Audit\AuditLogRefused;
+use App\Filament\Admin\Pages\Concerns\AuditReviewersOnly;
+use App\Filament\Admin\Pages\Concerns\FreshTableRows;
+use App\Filament\Support\StepUpCode;
+use App\Support\Calendar\EthiopianCalendar;
+use BackedEnum;
+use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Table;
+use Illuminate\Support\Collection;
+use InvalidArgumentException;
+use JsonException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * C20 audit log (staff-console-map.md C20; domain-model.md §7 Auditor;
+ * ADR-0023; Q88; issue #548), for an auditor or the DPO, over
+ * SearchAuditLog and ExportAuditLog (#240). Events by who acted (staff
+ * email), the case (reference), the action (exactly, or a prefix such as
+ * "case") and days in Addis Ababa, newest first, 50 at a time. The
+ * table's own policy decides which events show. Export takes a range of
+ * at most 31 days and a step-up; the export is itself on the log.
+ */
+final class AuditLogPage extends Page implements HasTable
+{
+    use AuditReviewersOnly;
+    use FreshTableRows;
+    use InteractsWithTable;
+
+    public const PAGE = 50;
+
+    protected string $view = 'filament.admin.pages.audit-log';
+
+    protected static ?string $slug = 'audit-log';
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-queue-list';
+
+    /** The id the page reads before ("Older events"); null for the newest. */
+    public ?int $before = null;
+
+    /** The filters $before was taken under: other filters start from the newest again. */
+    public ?string $beforeFilters = null;
+
+    /** Why the filters found nothing, when they cannot be used as given. */
+    public ?string $problem = null;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Audit log');
+    }
+
+    public function getTitle(): string
+    {
+        return __('Audit log');
+    }
+
+    /**
+     * The filters as SearchAuditLog takes them; a string when one of them
+     * names nobody or nothing the person may see.
+     *
+     * @param  array<string, mixed>|null  $filters
+     * @return array{actor: ?string, case: ?string, action: ?string, from: ?CarbonImmutable, to: ?CarbonImmutable}|string
+     */
+    public function criteria(?array $filters): array|string
+    {
+        $find = is_array($filters['find'] ?? null) ? $filters['find'] : [];
+        $text = fn (string $key): ?string => is_string($find[$key] ?? null) && trim($find[$key]) !== '' ? trim($find[$key]) : null;
+        $labels = app(AuditLogLabels::class);
+
+        $actor = null;
+        if (($email = $text('actor')) !== null) {
+            $actor = $labels->staffByEmail(StepUpCode::user(), $email);
+            if ($actor === null) {
+                return __('No staff account has the email :email.', ['email' => $email]);
+            }
+        }
+
+        $case = null;
+        if (($reference = $text('reference')) !== null) {
+            $case = $labels->caseByReference(StepUpCode::user(), $reference);
+            if ($case === null) {
+                return __('No case you may see has the reference :reference.', ['reference' => $reference]);
+            }
+        }
+
+        return [
+            'actor' => $actor,
+            'case' => $case,
+            'action' => $text('action'),
+            'from' => self::day($text('from')),
+            'to' => self::day($text('to'))?->addDay(),
+        ];
+    }
+
+    /**
+     * The events on the page, ready to show, keyed by id.
+     *
+     * @param  array<string, mixed>|null  $filters
+     * @return array<int, array<string, mixed>>
+     */
+    public function events(?array $filters): array
+    {
+        $this->problem = null;
+        $signature = json_encode($filters, JSON_THROW_ON_ERROR);
+        if ($signature !== $this->beforeFilters) {
+            $this->before = null;
+            $this->beforeFilters = $signature;
+        }
+
+        $criteria = $this->criteria($filters);
+        if (is_string($criteria)) {
+            $this->problem = $criteria;
+
+            return [];
+        }
+
+        try {
+            $events = app(SearchAuditLog::class)->handle(
+                StepUpCode::user(), $criteria['actor'], $criteria['case'], $criteria['action'],
+                $criteria['from'], $criteria['to'], $this->before, self::PAGE,
+            );
+        } catch (InvalidArgumentException) {
+            $this->problem = __('The range ends before it starts.');
+
+            return [];
+        } catch (AuditLogRefused $e) {
+            $this->problem = $e->getMessage();
+
+            return [];
+        }
+
+        $labels = app(AuditLogLabels::class);
+        $names = $labels->staffNames(StepUpCode::user(), array_values(array_unique(array_filter(
+            array_map(fn (array $e): ?string => $e['actor_kind'] === 'staff' ? $e['actor_ref'] : null, $events),
+        ))));
+        $references = $labels->caseReferences(StepUpCode::user(), array_values(array_unique(array_filter(array_column($events, 'case_id')))));
+
+        $rows = [];
+        foreach ($events as $event) {
+            $rows[$event['id']] = $event + [
+                'when' => CarbonImmutable::parse($event['occurred_at'])->setTimezone(EthiopianCalendar::timezone())->format('Y-m-d H:i:s'),
+                'who' => self::who($event, $names),
+                'case' => $event['case_id'] === null ? null : ($references[$event['case_id']] ?? $event['case_id']),
+                'details' => $event['data'] === [] ? null : json_encode($event['data'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** The id of the oldest event on a full page, where "Older events" goes on from; null when the page is not full. */
+    public function oldestOnPage(): ?int
+    {
+        $records = $this->getTableRecords();
+        if (! $records instanceof Collection || $records->count() !== self::PAGE) {
+            return null;
+        }
+
+        $oldest = $records->keys()->last();
+
+        return is_int($oldest) ? $oldest : null;
+    }
+
+    /**
+     * Who acted, in words.
+     *
+     * @param  array{actor_kind: string, actor_ref: ?string}  $event
+     * @param  array<string, string>  $names
+     */
+    public static function who(array $event, array $names): string
+    {
+        return match ($event['actor_kind']) {
+            'staff' => $names[(string) $event['actor_ref']] ?? __('A staff account'),
+            'citizen' => __('A citizen'),
+            default => __('The system'),
+        };
+    }
+
+    /** The start of $date, a Y-m-d day, in Addis Ababa; null when it is not a day. */
+    private static function day(?string $date): ?CarbonImmutable
+    {
+        if ($date === null || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            return null;
+        }
+
+        return CarbonImmutable::createFromFormat('Y-m-d H:i:s', $date.' 00:00:00', EthiopianCalendar::timezone()) ?: null;
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->records(fn (?array $filters): array => $this->events($filters))
+            ->paginated(false)
+            ->filters([
+                Filter::make('find')
+                    ->schema([
+                        TextInput::make('actor')->label(__('Who acted (staff email)'))->email()->maxLength(254),
+                        TextInput::make('reference')->label(__('Case reference'))->maxLength(20),
+                        TextInput::make('action')->label(__('Action, or the start of one'))->maxLength(100)->placeholder('case'),
+                        DatePicker::make('from')->label(__('From (day)')),
+                        DatePicker::make('to')->label(__('To (day, included)')),
+                    ]),
+            ])
+            ->columns([
+                TextColumn::make('when')->label(__('When')),
+                TextColumn::make('who')->label(__('Who'))
+                    ->description(fn (array $record): ?string => is_string($record['actor_role'] ?? null) ? $record['actor_role'] : null),
+                TextColumn::make('action')->label(__('Action'))->fontFamily('mono'),
+                TextColumn::make('case')->label(__('Case'))->fontFamily('mono')->placeholder('—'),
+                TextColumn::make('subject')->label(__('Subject'))->wrap()->placeholder('—'),
+                TextColumn::make('details')->label(__('Details'))->fontFamily('mono')->wrap()->placeholder('—'),
+                TextColumn::make('source_ip')->label(__('Address'))->placeholder('—'),
+            ])
+            ->emptyStateHeading(fn (): string => $this->problem ?? __('No event matches.'));
+    }
+
+    /** @return list<Action> */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('older')
+                ->label(__('Older events'))
+                ->icon('heroicon-o-chevron-double-down')
+                ->color('gray')
+                ->visible(fn (): bool => $this->oldestOnPage() !== null)
+                ->action(function (): void {
+                    $this->before = $this->oldestOnPage();
+                }),
+            Action::make('newest')
+                ->label(__('Newest events'))
+                ->icon('heroicon-o-chevron-double-up')
+                ->color('gray')
+                ->visible(fn (): bool => $this->before !== null)
+                ->action(function (): void {
+                    $this->before = null;
+                }),
+            Action::make('export')
+                ->label(__('Export'))
+                ->icon('heroicon-o-arrow-down-tray')
+                ->modalDescription(__('A CSV of the events from the first day to the last, at most 31 days and 10 000 events, with the filters now set. The export is itself recorded in the audit log.'))
+                ->schema([
+                    DatePicker::make('from')->label(__('From (day)'))->required(),
+                    DatePicker::make('to')->label(__('To (day, included)'))->required()->afterOrEqual('from'),
+                    StepUpCode::field(),
+                ])
+                ->action(function (array $data, Action $action): ?StreamedResponse {
+                    $criteria = $this->criteria($this->tableFilters);
+                    $from = self::day(is_string($data['from'] ?? null) ? substr($data['from'], 0, 10) : null);
+                    $to = self::day(is_string($data['to'] ?? null) ? substr($data['to'], 0, 10) : null)?->addDay();
+                    if (is_string($criteria) || $from === null || $to === null) {
+                        Notification::make()->danger()->title(__('Not exported'))->body(is_string($criteria) ? $criteria : __('Choose the days.'))->send();
+                        $action->halt();
+
+                        return null;
+                    }
+
+                    StepUpCode::grant($action, ExportAuditLog::STEP_UP_ACTION, null, $data);
+
+                    try {
+                        $csv = app(ExportAuditLog::class)->handle(StepUpCode::user(), $from, $to, $criteria['actor'], $criteria['case'], $criteria['action']);
+                    } catch (AuditExportTooLarge|AuditLogRefused|JsonException $e) {
+                        Notification::make()->danger()->title(__('Not exported'))->body($e->getMessage())->send();
+                        $action->halt();
+
+                        return null;
+                    } catch (InvalidArgumentException) {
+                        Notification::make()->danger()->title(__('Not exported'))->body(__('An export covers at most 31 days.'))->send();
+                        $action->halt();
+
+                        return null;
+                    }
+
+                    return response()->streamDownload(function () use ($csv): void {
+                        echo $csv;
+                    }, 'audit-'.$from->format('Ymd').'-'.$to->subDay()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+                }),
+        ];
+    }
+}
