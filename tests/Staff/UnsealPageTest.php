@@ -11,7 +11,16 @@ use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification as NotificationFake;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -277,4 +286,62 @@ it('never offers a decision to the person who asked, nor a second one to the per
 
     $this->actingAs($this->supervisor);
     Livewire::test(UnsealPage::class)->assertTableActionHidden('decide_supervisor', $request);
+});
+
+it('keeps the revealed identity out of the session, the log, notifications, queued jobs and every table (threat model §6.4)', function () {
+    $logged = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $m) use (&$logged): void {
+        $logged[] = $m->message.json_encode($m->context, JSON_THROW_ON_ERROR | JSON_PARTIAL_OUTPUT_ON_ERROR);
+    });
+    NotificationFake::fake();
+    Mail::fake();
+    Queue::fake();
+
+    $request = app(Unseal::class)->request($this->officer, $this->case, 'court_order', USP_REASON, USP_BASIS);
+    $this->actingAs($this->supervisor);
+    Livewire::test(UnsealPage::class)
+        ->callTableAction('decide_supervisor', $request, ['decision' => 'approve', 'step_up_code' => uspCode($this->supervisor)])
+        ->assertHasNoTableActionErrors();
+    $this->actingAs($this->dpo);
+    Livewire::test(UnsealPage::class)
+        ->callTableAction('decide_dpo', $request, ['decision' => 'approve', 'step_up_code' => uspCode($this->dpo)])
+        ->assertHasNoTableActionErrors();
+
+    $this->actingAs($this->officer);
+    Log::info('Synthetic: the log listener hears this.');
+    Livewire::test(UnsealPage::class)
+        ->callTableAction('reveal', $request)
+        ->assertSee([USP_NAME, USP_FOR]);
+
+    // The session, with any flashed Filament notification.
+    expect(serialize(session()->all()))->not->toContain(USP_NAME)->not->toContain(USP_FOR);
+    // The log: the listener heard the line above, and nothing with the identity.
+    expect($logged)->toContain('Synthetic: the log listener hears this.[]')
+        ->and(implode("\n", $logged))->not->toContain(USP_NAME)->not->toContain(USP_FOR);
+    // Filament's pop-up notifications, kept in the cache until the browser pulls them: the two "Saved", nothing with the identity.
+    app(NotificationMailbox::class)->flush();
+    $box = new Notifications;
+    $box->mount();
+    $box->pullNotifications();
+    $popUps = json_encode($box->notifications->map(fn (Notification $n): array => $n->toArray())->values()->all(), JSON_THROW_ON_ERROR);
+    expect(substr_count($popUps, '"title":"Saved"'))->toBe(2)
+        ->and($popUps)->not->toContain(USP_NAME)->not->toContain(USP_FOR);
+    // Notifications, mail and queued jobs.
+    NotificationFake::assertNothingSent();
+    Mail::assertNothingOutgoing();
+    expect(serialize(Queue::pushedJobs()))->not->toContain(USP_NAME)->not->toContain(USP_FOR);
+
+    // Every table, read whole as text: the identity is only in the vault, sealed.
+    $tables = uspAsOwner(fn () => DB::select(
+        "SELECT format('%I.%I', n.nspname, c.relname) AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE c.relkind IN ('r', 'p') AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\\_%'",
+    ));
+    $holding = fn (string $text): array => array_values(array_filter(
+        array_map(fn (object $t): string => $t->name, $tables),
+        fn (string $table): bool => (bool) uspAsOwner(fn () => DB::scalar("SELECT EXISTS (SELECT 1 FROM {$table} t WHERE strpos(t::text, ?) > 0)", [$text])),
+    ));
+    expect(count($tables))->toBeGreaterThan(50)
+        ->and($holding('Synthetic complaint about a land office.'))->not->toBe([])
+        ->and($holding(USP_NAME))->toBe([])
+        ->and($holding(USP_FOR))->toBe([]);
 });

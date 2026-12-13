@@ -78,6 +78,10 @@ final class AdminPanelProvider extends PanelProvider
             ])
             ->font('system-ui', provider: LocalFontProvider::class)
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            // Threat model §6.3 (TM-5.2): no global search, database notifications or broadcasts; staff search on C04.
+            ->globalSearch(false)
+            ->databaseNotifications(false)
+            ->broadcasting(false)
             ->multiFactorAuthentication(
                 [AppAuthentication::make()->recoverable()->brandName('Harari GMS')],
                 isRequired: true,
