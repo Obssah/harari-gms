@@ -2,6 +2,7 @@
 
 namespace App\Actions\Access;
 
+use App\Domain\Access\RoleChangeNotAllowed;
 use App\Domain\Access\RoleChangeNotFound;
 use App\Models\StaffUser;
 use App\Support\Crypto\VaultCipher;
@@ -23,6 +24,8 @@ final class StaffAccountRequests
     public const REQUEST_STEP_UP = 'access.account_request';
 
     public const APPROVE_STEP_UP = 'access.account_approve';
+
+    public const RESEND_STEP_UP = 'access.invitation_resend';
 
     public function __construct(private readonly VaultCipher $vault) {}
 
@@ -56,6 +59,61 @@ final class StaffAccountRequests
         }
 
         return $made === null ? null : (string) $made;
+    }
+
+    /**
+     * A new 24-hour invitation for an approved request, to the address two
+     * administrators approved, once the last one has expired or been given
+     * up and while the account is active with no password (Q227). The
+     * sender then e-mails it.
+     *
+     * @return string the new invitation's id
+     *
+     * @throws RoleChangeNotAllowed|RoleChangeNotFound
+     */
+    public function resend(StaffUser $administrator, string $requestId, ?string $sourceIp = null): string
+    {
+        try {
+            return StaffContext::run($administrator->id, function () use ($requestId, $sourceIp): string {
+                $email = DB::scalar("SELECT email FROM access.account_requests WHERE id = ?::uuid AND decision = 'approved'", [$requestId]);
+                if (! is_string($email)) {
+                    throw new RoleChangeNotFound('No such approved account request.');
+                }
+
+                return (string) DB::scalar(
+                    'SELECT access.resend_invitation(?::uuid, ?, ?, ?, ?, ?::inet)',
+                    [$requestId, ...$this->seal($email), $sourceIp],
+                );
+            });
+        } catch (QueryException $e) {
+            throw match ($e->getCode()) {
+                '55000' => new RoleChangeNotAllowed('The last invitation can still be used, or the account is disabled or has its password already.', previous: $e),
+                default => RoleChangeErrors::map($e, self::RESEND_STEP_UP),
+            };
+        }
+    }
+
+    /**
+     * What became of each approved request's newest invitation, keyed by
+     * request id: waiting, sent, used, expired or given_up, and when it
+     * expires. Administrators only: the database refuses anyone else.
+     *
+     * @return array<string, array{state: string, expires_at: string}>
+     */
+    public function invitationStates(StaffUser $administrator): array
+    {
+        /** @var list<object{account_request_id: string, state: string, expires_at: string}> $rows */
+        $rows = StaffContext::run($administrator->id, fn (): array => DB::select(
+            "SELECT account_request_id, state, to_char(expires_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') AS expires_at
+             FROM access.staff_invitation_states()",
+        ));
+
+        $states = [];
+        foreach ($rows as $row) {
+            $states[$row->account_request_id] = ['state' => $row->state, 'expires_at' => $row->expires_at];
+        }
+
+        return $states;
     }
 
     /**
@@ -102,6 +160,16 @@ final class StaffAccountRequests
             throw new RoleChangeNotFound('No such pending account request.');
         }
 
+        return $this->seal($email);
+    }
+
+    /**
+     * A new token's SHA-256, and the token with $email sealed for the sender.
+     *
+     * @return array{string, string, string|null, string|null}
+     */
+    private function seal(string $email): array
+    {
         $token = self::newToken();
         $sealed = $this->vault->seal(
             ['contact_enc' => $email, 'token_enc' => $token],

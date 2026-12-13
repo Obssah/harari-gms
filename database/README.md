@@ -2806,3 +2806,15 @@ Migration `2026_12_10_017300_send_staff_invitations.php` (ADR-0033; Q225).
 - No event holds the address or the token.
 
 `App\Actions\Messaging\SendStaffInvitations` (`gms:staff-invitations-send`, every minute on the sender) opens each copy and e-mails the link `GMS_STAFF_URL/invitation/<token>` in the body only. `tests/Database/StaffInvitationSenderTest.php` covers it. `down()` drops both functions and the new columns.
+
+## Resending staff invitations (issue #799)
+Migration `2026_12_10_017400_resend_staff_invitations.php` (ADR-0033; Q227).
+
+- **`access.staff_invitation_states()`**, for an active administrator: each approved request's newest invitation, as `used`, `given_up`, `expired`, `sent` or `waiting`, with when it expires. No token and no address.
+- **`access.resend_invitation(request, token_hash, wrapped_dek, contact_enc, token_enc, source_ip)`**, for an active administrator:
+  - The request must be approved, and its account active with no password.
+  - The newest invitation must be used up, expired or given up; while it can still be used the call is refused (`55000`).
+  - It spends the step-up `access.invitation_resend`, adds a new 24-hour invitation sealed like the first, and audits `access.invitation_resent` with the request, the account and the invitation it replaces.
+- Both are granted to `gms_staff` only.
+
+`App\Actions\Access\StaffAccountRequests::resend()` seals the approved address again, and the sender e-mails the new link as in issue #795. `tests/Database/StaffInvitationResendTest.php` covers it. `down()` drops both functions.

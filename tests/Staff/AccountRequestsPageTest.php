@@ -7,6 +7,7 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Notifications\NotificationMailbox;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
@@ -44,6 +45,9 @@ function arqStaff(string $email, array $roles): StaffUser
 
 function arqCode(StaffUser $user): string
 {
+    // Each step-up in a test stands for a fresh code, so forget the last one taken.
+    Cache::flush();
+
     return (new Google2FA)->getCurrentOtp((string) $user->getAppAuthenticationSecret());
 }
 
@@ -203,4 +207,37 @@ it('rejects only with a reason, makes no account, and shows the database refusin
     $stale->setTableActionData(['step_up_code' => arqCode($this->second)])->callMountedTableAction();
     expect(arqRequests()[0]['decision'])->toBe('rejected')
         ->and(arqRequests()[0]['staff_user_id'])->toBeNull();
+});
+
+it('shows what became of the invitation, and offers Resend only once it has expired or was not delivered (Q227)', function () {
+    $id = arqAsk($this->admin);
+    $this->actingAs($this->second);
+    Livewire::test(AccountRequestsPage::class)
+        ->callTableAction('approve', $id, ['step_up_code' => arqCode($this->second)]);
+    Livewire::test(AccountRequestsPage::class)
+        ->assertSee('Waiting to be sent')
+        ->assertTableActionHidden('resend', $id);
+
+    arqOwner(fn () => DB::update(
+        "UPDATE access.staff_invitations SET created_at = created_at - interval '25 hours', expires_at = expires_at - interval '25 hours'
+          WHERE account_request_id = ?",
+        [$id],
+    ));
+    $this->actingAs($this->admin);
+    Livewire::test(AccountRequestsPage::class)
+        ->assertSee('Expired')
+        ->assertTableActionVisible('resend', $id)
+        ->callTableAction('resend', $id, ['step_up_code' => arqWrongCode($this->admin)]);
+    expect(arqRequests()[0]['invitations'])->toBe(1);
+
+    Livewire::test(AccountRequestsPage::class)
+        ->callTableAction('resend', $id, ['step_up_code' => arqCode($this->admin)])
+        ->assertHasNoTableActionErrors();
+    Livewire::test(AccountRequestsPage::class)
+        ->assertSee('Waiting to be sent')
+        ->assertTableActionHidden('resend', $id)
+        ->assertDontSee('/invitation/');
+
+    expect(arqNotices())->toBe(['Saved', 'Saved', 'That code is not right. Try the newest code.', 'Saved'])
+        ->and(arqRequests()[0]['invitations'])->toBe(2);
 });

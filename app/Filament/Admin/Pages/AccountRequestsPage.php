@@ -27,7 +27,9 @@ use Filament\Tables\Table;
  * name, a work e-mail address, a reason and a fresh authenticator code; a
  * second administrator, never the one who asked, approves or rejects it
  * with a fresh code. Approving makes the account with no password and a
- * one-use invitation; nobody on this page ever sees the link.
+ * one-use invitation; nobody on this page ever sees the link. Issue #799
+ * (Q227): what became of each invitation, and Resend once it has expired
+ * or was not delivered, with a fresh code (access.invitation_resend).
  */
 final class AccountRequestsPage extends Page implements HasTable
 {
@@ -54,15 +56,21 @@ final class AccountRequestsPage extends Page implements HasTable
     }
 
     /**
-     * Keyed by request id, the pending ones first.
+     * Keyed by request id, the pending ones first, each approved one with
+     * its newest invitation's state (Q227).
      *
-     * @return array<string, array{id: string, name: string, email: string, reason: string, requested_by: string, requested_by_name: string, requested_at: string, decision: ?string, decided_by_name: ?string, decided_at: ?string, decision_reason: ?string}>
+     * @return array<string, array{id: string, name: string, email: string, reason: string, requested_by: string, requested_by_name: string, requested_at: string, decision: ?string, decided_by_name: ?string, decided_at: ?string, decision_reason: ?string, invitation: ?string, invitation_expires_at: ?string}>
      */
     public function rows(): array
     {
+        $requests = app(StaffAccountRequests::class);
+        $states = $requests->invitationStates(StepUpCode::user());
         $rows = [];
-        foreach (app(StaffAccountRequests::class)->list(StepUpCode::user()) as $request) {
-            $rows[$request['id']] = $request;
+        foreach ($requests->list(StepUpCode::user()) as $request) {
+            $rows[$request['id']] = $request + [
+                'invitation' => $states[$request['id']]['state'] ?? null,
+                'invitation_expires_at' => $states[$request['id']]['expires_at'] ?? null,
+            ];
         }
 
         return $rows;
@@ -113,8 +121,29 @@ final class AccountRequestsPage extends Page implements HasTable
                 TextColumn::make('requested_at')->label(__('Requested at')),
                 TextColumn::make('decided_by_name')->label(__('Decided by'))->placeholder('—'),
                 TextColumn::make('decision_reason')->label(__('Decision reason'))->wrap()->placeholder('—'),
+                TextColumn::make('invitation')->label(__('Invitation'))->badge()->placeholder('—')
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'waiting' => __('Waiting to be sent'), 'sent' => __('Sent'), 'used' => __('Used'),
+                        'expired' => __('Expired'), default => __('Not delivered'),
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'used' => 'success', 'sent', 'waiting' => 'gray', default => 'danger',
+                    }),
+                TextColumn::make('invitation_expires_at')->label(__('Link valid until'))->placeholder('—'),
             ])
             ->recordActions([
+                Action::make('resend')
+                    ->label(__('Resend the invitation'))
+                    ->icon('heroicon-o-arrow-path')
+                    ->visible(fn (array $record): bool => in_array($record['invitation'] ?? null, ['expired', 'given_up'], true))
+                    ->modalDescription(__('A new link, valid once for 24 hours, is e-mailed to the approved address. The address cannot be changed here: for another address, ask for a new account.'))
+                    ->schema([StepUpCode::field()])
+                    ->action(function (array $data, array $record, Action $action): void {
+                        StepUpCode::grant($action, StaffAccountRequests::RESEND_STEP_UP, null, $data);
+                        ConsoleChange::run($action, fn (): bool => app(StaffAccountRequests::class)->resend(
+                            StepUpCode::user(), self::text($record, 'id'), StaffAddress::current(),
+                        ) !== '', self::REFUSALS);
+                    }),
                 Action::make('approve')
                     ->label(__('Approve'))
                     ->icon('heroicon-o-check')
