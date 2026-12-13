@@ -89,6 +89,12 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 
 - **Result (2026-12-13, #689): TM-1.7, nothing auto-closed.** `tests/Database/StaffQueuesTest.php` "never closes or moves a case the AI flagged as spam, whatever becomes of the flag": a triage officer accepting a spam flag, and a flag nobody answered being set aside, leave both cases in their state and in the triage queue. In the database, only `ai.acceptance_rates` mentions spam and no `ai.*` function writes to a case, SLA or messaging table (the same search finds the case functions' own writes). It fails on a probe function in `ai` that closes a case.
 - **Result (2026-12-13, #713): TM-1.5, third-party origins.** `tests/Feature/SecurityHeadersTest.php` "allows no external origin in either policy" and "catches an external origin if one is added" check both sites' CSP, and "sends the citizen site a strict policy with a fresh nonce"; `tools/check_docs.py` check 3 fails on banned third-party hosts (font and script CDNs, trackers) anywhere outside `docs/`.
+- **Result (2026-12-13, #731): TM-1.3, injection and XSS.**
+  - *SQL:* every query runs through the DB facade with bound values (LayersTest keeps it out of Http, Filament, Jobs and Console). `tests/Architecture/SqlBuildingTest.php` lists, by file, each call whose SQL text is built from anything but literals and constants: 11 files, each built part an enum-driven filter, a column name checked against a fixed list, or a fixed table or function name. A new one fails the test until it is reviewed. A scanner self-test and a fault put into `DeskReceipts` both fail it.
+  - *XSS:* the same test checks that no view under `resources/views` prints with `{!! !!}`, and adding one fails it. The strict CSP is `tests/Feature/SecurityHeadersTest.php`.
+  - *Mass assignment:* see TM-5.6, `tests/Staff/ModelMassAssignmentTest.php`.
+  - *Input checks:* `/api/v1` input goes through Form Requests or validation, refused with 422 (`tests/Database/CitizenFilingApiTest.php`, "refuses a place the directory does not have" and others).
+  - *Not yet in CI:* Semgrep, Coraza CRS and the ZAP baseline scan wait for staging (Q30).
 
 ### 5.2 TB2: `citizen-web` → database
 
