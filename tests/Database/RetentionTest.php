@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Audit\ApplyRetention;
+use App\Actions\Audit\DeletionCertificates;
 use App\Actions\Audit\LegalHolds;
 use App\Actions\Citizen\AddEvidence;
 use App\Actions\Evidence\ScanEvidence;
@@ -292,4 +293,23 @@ it('runs as a daily command, which fails when an object cannot be deleted', func
     app()->instance(EvidenceStore::class, $this->store);
     expect(Artisan::call('gms:retention'))->toBe(0)
         ->and(Artisan::output())->toContain('reduced 0 case(s)');
+});
+
+it('reads back the certificate the run wrote, its hash still matching (#564)', function () {
+    $auditor = StaffUser::query()->findOrFail($this->staff('Auditor Rt'));
+    DB::insert("INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, granted_by, approved_by) VALUES (?, 'auditor', 'region', ?, ?)", [$auditor->id, $this->granter, $this->approver]);
+    $case = rtCase()['id'];
+    $reference = (string) DB::scalar('SELECT reference FROM cases.cases WHERE id = ?', [$case]);
+    rtClose($case, '6 years');
+    app(ApplyRetention::class)->handle();
+
+    $certificates = $this->asRole('gms_staff', $auditor->id, fn (): array => app(DeletionCertificates::class)->list($auditor));
+    $stored = DB::selectOne("SELECT id, encode(hash, 'hex') AS hash FROM audit.deletion_certificates");
+
+    expect($certificates)->toHaveCount(1)
+        ->and($certificates[0])->toMatchArray([
+            'id' => $stored->id, 'case_reference' => $reference, 'retention_class' => 'standard', 'hash' => $stored->hash, 'intact' => true,
+        ])
+        ->and($certificates[0]['items'])->toMatchArray(['vault_entries' => 1, 'receipts' => 1])
+        ->and(hash('sha256', $certificates[0]['canonical']))->toBe($stored->hash);
 });
