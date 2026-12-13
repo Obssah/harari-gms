@@ -87,6 +87,8 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
 | TM-1.6 | S | Fake look-alike sites or apps harvest receipts | A `.gov.et` domain with DNSSEC (ADR-0013), the app in official stores only, public guidance "we never ask for your PIN by phone" | Medium (social engineering) | Content check |
 | TM-1.7 | D | False accusations flood an official or an office (R10) | Spam review queue; nothing auto-closed; duplicates hinted; officers see volume patterns (ADR-0014, ADR-0012) | Medium | — |
 
+- **Result (2026-12-13, #689): TM-1.7, nothing auto-closed.** `tests/Database/StaffQueuesTest.php` "never closes or moves a case the AI flagged as spam, whatever becomes of the flag": a triage officer accepting a spam flag, and a flag nobody answered being set aside, leave both cases in their state and in the triage queue. In the database, only `ai.acceptance_rates` mentions spam and no `ai.*` function writes to a case, SLA or messaging table (the same search finds the case functions' own writes). It fails on a probe function in `ai` that closes a case.
+
 ### 5.2 TB2: `citizen-web` → database
 
 | ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
