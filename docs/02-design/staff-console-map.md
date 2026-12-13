@@ -482,6 +482,18 @@ A user with several roles sees the union, always inside the exclusion set.
   - No other job class exists, and only the citizen upload, the staff upload and the pending-scan sweep queue one. A new job, or a new place that queues one, makes the test fail until it is covered.
 
   Six mutants were caught: `record_scan` also granted to `gms_staff`, the scan audited as the person, the scan's custody event as staff, the upload audited as the system, the person's id added to the job, and the job sent to another queue.
+- **Result (2026-12-13, #600): item 1, every page has an access rule.** The GMS has no Filament resources: both panels are pages, and each page decides who opens it in its own `canAccess`, or in a trait such as `DpoOnly`. `tests/Staff/PageAccessRulesTest.php` checks all 44 pages:
+  - Every page on either panel declares its own rule, except four that every signed-in member of staff may open, each showing them only their own things: the start page, My sessions, the profile and the notification centre. No page class is left off a panel.
+  - A member of staff with no role is refused every other page, by `canAccess` and with 403 on every GET route of both panels.
+  - With one member of staff per role, each page opens to exactly the roles in the test's table: for example, the C20 audit log to the DPO and the auditor, the desk to the intake clerk, and the template library to the translator and the content owner. A change to who may open a page changes that table in the same pull request.
+  - A page's actions are checked again by the database function they call (items 3 and 6).
+
+  Five mutants were caught: a case page opened to anyone, an admin page without its trait, an extra role on the content owners' pages, the desk opened to all, and the DPO's pages closed to the DPO.
+- **Result (2026-12-13, #601): items 2 and 3, the staff site changes nothing by itself.** `tests/Architecture/FilamentWritesTest.php` runs without the database:
+  - **Item 2:** no class extends a Filament resource, and `App\Filament` uses none of Filament's ready-made create, edit, delete, restore, replicate, import, export, attach or bulk actions. No table can select rows for a bulk action. The C20 audit export is a plain action that calls `ExportAuditLog`, with a step-up, and is audited.
+  - **Item 3:** `App\Filament` holds no database connection, Eloquent query or schema builder, and LayersTest already bars the DB facade and the query builder there. Case data has no Eloquent model: the only models are the staff member and their MFA recovery codes, both in `access`. No call in `App\Filament` is a write method, except a reviewed list of three: the message templates action's own `save`, and the deletion of Livewire's temporary upload files. So every change on the staff site goes through a domain action and the database function it calls. A probe file shows that the scan finds a write call when one is made.
+
+  Six mutants were caught: a staff member's record saved from a page, an Eloquent update from a page, a bulk action on a table, Filament's delete action, a raw database connection, and a model for the cases table.
 
 ## 9. Findings and open points
 
