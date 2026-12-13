@@ -22,11 +22,16 @@ use App\Http\Controllers\Citizen\DeskDisplayEnrol;
 use App\Http\Controllers\Citizen\DeskDisplayPage;
 use App\Http\Controllers\Citizen\DeskDisplayReceipt;
 use App\Http\Controllers\Citizen\EmergencyPage;
+use App\Http\Controllers\Citizen\LeaveTrackedCase;
 use App\Http\Controllers\Citizen\LetterCheckPage;
+use App\Http\Controllers\Citizen\OpenTrackedReceipt;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
+use App\Http\Controllers\Citizen\TrackedCasePage;
+use App\Http\Controllers\Citizen\TrackPage;
 use App\Http\Controllers\CspReportController;
 use App\Http\Middleware\NoIndexOutsideProduction;
+use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RequireProofOfWork;
 use App\Http\Middleware\SetApiLanguage;
 use App\Http\Middleware\SetLocale;
@@ -86,6 +91,14 @@ Route::prefix('{locale}')
         Route::get('desk-display', DeskDisplayPage::class)->middleware('throttle:citizen-desk-display')->name('citizen.desk-display');
         // The emergency and hotline numbers (screen A02b; Q160, Q237): the danger strip on every page links here.
         Route::get('emergency', EmergencyPage::class)->name('citizen.emergency');
+        // Track a grievance with its receipt and PIN (screens A16, A16b, A17; issue #846; Q238).
+        // The proofs stay in the server-side session; every page is no-store.
+        Route::middleware(NoStore::class)->group(function (): void {
+            Route::get('track', TrackPage::class)->name('citizen.track');
+            Route::post('track', OpenTrackedReceipt::class)->middleware('throttle:citizen-receipt')->name('citizen.track.open');
+            Route::get('track/case', TrackedCasePage::class)->name('citizen.track.case');
+            Route::post('track/leave', LeaveTrackedCase::class)->name('citizen.track.leave');
+        });
     });
 
 /*

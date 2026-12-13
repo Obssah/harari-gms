@@ -1,0 +1,35 @@
+{{-- Screens A16 and A16b: open a grievance with its receipt code and PIN (issue #846; Q238). Neither is ever put back into the form. --}}
+<x-citizen.layout :title="__('track.title')">
+    <div class="wrap narrow">
+        <h1>{{ __('track.title') }}</h1>
+        <p>{{ __('track.lead') }}</p>
+        @if ($errors->any())
+            <div @class(['notice', 'notice-danger' => ! session('citizen_track_locked'), 'notice-warn' => session('citizen_track_locked')]) role="alert" data-track="error">
+                @foreach ($errors->all() as $message)
+                    <p>{{ $message }}</p>
+                @endforeach
+            </div>
+        @endif
+        <form class="form" method="post" action="{{ route('citizen.track.open') }}" @if ($checkNeeded) data-proof-of-work="{{ url('api/v1/challenge') }}" @endif>
+            @csrf
+            <div class="field">
+                <label for="receipt">{{ __('track.receipt') }}</label>
+                <p class="hint" id="receipt-hint">{{ __('track.receipt_hint') }}</p>
+                <input id="receipt" name="receipt" type="text" required minlength="17" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="receipt-hint" @error('receipt') aria-invalid="true" @enderror>
+            </div>
+            <div class="field">
+                <label for="pin">{{ __('track.pin') }}</label>
+                <input id="pin" name="pin" type="password" required maxlength="{{ \App\Domain\Intake\ReceiptPin::MAX }}" inputmode="numeric" autocomplete="off" @error('pin') aria-invalid="true" @enderror>
+            </div>
+            @if ($checkNeeded)
+                <input type="hidden" name="altcha" value="">
+            @endif
+            <button class="button" type="submit" data-checking="{{ __('track.checking') }}">{{ __('track.open') }}</button>
+        </form>
+        @if ($checkNeeded)
+            <script src="{{ asset('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
+        @endif
+        <h2>{{ __('track.lost') }}</h2>
+        <p>{{ __('track.lost_text') }}</p>
+    </div>
+</x-citizen.layout>

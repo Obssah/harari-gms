@@ -159,6 +159,31 @@ main.has-hero > .hero + .wrap { padding-top: var(--s6); }
 .facts dt { font-weight: 700; }
 .facts dd { margin: 0; }
 
+/* Forms (A16 and later): one column, 48px targets, errors next to the field. */
+.narrow { max-width: 40rem; }
+.form { display: grid; gap: var(--s4); margin: 0 0 var(--s6); }
+.field { display: grid; gap: var(--s1); }
+.field label { font-weight: 700; }
+.field input {
+  min-height: var(--tap); padding: var(--s2) var(--s3); font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+}
+.field input[aria-invalid="true"] { border-color: var(--red-700); border-width: 2px; }
+.hint { color: var(--ink-2); font-size: var(--fs-sm); margin: 0; }
+.button {
+  justify-self: start; min-height: var(--tap); padding: 0 var(--s5); font: inherit; font-weight: 700; cursor: pointer;
+  color: var(--primary-ink); background: var(--primary); border: 2px solid var(--primary); border-radius: var(--r-pill);
+}
+.button:disabled { opacity: .7; cursor: progress; }
+.button-quiet { color: var(--primary); background: transparent; }
+.notice p:last-child { margin-bottom: 0; }
+
+/* A17: the case as its filer sees it. */
+.leave { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; margin: 0 0 var(--s5); }
+.case { margin: 0 0 var(--s6); }
+.stage { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: var(--r-md); padding: var(--s4); margin: 0 0 var(--s4); }
+.stage-name { font-size: var(--fs-xl); font-weight: 700; margin-bottom: var(--s1); }
+
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); }
 .site-footer .wrap { padding-block: var(--s5); }
 .site-footer p { margin: 0; max-width: 48rem; }
