@@ -358,6 +358,16 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
     - its decision: waiting, accepted or rejected by whom and when, or ignored
   - **A duplicate hint never shows the case it names.** The panel only says that another case may be the same (Q177; §8 leak test 4).
   - **"Accept or reject a suggestion"** is offered to the case roles of `ai.decide_suggestion` while a suggestion is waiting, over `DecideSuggestion`. Each suggestion is decided once and audited. Accepting only records that the suggestion was right: the change it suggests is still made by hand, with its own checks (ADR-0012 rule 7).
+- **Result (2026-12-13, #578): the staff notification centre page.** "Notifications" (`/notifications`) is open to every staff member. It shows the person's items newest first, over `ListStaffNotices`, and the system alerts of their roles, over `ListSystemAlerts` (notifications.md §6; Q58, Q72; Q178).
+  - **Each item shows:**
+    - what happened, with the level of an escalation
+    - the case reference, linked to C05 when the person may open the case page
+    - the time in Addis Ababa
+    - "New" until the person marks all as seen
+  - **Items with no case** lead to the page that lists them, when the person may open it: a translation waiting to the translation requests page, a report ready to C19, and help waiting to the help requests page. Nothing shows the case text.
+  - **"Mark all as seen"** moves the person's one mark (`MarkStaffNoticesSeen`) and is shown while something is unread.
+  - **"Alerts outside the staff site"** shows the current choice (`ShowStaffAlerts`) and sets it (`SetStaffAlerts`; Q68): off, by text message or by email to the account address, a daily count or at once (at most hourly), and a language. The number is typed each time and normalised as an Ethiopian mobile number. Each change is audited with the staff address.
+  - **No unread count on the navigation entry yet** (Q178).
 ## 5. Screen map: the `admin` panel
 
 **Administrators cannot read case content by role alone** (domain model §7). The admin panel has no case resource.
