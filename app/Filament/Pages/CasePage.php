@@ -1859,6 +1859,13 @@ final class CasePage extends Page
             return null;
         }
 
+        // A sound's safe copy (ADR-0038 part c; issue #972) plays on the page: the browser gets it once, as a blob, and keeps nothing.
+        if (! $opened->isOriginal && $opened->mimeType === self::SOUND_COPY) {
+            $this->dispatch(self::LISTEN_EVENT, sound: base64_encode($opened->bytes), type: $opened->mimeType);
+
+            return null;
+        }
+
         $bytes = $opened->bytes;
 
         return response()->streamDownload(function () use ($bytes): void {
@@ -2015,6 +2022,12 @@ final class CasePage extends Page
             }
         }
     }
+
+    /** The type of every sound's safe copy (ADR-0038): Opus in Ogg, which the page plays. */
+    public const SOUND_COPY = 'audio/ogg';
+
+    /** The browser event that hands a sound's safe copy to the player on the page. */
+    public const LISTEN_EVENT = 'gms-listen';
 
     /** @return array<string, string> */
     public static function evidenceKinds(): array
@@ -3434,7 +3447,7 @@ final class CasePage extends Page
                 ->modalDescription(__('Only the assigned officer, a supervisor or the appellate officer opens evidence. Each opening is recorded in the item\'s custody and the audit log.'))
                 ->schema([
                     Select::make('item')->label(__('Item'))->options(fn (): array => $this->openableEvidence())->required(),
-                    Radio::make('copy')->label(__('Which copy'))->required()->live()->default('safe')->options([
+                    Radio::make('copy')->label(__('Which copy'))->required()->live()->default('safe')->helperText(__('The safe copy of a sound plays on this page rather than downloading.'))->options([
                         'safe' => __('The safe copy, without metadata'),
                         'original' => __('The original as it was sent, which needs a code'),
                     ]),

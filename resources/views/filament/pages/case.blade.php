@@ -253,6 +253,12 @@
     </x-filament::section>
 
     <x-filament::section :heading="__('Evidence')" :description="__('In the order it was added. File names show only when a file is opened.')">
+        {{-- A sound's safe copy plays here once opened (ADR-0038 part c; issue #972); the page keeps it only while it is open. --}}
+        <div class="mb-3 space-y-1 text-sm" x-data="{ src: null }" x-show="src" x-cloak data-evidence="player"
+            x-on:gms-listen.window="if (src) { URL.revokeObjectURL(src) } src = URL.createObjectURL(new Blob([Uint8Array.from(atob($event.detail.sound), (c) => c.charCodeAt(0))], { type: $event.detail.type })); $nextTick(() => $refs.player.play().catch(() => {}))">
+            <p class="font-medium">{{ __('The safe copy of the sound, without metadata') }}</p>
+            <audio controls class="w-full" x-ref="player" x-bind:src="src"></audio>
+        </div>
         @php($evidence = $this->evidence())
         @if ($evidence === [])
             <p class="text-sm">{{ __('No evidence yet.') }}</p>
