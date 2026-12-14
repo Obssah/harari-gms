@@ -98,6 +98,10 @@ final class AddEvidence
             '55000' => new TransitionNotAllowed('A closed case takes no new evidence.', previous: $e),
             '54000' => new EvidenceRefused('This case already holds the most files allowed.', previous: $e),
             '53000' => new EvidenceQuotaReached('Citizen files have reached today\'s quota.', previous: $e),
+            // A voice note while intake.voice_notes is off (ADR-0038; Q284): refused
+            // as a type not taken, with no database cause, so the citizen site and
+            // /api/v1 answer as they do for any type they do not accept.
+            '0A000' => new EvidenceRefused('Voice notes are not taken now.'),
             default => $e,
         };
     }
