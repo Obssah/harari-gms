@@ -28,9 +28,12 @@ it('holds only a form post made with no connection, before any other handler', f
 it('writes nothing about the citizen to the device', function () {
     $script = obxScript();
 
-    foreach (['localStorage', 'sessionStorage', 'indexedDB', 'caches', 'document.cookie', 'fetch(', 'XMLHttpRequest', 'sendBeacon'] as $store) {
+    foreach (['localStorage', 'sessionStorage', 'indexedDB', 'caches', 'document.cookie', 'fetch(', 'sendBeacon'] as $store) {
         expect($script)->not->toContain($store);
     }
+    // The one request it makes itself is a file form's own post, to the form's own address (#912).
+    expect(substr_count($script, '.open('))->toBe(1)
+        ->and($script)->toContain("request.open('POST', form.action);");
 });
 
 it('gives the waiting and sending words in the page language', function () {

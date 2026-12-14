@@ -202,7 +202,7 @@
                     @elseif ($files['added'] >= $files['cap'])
                         <p class="hint" data-files="full">{{ __('api.evidence.too_many') }}</p>
                     @else
-                        <form class="form" method="post" enctype="multipart/form-data" action="{{ route('citizen.track.evidence', ['case' => $case['id']]) }}" data-files="add">
+                        <form class="form" method="post" enctype="multipart/form-data" action="{{ route('citizen.track.evidence', ['case' => $case['id']]) }}" data-files="add" data-upload>
                             @csrf
                             <div class="field">
                                 <label for="{{ $field }}">{{ __('track.files.label') }}</label>

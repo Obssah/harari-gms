@@ -9,7 +9,9 @@ use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceQuotaReached;
 use App\Domain\Evidence\EvidenceRefused;
 use App\Http\Support\KeptWords;
+use App\Http\Support\UploadAnswer;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -28,7 +30,13 @@ final class TrackedCaseEvidence
     /** The flash key that says a file was added, and to which case. */
     public const ADDED = 'citizen_track_file_added';
 
-    public function __invoke(Request $request, string $case, AddEvidence $add): RedirectResponse
+    public function __invoke(Request $request, string $case, AddEvidence $add): RedirectResponse|JsonResponse
+    {
+        // Sent by the page's script with its progress shown: the same answer, as an address (#912).
+        return UploadAnswer::for($request, $this->add($request, $case, $add));
+    }
+
+    private function add(Request $request, string $case, AddEvidence $add): RedirectResponse
     {
         $proof = TrackedSession::proofs($request)[$case] ?? null;
         if ($proof === null) {

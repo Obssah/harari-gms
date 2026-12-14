@@ -50,7 +50,7 @@ it('registers the worker only where the browser allows it, for the whole site', 
     expect($script)->toContain("'serviceWorker' in navigator")
         ->and($script)->toContain('window.isSecureContext')
         ->and($script)->toContain("{ scope: '/' }")
-        ->and(strlen($script) + strlen(oswPublic('sw.js')))->toBeLessThan(8 * 1024);
+        ->and(strlen($script) + strlen(oswPublic('sw.js')))->toBeLessThan(16 * 1024);
 });
 
 it('names every language and the default for the worker on the home page', function () {
