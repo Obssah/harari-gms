@@ -1,0 +1,52 @@
+# Citizen site: what is built (screens A01–A31)
+
+Status of the citizen web screens on 14 December 2026, built in Blade on the Phase 1B foundations (ADR-0021; work plan, "Phase 2 started early"). Each row gives the issues that built the screen and what is still open. The design of each screen is in [`screen-index.md`](screen-index.md); the checks behind each slice are the "Result" lines in [`accessibility-notes.md`](accessibility-notes.md).
+
+Status words: **Built** (the screen works end to end on the web), **Part** (built, with a named part still open), **Waiting** (held on a decision), **Later** (v1.1 or later by the screen index).
+
+| Screen | What | Status | Issues | Open or decided |
+|---|---|---|---|---|
+| A01 | Home: File · Track · Rights, hotline strip | Built | #844 | — |
+| A02 | Is this the right place? | Built | #852 | — |
+| A02b | Emergency and hotline numbers | Built | #844 | Numbers ⚠ to be confirmed by the region (Q160) |
+| A03 | Where else to go (referral directory) | Built | #852 | — |
+| A04 | Anonymous, confidential or identified | Built | #862 | — |
+| A05 | Sign in with a phone code or Fayda | Built | #884, #888, #890 | Fayda needs the region's onboarding (Q152) |
+| A06 | Filing for someone else | Built | #862 | Group filing is v1.1 |
+| A07 | Kind of grievance | Built | #866 | — |
+| A08 | The kind's questions | Built | #866 | — |
+| A09 | Office and official | Waiting | — | Held until ADR-0035 is accepted (#898) |
+| A10 | Where and when | Built | #864 | Ethiopian calendar only, no map pin (Q247) |
+| A11 | What happened | Part | #862, #914, #916 | Voice note is v1.1 |
+| A12 | Files | Part | #868, #912 | One request per file with a progress bar; resumable uploads (tus), which ADR-0021 asks for when JavaScript runs, are not built |
+| A13 | Check and agree | Built | #862 | Privacy notice ⚠ needs legal confirmation |
+| A14 | Sending (proof-of-work) | Built | #862, #908 | — |
+| A15 | Receipt and PIN, copy by SMS or email | Built | #862, #882 | — |
+| A16 | Track with receipt and PIN | Built | #846 | — |
+| A16b | Too many tries | Built | #846, #922 | — |
+| A17 | The case: stage, dates, hearings, letters | Built | #846, #878, #880 | — |
+| A18 | Messages with the office | Built | #848 | Attachments go through "Add a file" (Q45) |
+| A19 | Answer the office's question | Built | #848 | — |
+| A20 | Withdraw | Built | #850 | — |
+| A21 | Resolution and rating | Built | #850, #880 | — |
+| A22 | Appeal | Built | #850 | — |
+| A23 | Add your name to an anonymous grievance | Built | #876 | — |
+| A24 | Retaliation check-ins | Built | #870 | — |
+| A25 | My grievances | Built | #884, #886, #892 | — |
+| A26 | How you are told | Built | #872 | — |
+| A27 | Rights and policies | Built | #854 | Page texts come from the admin panel; ⚠ legal review |
+| A27b | Data-rights request | Built | #874 | — |
+| A28 | Statistics, stories, open data | Built | #858, #860 | — |
+| A29 | Help, walk-in places, accessibility | Built | #854, #856, #900, #902, #918, #920 | Text size and contrast follow the device (Q265) |
+| A30 | Offline page and outbox | Built | #904, #906 | Drafts on the device only if the region asks (Q267) |
+| A31 | Errors, empty and sending states | Built | #894, #896, #908 | — |
+
+Across all screens: the speed budget of ADR-0021 is checked by a test (#910); every page passes axe in en and am, light and dark, at 360 px (sweep of 14 December 2026); a line break counts as one character, as in the browser (#916).
+
+## Still to do
+
+- **A09**, office and official, once ADR-0035 is accepted (#898).
+- **A12 resumable uploads** (tus, ADR-0021), so a file survives a dropped connection.
+- **Harari and Afaan Oromoo texts** from human translators: new keys are added with empty `har` and `om` values and fall back until then.
+- **Screen-reader and usability sessions** with native speakers and at kebele offices (accessibility notes, "Still to do").
+- **Lighthouse in CI**, once staging exists (Q30).
