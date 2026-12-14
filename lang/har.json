@@ -773,5 +773,7 @@
     "site.offline.title": "",
     "site.offline.text": "",
     "site.offline.again": "",
-    "site.offline.calls": ""
+    "site.offline.calls": "",
+    "site.outbox.waiting": "",
+    "site.outbox.sending": ""
 }

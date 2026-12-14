@@ -74,7 +74,7 @@ it('comes after what happened, lists each woreda with its kebeles, and warns an 
         ->toContain('<option value="K:'.FWH_KEBELE.'" lang="en">Synthetic kebele 01</option>')
         ->toContain('<option value="W:'.FWH_OTHER_WOREDA.'" lang="en">')
         ->toContain('<option value="13">Pagume</option>')
-        ->not->toContain('<script');
+        ->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#');
 });
 
 it('files with the kebele, its woreda and the Gregorian day of the Ethiopian date chosen', function () {

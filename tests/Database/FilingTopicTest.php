@@ -144,7 +144,7 @@ it('comes after what happened, and offers only the categories a case can be file
         ->not->toContain('value="'.FTC_GROUP.'"')
         ->toContain('data-kind="group" data-depth="1" lang="en">Synthetic services</p>')
         ->not->toContain('Synthetic closed kind')
-        ->not->toContain('<script');
+        ->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#');
 });
 
 it('files on a category that asks no questions, and lets staff choose when the filer is not sure', function (?string $category) {
@@ -195,7 +195,7 @@ it('asks the category\'s questions, drops the answer to a hidden one and files t
         ->toContain('value="'.FTC_REGION_OFFICE.'" lang="en">Synthetic regional water bureau</option>')
         ->not->toContain('Synthetic closed office')
         ->toContain('name="answers[since][month]"')
-        ->not->toContain('<script');
+        ->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#');
 
     $this->post('/en/file/online/questions', ftcAnswers())->assertRedirect('/en/file/online/where');
     expect(session(FilingWizard::DRAFT)['answers'])->toBe(['service' => 'tap', 'urgent' => false, 'office' => FTC_OFFICE, 'since' => '2025-09-11'])

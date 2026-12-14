@@ -63,7 +63,7 @@ it('asks for the receipt code and PIN, with no script and nothing cached', funct
         ->and($html)->toContain('name="_token"')
         ->and($html)->toContain('<input id="receipt" name="receipt" type="text"')
         ->and($html)->toContain('<input id="pin" name="pin" type="password"')
-        ->and($html)->not->toContain('<script')
+        ->and($html)->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#')
         ->and($html)->not->toContain('name="altcha"');
 });
 

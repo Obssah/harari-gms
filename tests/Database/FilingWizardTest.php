@@ -71,7 +71,7 @@ it('starts with how to be known: two choices, signing in said to come later, not
         ->toContain('data-mode="identified"')
         ->toContain('<li data-step="how" aria-current="step">')
         ->toContain('<li data-step="what" aria-current="false">')
-        ->not->toContain('<script');
+        ->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#');
 
     // The later steps send the filer back to the first one they have not done.
     $this->get('/en/file/online/what')->assertRedirect('/en/file/online');

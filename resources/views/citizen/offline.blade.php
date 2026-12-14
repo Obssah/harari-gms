@@ -1,5 +1,5 @@
 {{-- Screen A30: no connection (issue #904; Q267). The service worker keeps this page and shows it; it holds nothing about the visitor. --}}
-<x-citizen.layout :title="__('site.offline.title')">
+<x-citizen.layout :title="__('site.offline.title')" :offline="false">
     <div class="wrap" data-offline="page">
         <h1>{{ __('site.offline.title') }}</h1>
         <p>{{ __('site.offline.text') }}</p>

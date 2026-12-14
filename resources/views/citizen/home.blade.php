@@ -1,5 +1,5 @@
 {{-- Screen A01 (Home): the three tasks File · Track · Rights, and what the site promises. A task links only once its screens are built (Q237). --}}
-<x-citizen.layout :hero="true" :offline="true">
+<x-citizen.layout :hero="true">
     <section class="hero">
         <div class="wrap">
             <h1>{{ __('home.title') }}</h1>
