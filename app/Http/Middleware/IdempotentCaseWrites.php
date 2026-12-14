@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  * with a key, and a try sent again because its answer was lost gets the
  * same answer without a second message.
  *
- * Only for /api/v1/cases/{caseId}/... writes: the filing itself has its own
+ * Only for /api/v1/cases/{caseId}/... writes and adding the account's
+ * identity to a case (#938; Q274): the filing itself has its own
  * (FileCaseController; Q271). The first try with a key runs; a 2xx answer is
  * kept for 24 hours, encrypted, with a SHA-256 of the request (its address,
  * body, files by their bytes and proof). The same key and request get the
@@ -43,8 +44,7 @@ final class IdempotentCaseWrites
         $key = $request->headers->get(self::HEADER);
         $route = $request->route();
         $name = $route instanceof Route ? (string) $route->getName() : '';
-        if ($key === null || ! in_array($request->getMethod(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)
-            || ! str_starts_with($name, 'api.v1.cases.') || $name === 'api.v1.cases.file') {
+        if ($key === null || ! in_array($request->getMethod(), ['POST', 'PUT', 'PATCH', 'DELETE'], true) || ! self::covers($name)) {
             return $next($request);
         }
         if (preg_match(self::KEY_FORMAT, $key) !== 1) {
@@ -74,6 +74,17 @@ final class IdempotentCaseWrites
             fn (array $earlier): Response => self::again($earlier, $fingerprint),
             fn (): Response => NoStore::json(['message' => __('api.request.still_running')], 409),
         );
+    }
+
+    /**
+     * The writes on a filer's case, but not the filing (it has its own key),
+     * and adding the account's identity to a case (#938): its answer holds the
+     * case's new proof, so a lost answer would lose the case.
+     */
+    private static function covers(string $name): bool
+    {
+        return (str_starts_with($name, 'api.v1.cases.') && $name !== 'api.v1.cases.file')
+            || $name === 'api.v1.account.cases.identity';
     }
 
     /** @param array<string, mixed> $earlier */

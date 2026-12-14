@@ -2217,6 +2217,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
