@@ -5,7 +5,8 @@
 | #896; Q263; WCAG 2.2 SC 1.3.1, axe "region"): a screen reader user can
 | jump between the danger strip, the header, the content and the footer.
 | The skip link is the one exception, as it points to the content.
-| Pages that need no database; the sweep in Q263 covered the others.
+| Pages that need no database (the home page and an error page); the
+| sweep in Q263 covered the others.
 */
 
 /** The direct children of <body> that are not a landmark. @return list<string> */
@@ -43,6 +44,5 @@ it('keeps every part of a page in a landmark, with the danger strip labelled', f
     $response->assertSee('<aside class="danger-strip" aria-label="'.e(__('site.danger_region', [], $locale)).'">', escape: false);
 })->with(['am', 'en'])->with([
     'home' => ['', 200],
-    'rights' => ['/rights', 200],
     'not found' => ['/no-such-page', 404],
 ]);
