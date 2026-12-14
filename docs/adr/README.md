@@ -63,6 +63,7 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0032](0032-first-administrator.md) | The first administrator is made once by a console command, granted by a disabled installation account | Proposed |
 | [0033](0033-staff-invitations.md) | A new staff account is asked for by one administrator, approved by another, and opened by a one-use invitation link sent to the joiner | Proposed |
 | [0034](0034-staff-factor-reset.md) | A staff member who lost their authenticator app is reset by two administrators and starts again from a one-use link sent to their work address | Proposed |
+| [0035](0035-official-named-at-filing.md) | The citizen may name the official at filing, from the officials an administrator lists for their office, and the case is about them from its first moment | Proposed |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 
