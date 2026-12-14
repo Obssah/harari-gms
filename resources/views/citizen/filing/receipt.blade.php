@@ -1,4 +1,4 @@
-{{-- Screen A15: the receipt, shown once in this session for 30 minutes (issue #862; Q246), and one copy of it by SMS or email (issue #882; Q141, Q256). --}}
+{{-- Screen A15: the receipt, shown once in this session for 30 minutes (issue #862; Q246), and one copy of it by SMS or email (issue #882; Q141, Q256); a note that a signed-in filing is in My grievances (issue #886; Q258). --}}
 <x-citizen.layout :title="__('filing.receipt.title')">
     <div class="wrap narrow">
         <h1>{{ __('filing.receipt.title') }}</h1>
@@ -50,6 +50,9 @@
         </div>
         <h2>{{ __('filing.receipt.next') }}</h2>
         <p>{{ __('filing.receipt.next_text') }}</p>
+        @if (isset($filed['account']))
+            <p class="notice notice-ok" data-filing="account">{{ __('filing.receipt.account') }} <a href="{{ route('citizen.account') }}">{{ __('filing.receipt.account_link') }}</a></p>
+        @endif
         <ul class="page-list-plain">
             <li><a href="{{ route('citizen.track.case') }}">{{ __('filing.receipt.see') }}</a></li>
             <li><a href="{{ route('citizen.track.case') }}" data-filing="add-files">{{ __('filing.receipt.files') }}</a></li>

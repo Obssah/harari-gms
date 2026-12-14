@@ -700,5 +700,12 @@
     "account.sign_out_hint": "",
     "account.signed_out": "",
     "track.sign_in_hint": "",
-    "track.sign_in_link": ""
+    "track.sign_in_link": "",
+    "filing.how.mode.identified.signed_in": "",
+    "filing.how.mode.identified.sign_in": "",
+    "filing.how.sign_in_link": "",
+    "filing.how.signed_out": "",
+    "filing.receipt.account": "",
+    "filing.receipt.account_link": "",
+    "account.cases.file": ""
 }

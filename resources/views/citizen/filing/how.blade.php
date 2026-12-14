@@ -1,4 +1,4 @@
-{{-- Screens A04 and A06: how to be known, and for whom (issue #862; Q246). Nothing here is sent until the review. --}}
+{{-- Screens A04 and A06: how to be known, and for whom (issue #862; Q246); under the account's name when signed in (issue #886; Q258). Nothing here is sent until the review. --}}
 <x-citizen.layout :title="__('filing.how.title')">
     <div class="wrap narrow">
         <x-citizen.steps current="how" />
@@ -18,10 +18,18 @@
                             <span class="hint">{{ __('filing.how.mode.'.$option.'.text') }}</span>
                         </label>
                     @endforeach
-                    <div class="mode mode-later" data-mode="identified">
-                        <b>{{ __('filing.how.mode.identified') }}</b>
-                        <span class="hint">{{ __('filing.how.mode.identified.text') }}</span>
-                    </div>
+                    @if ($signedIn)
+                        <label class="mode" data-mode="identified">
+                            <span class="mode-pick"><input type="radio" name="mode" value="identified" required @checked($mode === 'identified')> <b>{{ __('filing.how.mode.identified') }}</b></span>
+                            <span class="hint">{{ __('filing.how.mode.identified.signed_in') }}</span>
+                        </label>
+                    @else
+                        <div class="mode mode-later" data-mode="identified">
+                            <b>{{ __('filing.how.mode.identified') }}</b>
+                            <span class="hint">{{ __('filing.how.mode.identified.sign_in') }}</span>
+                            <a href="{{ route('citizen.sign-in') }}" data-filing="sign-in">{{ __('filing.how.sign_in_link') }}</a>
+                        </div>
+                    @endif
                 </div>
                 @error('mode')
                     <p class="error" role="alert">{{ $message }}</p>

@@ -700,5 +700,12 @@
     "account.sign_out_hint": "Sign out when you finish, above all on a shared phone or computer.",
     "account.signed_out": "You are signed out.",
     "track.sign_in_hint": "Filed with your name and phone number?",
-    "track.sign_in_link": "Sign in to see all your grievances."
+    "track.sign_in_link": "Sign in to see all your grievances.",
+    "filing.how.mode.identified.signed_in": "Filed under the account you signed in with. The officers assigned to it see your phone number and the name on your account. You find it again in My grievances, or with the receipt code and PIN.",
+    "filing.how.mode.identified.sign_in": "To file under your own name, sign in with your phone first. What you have written here is kept.",
+    "filing.how.sign_in_link": "Sign in with your phone",
+    "filing.how.signed_out": "Your sign-in has ended. Sign in again to file under your name, or choose another way to file.",
+    "filing.receipt.account": "This grievance is also in My grievances whenever you are signed in.",
+    "filing.receipt.account_link": "Open My grievances",
+    "account.cases.file": "File a new grievance under your name"
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Citizen;
 
+use App\Actions\Citizen\AccountSessions;
 use App\Actions\Citizen\FilingQuestions;
 use App\Actions\Citizen\ProofOfWork;
 use App\Actions\Citizen\ReceiptCopies;
@@ -12,6 +13,7 @@ use App\Actions\Intake\RegisterCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
+use App\Domain\Identity\NotSignedIn;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ContactAddress;
 use App\Domain\Intake\ReceiptCode;
@@ -35,7 +37,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * issue #862; Q246), as POST /api/v1/cases does, with no script needed:
  *
  * 1. how to be known: anonymous, or confidential with a name, the person
- *    filed for and a contact for the receipt (A04, A06);
+ *    filed for and a contact for the receipt (A04, A06), or, when signed
+ *    in, under the account's own name (A05, A25; issue #886; Q258);
  * 2. what happened, in which language, and whether it is urgent (A11);
  * 2a. what kind of grievance, optional, and the questions its category
  *    asks (A07, A08; issue #866; Q248; FilingTopic);
@@ -69,28 +72,37 @@ final class FilingWizard
 
     public const MODES = ['anonymous', 'confidential'];
 
+    /** The way of filing offered only while signed in (issue #886; Q258). */
+    public const IDENTIFIED = 'identified';
+
     /** How many Ethiopian years back the date may go. */
     public const YEARS_BACK = 5;
 
     /** The steps before the review, in order, by route name. */
     public const STEPS = ['how', 'what', 'kind', 'questions', 'where'];
 
-    public function how(Request $request): Response
+    public function how(Request $request, AccountSessions $sessions): Response
     {
-        return response()->view('citizen.filing.how', ['draft' => self::draft($request)]);
+        return response()->view('citizen.filing.how', [
+            'draft' => self::draft($request),
+            'signedIn' => SignedInAccount::token($request, $sessions) !== null,
+        ]);
     }
 
-    public function saveHow(Request $request): RedirectResponse
+    public function saveHow(Request $request, AccountSessions $sessions): RedirectResponse
     {
+        $modes = SignedInAccount::token($request, $sessions) === null ? self::MODES : [...self::MODES, self::IDENTIFIED];
+
         /** @var array{mode: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string} $input */
         $input = $request->validate([
-            'mode' => ['required', Rule::in(self::MODES)],
+            'mode' => ['required', Rule::in($modes)],
             'name' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX, 'required_if:mode,confidential'],
             'represented' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
             'contact_channel' => ['nullable', Rule::in(['sms', 'email'])],
             'contact' => ['nullable', 'string', 'max:254'],
         ], [
             'name.required_if' => __('filing.how.name_needed'),
+            'mode.in' => __('filing.how.signed_out'),
         ]);
 
         $draft = ['mode' => $input['mode']];
@@ -250,7 +262,7 @@ final class FilingWizard
         ]);
     }
 
-    public function send(Request $request, RegisterCase $register, ProofOfWork $proofOfWork, ReceiptCopies $copies): RedirectResponse
+    public function send(Request $request, RegisterCase $register, ProofOfWork $proofOfWork, ReceiptCopies $copies, AccountSessions $sessions): RedirectResponse
     {
         $draft = self::draft($request);
         if (($before = self::next($draft)) !== 'citizen.filing.review' || ! isset($draft['mode'], $draft['description'], $draft['description_language'])) {
@@ -280,20 +292,32 @@ final class FilingWizard
             )
             : null;
 
+        // Under the account's name only while the sign-in lasts; otherwise back to the first step.
+        $token = null;
+        if ($draft['mode'] === self::IDENTIFIED && ($token = SignedInAccount::token($request, $sessions)) === null) {
+            return redirect()->route('citizen.filing.how')->withErrors(['mode' => __('filing.how.signed_out')]);
+        }
+
+        $submission = new Submission(
+            channel: 'web',
+            locale: app()->getLocale(),
+            description: $draft['description'],
+            descriptionLanguage: $draft['description_language'],
+            categoryId: $draft['category_id'] ?? null,
+            questionnaireVersionId: $draft['version_id'] ?? null,
+            incidentDate: isset($draft['incident_date']) ? new DateTimeImmutable($draft['incident_date']) : null,
+            woredaId: $draft['woreda_id'] ?? null,
+            kebeleId: $draft['kebele_id'] ?? null,
+            isUrgent: (bool) ($draft['is_urgent'] ?? false),
+            answers: $draft['answers'] ?? [],
+        );
+
         try {
-            $case = $register->handle(new Submission(
-                channel: 'web',
-                locale: app()->getLocale(),
-                description: $draft['description'],
-                descriptionLanguage: $draft['description_language'],
-                categoryId: $draft['category_id'] ?? null,
-                questionnaireVersionId: $draft['version_id'] ?? null,
-                incidentDate: isset($draft['incident_date']) ? new DateTimeImmutable($draft['incident_date']) : null,
-                woredaId: $draft['woreda_id'] ?? null,
-                kebeleId: $draft['kebele_id'] ?? null,
-                isUrgent: (bool) ($draft['is_urgent'] ?? false),
-                answers: $draft['answers'] ?? [],
-            ), $input['pin'], $confidential);
+            $case = $token !== null
+                ? $register->handleIdentified($submission, $input['pin'], $token)
+                : $register->handle($submission, $input['pin'], $confidential);
+        } catch (NotSignedIn) {
+            return redirect()->route('citizen.filing.how')->withErrors(['mode' => __('filing.how.signed_out')]);
         } catch (QueryException $e) {
             // The category was closed, or its questions changed, since the filer chose: back to that step.
             if (FilingErrors::category($e) !== null) {
@@ -327,7 +351,7 @@ final class FilingWizard
             'reference' => $case->reference,
             'notice_tag' => $case->noticeTag,
             'until' => now()->addMinutes(self::RECEIPT_MINUTES)->getTimestamp(),
-        ] + ($copied === null ? [] : ['copied' => $copied]));
+        ] + ($copied === null ? [] : ['copied' => $copied]) + ($token === null ? [] : ['account' => true]));
         $request->session()->put(OpenTrackedReceipt::SESSION, [
             'proofs' => [$case->caseId => $case->proof],
             'expires_at' => $case->proofExpiresAt->getTimestamp(),
@@ -467,14 +491,15 @@ final class FilingWizard
     }
 
     /**
-     * The receipt in this session while it is shown, and the channel of a
-     * copy asked for (ReceiptCopyRequest).
+     * The receipt in this session while it is shown, the channel of a copy
+     * asked for (ReceiptCopyRequest), and whether it was filed under the
+     * signed-in account.
      *
-     * @return array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string}|null
+     * @return array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string, account?: true}|null
      */
     public static function filed(Request $request): ?array
     {
-        /** @var array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string}|null $filed */
+        /** @var array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string, account?: true}|null $filed */
         $filed = $request->session()->get(self::FILED);
         if ($filed === null || $filed['until'] <= now()->getTimestamp()) {
             $request->session()->forget(self::FILED);

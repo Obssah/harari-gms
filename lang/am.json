@@ -700,5 +700,12 @@
     "account.sign_out_hint": "ሲጨርሱ ይውጡ፣ በተለይ በጋራ ስልክ ወይም ኮምፒውተር ላይ።",
     "account.signed_out": "ወጥተዋል።",
     "track.sign_in_hint": "በስምዎና በስልክ ቁጥርዎ አስገብተዋል?",
-    "track.sign_in_link": "ሁሉንም ቅሬታዎችዎን ለማየት ይግቡ።"
+    "track.sign_in_link": "ሁሉንም ቅሬታዎችዎን ለማየት ይግቡ።",
+    "filing.how.mode.identified.signed_in": "በገቡበት መለያ ስር ይቀርባል። የተመደቡት ኃላፊዎች ስልክ ቁጥርዎንና በመለያዎ ላይ ያለውን ስም ያያሉ። ቅሬታውን በ«የእኔ ቅሬታዎች» ወይም በደረሰኝ ኮዱና በፒኑ እንደገና ያገኙታል።",
+    "filing.how.mode.identified.sign_in": "በራስዎ ስም ለማቅረብ መጀመሪያ በስልክዎ ይግቡ። እዚህ የጻፉት ይቀመጣል።",
+    "filing.how.sign_in_link": "በስልክዎ ይግቡ",
+    "filing.how.signed_out": "መግባትዎ አብቅቷል። በስምዎ ለማቅረብ እንደገና ይግቡ፤ ወይም ሌላ የማቅረቢያ መንገድ ይምረጡ።",
+    "filing.receipt.account": "ይህ ቅሬታ በገቡ ቁጥር በ«የእኔ ቅሬታዎች» ውስጥም ይገኛል።",
+    "filing.receipt.account_link": "«የእኔ ቅሬታዎች»ን ይክፈቱ",
+    "account.cases.file": "በስምዎ አዲስ ቅሬታ ያቅርቡ"
 }
