@@ -18,7 +18,7 @@ Status words: **Built** (the screen works end to end on the web), **Part** (buil
 | A09 | Office and official | Waiting | — | Held until ADR-0035 is accepted (#898) |
 | A10 | Where and when | Built | #864 | Ethiopian calendar only, no map pin (Q247) |
 | A11 | What happened | Part | #862, #914, #916 | Voice note is v1.1 |
-| A12 | Files | Part | #868, #912 | One request per file with a progress bar; resumable uploads (tus), which ADR-0021 asks for when JavaScript runs, are not built |
+| A12 | Files | Built | #868, #912, #926 | Sent in parts (tus) with a progress bar, so a dropped connection loses one part (Q269); the whole form without the script |
 | A13 | Check and agree | Built | #862 | Privacy notice ⚠ needs legal confirmation |
 | A14 | Sending (proof-of-work) | Built | #862, #908 | — |
 | A15 | Receipt and PIN, copy by SMS or email | Built | #862, #882 | — |
@@ -46,7 +46,6 @@ Across all screens: the speed budget of ADR-0021 is checked by a test (#910); ev
 ## Still to do
 
 - **A09**, office and official, once ADR-0035 is accepted (#898).
-- **A12 resumable uploads** (tus, ADR-0021), so a file survives a dropped connection.
 - **Harari and Afaan Oromoo texts** from human translators: new keys are added with empty `har` and `om` values and fall back until then.
 - **Screen-reader and usability sessions** with native speakers and at kebele offices (accessibility notes, "Still to do").
 - **Lighthouse in CI**, once staging exists (Q30).

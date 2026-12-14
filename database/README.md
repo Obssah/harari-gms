@@ -2936,3 +2936,18 @@ Migration `2026_12_10_018400_say_whether_a_case_takes_an_identity.php` (screen A
 - `App\Actions\Citizen\SealCaseIdentity::takes` calls it. `App\Http\Controllers\Citizen\TrackedCasePage` uses it to offer the form only while the case takes a name, with the represented person's field when needed.
 
 `tests/Database/TrackIdentityTest.php` covers it. `down()` drops the function.
+
+## Files sent in parts (issue #926)
+Migration `2026_12_10_018500_keep_files_while_they_are_sent.php` (screen A12; ADR-0021; Q269).
+
+- **`evidence.partial_uploads`**: a file on its way to one case: the case, the SHA-256 of the receipt proof that started it (never the proof), the P2-encrypted file name, its length (1 byte to 5 MB) and how much has arrived. **`evidence.partial_upload_parts`**: its parts (1 byte to 1 MB each), each sealed by the app (P2, bound to the upload and the part's place) before it is stored. Both have RLS enabled and forced, with no policy and no grant: only the functions below reach them.
+- **`evidence.partial_upload_lifetime()`**: 15 minutes, as long as a receipt proof lives.
+- **`citizen.start_upload(case, proof, name, length)`**: with the case's proof, while the case is not closed and holds fewer citizen files than `evidence.citizen_file_cap()`. Deletes every upload past its lifetime and keeps at most three per proof (the newest). Returns the upload's id.
+- **`citizen.upload_received(upload, case, proof)`**: its `length` and `received`.
+- **`citizen.add_upload_part(upload, case, proof, at, size, sealed)`**: only at `received`, and never past `length`; returns the new `received`.
+- **`citizen.take_upload(upload, case, proof)`**: once every byte is in, the name and the sealed parts in order; deletes the upload with its parts. `citizen.add_evidence` still decides whether the file is taken.
+  - A wrong proof, another proof's upload, an expired upload and an unknown one are all `no_data_found`. A part at another place, or taking an unfinished file, is `object_not_in_prerequisite_state`; a closed case at the start is too, and a full case is `program_limit_exceeded`, as for `citizen.add_evidence`.
+  - `gms_citizen` may execute these four; PUBLIC, `gms_staff` and `gms_worker` may not. The helper `citizen.own_upload` is for the functions only.
+- `App\Actions\Citizen\PartialUploads` calls them; `App\Http\Controllers\Citizen\TrackedCaseUploads` answers the tus requests and `App\Http\Controllers\Citizen\TrackedCaseEvidence` adds the finished file.
+
+`tests/Database/TrackResumableUploadTest.php` covers it. `down()` drops the functions and both tables.

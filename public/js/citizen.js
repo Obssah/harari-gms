@@ -19,6 +19,11 @@
  * 5. Says how many characters are left in a text box with a limit (A11;
  *    issue #914). The page already says the limit and the browser stops
  *    at it; a screen reader hears the count once typing pauses.
+ * 6. Sends the file of a form marked data-resumable in parts first (A12;
+ *    ADR-0021; issue #926), by the tus protocol, to the address it names:
+ *    a lost connection then loses one part, and the page carries on from
+ *    where the server says once the connection is back. The form follows
+ *    with the upload's id in place of the file.
  */
 (function () {
     'use strict';
@@ -44,6 +49,8 @@
     var held = null;
     var BUSY_FOR = 8000;
     var HEARD_AFTER = 1000;
+    var PART = 256 * 1024;
+    var RETRY_AFTER = 5000;
 
     if (left.indexOf(':count') !== -1) {
         Array.prototype.forEach.call(document.querySelectorAll('textarea[maxlength]'), counter);
@@ -129,19 +136,30 @@
         bar.setAttribute('aria-label', busy);
         form.insertBefore(bar, button || null);
 
+        var input = form.querySelector('input[type="file"]');
+        var file = input && input.files && input.files.length === 1 ? input.files[0] : null;
+        var start = form.getAttribute('data-resumable');
+        if (start && file && file.size > 0 && typeof file.slice === 'function'
+            && typeof window.TextEncoder === 'function' && typeof FormData.prototype.delete === 'function') {
+            resumable(form, button, bar, start, file);
+        } else {
+            whole(form, button, bar, null);
+        }
+    }
+
+    // The form as it is, file and all, in one request.
+    function whole(form, button, bar, upload) {
         var data = new FormData(form);
+        if (upload) {
+            data.delete('file');
+            data.append('upload', upload);
+        }
         if (button && button.name) {
             data.append(button.name, button.value);
         }
-        var request = new XMLHttpRequest();
-        request.open('POST', form.action);
-        request.setRequestHeader('X-Upload-Progress', '1');
-        request.upload.addEventListener('progress', function (event) {
-            if (event.lengthComputable && event.total > 0) {
-                bar.value = Math.round(event.loaded / event.total * 100);
-            }
-        });
-        request.addEventListener('load', function () {
+        send('POST', form.action, { 'X-Upload-Progress': '1' }, data, upload ? null : function (loaded, total) {
+            bar.value = Math.round(loaded / total * 100);
+        }, function (request) {
             var location = null;
             try {
                 location = JSON.parse(request.responseText).location;
@@ -157,13 +175,125 @@
             bar.remove();
             ready(form);
             HTMLFormElement.prototype.submit.call(form);
-        });
-        request.addEventListener('error', function () {
+        }, function () {
             bar.remove();
             ready(form);
             hold(form, button);
         });
-        request.send(data);
+    }
+
+    // The file in parts (A12; ADR-0021; issue #926): a lost connection loses
+    // one part, and the rest goes once it is back. Any refusal sends the form
+    // as a whole, so the server's own page says why.
+    function resumable(form, button, bar, start, file) {
+        var token = form.querySelector('input[name="_token"]');
+        var tus = { 'Tus-Resumable': '1.0.0', 'X-CSRF-TOKEN': token ? token.value : '' };
+        var address = null;
+        var at = 0;
+
+        function headed(extra) {
+            return Object.assign({}, tus, extra);
+        }
+        function shown(sent) {
+            bar.value = Math.round(sent / file.size * 100);
+        }
+        function plain() {
+            whole(form, button, bar, null);
+        }
+        // Waits for the connection, then asks the server how much arrived.
+        function lost() {
+            var status = notice(form);
+            status.setAttribute('data-outbox', 'waiting');
+            status.textContent = waiting;
+            var timer = null;
+            var again = function () {
+                window.removeEventListener('online', again);
+                window.clearTimeout(timer);
+                status.setAttribute('data-outbox', 'sending');
+                status.textContent = sending;
+                where();
+            };
+            timer = window.setTimeout(again, RETRY_AFTER);
+            window.addEventListener('online', again);
+        }
+        function where() {
+            send('HEAD', address, tus, null, null, function (request) {
+                var offset = Number(request.getResponseHeader('Upload-Offset'));
+                if (request.status === 200 && offset >= 0 && offset <= file.size) {
+                    at = offset;
+                    shown(at);
+                    next();
+                } else {
+                    plain();
+                }
+            }, lost);
+        }
+        function next() {
+            if (at >= file.size) {
+                whole(form, button, bar, address.split('/').pop());
+                return;
+            }
+            var part = file.slice(at, Math.min(at + PART, file.size));
+            send('PATCH', address, headed({ 'Content-Type': 'application/offset+octet-stream', 'Upload-Offset': String(at) }), part, function (loaded) {
+                shown(at + loaded);
+            }, function (request) {
+                var offset = Number(request.getResponseHeader('Upload-Offset'));
+                if (request.status === 204 && offset > at && offset <= file.size) {
+                    at = offset;
+                    shown(at);
+                    next();
+                } else if (request.status === 409) {
+                    where();
+                } else {
+                    plain();
+                }
+            }, lost);
+        }
+
+        send('POST', start, headed({ 'Upload-Length': String(file.size), 'Upload-Metadata': 'filename ' + base64(file.name) }), null, null, function (request) {
+            var location = request.getResponseHeader('Location');
+            var target = location ? new URL(location, window.location.href) : null;
+            if (request.status === 201 && target && target.origin === window.location.origin) {
+                address = target.href;
+                next();
+            } else {
+                plain();
+            }
+        }, function () {
+            bar.remove();
+            ready(form);
+            hold(form, button);
+        });
+    }
+
+    // The one way this script sends anything itself.
+    function send(method, url, headers, body, progress, done, failed) {
+        var request = new XMLHttpRequest();
+        request.open(method, url);
+        Object.keys(headers).forEach(function (name) {
+            request.setRequestHeader(name, headers[name]);
+        });
+        if (progress) {
+            request.upload.addEventListener('progress', function (event) {
+                if (event.lengthComputable && event.total > 0) {
+                    progress(event.loaded, event.total);
+                }
+            });
+        }
+        request.addEventListener('load', function () {
+            done(request);
+        });
+        request.addEventListener('error', failed);
+        request.send(body);
+    }
+
+    function base64(text) {
+        var bytes = new window.TextEncoder().encode(text);
+        var binary = '';
+        for (var i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return window.btoa(binary);
     }
 
     // To the page the server named. The case page sends back to itself with
@@ -179,6 +309,13 @@
     }
 
     function hold(form, submitter) {
+        var status = notice(form);
+        status.setAttribute('data-outbox', 'waiting');
+        status.textContent = waiting;
+        held = { form: form, submitter: submitter, status: status };
+    }
+
+    function notice(form) {
         var status = form.querySelector('[data-outbox]');
         if (!status) {
             status = document.createElement('p');
@@ -186,10 +323,9 @@
             status.setAttribute('role', 'status');
             form.insertBefore(status, form.firstChild);
         }
-        status.setAttribute('data-outbox', 'waiting');
-        status.textContent = waiting;
-        held = { form: form, submitter: submitter, status: status };
+        return status;
     }
+
     function counter(box) {
         var max = parseInt(box.getAttribute('maxlength'), 10);
         if (!(max > 0) || !box.id) {

@@ -5,7 +5,8 @@ namespace App\Domain\Evidence;
 /**
  * A12 defaults. The size limit is checked here; the file count per case is
  * checked in citizen.add_evidence (evidence.citizen_file_cap(), Q45).
- * Uploads larger than this need resumable (tus) uploads, which come later.
+ * On the citizen site a file may come in parts (PartialUploads, #926),
+ * but the whole file is held to the same limit.
  */
 final class EvidenceLimits
 {

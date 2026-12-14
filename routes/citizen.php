@@ -49,6 +49,7 @@ use App\Http\Controllers\Citizen\TrackedCaseLetter;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCaseNotices;
 use App\Http\Controllers\Citizen\TrackedCasePage;
+use App\Http\Controllers\Citizen\TrackedCaseUploads;
 use App\Http\Controllers\Citizen\TrackPage;
 use App\Http\Controllers\Citizen\TransparencyPages;
 use App\Http\Controllers\Citizen\WalkInPage;
@@ -186,6 +187,10 @@ Route::prefix('{locale}')
                 Route::post('appeal', [TrackedCaseActions::class, 'appeal'])->name('citizen.track.appeal');
                 // Add a file to the case (screen A12; issue #868; Q249).
                 Route::post('evidence', TrackedCaseEvidence::class)->name('citizen.track.evidence');
+                // The same file sent in parts, so a dropped connection loses only one part (A12; ADR-0021; issue #926; Q269).
+                Route::post('uploads', [TrackedCaseUploads::class, 'start'])->name('citizen.track.uploads');
+                Route::get('uploads/{upload}', [TrackedCaseUploads::class, 'received'])->whereUuid('upload')->name('citizen.track.upload');
+                Route::patch('uploads/{upload}', [TrackedCaseUploads::class, 'append'])->whereUuid('upload')->name('citizen.track.upload.part');
                 // Retaliation check-ins after closure (screen A24; issue #870; Q124, Q250).
                 Route::post('checkins', [TrackedCaseCheckins::class, 'choose'])->name('citizen.track.checkins');
                 Route::post('checkins/{after}', [TrackedCaseCheckins::class, 'answer'])->whereIn('after', ['30', '90', '180'])->name('citizen.track.checkin');
