@@ -96,9 +96,14 @@ it('sends the other security headers on every response, on every site', function
         ->assertHeader('Referrer-Policy', 'no-referrer')
         ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin')
         ->assertHeader('Cross-Origin-Resource-Policy', 'same-origin');
-    expect($response->headers->get('Permissions-Policy'))->toContain('camera=()', 'microphone=()', 'geolocation=()')
+    // The citizen site may record a voice note on its own pages (ADR-0038; issue #971); no other site may.
+    expect($response->headers->get('Permissions-Policy'))->toContain('camera=()', $site === 'citizen' ? 'microphone=(self)' : 'microphone=()', 'geolocation=()')
         ->and($response->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'none'");
 })->with(['citizen', 'staff', 'worker'])->with(['/', '/up', '/does-not-exist']);
+
+it('lets the citizen site play back a recording before it is sent', function () {
+    expect(SecurityHeaders::citizenPolicy('abc123'))->toContain("media-src 'self' blob:");
+});
 
 it('adds HSTS only over HTTPS', function () {
     expect($this->get('https://localhost/')->headers->get('Strict-Transport-Security'))

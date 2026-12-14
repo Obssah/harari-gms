@@ -808,5 +808,20 @@
     "filing.receipt.excluded": "የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።",
     "track.office": "የሚመለከተው ቢሮ፦",
     "track.office_excluded": "የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።",
-    "api.statistics.off": "የሕዝብ ስታቲስቲክስ ገና አልታተመም።"
+    "api.statistics.off": "የሕዝብ ስታቲስቲክስ ገና አልታተመም።",
+    "track.voice.title": "የድምፅ መልእክት ያክሉ",
+    "track.voice.warning": "ስምዎን ሳይሰጡ ቢያመለክቱም እንኳ ድምፅዎ ማንነትዎን ሊያሳይ ይችላል። ይህን ከተቀበሉ ብቻ የድምፅ መልእክት ይላኩ። ሠራተኞች የሚያዳምጡት ስልክዎ የሚጨምራቸው ዝርዝሮች የተወገዱበትን የጸዳ ቅጂ ነው።",
+    "track.voice.understood": "ድምፄ ማንነቴን ሊያሳውቅ እንደሚችል ተረድቻለሁ።",
+    "track.voice.understood_needed": "ድምፅዎ ማንነትዎን ሊያሳውቅ እንደሚችል መረዳትዎን ለማሳየት ሳጥኑን ምልክት ያድርጉ።",
+    "track.voice.record": "መቅዳት ጀምር",
+    "track.voice.stop": "አቁም",
+    "track.voice.again": "እንደገና ቅዳ",
+    "track.voice.recording": "እየተቀዳ ነው…",
+    "track.voice.recorded": "ተቀድቷል። ያዳምጡት፣ ከዚያ ይላኩት።",
+    "track.voice.limit": "ቅጂው በጊዜ ገደቡ ላይ ቆሟል።",
+    "track.voice.denied": "ማይክሮፎኑን መጠቀም አልተቻለም። በምትኩ የድምፅ ፋይል መምረጥ ይችላሉ።",
+    "track.voice.label": "የድምፅ ፋይል",
+    "track.voice.hint": "እስከ :minutes ደቂቃ እና :mb MB፦ MP3፣ M4A፣ Ogg ወይም WebM።",
+    "track.voice.send": "የድምፅ መልእክቱን ይላኩ",
+    "filing.what.voice_later": "ደረሰኝዎን ካገኙ በኋላ እስከ :minutes ደቂቃ የሚደርስ የድምፅ መልእክት በአቤቱታዎ ገጽ ላይ ማከል ይችላሉ።"
 }

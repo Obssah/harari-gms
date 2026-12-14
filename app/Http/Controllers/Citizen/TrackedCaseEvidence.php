@@ -6,6 +6,7 @@ use App\Actions\Citizen\AddEvidence;
 use App\Actions\Citizen\PartialUploads;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
+use App\Domain\Evidence\EvidenceKind;
 use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceQuotaReached;
 use App\Domain\Evidence\EvidenceRefused;
@@ -30,6 +31,12 @@ use InvalidArgumentException;
  * is never kept in the session; a refused file is simply chosen again.
  * The page's script may send the file in parts first (TrackedCaseUploads)
  * and then this form with the upload's id in its place.
+ *
+ * With kind=voice_note the file is a voice note (ADR-0038; issue #971),
+ * taken only with the tick that says the filer understands a voice can
+ * identify them, and only while intake.voice_notes is on (the database
+ * refuses it otherwise, as a type it does not take). Its errors go under
+ * its own form.
  */
 final class TrackedCaseEvidence
 {
@@ -52,8 +59,13 @@ final class TrackedCaseEvidence
             return redirect()->route('citizen.track.case');
         }
 
+        $kind = $request->input('kind') === EvidenceKind::VoiceNote->value ? EvidenceKind::VoiceNote : EvidenceKind::File;
         $back = redirect()->to(route('citizen.track.case').'#files-'.$case);
-        $field = 'file-'.$case;
+        $field = self::field($case, $kind);
+
+        if ($kind === EvidenceKind::VoiceNote && ! $request->boolean('understood')) {
+            return $back->withErrors([$field => self::text('track.voice.understood_needed')]);
+        }
 
         // A file the page's script sent in parts (#926; Q269): every rule below is the same.
         $upload = $request->input('upload');
@@ -64,7 +76,7 @@ final class TrackedCaseEvidence
                 return $back->withErrors([$field => self::text('track.files.failed')]);
             }
 
-            return $this->keep($case, $proof, $file['name'], $file['bytes'], $add);
+            return $this->keep($case, $proof, $file['name'], $file['bytes'], $add, $kind);
         }
 
         $file = $request->file('file');
@@ -79,16 +91,22 @@ final class TrackedCaseEvidence
             return $back->withErrors([$field => self::text('track.files.failed')]);
         }
 
-        return $this->keep($case, $proof, $file->getClientOriginalName(), (string) file_get_contents($file->getRealPath()), $add);
+        return $this->keep($case, $proof, $file->getClientOriginalName(), (string) file_get_contents($file->getRealPath()), $add, $kind);
     }
 
-    private function keep(string $case, string $proof, string $name, #[\SensitiveParameter] string $bytes, AddEvidence $add): RedirectResponse
+    /** The error key of the file form, or of the voice note form. */
+    public static function field(string $case, EvidenceKind $kind = EvidenceKind::File): string
+    {
+        return ($kind === EvidenceKind::VoiceNote ? 'voice-' : 'file-').$case;
+    }
+
+    private function keep(string $case, string $proof, string $name, #[\SensitiveParameter] string $bytes, AddEvidence $add, EvidenceKind $kind): RedirectResponse
     {
         $back = redirect()->to(route('citizen.track.case').'#files-'.$case);
-        $field = 'file-'.$case;
+        $field = self::field($case, $kind);
 
         try {
-            $add->handle($case, $proof, $name, $bytes);
+            $add->handle($case, $proof, $name, $bytes, $kind);
         } catch (CaseNotFound) {
             return redirect()->route('citizen.track.case');
         } catch (TransitionNotAllowed) {

@@ -360,3 +360,135 @@
         });
     }
 })();
+
+/*
+ * 7. Records a voice note where the browser can (A16; ADR-0038; issue
+ *    #971). The page has a file field for a sound file and works without
+ *    this. Where the browser records Opus, the recorder shows: the citizen
+ *    ticks that a voice can identify them, then records, stops and plays it
+ *    back; recording stops itself at the limit (Q283). The recording is put
+ *    in the file field, so the form sends it like any file, in parts where
+ *    it can. Nothing is kept on the device: the recording lives on this
+ *    page only.
+ */
+(function () {
+    'use strict';
+
+    var boxes = document.querySelectorAll('[data-recorder]');
+    if (boxes.length === 0 || !window.isSecureContext || typeof window.MediaRecorder !== 'function'
+        || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function'
+        || typeof window.DataTransfer !== 'function' || typeof window.File !== 'function') {
+        return;
+    }
+
+    // Only what the server takes as a voice note: Opus, in WebM or Ogg.
+    var type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus'].filter(function (candidate) {
+        return typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(candidate);
+    })[0];
+    if (!type) {
+        return;
+    }
+
+    Array.prototype.forEach.call(boxes, setUp);
+
+    function setUp(box) {
+        var form = box.closest('form');
+        var input = form ? form.querySelector('input[type="file"]') : null;
+        var button = box.querySelector('[data-recorder-action]');
+        var clock = box.querySelector('[data-recorder-time]');
+        var player = box.querySelector('[data-recorder-play]');
+        var status = box.querySelector('[data-recorder-status]');
+        if (!input || !button || !clock || !player || !status) {
+            return;
+        }
+        var tick = form.querySelector('[data-voice="understood"]');
+        // Two seconds short of the server's limit, which a recording stopped on the second could pass.
+        var limit = Math.max(1, (parseInt(box.getAttribute('data-seconds'), 10) || 300) - 2);
+        var recorder = null;
+        var stream = null;
+        var parts = [];
+        var started = 0;
+        var timer = null;
+        var address = null;
+
+        box.hidden = false;
+
+        button.addEventListener('click', function () {
+            if (recorder && recorder.state === 'recording') {
+                recorder.stop();
+                return;
+            }
+            if (tick && !tick.checked) {
+                status.textContent = box.getAttribute('data-tick') || '';
+                tick.focus();
+                return;
+            }
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(start, function () {
+                status.textContent = box.getAttribute('data-denied') || '';
+            });
+        });
+
+        function start(given) {
+            stream = given;
+            parts = [];
+            try {
+                recorder = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 24000 });
+            } catch (e) {
+                stop();
+                status.textContent = box.getAttribute('data-denied') || '';
+                return;
+            }
+            recorder.addEventListener('dataavailable', function (event) {
+                if (event.data && event.data.size > 0) {
+                    parts.push(event.data);
+                }
+            });
+            recorder.addEventListener('stop', done);
+            recorder.start(1000);
+            started = Date.now();
+            clock.textContent = '0:00';
+            timer = window.setInterval(tock, 500);
+            player.hidden = true;
+            button.textContent = box.getAttribute('data-stop') || '';
+            status.textContent = box.getAttribute('data-recording') || '';
+        }
+
+        function tock() {
+            var seconds = Math.min(limit, Math.floor((Date.now() - started) / 1000));
+            clock.textContent = Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2);
+            if (seconds >= limit && recorder && recorder.state === 'recording') {
+                status.textContent = box.getAttribute('data-limit') || '';
+                recorder.stop();
+            }
+        }
+
+        function stop() {
+            window.clearInterval(timer);
+            if (stream) {
+                stream.getTracks().forEach(function (track) {
+                    track.stop();
+                });
+            }
+        }
+
+        function done() {
+            stop();
+            var kind = type.split(';')[0];
+            var sound = new Blob(parts, { type: kind });
+            var name = 'voice-note' + (kind === 'audio/ogg' ? '.ogg' : '.webm');
+            var chosen = new DataTransfer();
+            chosen.items.add(new File([sound], name, { type: kind }));
+            input.files = chosen.files;
+            if (address) {
+                URL.revokeObjectURL(address);
+            }
+            address = URL.createObjectURL(sound);
+            player.src = address;
+            player.hidden = false;
+            button.textContent = box.getAttribute('data-again') || '';
+            if (status.textContent !== (box.getAttribute('data-limit') || '')) {
+                status.textContent = box.getAttribute('data-recorded') || '';
+            }
+        }
+    }
+})();

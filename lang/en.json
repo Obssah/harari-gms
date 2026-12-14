@@ -808,5 +808,20 @@
     "filing.receipt.excluded": "The official you named, and their line manager, cannot see your grievance.",
     "track.office": "Office it is about:",
     "track.office_excluded": "The official you named, and their line manager, cannot see your grievance.",
-    "api.statistics.off": "The public statistics are not published yet."
+    "api.statistics.off": "The public statistics are not published yet.",
+    "track.voice.title": "Add a voice note",
+    "track.voice.warning": "Your voice can show who you are, even if you filed without your name. Send a voice note only if you accept this. Staff listen to a cleaned copy without the details your phone adds.",
+    "track.voice.understood": "I understand that my voice can identify me.",
+    "track.voice.understood_needed": "Tick the box to say you understand that your voice can identify you.",
+    "track.voice.record": "Record",
+    "track.voice.stop": "Stop",
+    "track.voice.again": "Record again",
+    "track.voice.recording": "Recording…",
+    "track.voice.recorded": "Recorded. Listen to it, then send it.",
+    "track.voice.limit": "The recording stopped at the time limit.",
+    "track.voice.denied": "The microphone could not be used. You can choose a sound file instead.",
+    "track.voice.label": "Sound file",
+    "track.voice.hint": "Up to :minutes minutes and :mb MB: MP3, M4A, Ogg or WebM.",
+    "track.voice.send": "Send the voice note",
+    "filing.what.voice_later": "Once you have your receipt, you can add a voice note of up to :minutes minutes on your grievance's page."
 }

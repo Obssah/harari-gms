@@ -66,7 +66,9 @@ final class SecurityHeaders
             $headers->set('X-Frame-Options', 'DENY');
         }
         $headers->set('Referrer-Policy', 'no-referrer');
-        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()');
+        // The citizen site records voice notes on its own pages (ADR-0038; issue #971); no other site uses the microphone.
+        $microphone = Site::current() === Site::Citizen ? 'microphone=(self)' : 'microphone=()';
+        $headers->set('Permissions-Policy', "camera=(), {$microphone}, geolocation=(), payment=(), usb=(), browsing-topics=()");
         $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         $headers->set('Cross-Origin-Resource-Policy', 'same-origin');
 
@@ -90,7 +92,8 @@ final class SecurityHeaders
             "img-src 'self' data: blob:",
             "font-src 'self'",
             "connect-src 'self'",
-            "media-src 'self'",
+            // A voice note is played back before it is sent (ADR-0038).
+            "media-src 'self' blob:",
             "frame-src 'none'",
             "object-src 'none'",
             "base-uri 'self'",

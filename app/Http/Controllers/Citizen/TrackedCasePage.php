@@ -8,6 +8,7 @@ use App\Actions\Citizen\CaseChoices;
 use App\Actions\Citizen\CaseFiles;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\CitizenFlags;
 use App\Actions\Citizen\CitizenHearings;
 use App\Actions\Citizen\CitizenLetters;
 use App\Actions\Citizen\CitizenShutdowns;
@@ -85,7 +86,7 @@ use Illuminate\Support\Facades\Lang;
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, CitizenLetters $letters, EthiopianCalendar $calendar, LetterComposer $composer, AccountSessions $sessions, NamedOffice $named): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, CitizenLetters $letters, EthiopianCalendar $calendar, LetterComposer $composer, AccountSessions $sessions, NamedOffice $named, CitizenFlags $flags): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -127,6 +128,10 @@ final class TrackedCasePage
             'groundsMax' => Submission::DESCRIPTION_MAX,
             'grounds' => CitizenCaseActions::APPEAL_GROUNDS,
             'fileMb' => intdiv(EvidenceLimits::MAX_BYTES, 1024 * 1024),
+            // The recorder only while the D13 flag is on (ADR-0038; issue #971).
+            'voiceNotes' => $flags->on(CitizenFlags::VOICE_NOTES),
+            'voiceMinutes' => intdiv(EvidenceLimits::MAX_VOICE_NOTE_SECONDS, 60),
+            'voiceSeconds' => EvidenceLimits::MAX_VOICE_NOTE_SECONDS,
             'checkinMin' => RetaliationCheckins::DESCRIPTION_MIN,
             'webChannels' => TrackedCaseNotices::WEB_CHANNELS,
             'rightKinds' => SubjectRequests::RIGHTS,

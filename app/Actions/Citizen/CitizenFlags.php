@@ -14,13 +14,17 @@ use Illuminate\Support\Facades\DB;
  *   (screen A28), and the links to the page.
  * - citizen.fayda_sign_in: sign-in with Fayda (screen A05), which counts
  *   as not set up while the flag is off.
- * - intake.voice_notes is checked by citizen.add_evidence itself (#963).
+ * - intake.voice_notes: citizen.add_evidence itself refuses a voice note
+ *   while it is off (#963); the case page shows the recorder only while it
+ *   is on (screen A16; ADR-0038; issue #971).
  */
 final class CitizenFlags
 {
     public const STATISTICS = 'public.statistics';
 
     public const FAYDA_SIGN_IN = 'citizen.fayda_sign_in';
+
+    public const VOICE_NOTES = 'intake.voice_notes';
 
     public function on(string $key): bool
     {

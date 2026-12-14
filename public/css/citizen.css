@@ -440,3 +440,25 @@ form[aria-busy="true"] button[data-label] { cursor: progress; opacity: .8; }
   body { background: #FFFFFF; color: #000000; }
   .counter, .upload-progress, [data-outbox] { display: none; }
 }
+
+/* The voice note recorder (A16; ADR-0038; issue #971): shown by the script only where the browser can record. */
+.recorder {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    margin: 0 0 1rem;
+}
+
+.recorder[hidden],
+.recorder audio[hidden] {
+    display: none;
+}
+
+.recorder audio {
+    width: 100%;
+}
+
+.recorder-time {
+    font-variant-numeric: tabular-nums;
+}

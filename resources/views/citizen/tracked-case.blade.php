@@ -228,6 +228,37 @@
                     @if ((! $files['open'] || $files['added'] >= $files['cap']) && $errors->has($field))
                         <p class="notice notice-warn" role="alert" data-files="error">{{ $errors->first($field) }}</p>
                     @endif
+                    {{-- A voice note (ADR-0038; issue #971): a file field anyone can use, and a recorder the script shows where the browser can record. --}}
+                    @php($voice = \App\Http\Controllers\Citizen\TrackedCaseEvidence::field($case['id'], \App\Domain\Evidence\EvidenceKind::VoiceNote))
+                    @if ($voiceNotes && $files['open'] && $files['added'] < $files['cap'])
+                        <form class="form voice" method="post" enctype="multipart/form-data" action="{{ route('citizen.track.evidence', ['case' => $case['id']]) }}" data-files="voice" data-upload data-resumable="{{ route('citizen.track.uploads', ['case' => $case['id']]) }}" data-waiting="{{ __('site.outbox.file_waiting') }}">
+                            @csrf
+                            @include('citizen.form-key')
+                            <input type="hidden" name="kind" value="voice_note">
+                            <h3>{{ __('track.voice.title') }}</h3>
+                            <p class="notice notice-warn" data-voice="warning">{{ __('track.voice.warning') }}</p>
+                            <div class="field">
+                                <label class="option"><input type="checkbox" name="understood" value="1" required data-voice="understood"> {{ __('track.voice.understood') }}</label>
+                            </div>
+                            <div class="recorder" hidden data-recorder data-seconds="{{ $voiceSeconds }}" data-record="{{ __('track.voice.record') }}" data-stop="{{ __('track.voice.stop') }}" data-again="{{ __('track.voice.again') }}" data-recording="{{ __('track.voice.recording') }}" data-recorded="{{ __('track.voice.recorded') }}" data-limit="{{ __('track.voice.limit') }}" data-denied="{{ __('track.voice.denied') }}" data-tick="{{ __('track.voice.understood_needed') }}">
+                                <button class="button button-quiet" type="button" data-recorder-action>{{ __('track.voice.record') }}</button>
+                                <span class="recorder-time" data-recorder-time>0:00</span>
+                                <audio controls preload="none" hidden data-recorder-play></audio>
+                                <p class="hint" role="status" data-recorder-status></p>
+                            </div>
+                            <div class="field">
+                                <label for="{{ $voice }}-file">{{ __('track.voice.label') }}</label>
+                                <input id="{{ $voice }}-file" type="file" name="file" accept="audio/*" required aria-describedby="{{ $voice }}-hint{{ $errors->has($voice) ? ' '.$voice.'-error' : '' }}"@if ($errors->has($voice)) aria-invalid="true"@endif>
+                                <p class="hint" id="{{ $voice }}-hint">{{ __('track.voice.hint', ['minutes' => $voiceMinutes, 'mb' => $fileMb]) }}</p>
+                                @error($voice)
+                                    <p class="error" id="{{ $voice }}-error" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <button class="button" type="submit">{{ __('track.voice.send') }}</button>
+                        </form>
+                    @elseif ($errors->has($voice))
+                        <p class="notice notice-warn" role="alert" data-voice="error">{{ $errors->first($voice) }}</p>
+                    @endif
                 </div>
                 @php($checkins = $case['checkins'])
                 @if ($checkins['until'] !== null || $checkins['list'] !== [])

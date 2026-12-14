@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\AccountSessions;
+use App\Actions\Citizen\CitizenFlags;
 use App\Actions\Citizen\FilingQuestions;
 use App\Actions\Citizen\ProofOfWork;
 use App\Actions\Citizen\ReceiptCopies;
@@ -13,6 +14,7 @@ use App\Actions\Intake\RegisterCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
+use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Identity\NotSignedIn;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ContactAddress;
@@ -141,7 +143,7 @@ final class FilingWizard
         return redirect()->route(self::next(self::draft($request)));
     }
 
-    public function what(Request $request): Response|RedirectResponse
+    public function what(Request $request, CitizenFlags $flags): Response|RedirectResponse
     {
         $draft = self::draft($request);
         if (($before = self::before($draft, 'what')) !== null) {
@@ -152,6 +154,9 @@ final class FilingWizard
             'draft' => $draft,
             'languages' => Submission::TEXT_LANGUAGES,
             'max' => Submission::DESCRIPTION_MAX,
+            // No sound is held before the case exists: a voice note goes on the case page (ADR-0038; Q286).
+            'voiceNotes' => $flags->on(CitizenFlags::VOICE_NOTES),
+            'voiceMinutes' => intdiv(EvidenceLimits::MAX_VOICE_NOTE_SECONDS, 60),
         ]);
     }
 

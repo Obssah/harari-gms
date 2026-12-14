@@ -14,6 +14,9 @@
             <div class="field">
                 <label for="description">{{ __('filing.what.description') }}</label>
                 <p class="hint" id="description-hint">{{ __('filing.what.description_hint', ['max' => number_format($max)]) }}</p>
+                @if ($voiceNotes)
+                    <p class="hint" data-filing="voice-later">{{ __('filing.what.voice_later', ['minutes' => $voiceMinutes]) }}</p>
+                @endif
                 <textarea id="description" name="description" rows="10" maxlength="{{ $max }}" required aria-describedby="description-hint" aria-invalid="{{ $errors->has('description') ? 'true' : 'false' }}">{{ old('description', $draft['description'] ?? '') }}</textarea>
                 @error('description')
                     <p class="error" role="alert">{{ $message }}</p>

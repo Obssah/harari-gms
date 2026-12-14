@@ -808,5 +808,20 @@
     "filing.receipt.excluded": "",
     "track.office": "",
     "track.office_excluded": "",
-    "api.statistics.off": ""
+    "api.statistics.off": "",
+    "track.voice.title": "",
+    "track.voice.warning": "",
+    "track.voice.understood": "",
+    "track.voice.understood_needed": "",
+    "track.voice.record": "",
+    "track.voice.stop": "",
+    "track.voice.again": "",
+    "track.voice.recording": "",
+    "track.voice.recorded": "",
+    "track.voice.limit": "",
+    "track.voice.denied": "",
+    "track.voice.label": "",
+    "track.voice.hint": "",
+    "track.voice.send": "",
+    "filing.what.voice_later": ""
 }
