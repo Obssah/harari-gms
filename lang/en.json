@@ -762,5 +762,6 @@
     "site.error.other.title": "This request could not be handled",
     "site.error.other.text": "Go back and try again, or start from the home page.",
     "site.error.track": "Open your grievance with its receipt and PIN",
-    "site.error.hint": "If this keeps happening, call the grievance hotline and tell them the error code."
+    "site.error.hint": "If this keeps happening, call the grievance hotline and tell them the error code.",
+    "site.danger_region": "Emergency help"
 }

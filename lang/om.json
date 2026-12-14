@@ -762,5 +762,6 @@
     "site.error.other.title": "",
     "site.error.other.text": "",
     "site.error.track": "",
-    "site.error.hint": ""
+    "site.error.hint": "",
+    "site.danger_region": ""
 }

@@ -11,11 +11,11 @@
 <body>
     {{-- The citizen pages' frame (screens A01–A30; ADR-0021): a text wordmark only until the emblem may be used (Q02). --}}
     <a class="skip" href="#main">{{ __('site.skip') }}</a>
-    <div class="danger-strip">
+    <aside class="danger-strip" aria-label="{{ __('site.danger_region') }}">
         <div class="wrap">
             <p>{{ __('site.danger') }} <a href="{{ route('citizen.emergency') }}">{{ __('site.emergency_link') }}</a></p>
         </div>
-    </div>
+    </aside>
     <header class="site-header">
         <div class="wrap">
             <a class="wordmark" href="{{ route('citizen.home') }}">

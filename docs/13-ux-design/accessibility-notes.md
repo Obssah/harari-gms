@@ -16,6 +16,7 @@
 ## Automated results (26 Nov 2026)
 - **axe-core 4.10 (WCAG 2.0/2.1/2.2 A + AA rules):** **0 violations** across all 97 screens in English, Amharic, Afaan Oromoo and Harari (`tests/prototype/axe-scan.js`).
 - **Layout:** 97 screens × 4 languages × 2 widths (1366 px, 360 px) = 776 renders. 0 horizontal overflow, 0 console errors, 0 missing translation keys, **0 external network requests** (`tests/prototype/check-screens.js`).
+- **Result (14 Dec 2026, #896): the built citizen site.** axe-core 4.10.2 (WCAG 2.0, 2.1 and 2.2 A and AA, and best practice) over the citizen site at 360 px, light and dark, English and Amharic. The pages checked: home, the ways to file, emergency, referrals, rights and its pages, walk-in, statistics, stories, open data, the filing wizard from its first step to the receipt (plus a step with errors), tracking, the tracked grievance, phone sign-in, My grievances, account details and the 404 page. It found one problem, on every page: the danger strip sat outside any landmark (best practice "region"). The strip is now a labelled `aside`, and a second sweep found 0 violations (`tests/Feature/Citizen/CitizenLandmarksTest.php` keeps it so). Not covered yet: Afaan Oromoo and Harari, whose texts fall back to Amharic until translated, and the manual checks below.
 
 ## Still to do (Phase 2)
 - Manual screen-reader testing (TalkBack on Android, NVDA) in Amharic and Afaan Oromoo, with native speakers.
