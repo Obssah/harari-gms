@@ -315,3 +315,68 @@ All are **⚠ needs legal confirmation**. Each one is set out in full, with its 
 | LQ-19 | Legal validity of electronic notices and letters (1205/2020) | Letter generator |
 | LQ-20 | Are civil servants' own grievances in scope? | Scope |
 | LQ-21 | Criminal allegations, political opinion and religion as sensitive data | Data classification |
+
+## Decisions of 2026-12-14 (obssa)
+
+`obssa`, who approves the gates, asked to "go with the suggestion as an expert" on the open questions. So for each question below, **its working assumption is now the project's decision**. The rows above are not edited (they are insert-only); this section records the change.
+
+- **Why this is safe:** the code was already built on these working assumptions, so nothing changes in behaviour.
+- **What a decision here means:** most of them are settings an administrator can still change in the consoles (SLA numbers in D05/D06, budgets, texts, lists). A later change of mind is a new question or ADR, not an edit here.
+- **Mobile app:** the app is built after the first release (ADR-0031, accepted the same day; Q222). The questions about the app (for example Q20, the direct APK download) are decided as their assumptions say, and are looked at again when the app work starts.
+
+**Decided, 233 questions:** Q08, Q10, Q12, Q15, Q16, Q17, Q18, Q12a, Q20, Q21, Q25, Q26, Q34, Q32, Q35, Q36, Q37, Q39, Q41, Q42, Q43, Q44, Q45, Q46, Q47, Q49, Q50, Q51, Q52, Q53, Q54, Q55, Q56, Q57, Q58, Q59, Q60, Q61, Q62, Q63, Q64, Q65, Q66, Q67, Q68, Q69, Q70, Q71, Q72, Q73, Q74, Q75, Q76, Q77, Q78, Q79, Q80, Q81, Q82, Q83, Q84, Q85, Q86, Q87, Q88, Q89, Q90, Q91, Q92, Q93, Q94, Q95, Q96, Q97, Q98, Q99, Q100, Q101, Q102, Q103, Q104, Q105, Q106, Q107, Q109, Q110, Q111, Q112, Q114, Q115, Q116, Q117, Q118, Q119, Q121, Q122, Q123, Q124, Q125, Q126, Q128, Q129, Q130, Q132, Q133, Q134, Q136, Q137, Q138, Q139, Q140, Q141, Q142, Q143, Q144, Q145, Q146, Q147, Q148, Q149, Q150, Q151, Q154, Q156, Q157, Q158, Q159, Q161, Q162, Q163, Q164, Q166, Q167, Q168, Q169, Q170, Q171, Q172, Q173, Q174, Q175, Q176, Q177, Q178, Q179, Q180, Q181, Q183, Q185, Q186, Q187, Q188, Q189, Q191, Q192, Q193, Q194, Q195, Q196, Q197, Q198, Q200, Q201, Q202, Q203, Q204, Q205, Q206, Q207, Q208, Q209, Q210, Q211, Q212, Q213, Q214, Q215, Q216, Q217, Q218, Q219, Q220, Q221, Q223, Q224, Q225, Q226, Q227, Q228, Q229, Q230, Q232, Q233, Q234, Q235, Q236, Q237, Q238, Q239, Q240, Q241, Q242, Q243, Q244, Q245, Q246, Q247, Q248, Q249, Q250, Q251, Q252, Q253, Q254, Q255, Q256, Q257, Q258, Q259, Q260, Q261, Q262, Q263, Q265, Q266, Q267, Q268, Q269, Q270, Q271, Q272, Q273, Q274.
+
+**Already answered by the client:** Q27, Q222.
+
+**Still open, 48 questions.** These need something the project cannot decide for the client: a fact, a person, money, a permission, the law or NIDP. Each keeps its working assumption until it is answered.
+
+| Needs | Question | What is needed |
+|---|---|---|
+| Facts and lists only the client holds | Q01 | the original PDF brief |
+| Facts and lists only the client holds | Q05 | the office's mandate and official name |
+| Facts and lists only the client holds | Q06 | the official woreda and kebele list in four languages |
+| Facts and lists only the client holds | Q07 | the bureaus, offices and officials who will be users |
+| Facts and lists only the client holds | Q09 | the hotline and emergency numbers |
+| Facts and lists only the client holds | Q160 | the same numbers, entered in D16 |
+| Facts and lists only the client holds | Q48 | the real referral bodies, names, contacts and hours |
+| Facts and lists only the client holds | Q135 | which offices and kebele desks take walk-in filings |
+| People the client names | Q03 | the Harari translators |
+| People the client names | Q04 | who checks the Afaan Oromoo and Amharic texts |
+| People the client names | Q28 | who staffs the Harari translator queue |
+| People the client names | Q40 | the key custodians and backup-key holders |
+| People the client names | Q131 | who signs off the legal wording of the rights and privacy pages |
+| People the client names | Q199 | who is on call for security alerts |
+| Language facts for the Harari language experts | Q19 | how Harari spelling is distinguished |
+| Language facts for the Harari language experts | Q33 | Harari language details |
+| Money, buying and hosting (client) | Q13 | the SMS aggregator |
+| Money, buying and hosting (client) | Q13a | who owns the short code and sender ID |
+| Money, buying and hosting (client) | Q13b | a framework contract |
+| Money, buying and hosting (client) | Q15a | the hosting provider |
+| Money, buying and hosting (client) | Q15b | the regional server room |
+| Money, buying and hosting (client) | Q15c | DDoS scrubbing |
+| Money, buying and hosting (client) | Q22 | the `.gov.et` domain |
+| Money, buying and hosting (client) | Q30 | the staging server: where, and who pays |
+| Money, buying and hosting (client) | Q38 | whether to buy hardware security keys |
+| Money, buying and hosting (client) | Q182 | which key model, for which roles |
+| Money, buying and hosting (client) | Q184 | the citizen displays for the desks |
+| Permissions the client gives | Q02 | use of the regional emblem, and its official vector |
+| Permissions the client gives | Q29 | where the source code is held |
+| Permissions the client gives | Q31 | reuse of the portals' code |
+| Law (⚠ needs legal confirmation) | Q11 | retention periods |
+| Law (⚠ needs legal confirmation) | Q108 | the retention periods themselves; the bounds and the 30 days are decided |
+| Law (⚠ needs legal confirmation) | Q23 | non-commercial AI model licences |
+| Law (⚠ needs legal confirmation) | Q24 | registration with the ECA as a data controller |
+| Law (⚠ needs legal confirmation) | Q113 | the exemptions from telling data subjects of a breach (LQ-07) |
+| Law (⚠ needs legal confirmation) | Q120 | the response period for each data right |
+| Law (⚠ needs legal confirmation) | Q127 | the licence of the open-data files |
+| Law (⚠ needs legal confirmation) | Q155 | whether a case may be decided without the represented person's consent |
+| Law (⚠ needs legal confirmation) | Q165 | the grounds for not accepting a grievance |
+| Law (⚠ needs legal confirmation) | Q264 | whether officials' names may be shown to the public (with the President's Office); ADR-0035 lists none until it is answered |
+| Fayda (the client with NIDP) | Q14 | relying-party onboarding |
+| Fayda (the client with NIDP) | Q14a | registration on partner.fayda.et |
+| Fayda (the client with NIDP) | Q14b | sandbox credentials |
+| Fayda (the client with NIDP) | Q14c | the Fayda number format |
+| Fayda (the client with NIDP) | Q152 | the web return address for eSignet |
+| Fayda (the client with NIDP) | Q153 | the app's return link |
+| Fayda (the client with NIDP) | Q190 | whether eSignet sends `acr` |
+| Fayda (the client with NIDP) | Q231 | whether eSignet honours `max_age` and sends `auth_time` |

@@ -1,6 +1,6 @@
 # ADR-0035: The citizen may name the official at filing, from the officials an administrator lists for their office, and the case is about them from its first moment
 
-- **Status:** Proposed (2026-12-14). Needs obssa's acceptance. It adds to ADR-0003 and ADR-0022 and supersedes nothing.
+- **Status:** Accepted (obssa, 2026-12-14). It adds to ADR-0003 and ADR-0022 and supersedes nothing.
 - **Date:** 2026-12-14
 - **Deciders:** Obssa
 - **Related:** screen-index.md A09; domain-model.md §5 (exclusion set) and §4; data-model.md §3.1 `cases.case_parties`; staff-console-map.md D01, C05 (reported parties); ADR-0003, ADR-0022; Q35, Q81, Q248; Q264; issue #898

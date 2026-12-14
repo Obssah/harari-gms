@@ -47,6 +47,9 @@ We start clean and **port named parts** from the Harari ITA and President's Offi
 | 2026-12-09 | Two people, two lanes: Lane 1 `obssa`, Lane 2 `Obssah` | `00-collaboration.md` |
 | 2026-12-10 | **Gate 1A approved**; all Phase 1A design documents accepted | `02-design/README.md` |
 | 2026-12-10 | `obssa` takes over Lane 2 and the approvals while `Obssah` is inactive; Phase 1B Lane 1 work (#49 to #85) merged | `00-collaboration.md` |
+| 2026-12-14 | The mobile app ships after the first release (v1.1); the web site, SMS and desk filing carry the launch | ADR-0031 |
+| 2026-12-14 | The citizen may name the official at filing (A09), from officials an administrator lists | ADR-0035 |
+| 2026-12-14 | The working assumptions of 233 open questions become decisions; 48 stay open for the client, the law or NIDP | `00-open-questions.md`, "Decisions of 2026-12-14" |
 
 ## Actions after Gate 0 (`obssa`, with the client)
 1. **Send to the client:**
