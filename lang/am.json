@@ -776,5 +776,6 @@
     "site.offline.calls": "የስልክ ጥሪ ኢንተርኔት አያስፈልገውም",
     "site.outbox.waiting": "ከኢንተርኔት ጋር አልተገናኙም። የጻፉት በዚህ ገጽ ላይ ተቀምጧል፤ ግንኙነቱ ሲመለስ ይላካል። ይህን ገጽ ክፍት ያድርጉት።",
     "site.outbox.sending": "እንደገና ተገናኝተዋል። አሁን እየተላከ ነው።",
-    "site.outbox.busy": "እየተላከ ነው…"
+    "site.outbox.busy": "እየተላከ ነው…",
+    "site.counter.left": "የቀሩ ፊደላት፦ :count"
 }

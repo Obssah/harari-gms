@@ -16,6 +16,9 @@
  *    data-upload is sent by the script, with a progress bar, and the page
  *    then goes where the server says. A lost connection holds the form as
  *    in 2; any other trouble sends the form as the page itself would.
+ * 5. Says how many characters are left in a text box with a limit (A11;
+ *    issue #914). The page already says the limit and the browser stops
+ *    at it; a screen reader hears the count once typing pauses.
  */
 (function () {
     'use strict';
@@ -37,8 +40,14 @@
     var waiting = script.getAttribute('data-waiting') || '';
     var sending = script.getAttribute('data-sending') || '';
     var busy = script.getAttribute('data-busy') || '';
+    var left = script.getAttribute('data-left') || '';
     var held = null;
     var BUSY_FOR = 8000;
+    var HEARD_AFTER = 1000;
+
+    if (left.indexOf(':count') !== -1) {
+        Array.prototype.forEach.call(document.querySelectorAll('textarea[maxlength]'), counter);
+    }
 
     // Before any other handler (the proof-of-work check needs the network too).
     document.addEventListener('submit', function (event) {
@@ -180,5 +189,37 @@
         status.setAttribute('data-outbox', 'waiting');
         status.textContent = waiting;
         held = { form: form, submitter: submitter, status: status };
+    }
+    function counter(box) {
+        var max = parseInt(box.getAttribute('maxlength'), 10);
+        if (!(max > 0) || !box.id) {
+            return;
+        }
+        var shown = document.createElement('p');
+        shown.className = 'hint counter';
+        shown.setAttribute('aria-hidden', 'true');
+        shown.setAttribute('data-counter', box.id);
+        var heard = document.createElement('p');
+        heard.className = 'visually-hidden';
+        heard.setAttribute('role', 'status');
+        box.insertAdjacentElement('afterend', shown);
+        shown.insertAdjacentElement('afterend', heard);
+        var pause = null;
+
+        function show() {
+            var rest = Math.max(max - box.value.length, 0);
+            shown.textContent = left.replace(':count', rest.toLocaleString('en'));
+            shown.classList.toggle('counter-low', rest <= Math.ceil(max / 10));
+            return shown.textContent;
+        }
+
+        show();
+        box.addEventListener('input', function () {
+            var words = show();
+            window.clearTimeout(pause);
+            pause = window.setTimeout(function () {
+                heard.textContent = words;
+            }, HEARD_AFTER);
+        });
     }
 })();

@@ -11,7 +11,7 @@
     <x-locale-meta />
     @if ($offline)
         {{-- Offline support (A30; issues #904, #906; Q267): the service worker that shows the offline page, a form sent with no connection held in the page until it returns, and a form being sent not sent twice (#908). Not on the offline page itself. --}}
-        <script src="{{ asset('js/citizen.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer data-sw="{{ asset('sw.js') }}?{{ http_build_query(['locales' => implode(',', \App\Support\Locale\Locales::all()), 'default' => \App\Support\Locale\Locales::default()]) }}" data-waiting="{{ __('site.outbox.waiting') }}" data-sending="{{ __('site.outbox.sending') }}" data-busy="{{ __('site.outbox.busy') }}"></script>
+        <script src="{{ asset('js/citizen.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer data-sw="{{ asset('sw.js') }}?{{ http_build_query(['locales' => implode(',', \App\Support\Locale\Locales::all()), 'default' => \App\Support\Locale\Locales::default()]) }}" data-waiting="{{ __('site.outbox.waiting') }}" data-sending="{{ __('site.outbox.sending') }}" data-busy="{{ __('site.outbox.busy') }}" data-left="{{ __('site.counter.left') }}"></script>
     @endif
 </head>
 <body>

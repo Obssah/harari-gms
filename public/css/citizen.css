@@ -416,4 +416,6 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 form[aria-busy="true"] button[data-label] { cursor: progress; opacity: .8; }
 
 /* A12: how much of a file has gone (issue #912). */
+.counter { margin-top: var(--s1); }
+.counter-low { color: var(--ink); font-weight: 700; }
 .upload-progress { width: 100%; height: 1rem; accent-color: var(--primary); }

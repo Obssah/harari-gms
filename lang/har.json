@@ -776,5 +776,6 @@
     "site.offline.calls": "",
     "site.outbox.waiting": "",
     "site.outbox.sending": "",
-    "site.outbox.busy": ""
+    "site.outbox.busy": "",
+    "site.counter.left": ""
 }
