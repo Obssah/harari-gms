@@ -587,5 +587,16 @@
     "track.checkins.reported": "",
     "track.checkins.choose_answer": "",
     "track.checkins.say_more": "",
-    "track.checkins.not_now": ""
+    "track.checkins.not_now": "",
+    "track.notices.title": "",
+    "track.notices.none": "",
+    "track.notices.how": "",
+    "track.notices.sms": "",
+    "track.notices.email": "",
+    "track.notices.how_hint": "",
+    "track.notices.discreet": "",
+    "track.notices.discreet_hint": "",
+    "track.notices.save": "",
+    "track.notices.saved": "",
+    "track.notices.invalid": ""
 }

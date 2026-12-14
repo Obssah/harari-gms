@@ -587,5 +587,16 @@
     "track.checkins.reported": "Thank you for telling us. An independent team will look into it as a new grievance, which your receipt and PIN also open.",
     "track.checkins.choose_answer": "Choose no or yes.",
     "track.checkins.say_more": "Say what happened, in a few words at least.",
-    "track.checkins.not_now": "This cannot be done now. Reload the page to see what is open."
+    "track.checkins.not_now": "This cannot be done now. Reload the page to see what is open.",
+    "track.notices.title": "How we tell you about it",
+    "track.notices.none": "We hold no phone number or email for this grievance, so we cannot tell you when it changes. Come back here with your receipt and PIN to check it.",
+    "track.notices.how": "Tell me when something changes, by:",
+    "track.notices.sms": "Text message to the phone number you gave",
+    "track.notices.email": "Email to the address you gave",
+    "track.notices.how_hint": "A notice only says that there is news and gives the notice tag; you read the news here. No text messages between 9 in the evening and 7 in the morning.",
+    "track.notices.discreet": "Discreet notices",
+    "track.notices.discreet_hint": "Notices come from \"Harari Service\" and never say \"grievance\", in case someone else sees your phone or email. Notices already waiting that are not discreet are cancelled.",
+    "track.notices.save": "Save my choices",
+    "track.notices.saved": "Your choices were saved.",
+    "track.notices.invalid": "These choices could not be saved. Reload the page and try again."
 }

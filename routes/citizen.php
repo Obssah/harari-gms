@@ -37,6 +37,7 @@ use App\Http\Controllers\Citizen\TrackedCaseActions;
 use App\Http\Controllers\Citizen\TrackedCaseCheckins;
 use App\Http\Controllers\Citizen\TrackedCaseEvidence;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
+use App\Http\Controllers\Citizen\TrackedCaseNotices;
 use App\Http\Controllers\Citizen\TrackedCasePage;
 use App\Http\Controllers\Citizen\TrackPage;
 use App\Http\Controllers\Citizen\TransparencyPages;
@@ -153,6 +154,8 @@ Route::prefix('{locale}')
                 // Retaliation check-ins after closure (screen A24; issue #870; Q124, Q250).
                 Route::post('checkins', [TrackedCaseCheckins::class, 'choose'])->name('citizen.track.checkins');
                 Route::post('checkins/{after}', [TrackedCaseCheckins::class, 'answer'])->whereIn('after', ['30', '90', '180'])->name('citizen.track.checkin');
+                // How the filer is told about the case (screen A26; issue #872; Q251).
+                Route::post('notices', TrackedCaseNotices::class)->name('citizen.track.notices');
             });
         });
     });

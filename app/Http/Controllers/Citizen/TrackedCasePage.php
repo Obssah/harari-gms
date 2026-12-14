@@ -6,6 +6,7 @@ use App\Actions\Citizen\CaseChoices;
 use App\Actions\Citizen\CaseFiles;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\RetaliationCheckins;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
@@ -44,12 +45,16 @@ use Illuminate\Http\Response;
  * check-in with its day, a form for the one that is due, and the
  * reference of any follow-up case a "yes" opened.
  *
+ * And how the filer is told about it (A26; issue #872; Q251): SMS or
+ * email to the contact sealed with the case, when there is one, and
+ * discreet mode. Never the contact itself.
+ *
  * Once the proofs end, or none of them opens a case any more, the
  * session forgets them and the filer is sent back to the form.
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, LetterComposer $composer): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -60,7 +65,8 @@ final class TrackedCasePage
                     + self::thread($messages->list($caseId, $proof), $messages->openRequest($caseId, $proof), $composer, $locale)
                     + ['choices' => self::choices($choices->handle($caseId, $proof), $composer, $locale)]
                     + ['files' => $files->handle($caseId, $proof)]
-                    + ['checkins' => self::checkins($checkins->until($caseId, $proof), $checkins->list($caseId, $proof), $composer, $locale)];
+                    + ['checkins' => self::checkins($checkins->until($caseId, $proof), $checkins->list($caseId, $proof), $composer, $locale)]
+                    + ['notices' => $notices->get($caseId, $proof)];
             } catch (CaseNotFound) {
                 continue;
             }
@@ -81,6 +87,7 @@ final class TrackedCasePage
             'grounds' => CitizenCaseActions::APPEAL_GROUNDS,
             'fileMb' => intdiv(EvidenceLimits::MAX_BYTES, 1024 * 1024),
             'checkinMin' => RetaliationCheckins::DESCRIPTION_MIN,
+            'webChannels' => TrackedCaseNotices::WEB_CHANNELS,
         ]);
     }
 

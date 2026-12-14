@@ -1,4 +1,4 @@
-{{-- Screens A12, A17-A19, A21, A22, A24: the grievance as its filer sees it, what they may do now, the files they added, the retaliation check-ins, and the thread with the office (issues #846, #848, #850, #868, #870; Q238-Q240, Q249, Q250). Texts keep their own language. --}}
+{{-- Screens A12, A17-A19, A21, A22, A24, A26: the grievance as its filer sees it, what they may do now, the files they added, the retaliation check-ins, how they are told, and the thread with the office (issues #846, #848, #850, #868, #870, #872; Q238-Q240, Q249-Q251). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -233,6 +233,39 @@
                         @endif
                     </div>
                 @endif
+                @php($notices = $case['notices'])
+                @php($offered = array_values(array_intersect($webChannels, $notices['available'])))
+                @php($field = 'notices-'.$case['id'])
+                <div class="notices" id="notices-{{ $case['id'] }}" data-case="notices">
+                    <h2>{{ __('track.notices.title') }}</h2>
+                    @if (session(\App\Http\Controllers\Citizen\TrackedCaseNotices::SAVED) === $case['id'])
+                        <p class="notice notice-ok" role="status" data-notices="saved">{{ __('track.notices.saved') }}</p>
+                    @endif
+                    @if ($offered === [])
+                        <p data-notices="none">{{ __('track.notices.none') }}</p>
+                    @else
+                        <form class="form" method="post" action="{{ route('citizen.track.notices', ['case' => $case['id']]) }}" data-notices="form">
+                            @csrf
+                            <fieldset class="field">
+                                <legend>{{ __('track.notices.how') }}</legend>
+                                <div class="options">
+                                    @foreach ($offered as $channel)
+                                        <label class="option"><input type="checkbox" name="channels[]" value="{{ $channel }}" @checked(in_array($channel, $notices['channels'], true))> {{ __('track.notices.'.$channel) }}</label>
+                                    @endforeach
+                                </div>
+                                <p class="hint">{{ __('track.notices.how_hint') }}</p>
+                            </fieldset>
+                            <div class="field">
+                                <label class="option"><input type="checkbox" name="discreet" value="1" @checked($notices['discreet'])> {{ __('track.notices.discreet') }}</label>
+                                <p class="hint">{{ __('track.notices.discreet_hint') }}</p>
+                            </div>
+                            @error($field)
+                                <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
+                            @enderror
+                            <button class="button" type="submit">{{ __('track.notices.save') }}</button>
+                        </form>
+                    @endif
+                </div>
                 <div class="thread" data-case="thread">
                     <h2>{{ __('track.messages') }}</h2>
                     @if (session(\App\Http\Controllers\Citizen\TrackedCaseMessages::SENT) === 'message-'.$case['id'])
