@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Analytics\PublicStatistics;
+use App\Actions\Citizen\CitizenFlags;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -17,8 +18,13 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 final class StatisticsController
 {
-    public function __invoke(Request $request, PublicStatistics $statistics): SymfonyResponse
+    public function __invoke(Request $request, PublicStatistics $statistics, CitizenFlags $flags): SymfonyResponse
     {
+        // Served only while the D13 flag public.statistics is on (Q93; issue #965).
+        if (! $flags->on(CitizenFlags::STATISTICS)) {
+            return NoStore::json(['message' => __('api.statistics.off')], 404);
+        }
+
         /** @var array{from?: ?string, to?: ?string, by?: ?string} $input */
         $input = $request->validate([
             'from' => ['nullable', 'date_format:Y-m'],

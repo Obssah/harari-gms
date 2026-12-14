@@ -19,7 +19,17 @@ const WFS_WEB_RETURN = 'https://gms.example.et/fayda/return';
 
 const WFS_APP_RETURN = 'et.gov.harari.gms://sign-in/fayda';
 
+/** Turns citizen.fayda_sign_in on, as an administrator does in D13: the flag is off at launch (Q93). */
+function wfsFlagOn(): void
+{
+    DB::update(
+        "UPDATE config.feature_flags SET enabled = true, changed_by = ?, changed_at = now() WHERE key = 'citizen.fayda_sign_in'",
+        [test()->staff('Administrator Wfs')],
+    );
+}
+
 beforeEach(function () {
+    wfsFlagOn();
     config([
         'gms.proof_of_work.mode' => 'off',
         'gms.fayda.redirect_uri' => WFS_APP_RETURN,

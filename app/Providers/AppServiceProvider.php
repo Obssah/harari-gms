@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\Audit\RecordRateLimitReached;
+use App\Actions\Citizen\CitizenFlags;
 use App\Events\RateLimitReached;
 use App\Support\Health\HealthChecks;
 use App\Support\Locale\FallbackTranslator;
@@ -10,12 +11,16 @@ use App\Support\Locale\GmsMessageSelector;
 use App\Support\Logging\ScrubbingLogProcessor;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Log\ContextLogProcessor;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Translation\Translator;
+use Illuminate\View\View as ViewInstance;
+use PDOException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -46,6 +51,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         HealthChecks::register();
+
+        // The links to the statistics page, only while the D13 flag
+        // public.statistics is on (Q93; issue #965). A page drawn while the
+        // database cannot answer, such as an error page, shows no link.
+        View::composer(['components.citizen.layout', 'citizen.stories', 'citizen.open-data'], function (ViewInstance $view): void {
+            try {
+                $shown = app(CitizenFlags::class)->on(CitizenFlags::STATISTICS);
+            } catch (QueryException|PDOException) {
+                $shown = false;
+            }
+            $view->with('statisticsShown', $shown);
+        });
 
         // The citizen API's backstop limits (issue #110; ADR-0014). The
         // edge limits each client; the citizen site never sees the client's

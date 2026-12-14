@@ -30,7 +30,9 @@
         <nav class="page-list" aria-labelledby="more-heading" data-open-data="more">
             <h2 id="more-heading">{{ __('stats.more') }}</h2>
             <ul>
-                <li><a href="{{ route('citizen.statistics') }}">{{ __('stats.title') }}</a></li>
+                @if ($statisticsShown)
+                    <li><a href="{{ route('citizen.statistics') }}">{{ __('stats.title') }}</a></li>
+                @endif
                 <li><a href="{{ route('citizen.stories') }}">{{ __('stories.title') }}</a></li>
             </ul>
         </nav>

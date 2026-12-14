@@ -76,7 +76,17 @@ function fsiSql(string $role, string $sql, array $bindings = []): ?string
     });
 }
 
+/** Turns citizen.fayda_sign_in on, as an administrator does in D13: the flag is off at launch (Q93). */
+function fsiFlagOn(): void
+{
+    DB::update(
+        "UPDATE config.feature_flags SET enabled = true, changed_by = ?, changed_at = now() WHERE key = 'citizen.fayda_sign_in'",
+        [test()->staff('Administrator Fsi')],
+    );
+}
+
 beforeEach(function () {
+    fsiFlagOn();
     config(['gms.fayda.redirect_uri' => FSI_REDIRECT]);
     app()->instance(FaydaClient::class, new FakeFaydaClient);
 });

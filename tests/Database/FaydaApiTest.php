@@ -50,7 +50,17 @@ function fapAccounts(): array
     return $rows;
 }
 
+/** Turns citizen.fayda_sign_in on, as an administrator does in D13: the flag is off at launch (Q93). */
+function fapFlagOn(): void
+{
+    DB::update(
+        "UPDATE config.feature_flags SET enabled = true, changed_by = ?, changed_at = now() WHERE key = 'citizen.fayda_sign_in'",
+        [test()->staff('Administrator Fap')],
+    );
+}
+
 beforeEach(function () {
+    fapFlagOn();
     config(['gms.fayda.redirect_uri' => FAP_REDIRECT]);
     app()->instance(FaydaClient::class, new FakeFaydaClient);
 });

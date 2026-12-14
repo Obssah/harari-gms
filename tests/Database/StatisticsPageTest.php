@@ -38,6 +38,19 @@ function stpGet(string $uri): TestResponse
     return test()->asRole('gms_citizen', null, fn () => test()->get($uri));
 }
 
+/** Turns public.statistics on, as an administrator does in D13: the flag is off at launch (Q93). */
+function stpFlagOn(): void
+{
+    DB::update(
+        "UPDATE config.feature_flags SET enabled = true, changed_by = ?, changed_at = now() WHERE key = 'public.statistics'",
+        [test()->staff('Administrator Stp')],
+    );
+}
+
+beforeEach(function () {
+    stpFlagOn();
+});
+
 it('gives the last 12 complete months, newest first, as Gregorian month names', function () {
     $months = StatisticsPage::months();
     [$year, $number] = array_map(intval(...), explode('-', $months[0]));

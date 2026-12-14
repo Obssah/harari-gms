@@ -807,5 +807,6 @@
     "filing.official.change": "ኃላፊውን ይቀይሩ",
     "filing.receipt.excluded": "የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።",
     "track.office": "የሚመለከተው ቢሮ፦",
-    "track.office_excluded": "የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።"
+    "track.office_excluded": "የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።",
+    "api.statistics.off": "የሕዝብ ስታቲስቲክስ ገና አልታተመም።"
 }

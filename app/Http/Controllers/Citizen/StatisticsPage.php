@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Analytics\PublicStatistics;
+use App\Actions\Citizen\CitizenFlags;
 use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Letters\LetterComposer;
 use Carbon\CarbonImmutable;
@@ -22,8 +23,11 @@ final class StatisticsPage
 {
     public const MONTHS = 12;
 
-    public function __invoke(Request $request, PublicStatistics $statistics, LetterComposer $composer): Response
+    public function __invoke(Request $request, PublicStatistics $statistics, LetterComposer $composer, CitizenFlags $flags): Response
     {
+        // Shown only while the D13 flag public.statistics is on (Q93; issue #965).
+        abort_unless($flags->on(CitizenFlags::STATISTICS), 404);
+
         $locale = app()->getLocale();
         $by = $request->query('by');
         $by = is_string($by) && in_array($by, PublicStatistics::GROUPINGS, true) ? $by : 'region';

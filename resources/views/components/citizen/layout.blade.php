@@ -47,7 +47,9 @@
                 <li><a href="{{ route('citizen.page', ['page' => 'privacy']) }}">{{ __('site.privacy_link') }}</a></li>
                 <li><a href="{{ route('citizen.page', ['page' => 'help']) }}">{{ __('site.help_link') }}</a></li>
                 <li><a href="{{ route('citizen.page', ['page' => 'accessibility']) }}">{{ __('site.accessibility_link') }}</a></li>
-                <li><a href="{{ route('citizen.statistics') }}">{{ __('site.statistics_link') }}</a></li>
+                @if ($statisticsShown)
+                    <li><a href="{{ route('citizen.statistics') }}">{{ __('site.statistics_link') }}</a></li>
+                @endif
             </ul>
         </div>
     </footer>

@@ -46,6 +46,7 @@ final class FaydaSignIn
         private readonly StringEncrypter $encrypter,
         private readonly KeyManager $keys,
         private readonly FieldCipher $fields,
+        private readonly CitizenFlags $flags,
     ) {}
 
     /**
@@ -119,12 +120,15 @@ final class FaydaSignIn
         return new AccountSession($row->account_id, $row->session_id, $token, new DateTimeImmutable($row->expires_at), 0);
     }
 
-    /** Whether Fayda sign-in can be offered: set up, with an address to come back to. */
+    /**
+     * Whether Fayda sign-in can be offered: set up, with an address to come
+     * back to, and turned on in D13 (citizen.fayda_sign_in; Q93; issue #965).
+     */
     public function offered(bool $web = false): bool
     {
         $uri = config($web ? 'gms.fayda.web_redirect_uri' : 'gms.fayda.redirect_uri');
 
-        return $this->fayda->isConfigured() && is_string($uri) && $uri !== '';
+        return $this->fayda->isConfigured() && is_string($uri) && $uri !== '' && $this->flags->on(CitizenFlags::FAYDA_SIGN_IN);
     }
 
     private function redirectUri(bool $web): string
@@ -132,6 +136,9 @@ final class FaydaSignIn
         $uri = config($web ? 'gms.fayda.web_redirect_uri' : 'gms.fayda.redirect_uri');
         if (! $this->fayda->isConfigured() || ! is_string($uri) || $uri === '') {
             throw new FaydaUnavailable('Fayda sign-in is not set up.');
+        }
+        if (! $this->flags->on(CitizenFlags::FAYDA_SIGN_IN)) {
+            throw new FaydaUnavailable('Fayda sign-in is turned off.');
         }
 
         return $uri;
