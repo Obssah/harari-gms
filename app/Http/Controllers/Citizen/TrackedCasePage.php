@@ -7,6 +7,8 @@ use App\Actions\Citizen\CaseChoices;
 use App\Actions\Citizen\CaseFiles;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\CitizenHearings;
+use App\Actions\Citizen\CitizenShutdowns;
 use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\RetaliationCheckins;
@@ -21,6 +23,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * GET /{locale}/track/case (screen A17; issue #846; Q238): each case of
@@ -29,6 +32,12 @@ use Illuminate\Http\Response;
  * the decision, an appeal decision and an early closure, in the
  * citizen's calendar. Never internal states, notes or staff names
  * (ViewCase decides what is shown).
+ *
+ * With them, the case's hearings (when, where, and whether planned, held
+ * or cancelled) and the network shutdowns that paused its time limits
+ * (A17; issue #878; Q134, Q139, Q254), each in the citizen's calendar
+ * with the time of day. Never a hearing's title or outcome, or why a
+ * shutdown was declared.
  *
  * Below each case is its thread with the office (A18; issue #848; Q239):
  * staff shown by role only, and an open question with its own answer
@@ -66,7 +75,7 @@ use Illuminate\Http\Response;
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, EthiopianCalendar $calendar, LetterComposer $composer): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -80,7 +89,8 @@ final class TrackedCasePage
                     + ['checkins' => self::checkins($checkins->until($caseId, $proof), $checkins->list($caseId, $proof), $composer, $locale)]
                     + ['notices' => $notices->get($caseId, $proof)]
                     + ['rights' => self::rights($rights->list($caseId, $proof), $composer, $locale)]
-                    + ['identity' => $seals->takes($caseId, $proof)];
+                    + ['identity' => $seals->takes($caseId, $proof)]
+                    + self::times($hearings->list($caseId, $proof), $shutdowns->list($caseId, $proof), $calendar, $locale);
             } catch (CaseNotFound) {
                 continue;
             }
@@ -106,6 +116,34 @@ final class TrackedCasePage
             'rightsMin' => DataRightsRequests::SUMMARY_MIN,
             'rightsMax' => DataRightsRequests::SUMMARY_MAX,
         ]);
+    }
+
+    /**
+     * The hearings and the shutdown pauses as the page shows them, each
+     * moment in the citizen's calendar with the time of day (Addis Ababa).
+     *
+     * @param  list<array{id: string, starts_at: string, place: ?string, status: string}>  $hearings
+     * @param  list<array{started_at: string, ended_at: ?string, kind: string, note_key: string}>  $shutdowns
+     * @return array{hearings: list<array{on: string, place: ?string, status: string}>, pauses: list<array{from: string, to: ?string, kind: string, note: string}>}
+     */
+    private static function times(array $hearings, array $shutdowns, EthiopianCalendar $calendar, string $locale): array
+    {
+        $at = fn (string $moment): string => $calendar->format(CarbonImmutable::parse($moment), $locale, withTime: true);
+
+        return [
+            'hearings' => array_map(fn (array $hearing): array => [
+                'on' => $at($hearing['starts_at']),
+                'place' => $hearing['place'],
+                'status' => $hearing['status'],
+            ], $hearings),
+            'pauses' => array_map(fn (array $shutdown): array => [
+                'from' => $at($shutdown['started_at']),
+                'to' => $shutdown['ended_at'] === null ? null : $at($shutdown['ended_at']),
+                'kind' => $shutdown['kind'],
+                // A note a translator has not written yet falls back to the kind's own.
+                'note' => Lang::has($shutdown['note_key']) ? $shutdown['note_key'] : 'sla.shutdown.'.$shutdown['kind'],
+            ], $shutdowns),
+        ];
     }
 
     /**

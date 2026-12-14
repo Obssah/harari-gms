@@ -1,4 +1,4 @@
-{{-- Screens A12, A17-A19, A21-A24, A26, A27b: the grievance as its filer sees it, what they may do now, the files they added, the retaliation check-ins, sealing their name on an anonymous grievance, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874, #876; Q238-Q240, Q249-Q253). Texts keep their own language. --}}
+{{-- Screens A12, A17-A19, A21-A24, A26, A27b: the grievance as its filer sees it, with its hearings and shutdown pauses, what they may do now, the files they added, the retaliation check-ins, sealing their name on an anonymous grievance, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874, #876, #878; Q238-Q240, Q249-Q254). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -24,6 +24,36 @@
                     <div class="notice notice-info" data-case="interim">
                         <p>{{ __('track.interim', ['date' => $case['interim']['new_date']]) }}</p>
                         <p lang="{{ $case['interim']['language'] }}">{{ $case['interim']['explanation'] }}</p>
+                    </div>
+                @endif
+                @if ($case['pauses'] !== [])
+                    <div class="notice notice-info pauses" data-case="pauses">
+                        <p><strong>{{ __('track.pauses.title') }}</strong></p>
+                        <ul>
+                            @foreach ($case['pauses'] as $pause)
+                                <li data-pause="{{ $pause['to'] === null ? 'ongoing' : 'ended' }}">
+                                    {{ $pause['to'] === null ? __('track.pauses.since', ['from' => $pause['from']]) : __('track.pauses.between', ['from' => $pause['from'], 'to' => $pause['to']]) }}
+                                    {{ __($pause['note']) }}
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p class="hint">{{ __('track.pauses.hint') }}</p>
+                    </div>
+                @endif
+                @if ($case['hearings'] !== [])
+                    <div class="hearings" data-case="hearings">
+                        <h2>{{ __('track.hearings.title') }}</h2>
+                        <ol class="hearing-list">
+                            @foreach ($case['hearings'] as $hearing)
+                                <li data-hearing="{{ $hearing['status'] }}">
+                                    <p><strong>{{ $hearing['on'] }}</strong> · {{ __('track.hearings.status.'.$hearing['status']) }}</p>
+                                    @if ($hearing['place'] !== null)
+                                        <p>{{ __('track.hearings.place', ['place' => $hearing['place']]) }}</p>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ol>
+                        <p class="hint">{{ __('track.hearings.hint') }}</p>
                     </div>
                 @endif
                 @if ($case['resolution'] !== null)

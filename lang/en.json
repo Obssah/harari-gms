@@ -638,5 +638,18 @@
     "track.identity.name_needed": "Write your name.",
     "track.identity.represented_needed": "Write the name of the person you file for.",
     "track.identity.confirm_needed": "Tick the box to say you understand this cannot be undone.",
-    "track.identity.closed": "This grievance no longer takes a name: it is closed, or it already has one."
+    "track.identity.closed": "This grievance no longer takes a name: it is closed, or it already has one.",
+    "track.pauses.title": "Time limits paused",
+    "track.pauses.between": "From :from to :to.",
+    "track.pauses.since": "Since :from, still going on.",
+    "track.pauses.hint": "While a network shutdown goes on, the time the office has to answer stops counting.",
+    "track.hearings.title": "Hearings",
+    "track.hearings.place": "Where: :place",
+    "track.hearings.status.planned": "planned",
+    "track.hearings.status.held": "held",
+    "track.hearings.status.cancelled": "cancelled",
+    "track.hearings.hint": "Times are Addis Ababa time on the 24-hour clock. If you cannot come, write to the office below.",
+    "sla.shutdown.internet": "Cause: an internet shutdown in the region.",
+    "sla.shutdown.sms": "Cause: a text-message shutdown in the region.",
+    "sla.shutdown.both": "Cause: an internet and text-message shutdown in the region."
 }

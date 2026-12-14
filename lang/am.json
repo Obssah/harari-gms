@@ -638,5 +638,18 @@
     "track.identity.name_needed": "ስምዎን ይጻፉ።",
     "track.identity.represented_needed": "ወክለው የሚያቀርቡለትን ሰው ስም ይጻፉ።",
     "track.identity.confirm_needed": "ይህ ሊቀለበስ እንደማይችል መረዳትዎን ለማሳየት ሳጥኑን ምልክት ያድርጉ።",
-    "track.identity.closed": "ይህ ቅሬታ ከእንግዲህ ስም አይቀበልም፦ ተዘግቷል ወይም ስም አለው።"
+    "track.identity.closed": "ይህ ቅሬታ ከእንግዲህ ስም አይቀበልም፦ ተዘግቷል ወይም ስም አለው።",
+    "track.pauses.title": "የጊዜ ገደቦች ቆመዋል",
+    "track.pauses.between": "ከ:from እስከ :to።",
+    "track.pauses.since": "ከ:from ጀምሮ፤ አሁንም ቀጥሏል።",
+    "track.pauses.hint": "የኔትወርክ መቋረጥ እስካለ ድረስ ጽሕፈት ቤቱ ምላሽ ለመስጠት ያለው ጊዜ አይቆጠርም።",
+    "track.hearings.title": "ችሎቶች",
+    "track.hearings.place": "ቦታ፦ :place",
+    "track.hearings.status.planned": "ታቅዷል",
+    "track.hearings.status.held": "ተካሂዷል",
+    "track.hearings.status.cancelled": "ተሰርዟል",
+    "track.hearings.hint": "ሰዓቶቹ በአዲስ አበባ ሰዓት በ24 ሰዓት አቆጣጠር ናቸው። መምጣት ካልቻሉ ከታች ለጽሕፈት ቤቱ ይጻፉ።",
+    "sla.shutdown.internet": "ምክንያት፦ በክልሉ የኢንተርኔት መቋረጥ።",
+    "sla.shutdown.sms": "ምክንያት፦ በክልሉ የጽሑፍ መልእክት መቋረጥ።",
+    "sla.shutdown.both": "ምክንያት፦ በክልሉ የኢንተርኔትና የጽሑፍ መልእክት መቋረጥ።"
 }

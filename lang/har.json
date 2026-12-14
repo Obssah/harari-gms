@@ -638,5 +638,18 @@
     "track.identity.name_needed": "",
     "track.identity.represented_needed": "",
     "track.identity.confirm_needed": "",
-    "track.identity.closed": ""
+    "track.identity.closed": "",
+    "track.pauses.title": "",
+    "track.pauses.between": "",
+    "track.pauses.since": "",
+    "track.pauses.hint": "",
+    "track.hearings.title": "",
+    "track.hearings.place": "",
+    "track.hearings.status.planned": "",
+    "track.hearings.status.held": "",
+    "track.hearings.status.cancelled": "",
+    "track.hearings.hint": "",
+    "sla.shutdown.internet": "",
+    "sla.shutdown.sms": "",
+    "sla.shutdown.both": ""
 }
