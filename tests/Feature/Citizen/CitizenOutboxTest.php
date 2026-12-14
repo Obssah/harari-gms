@@ -50,3 +50,13 @@ it('loads on an error page too, so a form on any page is held', function () {
     expect((string) $this->get('/en/no-such-page')->assertNotFound()->getContent())
         ->toContain('<script src="'.asset('js/citizen.js').'" nonce="');
 });
+
+it('says a held form in its own words when it has them, as a file form does (#928)', function () {
+    $script = obxScript();
+
+    expect(substr_count($script, "form.getAttribute('data-waiting') || waiting"))->toBe(2);
+    foreach (['en', 'am'] as $locale) {
+        expect(__('site.outbox.file_waiting', [], $locale))->not->toBe('site.outbox.file_waiting')
+            ->not->toBe(__('site.outbox.waiting', [], $locale));
+    }
+});

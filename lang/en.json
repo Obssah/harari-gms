@@ -778,5 +778,6 @@
     "site.outbox.sending": "Connected again. Sending now.",
     "site.outbox.busy": "Sending…",
     "site.counter.left": "Characters left: :count",
-    "track.locked_until": "Too many tries with this receipt. You can try again after :at, Addis Ababa time."
+    "track.locked_until": "Too many tries with this receipt. You can try again after :at, Addis Ababa time.",
+    "site.outbox.file_waiting": "You are offline. Your file will be sent when the connection returns. Keep this page open, and do not choose the file again."
 }

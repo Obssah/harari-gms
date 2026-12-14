@@ -52,7 +52,7 @@ afterEach(function () {
 
 it('marks the file form for the script', function () {
     expect((string) $this->get('/en/track/case')->assertOk()->getContent())
-        ->toContain('data-files="add" data-upload data-resumable="'.url('/en/track/case/'.$this->case.'/uploads').'">');
+        ->toContain('data-files="add" data-upload data-resumable="'.url('/en/track/case/'.$this->case.'/uploads').'" data-waiting="'.e(__('site.outbox.file_waiting', [], 'en')).'">');
 });
 
 it('answers the script with the address, and keeps the message for the page', function () {

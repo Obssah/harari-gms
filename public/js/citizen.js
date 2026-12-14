@@ -204,7 +204,7 @@
         function lost() {
             var status = notice(form);
             status.setAttribute('data-outbox', 'waiting');
-            status.textContent = waiting;
+            status.textContent = form.getAttribute('data-waiting') || waiting;
             var timer = null;
             var again = function () {
                 window.removeEventListener('online', again);
@@ -311,7 +311,8 @@
     function hold(form, submitter) {
         var status = notice(form);
         status.setAttribute('data-outbox', 'waiting');
-        status.textContent = waiting;
+        // A form may say it in its own words, as a file form does (#928).
+        status.textContent = form.getAttribute('data-waiting') || waiting;
         held = { form: form, submitter: submitter, status: status };
     }
 
