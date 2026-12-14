@@ -15,7 +15,7 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 - **Extend**: a new feature or a widened scope.
 - **Challenge**: a priority or scope changed; the reason is in the Note column.
 
-**Totals:** 100 features. MVP 60 · v1.1 34 · Later 5 · Excluded 1. Change vs Gate D: Confirm 56 · Extend 27 · Challenge 17.
+**Totals:** 100 features. MVP 60 · v1.1 33 · Later 6 · Excluded 1. Change vs Gate D: Confirm 56 · Extend 27 · Challenge 17.
 
 **USSD is excluded** (FM-012).
 
@@ -31,7 +31,7 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 | FM-004 | Printable paper intake form for kebele offices, later data entry | MVP | Confirm | MVP | E05 | F52; INT §9 | Shutdown fallback |
 | FM-005 | SMS outbound notifications and OTP (content-free) | MVP | Confirm | MVP | E03 | INT §2; ADR-0013 |  |
 | FM-006 | SMS inbound filing and status check (short code) | v1.1 | Confirm | v1.1 | E01, D16 | INT §2.4; Q13a | Needs a short code on both networks |
-| FM-007 | Telegram bot | **v1.1** | Challenge | v1.1 | E02, D13, D16 | F26; ADR-0016; LQ-03; INT §3 | Limited mode only (content-free notices + coarse status, no filing), and only after legal clearance and written client approval |
+| FM-007 | Telegram bot | **Later** | Challenge | v1.1 | E02, D13, D16 | F26; ADR-0016; ADR-0037; LQ-03; INT §3 | No bot in v1.1 (ADR-0037). Limited mode only (content-free notices + coarse status, no filing), and only after legal clearance and written client approval, starting as an information-only bot |
 | FM-008 | Voice note recording (stored as evidence) | **MVP** | Challenge | v1.1 | A11 | LAI | Recording and storing audio is cheap and helps low-literacy users; only the transcription waits for v1.1 |
 | FM-009 | Speech-to-text of voice notes for staff (Amharic, Oromo) | v1.1 | Confirm | v1.1 | A11, C05 AI panel | F25; LAI §1; ADR-0012 | Harari voice goes to human translators |
 | FM-010 | QR codes at offices linking to the portal with office pre-selected | v1.1 | Extend | — | A09 | F27 | Never pre-fills anything identifying |
@@ -176,7 +176,7 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 | ID | Feature | Gate D → Phase 0 | Why |
 |---|---|---|---|
 | FM-002 | Android-first mobile app (iOS optional) | MVP → **v1.1** | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch |
-| FM-007 | Telegram bot | v1.1 → **v1.1** | Limited mode only (content-free notices + coarse status, no filing), and only after legal clearance and written client approval |
+| FM-007 | Telegram bot | v1.1 → **Later** | No bot in v1.1 (ADR-0037). Limited mode only (content-free notices + coarse status, no filing), and only after legal clearance and written client approval, starting as an information-only bot |
 | FM-008 | Voice note recording (stored as evidence) | v1.1 → **MVP** | Recording and storing audio is cheap and helps low-literacy users; only the transcription waits for v1.1 |
 | FM-066 | Retention policies and legal hold | v1.1 → **MVP** | PDPP needs a defined retention policy at go-live; automated deletion jobs and certificates can follow in v1.1 |
 | FM-068 | Data-subject request handling (access, correction) for identified users | v1.1 → **MVP** | PDPP rights apply from day one; a manual DPO workflow is enough for MVP |

@@ -20,7 +20,7 @@ R = [
 ("Intake","Printable paper intake form for kebele offices, later data entry","MVP","Confirm","MVP","E05","F52; INT §9","Shutdown fallback"),
 ("Intake","SMS outbound notifications and OTP (content-free)","MVP","Confirm","MVP","E03","INT §2; ADR-0013",""),
 ("Intake","SMS inbound filing and status check (short code)","v1.1","Confirm","v1.1","E01, D16","INT §2.4; Q13a","Needs a short code on both networks"),
-("Intake","Telegram bot","v1.1","Challenge","v1.1","E02, D13, D16","F26; ADR-0016; LQ-03; INT §3","Limited mode only (content-free notices + coarse status, no filing), and only after legal clearance and written client approval"),
+("Intake","Telegram bot","Later","Challenge","v1.1","E02, D13, D16","F26; ADR-0016; ADR-0037; LQ-03; INT §3","No bot in v1.1 (ADR-0037). Limited mode only (content-free notices + coarse status, no filing), and only after legal clearance and written client approval, starting as an information-only bot"),
 ("Intake","Voice note recording (stored as evidence)","MVP","Challenge","v1.1","A11","LAI","Recording and storing audio is cheap and helps low-literacy users; only the transcription waits for v1.1"),
 ("Intake","Speech-to-text of voice notes for staff (Amharic, Oromo)","v1.1","Confirm","v1.1","A11, C05 AI panel","F25; LAI §1; ADR-0012","Harari voice goes to human translators"),
 ("Intake","QR codes at offices linking to the portal with office pre-selected","v1.1","Extend","—","A09","F27","Never pre-fills anything identifying"),

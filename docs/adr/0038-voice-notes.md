@@ -1,6 +1,6 @@
 # ADR-0038: A citizen can record a voice note on the website or send one from their phone's recorder; it is kept as evidence, with a cleaned copy for staff, and transcribed by people
 
-- **Status:** Proposed (2026-12-14). Needs obssa's acceptance before any code. It adds to ADR-0011 and ADR-0012 and supersedes nothing.
+- **Status:** Accepted (obssa, 2026-12-14). It adds to ADR-0011 and ADR-0012 and supersedes nothing.
 - **Date:** 2026-12-14
 - **Deciders:** Obssa
 - **Related:** screen-index.md A11, A16, D13; feature-matrix.md FM-008, FM-009; language-ai.md §ASR and the Harari rule; data-model.md `evidence.evidence_items`; ADR-0006, ADR-0011, ADR-0012, ADR-0021; Q283, Q284

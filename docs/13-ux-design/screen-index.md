@@ -121,7 +121,7 @@
 | ID | Screen | Priority | Features shown |
 |---|---|---|---|
 | E01 | SMS: file & check status | v1.1 | Keyword flow on short code: GMS → menu; STATUS <receipt> <PIN>; Replies are content-free; long complaints → call-back or web link; No USSD (out of scope) |
-| E02 | Telegram bot | v1.1 | Inline keyboard; language choice; receipt delivered once; Bot deletes complaint text from chat after submit (privacy); ⚠ Telegram servers are outside Ethiopia — ADR + DPIA risk |
+| E02 | Telegram bot | Later | Not built in v1.1 ([ADR-0037](../adr/0037-telegram-in-v11.md)). If built later: an information-only bot first, then content-free notices on linked chats ([ADR-0016](../adr/0016-telegram-channel.md)); filing in chat as drawn here is rejected; ⚠ Telegram servers are outside Ethiopia — ADR + DPIA risk |
 | E03 | Notification samples (content-free) | MVP | SMS, email, push — no category, office or text from the case; Same rule enforced by template linter (D08) |
 | E04 | Official letter (PDF) with QR verification | MVP | Letterhead with emblem; Ethiopian date; Ge'ez rendering; QR → public verify page (hash of letter); Generated server-side with embedded Noto Sans Ethiopic |
 | E05 | Printable paper intake form (kebele offices) | MVP | For assisted filing; scanned and attached by staff (C14); Same field keys as digital form |

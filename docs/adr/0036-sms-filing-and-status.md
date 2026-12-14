@@ -1,6 +1,6 @@
 # ADR-0036: A citizen can file a short complaint and check a case's stage by text message, on a short code reached from both networks; every reply carries no case content
 
-- **Status:** Proposed (2026-12-14). Needs obssa's acceptance before any code. It adds to ADR-0017, ADR-0027 and ADR-0031 and supersedes nothing.
+- **Status:** Accepted (obssa, 2026-12-14). It adds to ADR-0017, ADR-0027 and ADR-0031 and supersedes nothing.
 - **Date:** 2026-12-14
 - **Deciders:** Obssa
 - **Related:** screen-index.md E01, D16; feature-matrix.md FM-006, FM-012; integrations-and-hosting.md §2.4–§2.8; architecture.md (inbound SMS); notifications.md §1 and "Unsubscribing"; dpia.md (processors, R14); ADR-0014, ADR-0017, ADR-0027, ADR-0031; Q13, Q13a, Q280, Q281

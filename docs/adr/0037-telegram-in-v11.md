@@ -1,6 +1,6 @@
 # ADR-0037: No Telegram bot in v1.1; ADR-0016's limited mode waits for counsel and the client's written approval, and starts as an information-only bot
 
-- **Status:** Proposed (2026-12-14). Needs obssa's acceptance. It adds to ADR-0016 and supersedes nothing.
+- **Status:** Accepted (obssa, 2026-12-14). It adds to ADR-0016 and supersedes nothing.
 - **Date:** 2026-12-14
 - **Deciders:** Obssa
 - **Related:** screen-index.md E02, D13, D16; feature-matrix.md FM-007; integrations-and-hosting.md §3; legal-and-standards.md LQ-03; dpia.md (Telegram row, R11, R14); notifications.md; ADR-0016, ADR-0036; Q12, Q282
