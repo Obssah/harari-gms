@@ -89,6 +89,7 @@ const PGA_TABLE = [
     'SubjectRequestsPage' => ['dpo', 'auditor'],
     'LegalHoldsPage' => ['dpo', 'auditor'],
     'DeletionCertificatesPage' => ['dpo', 'auditor'],
+    'OfficialsForFilersPage' => ['administrator'],
 ];
 
 /** A member of staff who can sign in, with $role across the region if one is given. */

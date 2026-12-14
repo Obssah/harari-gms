@@ -185,7 +185,7 @@ it('excludes the named official and their line manager at once, lists the party 
             'official_name' => 'Synthetic Clerk', 'is_unknown_official' => false, 'added_by' => $this->triage->id,
             'added_by_name' => 'Triage Rpt', 'added_role' => 'triage_officer',
         ])
-        ->and(array_keys($list[0]))->toBe(['id', 'office_id', 'office_name', 'official_id', 'official_name', 'is_unknown_official', 'added_by', 'added_by_name', 'added_role', 'added_at'])
+        ->and(array_keys($list[0]))->toBe(['id', 'office_id', 'office_name', 'official_id', 'official_name', 'is_unknown_official', 'added_by', 'added_by_name', 'added_by_citizen', 'added_role', 'added_at', 'hint'])
         ->and(fn () => rptList($this->clerk))->toThrow(CaseNotFound::class);
 });
 

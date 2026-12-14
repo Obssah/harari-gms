@@ -6,6 +6,7 @@ use App\Domain\Directory\DirectoryChangeRefused;
 use App\Domain\Directory\DirectoryCodeTaken;
 use App\Domain\Directory\DirectoryEntryNotFound;
 use App\Models\StaffUser;
+use App\Support\Auth\StepUpRequired;
 use App\Support\Database\StaffContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,8 @@ use InvalidArgumentException;
  * never one involving their own. Moving an official, linking one or
  * changing a line manager recomputes the exclusions of open cases (issue
  * #226), so a reported official and their supervisor lose sight at once.
+ * An administrator lists an official for filers to name (A09; ADR-0035),
+ * with a step-up, or takes them off the list.
  */
 final class OrgDirectory
 {
@@ -30,6 +33,9 @@ final class OrgDirectory
     public const POSITION_FIELDS = ['title', 'rank', 'parent_position_id', 'active'];
 
     public const OFFICIAL_FIELDS = ['position_id', 'display_name', 'active'];
+
+    /** The step-up that lists an official for filers (ADR-0035). */
+    public const SHOW_STEP_UP = 'directory.official_shown';
 
     private const REFUSED = 'Only a content owner keeps the organisation directory.';
 
@@ -42,7 +48,7 @@ final class OrgDirectory
      * The whole tree, each level active first, then by code: offices, their
      * units, the units' positions and the positions' officials.
      *
-     * @return list<array{id: string, code: string, name: string, woreda_id: ?string, woreda_name: ?string, active: bool, translated: array<string, array<string, bool>>, units: list<array{id: string, code: string, name: string, active: bool, translated: array<string, array<string, bool>>, positions: list<array{id: string, code: string, title: string, rank: int, parent_position_id: ?string, active: bool, translated: array<string, array<string, bool>>, officials: list<array{id: string, display_name: string, active: bool, staff_user_id: ?string, staff_name: ?string}>}>}>}>
+     * @return list<array{id: string, code: string, name: string, woreda_id: ?string, woreda_name: ?string, active: bool, translated: array<string, array<string, bool>>, units: list<array{id: string, code: string, name: string, active: bool, translated: array<string, array<string, bool>>, positions: list<array{id: string, code: string, title: string, rank: int, parent_position_id: ?string, active: bool, translated: array<string, array<string, bool>>, officials: list<array{id: string, display_name: string, active: bool, shown_to_citizens: bool, staff_user_id: ?string, staff_name: ?string}>}>}>}>
      */
     public function tree(StaffUser $user): array
     {
@@ -50,7 +56,7 @@ final class OrgDirectory
         $unit = DirectoryTable::translatedSql('directory.units', 'u', ['name' => 'name']);
         $position = DirectoryTable::translatedSql('directory.positions', 'p', ['title' => 'title']);
 
-        /** @var array{0: list<object{id: string, code: string, name: string, woreda_id: ?string, woreda_name: ?string, active: bool, current: string}>, 1: list<object{id: string, office_id: string, code: string, name: string, active: bool, current: string}>, 2: list<object{id: string, unit_id: string, code: string, title: string, rank: int, parent_position_id: ?string, active: bool, current: string}>, 3: list<object{id: string, position_id: string, display_name: string, active: bool, staff_user_id: ?string, staff_name: ?string}>} $rows */
+        /** @var array{0: list<object{id: string, code: string, name: string, woreda_id: ?string, woreda_name: ?string, active: bool, current: string}>, 1: list<object{id: string, office_id: string, code: string, name: string, active: bool, current: string}>, 2: list<object{id: string, unit_id: string, code: string, title: string, rank: int, parent_position_id: ?string, active: bool, current: string}>, 3: list<object{id: string, position_id: string, display_name: string, active: bool, shown_to_citizens: bool, staff_user_id: ?string, staff_name: ?string}>} $rows */
         $rows = StaffContext::run($user->id, fn (): array => [
             DB::select("SELECT o.id, o.code, o.name, o.woreda_id, w.name AS woreda_name, o.active, {$office} AS current
                           FROM directory.offices o LEFT JOIN directory.woredas w ON w.id = o.woreda_id
@@ -59,7 +65,7 @@ final class OrgDirectory
                           FROM directory.units u ORDER BY u.active DESC, u.code"),
             DB::select("SELECT p.id, p.unit_id, p.code, p.title, p.rank, p.parent_position_id, p.active, {$position} AS current
                           FROM directory.positions p ORDER BY p.active DESC, p.code"),
-            DB::select('SELECT f.id, f.position_id, f.display_name, f.active, f.staff_user_id, s.name AS staff_name
+            DB::select('SELECT f.id, f.position_id, f.display_name, f.active, f.shown_to_citizens, f.staff_user_id, s.name AS staff_name
                           FROM directory.officials f LEFT JOIN access.staff_users s ON s.id = f.staff_user_id
                          ORDER BY f.active DESC, f.display_name, f.id'),
         ]);
@@ -68,7 +74,7 @@ final class OrgDirectory
         foreach ($rows[3] as $f) {
             $officials[$f->position_id][] = [
                 'id' => $f->id, 'display_name' => $f->display_name, 'active' => $f->active,
-                'staff_user_id' => $f->staff_user_id, 'staff_name' => $f->staff_name,
+                'shown_to_citizens' => $f->shown_to_citizens, 'staff_user_id' => $f->staff_user_id, 'staff_name' => $f->staff_name,
             ];
         }
         $positions = [];
@@ -222,6 +228,37 @@ final class OrgDirectory
                 'P0002' => new DirectoryEntryNotFound('No such official.', previous: $e),
                 '22023' => new InvalidArgumentException('No such active staff account.', previous: $e),
                 '23505' => new InvalidArgumentException('That staff account is already linked to another official.', previous: $e),
+                default => $e,
+            };
+        }
+    }
+
+    /**
+     * An administrator lists an official for filers to name (a step-up), or
+     * takes them off the list (none). Only an active official is listed.
+     *
+     * @return bool false when the official was already so
+     *
+     * @throws DirectoryChangeRefused|DirectoryEntryNotFound|StepUpRequired|InvalidArgumentException
+     */
+    public function showToCitizens(StaffUser $administrator, string $officialId, bool $shown, ?string $sourceIp = null): bool
+    {
+        DirectoryTable::id($officialId, 'No such official.');
+
+        try {
+            return StaffContext::run($administrator->id, fn (): bool => (bool) DB::scalar(
+                'SELECT directory.show_official_to_citizens(?::uuid, ?, ?::inet)',
+                [$officialId, $shown, $sourceIp],
+            ));
+        } catch (QueryException $e) {
+            $message = (string) ($e->errorInfo[2] ?? $e->getMessage());
+
+            throw match ($e->getCode()) {
+                '42501' => str_contains($message, 'step-up required')
+                    ? new StepUpRequired(self::SHOW_STEP_UP, null)
+                    : new DirectoryChangeRefused('Only an administrator lists an official for citizens.', previous: $e),
+                'P0002' => new DirectoryEntryNotFound('No such official.', previous: $e),
+                '22023' => new InvalidArgumentException('Only an active official is listed for citizens.', previous: $e),
                 default => $e,
             };
         }

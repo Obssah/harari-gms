@@ -384,7 +384,7 @@ final class CasePage extends Page
     /** The official field's choice for "an unknown official". */
     private const UNKNOWN_OFFICIAL = 'unknown';
 
-    /** @var ?list<array{id: string, office_id: string, office_name: string, official_id: ?string, official_name: ?string, is_unknown_official: bool, added_by: string, added_by_name: string, added_role: string, added_at: string}> read once per request and again after a change */
+    /** @var ?list<array{id: string, office_id: string, office_name: string, official_id: ?string, official_name: ?string, is_unknown_official: bool, added_by: ?string, added_by_name: ?string, added_by_citizen: bool, added_role: string, added_at: string, hint: ?string}> read once per request and again after a change */
     private ?array $parties = null;
 
     /** @var ?list<array{id: string, office_id: string, officer_id: ?string, officer_name: ?string, assigned_at: string, accepted_at: ?string, ended_at: ?string, handed_by: ?string, handed_by_name: ?string, handed_role: ?string, handover_reason: ?string}> read once per request and again after a change */
@@ -907,7 +907,10 @@ final class CasePage extends Page
     {
         return array_map(fn (array $party): array => [
             'party' => self::partyName($party),
-            'by' => __('Named by :name, as :role, :at', ['name' => $party['added_by_name'], 'role' => MyWorkPage::state($party['added_role']), 'at' => MyWorkPage::time($party['added_at'])]),
+            'by' => $party['added_by_citizen']
+                ? __('Named by the citizen at filing, :at', ['at' => MyWorkPage::time($party['added_at'])])
+                : __('Named by :name, as :role, :at', ['name' => (string) $party['added_by_name'], 'role' => MyWorkPage::state($party['added_role']), 'at' => MyWorkPage::time($party['added_at'])]),
+            'hint' => $party['hint'] ?? '',
         ], $this->partyRows());
     }
 
@@ -985,7 +988,7 @@ final class CasePage extends Page
     /**
      * The open parties, read once per request.
      *
-     * @return list<array{id: string, office_id: string, office_name: string, official_id: ?string, official_name: ?string, is_unknown_official: bool, added_by: string, added_by_name: string, added_role: string, added_at: string}>
+     * @return list<array{id: string, office_id: string, office_name: string, official_id: ?string, official_name: ?string, is_unknown_official: bool, added_by: ?string, added_by_name: ?string, added_by_citizen: bool, added_role: string, added_at: string, hint: ?string}>
      */
     private function partyRows(): array
     {

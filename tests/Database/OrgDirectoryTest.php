@@ -78,7 +78,7 @@ it('builds the tree from offices down to officials, trimmed, for any staff membe
             'active' => true, 'translated' => $none, 'units' => [[
                 'id' => $unit, 'code' => 'U-1', 'name' => 'Synthetic unit', 'active' => true, 'translated' => $none, 'positions' => [
                     ['id' => $clerk, 'code' => 'P-CLK', 'title' => 'Clerk', 'rank' => 3, 'parent_position_id' => $head, 'active' => true, 'translated' => $noTitle, 'officials' => [
-                        ['id' => $official, 'display_name' => 'Synthetic Clerk', 'active' => true, 'staff_user_id' => $this->officer->id, 'staff_name' => 'Officer Org'],
+                        ['id' => $official, 'display_name' => 'Synthetic Clerk', 'active' => true, 'shown_to_citizens' => false, 'staff_user_id' => $this->officer->id, 'staff_name' => 'Officer Org'],
                     ]],
                     ['id' => $head, 'code' => 'P-HEAD', 'title' => 'Head', 'rank' => 10, 'parent_position_id' => null, 'active' => true, 'translated' => $noTitle, 'officials' => []],
                 ],

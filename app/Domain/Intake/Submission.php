@@ -12,6 +12,7 @@ use InvalidArgumentException;
  *
  * Anonymous filing only, for now (#66). A clerk at a desk (C14; #230) files
  * the same form with $atDesk, on the assisted or paper channel only.
+ * $party names whom the grievance is about (A09; ADR-0035).
  */
 final readonly class Submission
 {
@@ -41,6 +42,7 @@ final readonly class Submission
         public bool $isUrgent = false,
         public array $answers = [],
         public bool $atDesk = false,
+        public ?FilingParty $party = null,
     ) {
         if (! in_array($channel, $atDesk ? self::DESK_CHANNELS : self::CHANNELS, true)) {
             throw new InvalidArgumentException($atDesk ? "Unknown desk channel {$channel}." : "Unknown citizen channel {$channel}.");
@@ -87,6 +89,7 @@ final readonly class Submission
             'kebele_id' => $this->kebeleId,
             'is_urgent' => $this->isUrgent,
             'answers' => $answers,
+            'party' => $this->party?->toPayload(),
         ], fn (mixed $v): bool => $v !== null);
     }
 }

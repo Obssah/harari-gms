@@ -582,6 +582,9 @@
                     <li class="rounded-lg border border-gray-300 p-3 dark:border-gray-700">
                         <p class="font-medium">{{ $party['party'] }}</p>
                         <p>{{ $party['by'] }}</p>
+                        @if ($party['hint'] !== '')
+                            <p>{{ __('The citizen\'s hint: :hint', ['hint' => $party['hint']]) }}</p>
+                        @endif
                     </li>
                 @endforeach
             </ol>

@@ -2951,3 +2951,19 @@ Migration `2026_12_10_018500_keep_files_while_they_are_sent.php` (screen A12; AD
 - `App\Actions\Citizen\PartialUploads` calls them; `App\Http\Controllers\Citizen\TrackedCaseUploads` answers the tus requests and `App\Http\Controllers\Citizen\TrackedCaseEvidence` adds the finished file.
 
 `tests/Database/TrackResumableUploadTest.php` covers it. `down()` drops the functions and both tables.
+
+## The official named at filing (issue #946)
+Migration `2026_12_10_018600_name_the_official_at_filing.php` (screen A09; ADR-0035 part a; Q275).
+
+- **`directory.officials.shown_to_citizens`**: off by default. `gms_staff` has no column grant for it; only **`directory.show_official_to_citizens(official, shown, ip)`** writes it, for an administrator. Listing an official takes a step-up (`directory.official_shown`) and an active official; taking one off the list takes neither. Each change is audited as `directory.official_shown` with `{"shown": …}`. It returns false when nothing changed.
+- **`cases.case_parties`** gains `added_by_citizen` and `official_hint`. A party is added either by a staff account (`added_by` set) or by the filer at T1 (`added_by` NULL, `added_by_citizen`, `added_role = 'citizen'`), never both. The hint (1 to 300 characters) is only on the filer's unknown-official party. It is a case text: `cases.texts_tombstoned()` clears it with the removal reason, and the guard lets only that change through.
+- **`intake.name_filing_party(case, party, actor…)`** and **`intake.listed_official(office, official)`** are for the filing functions only (no grant). The submission's optional `party` is `{office_id, official_id?, hint?}`:
+  - the office is active;
+  - the official is active, listed, and holds a position in an active unit of that office;
+  - any other official, listed elsewhere or not at all, gets the same `no such official` (22023), so filing cannot find unlisted officials;
+  - a hint goes only with no official.
+  The party is inserted, `cases.refresh_exclusions` runs and `case.party_added` is audited with `{"at_filing": true}` and no names, all in the filing's transaction, so the named official and their line manager never see the case.
+- `citizen.register_case`, `citizen.register_identified_case` (actor: citizen) and `intake.register_assisted_case` (actor: the clerk) call it after `intake.create_case`.
+- `App\Domain\Intake\FilingParty` carries the choice in `Submission`. `App\Actions\Directory\OrgDirectory::showToCitizens` and `App\Filament\Admin\Pages\OfficialsForFilersPage` list and unlist officials. `ListReportedParties` and the case page show a filer's party as named by the citizen at filing, with the hint.
+
+`tests/Database/FilingPartyTest.php` and `tests/Staff/OfficialsForFilersPageTest.php` cover it. `down()` puts the functions back, deletes the filers' parties, recomputes the exclusions and drops the columns and functions.
