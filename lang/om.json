@@ -663,5 +663,18 @@
     "track.letters.replaced": "",
     "track.letters.download": "",
     "track.letters.cleared": "",
-    "track.letters.hint": ""
+    "track.letters.hint": "",
+    "filing.copy.title": "",
+    "filing.copy.text": "",
+    "filing.copy.warn": "",
+    "filing.copy.channel": "",
+    "filing.copy.send": "",
+    "filing.copy.sent.sms": "",
+    "filing.copy.sent.email": "",
+    "filing.copy.channel_needed": "",
+    "filing.copy.contact_needed": "",
+    "filing.copy.contact_sms": "",
+    "filing.copy.contact_email": "",
+    "filing.copy.not_now": "",
+    "filing.copy.already": ""
 }

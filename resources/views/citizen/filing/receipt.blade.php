@@ -1,4 +1,4 @@
-{{-- Screen A15: the receipt, shown once in this session for 30 minutes (issue #862; Q246). --}}
+{{-- Screen A15: the receipt, shown once in this session for 30 minutes (issue #862; Q246), and one copy of it by SMS or email (issue #882; Q141, Q256). --}}
 <x-citizen.layout :title="__('filing.receipt.title')">
     <div class="wrap narrow">
         <h1>{{ __('filing.receipt.title') }}</h1>
@@ -17,6 +17,37 @@
             @csrf
             <button class="button" type="submit">{{ __('filing.receipt.pdf') }}</button>
         </form>
+        <div class="copy" id="copy" data-filing="copy">
+            <h2>{{ __('filing.copy.title') }}</h2>
+            @if (isset($filed['copied']))
+                <p class="notice notice-ok" role="status" data-filing="copied">{{ __('filing.copy.sent.'.$filed['copied']) }}</p>
+                @error('copy')
+                    <p class="hint" data-filing="copy-note">{{ $message }}</p>
+                @enderror
+            @else
+                <p>{{ __('filing.copy.text') }}</p>
+                <p class="notice notice-warn" data-filing="copy-warn">{{ __('filing.copy.warn') }}</p>
+                <form class="form" method="post" action="{{ route('citizen.filing.copy') }}" data-filing="copy-form">
+                    @csrf
+                    <fieldset class="field">
+                        <legend>{{ __('filing.copy.channel') }}</legend>
+                        <div class="options">
+                            @foreach ($copyChannels as $option)
+                                <label class="option"><input type="radio" name="channel" value="{{ $option }}" @checked(old('channel', 'sms') === $option)> {{ __('filing.how.contact.'.$option) }}</label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <div class="field">
+                        <label for="copy-contact">{{ __('filing.how.contact') }}</label>
+                        <input id="copy-contact" name="contact" type="text" maxlength="254" autocomplete="off" inputmode="email" value="{{ old('contact', '') }}" aria-invalid="{{ $errors->has('copy') ? 'true' : 'false' }}" @error('copy') aria-describedby="copy-error" @enderror>
+                        @error('copy')
+                            <p class="error" id="copy-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <button class="button button-quiet" type="submit">{{ __('filing.copy.send') }}</button>
+                </form>
+            @endif
+        </div>
         <h2>{{ __('filing.receipt.next') }}</h2>
         <p>{{ __('filing.receipt.next_text') }}</p>
         <ul class="page-list-plain">

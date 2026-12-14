@@ -28,6 +28,7 @@ use App\Http\Controllers\Citizen\FilingWizard;
 use App\Http\Controllers\Citizen\LeaveTrackedCase;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\OpenTrackedReceipt;
+use App\Http\Controllers\Citizen\ReceiptCopyRequest;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
 use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
 use App\Http\Controllers\Citizen\ReferralsPage;
@@ -139,6 +140,8 @@ Route::prefix('{locale}')
             Route::post('file/online/send', [FilingWizard::class, 'send'])->middleware('throttle:citizen-filing')->name('citizen.filing.send');
             Route::get('file/online/receipt', [FilingWizard::class, 'receipt'])->name('citizen.filing.receipt');
             Route::post('file/online/receipt', [FilingWizard::class, 'sheet'])->middleware('throttle:citizen-receipt')->name('citizen.filing.sheet');
+            // One copy of the receipt by SMS or email, while it is shown (screen A15; issue #882; Q141, Q256).
+            Route::post('file/online/receipt/copy', ReceiptCopyRequest::class)->middleware('throttle:citizen-receipt')->name('citizen.filing.copy');
             Route::post('file/online/done', [FilingWizard::class, 'done'])->name('citizen.filing.done');
             Route::get('track', TrackPage::class)->name('citizen.track');
             Route::post('track', OpenTrackedReceipt::class)->middleware('throttle:citizen-receipt')->name('citizen.track.open');

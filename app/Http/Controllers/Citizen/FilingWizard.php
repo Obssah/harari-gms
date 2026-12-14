@@ -4,11 +4,16 @@ namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\FilingQuestions;
 use App\Actions\Citizen\ProofOfWork;
+use App\Actions\Citizen\ReceiptCopies;
 use App\Actions\Directory\CitizenDirectory;
 use App\Actions\Intake\FilingErrors;
 use App\Actions\Intake\ReceiptSheet;
 use App\Actions\Intake\RegisterCase;
+use App\Domain\Cases\CaseNotFound;
+use App\Domain\Cases\TransitionNotAllowed;
+use App\Domain\Cases\TransitionRefused;
 use App\Domain\Intake\ConfidentialIdentity;
+use App\Domain\Intake\ContactAddress;
 use App\Domain\Intake\ReceiptCode;
 use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\Submission;
@@ -245,7 +250,7 @@ final class FilingWizard
         ]);
     }
 
-    public function send(Request $request, RegisterCase $register, ProofOfWork $proofOfWork): RedirectResponse
+    public function send(Request $request, RegisterCase $register, ProofOfWork $proofOfWork, ReceiptCopies $copies): RedirectResponse
     {
         $draft = self::draft($request);
         if (($before = self::next($draft)) !== 'citizen.filing.review' || ! isset($draft['mode'], $draft['description'], $draft['description_language'])) {
@@ -303,14 +308,26 @@ final class FilingWizard
             return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]);
         }
 
+        // A confidential filer who gave a phone or email asked for the receipt there (A04; Q256): one copy.
+        $copied = null;
+        if ($confidential !== null && $confidential->contactChannel !== null && $confidential->contact !== null) {
+            try {
+                $copies->request($case->caseId, $case->proof, $case->receipt->display(), $confidential->contactChannel, $confidential->contact);
+                $copied = $confidential->contactChannel;
+            } catch (CaseNotFound|TransitionNotAllowed|TransitionRefused|InvalidArgumentException) {
+                // The receipt screen offers the copy again.
+            }
+        }
+
         $request->session()->regenerate();
         $request->session()->forget(self::DRAFT);
         $request->session()->put(self::FILED, [
+            'case_id' => $case->caseId,
             'receipt' => $case->receipt->display(),
             'reference' => $case->reference,
             'notice_tag' => $case->noticeTag,
             'until' => now()->addMinutes(self::RECEIPT_MINUTES)->getTimestamp(),
-        ]);
+        ] + ($copied === null ? [] : ['copied' => $copied]));
         $request->session()->put(OpenTrackedReceipt::SESSION, [
             'proofs' => [$case->caseId => $case->proof],
             'expires_at' => $case->proofExpiresAt->getTimestamp(),
@@ -327,7 +344,7 @@ final class FilingWizard
             return redirect()->route('citizen.filing.how');
         }
 
-        return response()->view('citizen.filing.receipt', ['filed' => $filed]);
+        return response()->view('citizen.filing.receipt', ['filed' => $filed, 'copyChannels' => ContactAddress::CHANNELS]);
     }
 
     /** The receipt and its notice tag as a PDF, from the session: the receipt never travels in a form. */
@@ -449,10 +466,15 @@ final class FilingWizard
         return null;
     }
 
-    /** @return array{receipt: string, reference: string, notice_tag: string, until: int}|null */
-    private static function filed(Request $request): ?array
+    /**
+     * The receipt in this session while it is shown, and the channel of a
+     * copy asked for (ReceiptCopyRequest).
+     *
+     * @return array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string}|null
+     */
+    public static function filed(Request $request): ?array
     {
-        /** @var array{receipt: string, reference: string, notice_tag: string, until: int}|null $filed */
+        /** @var array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string}|null $filed */
         $filed = $request->session()->get(self::FILED);
         if ($filed === null || $filed['until'] <= now()->getTimestamp()) {
             $request->session()->forget(self::FILED);

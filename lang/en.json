@@ -663,5 +663,18 @@
     "track.letters.replaced": "A newer copy of this letter has been issued. Use the newer one.",
     "track.letters.download": "Download the letter (PDF)",
     "track.letters.cleared": "The text of this letter is no longer kept, so it cannot be downloaded. Its check code still works.",
-    "track.letters.hint": "Anyone you show a letter to can check that it is genuine with its check code, on the “Check a letter” page."
+    "track.letters.hint": "Anyone you show a letter to can check that it is genuine with its check code, on the “Check a letter” page.",
+    "filing.copy.title": "Get a copy by SMS or email",
+    "filing.copy.text": "We can send this receipt code once to a phone number or email address you give here. The address is kept sealed only until the copy is sent, then it is wiped.",
+    "filing.copy.warn": "Anyone who can read that phone's messages or that email can find your receipt code there. Choose an address only you use, or skip this.",
+    "filing.copy.channel": "Send it by",
+    "filing.copy.send": "Send me a copy",
+    "filing.copy.sent.sms": "We will send one copy of the receipt code by SMS in the next few minutes. Save the code here as well, in case the message does not arrive.",
+    "filing.copy.sent.email": "We will send one copy of the receipt code by email in the next few minutes. Save the code here as well, in case the message does not arrive.",
+    "filing.copy.channel_needed": "Choose SMS or email.",
+    "filing.copy.contact_needed": "Write the phone number or the email address.",
+    "filing.copy.contact_sms": "This is not a phone number we can send an SMS to. Write an Ethiopian mobile number, like 0911 234 567.",
+    "filing.copy.contact_email": "This is not an email address we can send to. Check it and try again.",
+    "filing.copy.not_now": "A copy cannot be sent for this grievance now. Save the code here, or download the receipt.",
+    "filing.copy.already": "A copy of this receipt was already asked for. Only one copy is sent."
 }
