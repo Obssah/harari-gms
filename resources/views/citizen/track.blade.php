@@ -1,8 +1,9 @@
-{{-- Screens A16 and A16b: open a grievance with its receipt code and PIN (issue #846; Q238). Neither is ever put back into the form. --}}
+{{-- Screens A16 and A16b: open a grievance with its receipt code and PIN (issue #846; Q238), with a link to sign in for a grievance filed with a phone number (A05; issue #884). Neither is ever put back into the form. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <h1>{{ __('track.title') }}</h1>
         <p>{{ __('track.lead') }}</p>
+        <p class="hint" data-track="sign-in">{{ __('track.sign_in_hint') }} <a href="{{ route('citizen.sign-in') }}">{{ __('track.sign_in_link') }}</a></p>
         @if ($errors->any())
             <div @class(['notice', 'notice-danger' => ! session('citizen_track_locked'), 'notice-warn' => session('citizen_track_locked')]) role="alert" data-track="error">
                 @foreach ($errors->all() as $message)

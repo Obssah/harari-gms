@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\SignInController;
 use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Api\V1\WalkInController;
+use App\Http\Controllers\Citizen\CitizenSignIn;
 use App\Http\Controllers\Citizen\DeskDisplayEnrol;
 use App\Http\Controllers\Citizen\DeskDisplayPage;
 use App\Http\Controllers\Citizen\DeskDisplayReceipt;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Citizen\FilingTopic;
 use App\Http\Controllers\Citizen\FilingWizard;
 use App\Http\Controllers\Citizen\LeaveTrackedCase;
 use App\Http\Controllers\Citizen\LetterCheckPage;
+use App\Http\Controllers\Citizen\MyGrievancesPage;
 use App\Http\Controllers\Citizen\OpenTrackedReceipt;
 use App\Http\Controllers\Citizen\ReceiptCopyRequest;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
@@ -145,6 +147,14 @@ Route::prefix('{locale}')
             Route::post('file/online/done', [FilingWizard::class, 'done'])->name('citizen.filing.done');
             Route::get('track', TrackPage::class)->name('citizen.track');
             Route::post('track', OpenTrackedReceipt::class)->middleware('throttle:citizen-receipt')->name('citizen.track.open');
+            // Sign in with a phone code, and My grievances (screens A05, A25; issue #884; Q147, Q149, Q257).
+            Route::get('sign-in', [CitizenSignIn::class, 'phone'])->name('citizen.sign-in');
+            Route::post('sign-in', [CitizenSignIn::class, 'start'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.start');
+            Route::get('sign-in/code', [CitizenSignIn::class, 'code'])->name('citizen.sign-in.code');
+            Route::post('sign-in/code', [CitizenSignIn::class, 'verify'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.verify');
+            Route::post('sign-out', [CitizenSignIn::class, 'signOut'])->name('citizen.sign-out');
+            Route::get('account', MyGrievancesPage::class)->name('citizen.account');
+            Route::post('account/cases/{case}', [MyGrievancesPage::class, 'open'])->whereUuid('case')->name('citizen.account.open');
             Route::get('track/case', TrackedCasePage::class)->name('citizen.track.case');
             Route::post('track/leave', LeaveTrackedCase::class)->name('citizen.track.leave');
             // Write to the office and answer its question (screens A18, A19; issue #848; Q239), held to the API's case limit.

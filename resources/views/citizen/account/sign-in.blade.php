@@ -1,0 +1,46 @@
+{{-- Screen A05: sign in with a phone code (issue #884; Q145, Q147, Q257). The number is never put back into the form. --}}
+<x-citizen.layout :title="__('account.sign_in.title')">
+    <div class="wrap narrow">
+        <h1>{{ __('account.sign_in.title') }}</h1>
+        @if (session('status'))
+            <p class="notice notice-ok" role="status" data-account="signed-out">{{ session('status') }}</p>
+        @endif
+        @if ($errors->any())
+            <div class="notice notice-danger" role="alert" data-account="error">
+                @foreach ($errors->all() as $message)
+                    <p>{{ $message }}</p>
+                @endforeach
+            </div>
+        @endif
+        @if ($step === 'phone')
+            <p>{{ __('account.sign_in.lead') }}</p>
+            <p class="hint">{{ __('account.sign_in.anonymous_hint') }} <a href="{{ route('citizen.track') }}">{{ __('account.sign_in.track_link') }}</a></p>
+            <form class="form" method="post" action="{{ route('citizen.sign-in.start') }}" data-account="phone-form" @if ($checkNeeded) data-proof-of-work="{{ url('api/v1/challenge') }}" @endif>
+                @csrf
+                <div class="field">
+                    <label for="phone">{{ __('account.sign_in.phone') }}</label>
+                    <p class="hint" id="phone-hint">{{ __('account.sign_in.phone_hint') }}</p>
+                    <input id="phone" name="phone" type="tel" required maxlength="32" inputmode="tel" autocomplete="off" aria-describedby="phone-hint" @error('phone') aria-invalid="true" @enderror>
+                </div>
+                @if ($checkNeeded)
+                    <input type="hidden" name="altcha" value="">
+                @endif
+                <button class="button" type="submit" data-checking="{{ __('track.checking') }}">{{ __('account.sign_in.send_code') }}</button>
+            </form>
+            @if ($checkNeeded)
+                <script src="{{ asset('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
+            @endif
+        @else
+            <p>{{ __('account.sign_in.code_lead') }}</p>
+            <form class="form" method="post" action="{{ route('citizen.sign-in.verify') }}" data-account="code-form">
+                @csrf
+                <div class="field">
+                    <label for="code">{{ __('account.sign_in.code') }}</label>
+                    <input id="code" name="code" type="text" required maxlength="16" inputmode="numeric" autocomplete="one-time-code" @error('code') aria-invalid="true" @enderror>
+                </div>
+                <button class="button" type="submit">{{ __('account.sign_in.sign_in') }}</button>
+            </form>
+            <p><a href="{{ route('citizen.sign-in') }}">{{ __('account.sign_in.new_code') }}</a></p>
+        @endif
+    </div>
+</x-citizen.layout>

@@ -366,6 +366,9 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .letter-list > li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .letter-list p { margin: 0 0 var(--s2); }
 .letter-list .hint { overflow-wrap: anywhere; }
+.my-cases { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s3); }
+.my-cases > li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.my-cases p { margin: 0 0 var(--s2); }
 .rights { margin: var(--s5) 0 0; }
 .rights-list { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s3); }
 .rights-list > li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
