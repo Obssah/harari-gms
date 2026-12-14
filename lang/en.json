@@ -775,5 +775,6 @@
     "site.offline.again": "Try again",
     "site.offline.calls": "A phone call needs no internet",
     "site.outbox.waiting": "You are offline. What you wrote is kept on this page and will be sent when the connection returns. Keep this page open.",
-    "site.outbox.sending": "Connected again. Sending now."
+    "site.outbox.sending": "Connected again. Sending now.",
+    "site.outbox.busy": "Sending…"
 }

@@ -411,3 +411,6 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 
 /* A30: no connection (issue #904; Q267). */
 .offline-again .button { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* A31: a form being sent (issue #908). */
+form[aria-busy="true"] button[data-label] { cursor: progress; opacity: .8; }
