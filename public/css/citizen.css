@@ -122,7 +122,7 @@ main { display: block; padding-block: var(--s6) var(--s7); }
 main.has-hero { padding-top: 0; }
 main.has-hero > .hero + .wrap { padding-top: var(--s6); }
 
-.tasks { list-style: none; margin: 0 0 var(--s6); padding: 0; display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.tasks { list-style: none; margin: 0 0 var(--s6); padding: 0; display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
 .task { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); padding: var(--s5); height: 100%; }
 .task h2 { font-size: var(--fs-lg); margin-bottom: var(--s2); }
 .task p { color: var(--ink-2); margin: 0; }
@@ -132,7 +132,7 @@ main.has-hero > .hero + .wrap { padding-top: var(--s6); }
 .task:has(a:hover) { border-color: var(--primary); }
 .task-soon { font-size: var(--fs-xs); color: var(--ink-2); margin-top: var(--s2); }
 
-.promises { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.promises { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
 .promises li { background: var(--surface-2); border-left: 4px solid var(--primary); border-radius: var(--r-md); padding: var(--s4); }
 .promises b { display: block; margin-bottom: var(--s1); }
 .promises span { color: var(--ink-2); font-size: var(--fs-sm); }
@@ -144,7 +144,7 @@ main.has-hero > .hero + .wrap { padding-top: var(--s6); }
 .notice-ok { background: var(--green-100); border-color: var(--green-700); }
 
 /* A02b: one tap per number. */
-.lines { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.lines { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
 .line {
   display: flex; flex-direction: column; gap: var(--s1); min-height: calc(var(--tap) * 2); padding: var(--s4);
   border-radius: var(--r-lg); text-decoration: none; background: var(--red-700); color: #FFFFFF;
@@ -162,7 +162,7 @@ main.has-hero > .hero + .wrap { padding-top: var(--s6); }
 /* Forms (A16 and later): one column, 48px targets, errors next to the field. */
 .narrow { max-width: 40rem; }
 .form { display: grid; gap: var(--s4); margin: 0 0 var(--s6); }
-.field { display: grid; gap: var(--s1); }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
 .field label { font-weight: 700; }
 .field input {
   min-height: var(--tap); padding: var(--s2) var(--s3); font: inherit; color: var(--ink);
@@ -313,7 +313,10 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md);
 }
 .field select[aria-invalid="true"] { border-color: var(--red-700); border-width: 2px; }
-.date-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 6rem; gap: var(--s2); }
+.date-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.date-row > .field { flex: 1 1 4rem; }
+.date-row > .field:nth-child(2) { flex: 3 1 6rem; }
+.date-row > .field:nth-child(3) { flex: 1 1 5rem; }
 .date-row .field { min-width: 0; }
 
 /* A07/A08: the category tree as groups and choices, and the category's questions. */
@@ -377,3 +380,25 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .rights-list { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s3); }
 .rights-list > li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .rights-list p { margin: 0 0 var(--s2); }
+
+/*
+ * A29 (issue #900; Q265): larger text and stronger contrast come from the
+ * device, not from a setting kept by the site. Browser zoom and text size
+ * reflow (rem sizes, no fixed widths); "more contrast" darkens text and
+ * lines and thickens borders; Windows high contrast (forced colours) keeps
+ * every control and notice outlined in the system colours.
+ */
+@media (prefers-contrast: more) {
+  :root { --ink: #000000; --ink-2: #1B2629; --line: #6F6C63; --line-strong: #3E3C36; }
+  a { text-decoration-thickness: 2px; }
+  .notice, .field input, .field select, .field textarea { border-width: 2px; }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root { --ink: #FFFFFF; --ink-2: #DDE7E5; --line: #8CA3A6; --line-strong: #C3D3D1; }
+}
+@media (forced-colors: active) {
+  .button, .notice, .danger-strip, .kinds a { border: 2px solid CanvasText; }
+  .button-quiet { border-color: LinkText; }
+  :focus-visible { outline: 3px solid Highlight; }
+}
+.display-help { margin: var(--s5) 0; padding: var(--s4) 0 0; border-top: 1px solid var(--line); }

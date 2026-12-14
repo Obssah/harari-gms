@@ -763,5 +763,8 @@
     "site.error.other.text": "",
     "site.error.track": "",
     "site.error.hint": "",
-    "site.danger_region": ""
+    "site.danger_region": "",
+    "rights.display.title": "",
+    "rights.display.zoom": "",
+    "rights.display.contrast": ""
 }

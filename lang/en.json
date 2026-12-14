@@ -763,5 +763,8 @@
     "site.error.other.text": "Go back and try again, or start from the home page.",
     "site.error.track": "Open your grievance with its receipt and PIN",
     "site.error.hint": "If this keeps happening, call the grievance hotline and tell them the error code.",
-    "site.danger_region": "Emergency help"
+    "site.danger_region": "Emergency help",
+    "rights.display.title": "Larger text and stronger contrast",
+    "rights.display.zoom": "To make the text larger, zoom in with your browser: hold Ctrl and press + on a computer, or spread two fingers on a phone. The pages still fit the screen at twice the size, with nothing cut off.",
+    "rights.display.contrast": "The site follows your phone's or computer's own settings: dark mode, high contrast, larger text and fewer animations. Turn them on in your device's settings. The site keeps no setting of its own about you."
 }
