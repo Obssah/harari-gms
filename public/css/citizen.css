@@ -415,7 +415,28 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 /* A31: a form being sent (issue #908). */
 form[aria-busy="true"] button[data-label] { cursor: progress; opacity: .8; }
 
-/* A12: how much of a file has gone (issue #912). */
+/* A11: characters left in a text box (issue #914). */
 .counter { margin-top: var(--s1); }
 .counter-low { color: var(--ink); font-weight: 700; }
+
+/* A12: how much of a file has gone (issue #912). */
 .upload-progress { width: 100%; height: 1rem; accent-color: var(--primary); }
+
+/*
+ * Paper (issue #918). Paper is white whatever the screen setting, and a
+ * browser prints no backgrounds, so print takes the light colours and black
+ * text, after the dark and "more contrast" blocks above. What the script adds
+ * for the screen only is left off.
+ */
+@media print {
+  :root {
+    --bg: #FFFFFF; --surface: #FFFFFF; --surface-2: #FFFFFF;
+    --ink: #000000; --ink-2: #1B2629; --line: #87847A; --line-strong: #3E3C36;
+    --primary: #0B5E63; --primary-ink: #FFFFFF; --teal-100: #DCF1EF;
+    --red-700: #A61B28; --red-100: #FBE6E7; --green-700: #246B30; --green-100: #E3F3E5;
+    --sky-700: #155E8A; --sky-100: #E1F1FB; --gold-800: #7A4E00; --gold-100: #FDF1D2;
+    --focus: #8A5A00;
+  }
+  body { background: #FFFFFF; color: #000000; }
+  .counter, .upload-progress, [data-outbox] { display: none; }
+}
