@@ -162,3 +162,29 @@ Figures from `main` at `2e1c788` (CI run 49168617989):
 - **Decisions waiting for `obssa`:** ADR-0025 to ADR-0030 and ADR-0032 to ADR-0034, all Proposed. ADR-0031 (the mobile app after the first release, Q222) is `Obssah`'s draft #790, waiting for `obssa`'s decision.
 - **Questions:** 148 rows are marked Open on `main`; Q204 to Q236 were added in this stretch, each with a working assumption.
 - **Next, after Gate 1B:** the citizen site's screens A01–A30 are Phase 2 in the work plan. Beyond the home page, the letter check and the desk display, they are not built; the API they call is.
+
+## 10. Since §9 (2026-12-14)
+Figures from `main` at `5fc6e96` (CI run 49245013739):
+
+| Measure | Figure |
+|---|---|
+| Tests | 4,731, with 58,073 assertions |
+| Line coverage | `app/Actions` 98.4%, `app/Domain` 98.8%, `app/Audit` 95.3% (the gate is 90%) |
+| Migrations | 189 |
+
+- **The citizen website is built** (#844–#938, then A09 below). Every MVP screen, A01 to A31, is in Blade with no client framework (ADR-0021). Each screen's state and pull requests are in [`citizen-site-status.md`](../13-ux-design/citizen-site-status.md); only the voice note (A11) is left, for v1.1. Among them:
+  - filing online, with its category questions, place and date, files and receipt (A04–A15);
+  - tracking by receipt and PIN, with messages, withdrawal, rating, appeal, letters, hearings and shutdown pauses (A16–A22);
+  - sign-in by phone code or Fayda, My grievances, and adding one's name to an anonymous grievance (A05, A23, A25);
+  - rights, help, statistics, stories and open data (A27–A29);
+  - an offline page and an outbox. A form or a filing sent twice takes effect once, on the website and on `/api/v1` with an Idempotency-Key (Q270–Q274).
+  - Two axe sweeps found 0 violations in en and am, light and dark, at 360 px.
+- **Decisions by `obssa` (#945):** ADR-0031 accepted: the mobile app ships after the first release. ADR-0035 accepted: the filer may name the official at filing. The working assumptions of 233 open questions became decisions ([`00-open-questions.md`](../00-open-questions.md), "Decisions of 2026-12-14"). 48 stay open, each needing something from outside the project.
+- **A09, the official named at filing (ADR-0035):**
+  - an administrator lists officials for filers one by one, with a step-up (#947);
+  - `/api/v1` gives the officials and takes the choice (#949);
+  - the website asks for it in the wizard (#951), the desk page takes it for the citizen (#953), and the tracked case shows the office named, never the official (#955).
+  - The official named and their line manager are kept out of the case from the moment it is filed. Q264, whether officials' names may be public at all, stays open: staging lists synthetic officials only.
+- **Questions:** Q276 to Q279 were added in this stretch, each with a working assumption.
+- **Still waiting,** as in §3: a staging server (Q30), the client's walk-through on it, #47, and the tags. ADR-0025 to ADR-0030 and ADR-0032 to ADR-0034 are still Proposed.
+- **Next:** the first release now waits on staging (Q30), the client's walk-through, and the Harari and Afaan Oromoo texts from human translators. The mobile app follows the first release (ADR-0031).
