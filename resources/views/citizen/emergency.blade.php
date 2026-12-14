@@ -1,5 +1,5 @@
 {{-- Screen A02b: the emergency and hotline numbers, one tap each (Q160). --}}
-<x-citizen.layout :title="__('emergency.title')">
+<x-citizen.layout :title="__('emergency.title')" :offline="true">
     <div class="wrap">
         <h1>{{ __('emergency.title') }}</h1>
         <p>{{ __('emergency.lead') }}</p>

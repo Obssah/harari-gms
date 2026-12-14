@@ -15,14 +15,23 @@ final class EmergencyPage
 {
     public function __invoke(CitizenDirectory $directory): Response
     {
-        $lines = array_map(fn (object $row): array => [
+        return response()->view('citizen.emergency', ['lines' => self::lines($directory)]);
+    }
+
+    /**
+     * The shown numbers, emergency first, labelled in the page's language;
+     * the offline page (A30) shows the same lines.
+     *
+     * @return list<array{kind: string, label: string, number: string, emergency: bool, confirmed: bool}>
+     */
+    public static function lines(CitizenDirectory $directory): array
+    {
+        return array_map(fn (object $row): array => [
             'kind' => $row->kind,
             'label' => __('api.hotline.'.$row->kind),
             'number' => $row->number,
             'emergency' => (bool) $row->emergency,
             'confirmed' => (bool) $row->confirmed,
         ], $directory->hotlines());
-
-        return response()->view('citizen.emergency', ['lines' => $lines]);
     }
 }

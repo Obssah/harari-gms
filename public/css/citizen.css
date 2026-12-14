@@ -408,3 +408,6 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .kept h2 { font-size: var(--fs-lg); margin: 0; }
 .kept p { margin: 0; }
 .kept textarea { width: 100%; }
+
+/* A30: no connection (issue #904; Q267). */
+.offline-again .button { display: inline-flex; align-items: center; text-decoration: none; }

@@ -31,6 +31,7 @@ use App\Http\Controllers\Citizen\FilingWizard;
 use App\Http\Controllers\Citizen\LeaveTrackedCase;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\MyGrievancesPage;
+use App\Http\Controllers\Citizen\OfflinePage;
 use App\Http\Controllers\Citizen\OpenTrackedReceipt;
 use App\Http\Controllers\Citizen\ReceiptCopyRequest;
 use App\Http\Controllers\Citizen\RedirectLetterCheck;
@@ -119,6 +120,8 @@ Route::prefix('{locale}')
         Route::get('desk-display', DeskDisplayPage::class)->middleware('throttle:citizen-desk-display')->name('citizen.desk-display');
         // The emergency and hotline numbers (screen A02b; Q160, Q237): the danger strip on every page links here.
         Route::get('emergency', EmergencyPage::class)->name('citizen.emergency');
+        // The page the service worker shows with no connection (screen A30; issue #904; Q267).
+        Route::get('offline', OfflinePage::class)->name('citizen.offline');
         // "Is this the right place?" and where else to go (screens A02, A03; issue #852; Q241).
         Route::get('file', FilePage::class)->name('citizen.file');
         Route::get('where-else', ReferralsPage::class)->name('citizen.referrals');

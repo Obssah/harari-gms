@@ -42,8 +42,13 @@ it('points only at this site and phone numbers, never at another origin', functi
 it('needs no inline style or script, so the strict citizen CSP holds', function () {
     $html = (string) $this->get('/en')->assertOk()->getContent();
 
+    // One script, from this site: it registers the offline page's service worker (A30; issue #904).
+    preg_match_all('/<script\b[^>]*>/', $html, $scripts);
+    expect($scripts[0])->toHaveCount(1)
+        ->and($scripts[0][0])->toStartWith('<script src="'.asset('js/citizen.js').'" nonce="')
+        ->and($html)->not->toMatch('#<script\b[^>]*>[^<]+</script>#');
+
     expect($html)->not->toContain('<style')
-        ->and($html)->not->toContain('<script')
         ->and($html)->not->toMatch('/\sstyle="/')
         ->and($html)->not->toMatch('/\son[a-z]+="/');
 });

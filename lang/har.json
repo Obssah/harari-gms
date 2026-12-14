@@ -769,5 +769,9 @@
     "rights.display.contrast": "",
     "site.error.kept.title": "",
     "site.error.kept.text": "",
-    "site.error.kept.label": ""
+    "site.error.kept.label": "",
+    "site.offline.title": "",
+    "site.offline.text": "",
+    "site.offline.again": "",
+    "site.offline.calls": ""
 }

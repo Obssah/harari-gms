@@ -1,4 +1,4 @@
-@props(['title' => null, 'hero' => false])
+@props(['title' => null, 'hero' => false, 'offline' => false])
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
@@ -7,6 +7,10 @@
     <title>@if ($title){{ $title }} · @endif{{ __('brand.system') }}</title>
     <link rel="stylesheet" href="{{ asset('css/citizen.css') }}">
     <x-locale-meta />
+    @if ($offline)
+        {{-- The service worker that shows the offline page (A30; issue #904; Q267). Registered from a few pages without forms; once there, it serves every page. --}}
+        <script src="{{ asset('js/citizen.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer data-sw="{{ asset('sw.js') }}?{{ http_build_query(['locales' => implode(',', \App\Support\Locale\Locales::all()), 'default' => \App\Support\Locale\Locales::default()]) }}"></script>
+    @endif
 </head>
 <body>
     {{-- The citizen pages' frame (screens A01–A30; ADR-0021): a text wordmark only until the emblem may be used (Q02). --}}

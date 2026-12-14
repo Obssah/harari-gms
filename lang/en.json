@@ -769,5 +769,9 @@
     "rights.display.contrast": "The site follows your phone's or computer's own settings: dark mode, high contrast, larger text and fewer animations. Turn them on in your device's settings. The site keeps no setting of its own about you.",
     "site.error.kept.title": "What you wrote",
     "site.error.kept.text": "Your words were not sent, but they are not lost. Copy them from the boxes below, then open the form again and paste them in.",
-    "site.error.kept.label": "Your words, part :number"
+    "site.error.kept.label": "Your words, part :number",
+    "site.offline.title": "No connection",
+    "site.offline.text": "This page cannot be opened without an internet connection. Check your connection, then try again.",
+    "site.offline.again": "Try again",
+    "site.offline.calls": "A phone call needs no internet"
 }

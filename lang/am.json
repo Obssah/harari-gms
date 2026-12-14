@@ -769,5 +769,9 @@
     "rights.display.contrast": "ድረ ገጹ የስልክዎን ወይም የኮምፒውተርዎን ቅንብሮች ይከተላል፦ ጨለማ ገጽታ፣ ከፍተኛ ንፅፅር፣ ትልቅ ጽሑፍ እና ጥቂት እንቅስቃሴዎች። በመሣሪያዎ ቅንብሮች ውስጥ ያብሯቸው። ድረ ገጹ ስለ እርስዎ የራሱ የሆነ ቅንብር አያስቀምጥም።",
     "site.error.kept.title": "የጻፉት",
     "site.error.kept.text": "የጻፉት አልተላከም፤ ግን አልጠፋም። ከታች ካሉት ሳጥኖች ይቅዱት፤ ከዚያ ቅጹን እንደገና ከፍተው ይለጥፉት።",
-    "site.error.kept.label": "የጻፉት፣ ክፍል :number"
+    "site.error.kept.label": "የጻፉት፣ ክፍል :number",
+    "site.offline.title": "ግንኙነት የለም",
+    "site.offline.text": "ይህ ገጽ ያለ ኢንተርኔት ግንኙነት ሊከፈት አይችልም። ግንኙነትዎን ያረጋግጡ፣ ከዚያ እንደገና ይሞክሩ።",
+    "site.offline.again": "እንደገና ይሞክሩ",
+    "site.offline.calls": "የስልክ ጥሪ ኢንተርኔት አያስፈልገውም"
 }
