@@ -52,7 +52,7 @@ We start clean and **port named parts** from the Harari ITA and President's Offi
 | 2026-12-14 | The working assumptions of 233 open questions become decisions; 48 stay open for the client, the law or NIDP | `00-open-questions.md`, "Decisions of 2026-12-14" |
 | 2026-12-14 | Backups on the database host; letter PDFs; the desk receipt by SMS and on a paired display; staff uploads; hardware keys for the privileged roles (built once Q38 is yes); the first administrator, staff invitations and authenticator resets | ADR-0025 to ADR-0030, ADR-0032 to ADR-0034 |
 | 2026-12-14 | v1.1 channels: SMS filing and status check on a short code (E01); no Telegram bot in v1.1 (E02); voice notes kept as evidence and transcribed by people (A11) | ADR-0036, ADR-0037, ADR-0038 |
-| 2026-12-14 | Officials' names may be shown to citizens (Q264); Fayda sign-in waits for a later release, its flag stays off | `00-open-questions.md`, "Decisions of 2026-12-14, later" |
+| 2026-12-14 | Officials' names may be shown to citizens (Q264); Fayda sign-in waits for a later release, its flag stays off; staff security keys (ADR-0029, #47) are for the far future | `00-open-questions.md`, "Decisions of 2026-12-14, later" |
 
 ## Actions after Gate 0 (`obssa`, with the client)
 1. **Send to the client:**
