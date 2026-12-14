@@ -188,3 +188,21 @@ Figures from `main` at `5fc6e96` (CI run 49245013739):
 - **Questions:** Q276 to Q279 were added in this stretch, each with a working assumption.
 - **Still waiting,** as in §3: a staging server (Q30), the client's walk-through on it, #47, and the tags. ADR-0025 to ADR-0030 and ADR-0032 to ADR-0034 are still Proposed.
 - **Next:** the first release now waits on staging (Q30), the client's walk-through, and the Harari and Afaan Oromoo texts from human translators. The mobile app follows the first release (ADR-0031).
+
+## 11. Since §10 (2026-12-14, later)
+Figures from `main` at `51b248c` (CI run 49296484983):
+
+| Measure | Figure |
+|---|---|
+| Tests (local run) | 4,769: Database 3,263, Staff 746, Feature 301, Unit and Architecture 459 |
+| Migrations | 191 |
+
+- **Decisions by `obssa`:** ADR-0036 (text messages: filing and status by short code), ADR-0037 (no Telegram bot in v1.1) and ADR-0038 (voice notes) were accepted.
+- **Voice notes (ADR-0038) are built**, behind the D13 flag `intake.voice_notes`, which is off:
+  - part a (#968, #970): WebM/Opus is accepted, and the worker makes a cleaned Ogg/Opus copy of every sound with FFmpeg, with no tags; a voice note longer than 300 seconds is quarantined;
+  - part b (#971, #974): the citizen records on the tracked case page, with the warning that a voice can identify them and a required tick; without a recorder, the same form takes a sound file (Q286);
+  - part c1 (#972, #975): staff play a sound's cleaned copy on the case page, recorded as a view; the original still downloads with a code;
+  - part c2 (#973, #977): the officer asks for a voice note's translation and names the language spoken; a translator of that language listens to the cleaned copy on the translation requests page, each listen in custody and the audit log, and writes the translation (Q287).
+- **ADR-0036 waits on the short code** (Q13, Q13a) and the aggregator's agreement (Q281): its parts a to c are built only once those exist. ADR-0037 needs no code; its document changes are made.
+- **Before voice notes are turned on:** the worker needs FFmpeg with libopus (`GMS_FFMPEG`), and the om and har texts of the recorder need the human translators.
+- **Still waiting,** as in §10: staging (Q30), the client's walk-through, the Harari and Afaan Oromoo texts, #47 and the tags.

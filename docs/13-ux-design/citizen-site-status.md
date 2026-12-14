@@ -17,7 +17,7 @@ Status words: **Built** (the screen works end to end on the web), **Part** (buil
 | A08 | The kind's questions | Built | #866 | — |
 | A09 | Office and official | Built | #946, #948, #950, #952, #954 | Built on the web, the API and the desk page (C14, Q278), and shown on the tracked case without the official's name (Q279). Officials' names public only once listed (Q264) |
 | A10 | Where and when | Built | #864 | Ethiopian calendar only, no map pin (Q247) |
-| A11 | What happened | Part | #862, #914, #916 | Voice note is v1.1 |
+| A11 | What happened | Built | #862, #914, #916, #963, #968, #971 | Voice notes (ADR-0038) are recorded on the tracked case (A16) once the receipt is in hand, behind `intake.voice_notes`, off until an administrator turns it on (Q284, Q286) |
 | A12 | Files | Built | #868, #912, #926 | Sent in parts (tus) with a progress bar, so a dropped connection loses one part (Q269); the whole form without the script |
 | A13 | Check and agree | Built | #862 | Privacy notice ⚠ needs legal confirmation |
 | A14 | Sending (proof-of-work) | Built | #862, #908, #930, #932, #936, #938 | Sent twice, filed once on the web (Q270) and on the API with `Idempotency-Key` (#932; Q271); the API's case writes too (#936; Q273), and adding the account's identity (#938; Q274) |
