@@ -16,6 +16,7 @@ use App\Domain\Cases\TransitionRefused;
 use App\Domain\Identity\NotSignedIn;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ContactAddress;
+use App\Domain\Intake\FilingParty;
 use App\Domain\Intake\ReceiptCode;
 use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\Submission;
@@ -45,7 +46,12 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * 2a. what kind of grievance, optional, and the questions its category
  *    asks (A07, A08; issue #866; Q248; FilingTopic);
  * 2b. where and when, both optional: a woreda or one of its kebeles, and
- *    the day by the Ethiopian calendar (A10; issue #864; Q247);
+ *    the day by the Ethiopian calendar (A10; issue #864; Q247); and the
+ *    office the grievance is about, also optional (A09; ADR-0035);
+ * 2c. with an office, which official: one an administrator listed for
+ *    filers, or "I don't know the name" with an optional hint (A09;
+ *    issue #950). The official and their line manager are kept out of
+ *    the case from the moment it is filed;
  * 3. a review with links back to each step, the privacy notice and a PIN
  *    (A13); sending it registers the case (A14);
  * 4. the receipt code, its notice tag and a PDF of both (A15).
@@ -84,7 +90,10 @@ final class FilingWizard
     public const YEARS_BACK = 5;
 
     /** The steps before the review, in order, by route name. */
-    public const STEPS = ['how', 'what', 'kind', 'questions', 'where'];
+    public const STEPS = ['how', 'what', 'kind', 'questions', 'where', 'official'];
+
+    /** The choice on the official step for "I don't know the name, or they are not in the list". */
+    public const UNKNOWN_OFFICIAL = 'unknown';
 
     public function how(Request $request, AccountSessions $sessions): Response
     {
@@ -171,7 +180,7 @@ final class FilingWizard
         return redirect()->route(self::next(self::draft($request)));
     }
 
-    public function where(Request $request, CitizenDirectory $directory, EthiopianCalendar $calendar): Response|RedirectResponse
+    public function where(Request $request, CitizenDirectory $directory, EthiopianCalendar $calendar, FilingQuestions $questions): Response|RedirectResponse
     {
         $draft = self::draft($request);
         if (($before = self::before($draft, 'where')) !== null) {
@@ -189,10 +198,12 @@ final class FilingWizard
             'month' => $date?->month,
             'year' => $date?->year,
             'years' => range($today->year, $today->year - self::YEARS_BACK),
+            'offices' => $questions->offices(app()->getLocale()),
+            'office' => $draft['party_office_id'] ?? '',
         ]);
     }
 
-    public function saveWhere(Request $request, CitizenDirectory $directory, EthiopianCalendar $calendar): RedirectResponse
+    public function saveWhere(Request $request, CitizenDirectory $directory, EthiopianCalendar $calendar, FilingQuestions $questions): RedirectResponse
     {
         if (($before = self::before(self::draft($request), 'where')) !== null) {
             KeptWords::flash($request);
@@ -200,9 +211,10 @@ final class FilingWizard
             return redirect()->route($before);
         }
 
-        /** @var array{place?: ?string, day?: ?string, month?: ?string, year?: ?string} $input */
+        /** @var array{place?: ?string, office?: ?string, day?: ?string, month?: ?string, year?: ?string} $input */
         $input = $request->validate([
             'place' => ['nullable', 'string', 'max:80'],
+            'office' => ['nullable', 'string', 'max:80'],
             'day' => ['nullable', 'integer', 'between:1,30'],
             'month' => ['nullable', 'integer', 'between:1,13'],
             'year' => ['nullable', 'integer', 'between:1900,2200'],
@@ -225,6 +237,12 @@ final class FilingWizard
             return redirect()->route('citizen.filing.where')->withErrors(['place' => __('api.filing.place')])->withInput();
         }
 
+        // The office it is about: one from the list, or none (A09).
+        $office = (string) ($input['office'] ?? '');
+        if ($office !== '' && self::officeName($questions->offices(app()->getLocale()), $office) === null) {
+            return redirect()->route('citizen.filing.where')->withErrors(['office' => __('filing.who.office_unknown')])->withInput();
+        }
+
         // A day is all three parts, or none; a real Ethiopian date, not after today in Addis Ababa.
         $parts = [$input['day'] ?? null, $input['month'] ?? null, $input['year'] ?? null];
         $given = count(array_filter($parts, fn (mixed $part): bool => $part !== null && $part !== ''));
@@ -244,11 +262,81 @@ final class FilingWizard
             $incidentDate = $gregorian->format('Y-m-d');
         }
 
+        // Another office, or none, needs the official chosen again.
+        $draft = self::draft($request);
+        if (($draft['party_office_id'] ?? '') !== $office) {
+            unset($draft['party_official_id'], $draft['party_hint'], $draft['official_done']);
+        }
+
         self::put($request, [
             'woreda_id' => $woredaId,
             'kebele_id' => $kebeleId,
             'incident_date' => $incidentDate,
+            'party_office_id' => $office === '' ? null : $office,
             'where_done' => true,
+        ] + $draft);
+
+        return redirect()->route(self::next(self::draft($request)));
+    }
+
+    /** Which official at the chosen office, or "I don't know the name" (A09; issue #950). */
+    public function official(Request $request, CitizenDirectory $directory, FilingQuestions $questions): Response|RedirectResponse
+    {
+        $draft = self::draft($request);
+        if (($before = self::before($draft, 'official')) !== null) {
+            return redirect()->route($before);
+        }
+        $locale = app()->getLocale();
+        $office = isset($draft['party_office_id']) ? self::officeName($questions->offices($locale), $draft['party_office_id']) : null;
+        if ($office === null) {
+            return redirect()->route('citizen.filing.where');
+        }
+
+        return response()->view('citizen.filing.official', [
+            'draft' => $draft,
+            'office' => $office,
+            'officials' => self::officialsAt($directory, $draft['party_office_id'] ?? '', $locale),
+            'chosen' => $draft['party_official_id'] ?? (isset($draft['official_done']) ? self::UNKNOWN_OFFICIAL : ''),
+            'hintMax' => FilingParty::HINT_MAX,
+        ]);
+    }
+
+    public function saveOfficial(Request $request, CitizenDirectory $directory): RedirectResponse
+    {
+        $draft = self::draft($request);
+        if (($before = self::before($draft, 'official')) !== null) {
+            KeptWords::flash($request);
+
+            return redirect()->route($before);
+        }
+        if (! isset($draft['party_office_id'])) {
+            return redirect()->route('citizen.filing.where');
+        }
+
+        $request->validate([
+            'official' => ['required', 'string', 'max:80'],
+            'hint' => ['nullable', 'string', 'max:'.FilingParty::HINT_MAX],
+        ], [
+            'official.required' => __('filing.official.choose'),
+            'hint.max' => __('api.filing.party_hint'),
+        ]);
+
+        $official = $request->string('official')->toString();
+        $hint = trim($request->string('hint')->toString());
+        if ($official !== self::UNKNOWN_OFFICIAL) {
+            $listed = array_column(self::officialsAt($directory, $draft['party_office_id'], app()->getLocale()), 'id');
+            if (! in_array($official, $listed, true)) {
+                return redirect()->route('citizen.filing.official')->withErrors(['official' => __('api.filing.party')])->withInput();
+            }
+            if ($hint !== '') {
+                return redirect()->route('citizen.filing.official')->withErrors(['hint' => __('api.filing.party_hint')])->withInput();
+            }
+        }
+
+        self::put($request, [
+            'party_official_id' => $official === self::UNKNOWN_OFFICIAL ? null : $official,
+            'party_hint' => $hint === '' ? null : $hint,
+            'official_done' => true,
         ] + self::draft($request));
 
         return redirect()->route(self::next(self::draft($request)));
@@ -273,6 +361,8 @@ final class FilingWizard
             'answers' => FilingTopic::describe($draft, $questions, $composer, $locale),
             'place' => self::placeName(self::woredas($directory), $draft['woreda_id'] ?? null, $draft['kebele_id'] ?? null),
             'day' => isset($draft['incident_date']) ? $composer->day($draft['incident_date'], app()->getLocale()) : null,
+            'office' => isset($draft['party_office_id']) ? self::officeName($questions->offices($locale), $draft['party_office_id']) : null,
+            'official' => self::officialName($directory, $draft, $locale),
             'checkNeeded' => (bool) $request->session()->get(self::CHECK, false),
         ]);
     }
@@ -335,6 +425,9 @@ final class FilingWizard
             kebeleId: $draft['kebele_id'] ?? null,
             isUrgent: (bool) ($draft['is_urgent'] ?? false),
             answers: $draft['answers'] ?? [],
+            party: isset($draft['party_office_id'])
+                ? new FilingParty($draft['party_office_id'], $draft['party_official_id'] ?? null, $draft['party_hint'] ?? null)
+                : null,
         );
 
         return SentOnce::run(
@@ -369,6 +462,10 @@ final class FilingWizard
             if (FilingErrors::answers($e) !== null) {
                 return [redirect()->route('citizen.filing.questions')->withErrors(['answers' => __('filing.questions.changed')]), null];
             }
+            // The office or official was taken off the list since the filer chose (Q276).
+            if (FilingErrors::party($e) !== null) {
+                return [redirect()->route('citizen.filing.where')->withErrors(['office' => __('filing.who.changed')]), null];
+            }
 
             return [redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]), null];
         } catch (InvalidArgumentException) {
@@ -393,7 +490,7 @@ final class FilingWizard
                 'reference' => $case->reference,
                 'notice_tag' => $case->noticeTag,
                 'until' => now()->addMinutes(self::RECEIPT_MINUTES)->getTimestamp(),
-            ] + ($copied === null ? [] : ['copied' => $copied]) + ($token === null ? [] : ['account' => true]),
+            ] + ($copied === null ? [] : ['copied' => $copied]) + ($submission->party?->officialId === null ? [] : ['excluded' => true]) + ($token === null ? [] : ['account' => true]),
             'tracked' => [
                 'proofs' => [$case->caseId => $case->proof],
                 'expires_at' => $case->proofExpiresAt->getTimestamp(),
@@ -472,11 +569,11 @@ final class FilingWizard
     }
 
     /**
-     * @return array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool, send_key?: string}
+     * @return array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool, party_office_id?: ?string, party_official_id?: ?string, party_hint?: ?string, official_done?: bool, send_key?: string}
      */
     public static function draft(Request $request): array
     {
-        /** @var array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool, send_key?: string}|null $draft */
+        /** @var array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool, party_office_id?: ?string, party_official_id?: ?string, party_hint?: ?string, official_done?: bool, send_key?: string}|null $draft */
         $draft = $request->session()->get(self::DRAFT);
 
         return is_array($draft) ? $draft : [];
@@ -524,6 +621,64 @@ final class FilingWizard
         return null;
     }
 
+    /**
+     * The office's name with its language, if it is one a filer may name.
+     *
+     * @param  list<array{name: ?string, lang: ?string, offices: list<array{id: string, name: string, lang: string}>}>  $groups
+     * @return array{name: string, lang: string}|null
+     */
+    private static function officeName(array $groups, string $officeId): ?array
+    {
+        foreach ($groups as $group) {
+            foreach ($group['offices'] as $office) {
+                if ($office['id'] === $officeId) {
+                    return ['name' => $office['name'], 'lang' => $office['lang']];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The officials listed for filers at one office, the most senior first.
+     *
+     * @return list<array{id: string, name: string, title: string, title_lang: string}>
+     */
+    private static function officialsAt(CitizenDirectory $directory, string $officeId, string $locale): array
+    {
+        $officials = [];
+        foreach ($directory->listedOfficials($locale) as $row) {
+            if ($row->office_id === $officeId) {
+                $officials[] = ['id' => $row->id, 'name' => $row->display_name, 'title' => $row->position_title, 'title_lang' => $row->position_title_lang];
+            }
+        }
+
+        return $officials;
+    }
+
+    /**
+     * The official chosen, as the review names them; null when none was.
+     *
+     * @param  array<string, mixed>  $draft
+     * @return array{name: string, title: string, title_lang: string}|null
+     */
+    private static function officialName(CitizenDirectory $directory, array $draft, string $locale): ?array
+    {
+        $officeId = $draft['party_office_id'] ?? null;
+        $officialId = $draft['party_official_id'] ?? null;
+        if (! is_string($officeId) || ! is_string($officialId)) {
+            return null;
+        }
+        foreach (self::officialsAt($directory, $officeId, $locale) as $official) {
+            if ($official['id'] === $officialId) {
+                return ['name' => $official['name'], 'title' => $official['title'], 'title_lang' => $official['title_lang']];
+            }
+        }
+
+        return null;
+    }
+
     /** @param array<string, mixed> $draft */
     public static function put(Request $request, array $draft): void
     {
@@ -557,6 +712,7 @@ final class FilingWizard
                 'what' => isset($draft['description']),
                 'kind' => isset($draft['kind_done']),
                 'questions' => ! isset($draft['version_id']) || isset($draft['questions_done']),
+                'official' => ! isset($draft['party_office_id']) || isset($draft['official_done']),
                 default => isset($draft['where_done']),
             };
             if (! $done) {
@@ -572,11 +728,11 @@ final class FilingWizard
      * asked for (ReceiptCopyRequest), and whether it was filed under the
      * signed-in account.
      *
-     * @return array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string, account?: true}|null
+     * @return array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string, excluded?: true, account?: true}|null
      */
     public static function filed(Request $request): ?array
     {
-        /** @var array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string, account?: true}|null $filed */
+        /** @var array{case_id: string, receipt: string, reference: string, notice_tag: string, until: int, copied?: string, excluded?: true, account?: true}|null $filed */
         $filed = $request->session()->get(self::FILED);
         if ($filed === null || $filed['until'] <= now()->getTimestamp()) {
             $request->session()->forget(self::FILED);

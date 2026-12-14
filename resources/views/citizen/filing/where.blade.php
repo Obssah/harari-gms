@@ -1,4 +1,4 @@
-{{-- Screen A10: where and when, both optional (issue #864; Q247). The day is picked by the Ethiopian calendar. --}}
+{{-- Screen A10: where and when, both optional (issue #864; Q247). The day is picked by the Ethiopian calendar. The office it is about, optional, opens the official step (A09; ADR-0035; issue #950). --}}
 <x-citizen.layout :title="__('filing.where.title')">
     <div class="wrap narrow">
         <x-citizen.steps current="where" />
@@ -27,6 +27,26 @@
                     @endforeach
                 </select>
                 @error('place')
+                    <p class="error" role="alert">{{ $message }}</p>
+                @enderror
+            </div>
+            @php
+                $officeChosen = old('office', $office);
+            @endphp
+            <div class="field" data-filing="office">
+                <label for="office">{{ __('filing.who.office') }}</label>
+                <p class="hint" id="office-hint">{{ __('filing.who.office_hint') }}</p>
+                <select id="office" name="office" aria-describedby="office-hint" aria-invalid="{{ $errors->has('office') ? 'true' : 'false' }}">
+                    <option value="">{{ __('filing.who.office_none') }}</option>
+                    @foreach ($offices as $group)
+                        <optgroup label="{{ $group['name'] ?? __('filing.questions.regional_offices') }}">
+                            @foreach ($group['offices'] as $option)
+                                <option value="{{ $option['id'] }}" lang="{{ $option['lang'] }}"{{ $officeChosen === $option['id'] ? ' selected' : '' }}>{{ $option['name'] }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+                @error('office')
                     <p class="error" role="alert">{{ $message }}</p>
                 @enderror
             </div>

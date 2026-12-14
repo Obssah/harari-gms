@@ -788,5 +788,22 @@
     "api.request.still_running": "በዚህ Idempotency-Key የተላከው ጥያቄ አሁንም እየተስተናገደ ነው። ትንሽ ቆይተው እንደገና ይላኩት፤ አንድ ጊዜ ብቻ ይፈጸማል።",
     "api.request.idempotency_reused": "ይህ Idempotency-Key ለሌላ ጥያቄ አስቀድሞ ጥቅም ላይ ውሏል። ለእያንዳንዱ አዲስ ጥያቄ አዲስ ቁልፍ ይጠቀሙ።",
     "api.filing.party": "ይህ ቢሮ ወይም ኃላፊ በዝርዝሩ ውስጥ የለም። ከዝርዝሩ እንደገና ይምረጡ፣ ወይም \"ስሙን አላውቀውም\" የሚለውን ይምረጡ።",
-    "api.filing.party_hint": "ኃላፊውን የሚገልጹት ከዝርዝሩ ካልመረጡ ብቻ ነው፤ ቢበዛ በ300 ፊደላት ይጻፉ።"
+    "api.filing.party_hint": "ኃላፊውን የሚገልጹት ከዝርዝሩ ካልመረጡ ብቻ ነው፤ ቢበዛ በ300 ፊደላት ይጻፉ።",
+    "filing.who.office": "የሚመለከተው ቢሮ",
+    "filing.who.office_hint": "አማራጭ ነው። አቤቱታው ስለ አንድ የመንግሥት ቢሮ ወይም ስለ ኃላፊዎቹ ከሆነ ቢሮውን ይምረጡ። በሚቀጥለው ገጽ ላይ ኃላፊውን መጥቀስ ይችላሉ።",
+    "filing.who.office_none": "ስለ አንድ ቢሮ አይደለም፣ ወይም መናገር አልፈልግም",
+    "filing.who.office_unknown": "ይህ ቢሮ በዝርዝሩ ውስጥ የለም። ከዝርዝሩ እንደገና ይምረጡ።",
+    "filing.who.changed": "የመረጡት ቢሮ ወይም ኃላፊ ከአሁን በኋላ በዝርዝሩ ውስጥ የለም። እንደገና ይምረጡ፣ ወይም \"ስሙን አላውቀውም\" የሚለውን ይምረጡ።",
+    "filing.official.title": "አቤቱታው የትኛውን ኃላፊ ይመለከታል?",
+    "filing.official.lead": "ኃላፊውን የሚያውቁት ከሆነ ይምረጡ። ስሙን ካላወቁ ወይም በዝርዝሩ ውስጥ ከሌለ \"ስሙን አላውቀውም\" የሚለውን ይምረጡ፤ ከቻሉም ይግለጹት።",
+    "filing.official.excluded": "እዚህ የሚመርጡት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።",
+    "filing.official.label": "ኃላፊ",
+    "filing.official.unknown": "ስሙን አላውቀውም፣ ወይም በዝርዝሩ ውስጥ የለም",
+    "filing.official.none_listed": "የዚህ ቢሮ ኃላፊዎች ገና አልተዘረዘሩም። \"ስሙን አላውቀውም\" የሚለውን ይምረጡ፤ ከቻሉም ይግለጹት።",
+    "filing.official.hint": "ስለ እርሳቸው ሊነግሩን የሚችሉት (አማራጭ)",
+    "filing.official.hint_hint": "\"ስሙን አላውቀውም\" ሲመርጡ ብቻ። ለምሳሌ ሥራቸውን ወይም የሚሠሩበትን ጠረጴዛ ወይም መስኮት፣ እስከ :max ፊደላት። የራስዎን ስም አይጻፉ።",
+    "filing.official.choose": "ኃላፊ ይምረጡ፣ ወይም \"ስሙን አላውቀውም\" የሚለውን ይምረጡ።",
+    "filing.official.not_known": "ስሙ አይታወቅም",
+    "filing.official.change": "ኃላፊውን ይቀይሩ",
+    "filing.receipt.excluded": "የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።"
 }

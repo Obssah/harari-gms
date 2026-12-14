@@ -788,5 +788,22 @@
     "api.request.still_running": "The request sent with this Idempotency-Key is still being handled. Send it again in a moment: it will take effect only once.",
     "api.request.idempotency_reused": "This Idempotency-Key was already used for another request. Use a new key for each new request.",
     "api.filing.party": "This office or official is not in the list. Choose them again from the list, or choose \"I don't know the name\".",
-    "api.filing.party_hint": "Describe the official only when you do not choose one from the list, in at most 300 characters."
+    "api.filing.party_hint": "Describe the official only when you do not choose one from the list, in at most 300 characters.",
+    "filing.who.office": "Office it is about",
+    "filing.who.office_hint": "Optional. If the grievance is about a public office or one of its officials, choose the office. You can then name the official on the next page.",
+    "filing.who.office_none": "It is not about one office, or I prefer not to say",
+    "filing.who.office_unknown": "This office is not in the list. Choose it again from the list.",
+    "filing.who.changed": "The office or official you chose is no longer in the list. Choose again, or choose \"I don't know the name\".",
+    "filing.official.title": "Which official is it about?",
+    "filing.official.lead": "Choose the official if you know them. If you do not know the name, or they are not in the list, choose \"I don't know the name\" and describe them if you can.",
+    "filing.official.excluded": "An official you choose here, and their line manager, will not be able to see your grievance.",
+    "filing.official.label": "Official",
+    "filing.official.unknown": "I don't know the name, or they are not in the list",
+    "filing.official.none_listed": "No officials of this office are listed yet. Choose \"I don't know the name\" and describe them if you can.",
+    "filing.official.hint": "What you can tell us about them (optional)",
+    "filing.official.hint_hint": "Only when you choose \"I don't know the name\". For example their job, or the desk or window where they work, in up to :max characters. Do not write your own name.",
+    "filing.official.choose": "Choose an official, or \"I don't know the name\".",
+    "filing.official.not_known": "Name not known",
+    "filing.official.change": "Change the official",
+    "filing.receipt.excluded": "The official you named, and their line manager, cannot see your grievance."
 }

@@ -788,5 +788,22 @@
     "api.request.still_running": "",
     "api.request.idempotency_reused": "",
     "api.filing.party": "",
-    "api.filing.party_hint": ""
+    "api.filing.party_hint": "",
+    "filing.who.office": "",
+    "filing.who.office_hint": "",
+    "filing.who.office_none": "",
+    "filing.who.office_unknown": "",
+    "filing.who.changed": "",
+    "filing.official.title": "",
+    "filing.official.lead": "",
+    "filing.official.excluded": "",
+    "filing.official.label": "",
+    "filing.official.unknown": "",
+    "filing.official.none_listed": "",
+    "filing.official.hint": "",
+    "filing.official.hint_hint": "",
+    "filing.official.choose": "",
+    "filing.official.not_known": "",
+    "filing.official.change": "",
+    "filing.receipt.excluded": ""
 }

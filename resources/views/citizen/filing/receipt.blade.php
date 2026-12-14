@@ -1,4 +1,4 @@
-{{-- Screen A15: the receipt, shown once in this session for 30 minutes (issue #862; Q246), and one copy of it by SMS or email (issue #882; Q141, Q256); a note that a signed-in filing is in My grievances (issue #886; Q258). --}}
+{{-- Screen A15: the receipt, shown once in this session for 30 minutes (issue #862; Q246), and one copy of it by SMS or email (issue #882; Q141, Q256); a note that a signed-in filing is in My grievances (issue #886; Q258); and that a named official cannot see it (A09; issue #950). --}}
 <x-citizen.layout :title="__('filing.receipt.title')">
     <div class="wrap narrow">
         <h1>{{ __('filing.receipt.title') }}</h1>
@@ -13,6 +13,9 @@
         </dl>
         <p class="hint">{{ __('filing.receipt.tag_hint') }}</p>
         <p class="hint">{{ __('filing.receipt.pin_hint') }}</p>
+        @if (isset($filed['excluded']))
+            <p class="notice notice-info" data-filing="excluded">{{ __('filing.receipt.excluded') }}</p>
+        @endif
         <form class="receipt-pdf" method="post" action="{{ route('citizen.filing.sheet') }}">
             @csrf
             <button class="button" type="submit">{{ __('filing.receipt.pdf') }}</button>

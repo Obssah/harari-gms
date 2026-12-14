@@ -64,8 +64,27 @@
                     @endif
                     <dt>{{ __('filing.where.date') }}</dt>
                     <dd>{{ $day ?? __('filing.review.not_given') }}</dd>
+                    <dt>{{ __('filing.who.office') }}</dt>
+                    @if ($office === null)
+                        <dd data-filing="review-office">{{ __('filing.review.not_given') }}</dd>
+                    @else
+                        <dd lang="{{ $office['lang'] }}" data-filing="review-office">{{ $office['name'] }}</dd>
+                        <dt>{{ __('filing.official.label') }}</dt>
+                        @if ($official !== null)
+                            <dd data-filing="review-official">{{ $official['name'] }}, <span lang="{{ $official['title_lang'] }}">{{ $official['title'] }}</span></dd>
+                        @else
+                            <dd data-filing="review-official">{{ __('filing.official.not_known') }}</dd>
+                            @if (($draft['party_hint'] ?? null) !== null)
+                                <dt>{{ __('filing.official.hint') }}</dt>
+                                <dd data-filing="review-hint">{{ $draft['party_hint'] }}</dd>
+                            @endif
+                        @endif
+                    @endif
                 </dl>
                 <p><a href="{{ route('citizen.filing.where') }}">{{ __('filing.review.change', ['step' => __('filing.step.where')]) }}</a></p>
+                @if (($draft['party_office_id'] ?? null) !== null)
+                    <p><a href="{{ route('citizen.filing.official') }}">{{ __('filing.official.change') }}</a></p>
+                @endif
             </div>
         </section>
         @if ($errors->any())

@@ -152,6 +152,9 @@ Route::prefix('{locale}')
             Route::post('file/online/questions', [FilingTopic::class, 'saveQuestions'])->name('citizen.filing.questions.save');
             Route::get('file/online/where', [FilingWizard::class, 'where'])->name('citizen.filing.where');
             Route::post('file/online/where', [FilingWizard::class, 'saveWhere'])->name('citizen.filing.where.save');
+            // Which official the grievance is about, after an office was chosen (A09; ADR-0035; issue #950).
+            Route::get('file/online/official', [FilingWizard::class, 'official'])->name('citizen.filing.official');
+            Route::post('file/online/official', [FilingWizard::class, 'saveOfficial'])->name('citizen.filing.official.save');
             Route::get('file/online/review', [FilingWizard::class, 'review'])->name('citizen.filing.review');
             Route::post('file/online/send', [FilingWizard::class, 'send'])->middleware('throttle:citizen-filing')->name('citizen.filing.send');
             Route::get('file/online/receipt', [FilingWizard::class, 'receipt'])->name('citizen.filing.receipt');
