@@ -2903,3 +2903,13 @@ Migration `2026_12_10_018100_list_offices_for_filers.php` (screens A08, A09; Q97
 - `App\Actions\Directory\CitizenDirectory::offices` calls it. `App\Actions\Citizen\FilingQuestions` groups the result by woreda for the questions step.
 
 `tests/Database/FilingTopicTest.php` covers it. `down()` drops the function.
+
+## The files a filer has added (issue #868)
+Migration `2026_12_10_018200_count_the_filers_files.php` (screen A12; Q45, Q249).
+
+- **`citizen.case_files(case, proof)`**: with the case's proof, one row: `added`, the files the filer has added (items whose `uploaded` custody event is a citizen's, as `citizen.add_evidence` counts them); `cap`, `evidence.citizen_file_cap()`; and `open`, whether the case still takes files (its state is not `closed`). Never a file's name, type, size or scan result. It reads only; `citizen.add_evidence` keeps every rule.
+  - A wrong proof is `no_data_found`, as for an unknown case.
+  - `gms_citizen` may execute it; PUBLIC, `gms_staff` and `gms_worker` may not.
+- `App\Actions\Citizen\CaseFiles` calls it. `App\Http\Controllers\Citizen\TrackedCasePage` shows the count and offers the file form only while the case is open and below the cap.
+
+`tests/Database/TrackEvidenceTest.php` covers it. `down()` drops the function.

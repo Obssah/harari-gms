@@ -553,5 +553,16 @@
     "filing.questions.invalid": "",
     "filing.questions.too_long": "",
     "filing.questions.changed": "",
-    "filing.questions.change": ""
+    "filing.questions.change": "",
+    "filing.receipt.files": "",
+    "track.files.title": "",
+    "track.files.count": "",
+    "track.files.label": "",
+    "track.files.hint": "",
+    "track.files.photos": "",
+    "track.files.send": "",
+    "track.files.added": "",
+    "track.files.choose": "",
+    "track.files.failed": "",
+    "track.files.closed": ""
 }

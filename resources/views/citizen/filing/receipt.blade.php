@@ -21,6 +21,7 @@
         <p>{{ __('filing.receipt.next_text') }}</p>
         <ul class="page-list-plain">
             <li><a href="{{ route('citizen.track.case') }}">{{ __('filing.receipt.see') }}</a></li>
+            <li><a href="{{ route('citizen.track.case') }}" data-filing="add-files">{{ __('filing.receipt.files') }}</a></li>
         </ul>
         <form method="post" action="{{ route('citizen.filing.done') }}">
             @csrf

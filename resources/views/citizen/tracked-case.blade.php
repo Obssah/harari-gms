@@ -1,4 +1,4 @@
-{{-- Screens A17-A19, A21, A22: the grievance as its filer sees it, what they may do now, and the thread with the office (issues #846, #848, #850; Q238-Q240). Texts keep their own language. --}}
+{{-- Screens A12, A17-A19, A21, A22: the grievance as its filer sees it, what they may do now, the files they added, and the thread with the office (issues #846, #848, #850, #868; Q238-Q240, Q249). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -136,6 +136,37 @@
                         <button class="button" type="submit">{{ __('track.appeal.send') }}</button>
                     </form>
                 @endif
+                @php($files = $case['files'])
+                @php($field = 'file-'.$case['id'])
+                <div class="files" id="files-{{ $case['id'] }}" data-case="files">
+                    <h2>{{ __('track.files.title') }}</h2>
+                    @if (session(\App\Http\Controllers\Citizen\TrackedCaseEvidence::ADDED) === $case['id'])
+                        <p class="notice notice-ok" role="status" data-files="added">{{ __('track.files.added') }}</p>
+                    @endif
+                    <p data-files="count">{{ __('track.files.count', ['added' => $files['added'], 'cap' => $files['cap']]) }}</p>
+                    @if (! $files['open'])
+                        <p class="hint" data-files="closed">{{ __('track.files.closed') }}</p>
+                    @elseif ($files['added'] >= $files['cap'])
+                        <p class="hint" data-files="full">{{ __('api.evidence.too_many') }}</p>
+                    @else
+                        <form class="form" method="post" enctype="multipart/form-data" action="{{ route('citizen.track.evidence', ['case' => $case['id']]) }}" data-files="add">
+                            @csrf
+                            <div class="field">
+                                <label for="{{ $field }}">{{ __('track.files.label') }}</label>
+                                <input id="{{ $field }}" type="file" name="file" required aria-describedby="{{ $field }}-hint{{ $errors->has($field) ? ' '.$field.'-error' : '' }}"@if ($errors->has($field)) aria-invalid="true"@endif>
+                                <p class="hint" id="{{ $field }}-hint">{{ __('track.files.hint', ['mb' => $fileMb, 'cap' => $files['cap']]) }}</p>
+                                @error($field)
+                                    <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <p class="notice notice-info" data-files="photos">{{ __('track.files.photos') }}</p>
+                            <button class="button" type="submit">{{ __('track.files.send') }}</button>
+                        </form>
+                    @endif
+                    @if ((! $files['open'] || $files['added'] >= $files['cap']) && $errors->has($field))
+                        <p class="notice notice-warn" role="alert" data-files="error">{{ $errors->first($field) }}</p>
+                    @endif
+                </div>
                 <div class="thread" data-case="thread">
                     <h2>{{ __('track.messages') }}</h2>
                     @if (session(\App\Http\Controllers\Citizen\TrackedCaseMessages::SENT) === 'message-'.$case['id'])

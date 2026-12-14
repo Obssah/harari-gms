@@ -553,5 +553,16 @@
     "filing.questions.invalid": "ከዝርዝሩ ውስጥ አንዱን መልስ ይምረጡ።",
     "filing.questions.too_long": "ይህ መልስ በጣም ረጅም ነው። ያሳጥሩት፣ ወይም በመግለጫው ውስጥ የበለጠ ይግለጹ።",
     "filing.questions.changed": "ለዚህ የቅሬታ ዓይነት ያሉት ጥያቄዎች ተቀይረዋል። እባክዎ እንደገና ይመልሱ።",
-    "filing.questions.change": "መልሶቹን ይቀይሩ"
+    "filing.questions.change": "መልሶቹን ይቀይሩ",
+    "filing.receipt.files": "ፎቶዎችን ወይም ሰነዶችን ወደ አቤቱታዎ ያክሉ",
+    "track.files.title": "የእርስዎ ፋይሎች",
+    "track.files.count": "አንድ አቤቱታ ሊይዝ ከሚችላቸው :cap ፋይሎች :added አክለዋል።",
+    "track.files.label": "ፋይል ያክሉ",
+    "track.files.hint": "ፎቶ፣ PDF፣ የድምፅ ወይም የቪዲዮ ቅጂ፣ ወይም የWord ወይም የExcel ሰነድ፣ እስከ :mb MB። በአጠቃላይ እስከ :cap ፋይሎች።",
+    "track.files.photos": "ፎቶዎች የተነሱበትን ቦታና ሰዓት ሊይዙ ይችላሉ። ሠራተኞች ያለእነሱ ቅጂ ያያሉ፤ ነገር ግን ከመላክዎ በፊት ፎቶው ራሱ የሚያሳየውን ይመልከቱ።",
+    "track.files.send": "ፋይሉን ያክሉ",
+    "track.files.added": "ፋይልዎ ተጨምሯል። ሠራተኞች ከመክፈታቸው በፊት ለቫይረስ ይፈተሻል።",
+    "track.files.choose": "ከመላክዎ በፊት ፋይል ይምረጡ።",
+    "track.files.failed": "ፋይሉ አልደረሰም። እንደገና ይሞክሩ።",
+    "track.files.closed": "ይህ አቤቱታ ተዘግቷል፤ ተጨማሪ ፋይሎችን አይቀበልም።"
 }

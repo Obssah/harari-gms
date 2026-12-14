@@ -114,6 +114,7 @@ it('files an anonymous grievance on the web and gives the receipt once, never th
         ->and(ReceiptCode::fromInput($found[1]))->not->toBeNull()
         ->and($html)->toContain('<code translate="no">'.$case->notice_tag.'</code>')
         ->toContain('<dd translate="no">'.$case->reference.'</dd>')
+        ->toContain('<a href="'.url('/en/track/case').'" data-filing="add-files">'.e(__('filing.receipt.files', [], 'en')).'</a>')
         ->not->toContain(FWZ_PIN);
 
     // The new case opens on the track pages with the proof the filing gave.

@@ -34,6 +34,7 @@ use App\Http\Controllers\Citizen\ReferralsPage;
 use App\Http\Controllers\Citizen\RightsPages;
 use App\Http\Controllers\Citizen\StatisticsPage;
 use App\Http\Controllers\Citizen\TrackedCaseActions;
+use App\Http\Controllers\Citizen\TrackedCaseEvidence;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCasePage;
 use App\Http\Controllers\Citizen\TrackPage;
@@ -146,6 +147,8 @@ Route::prefix('{locale}')
                 Route::post('withdraw', [TrackedCaseActions::class, 'withdraw'])->name('citizen.track.withdraw');
                 Route::post('rate', [TrackedCaseActions::class, 'rate'])->name('citizen.track.rate');
                 Route::post('appeal', [TrackedCaseActions::class, 'appeal'])->name('citizen.track.appeal');
+                // Add a file to the case (screen A12; issue #868; Q249).
+                Route::post('evidence', TrackedCaseEvidence::class)->name('citizen.track.evidence');
             });
         });
     });

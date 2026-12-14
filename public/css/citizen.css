@@ -338,3 +338,11 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* A12: the filer's files on the case page: a count, then one file at a time. */
+.files { margin: var(--s5) 0 0; }
+.files .form { grid-template-columns: minmax(0, 1fr); }
+.files input[type="file"] {
+  width: 100%; min-width: 0; padding: var(--s2); font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--r-md);
+}
