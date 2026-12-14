@@ -23,6 +23,10 @@ use Throwable;
  * page for a developer. The status and headers stay as they were (a
  * 429's Retry-After, the security headers); only the body changes, and it
  * is never kept by a cache.
+ *
+ * An expired form (419) gives back the words the citizen wrote in it, so
+ * a session that ended while they typed loses nothing (KeptWords;
+ * issue #902; Q266).
  */
 final class CitizenErrorPage
 {
@@ -45,7 +49,12 @@ final class CitizenErrorPage
             Carbon::setLocale($locale);
             URL::defaults(['locale' => $locale]);
 
-            $body = view('citizen.error', ['status' => $status, 'kind' => self::kind($status)])->render();
+            $body = view('citizen.error', [
+                'status' => $status,
+                'kind' => self::kind($status),
+                // An expired form gives back its words, if the browser says it came from this site (Q266).
+                'kept' => $status === 419 && KeptWords::fromThisSite($request) ? KeptWords::texts($request) : [],
+            ])->render();
         } catch (Throwable $failed) {
             // The page itself failed: keep the generic answer, and say so in the log.
             report($failed);

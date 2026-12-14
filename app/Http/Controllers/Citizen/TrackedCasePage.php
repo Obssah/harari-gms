@@ -19,6 +19,7 @@ use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Intake\Submission;
+use App\Http\Support\KeptWords;
 use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Letters\LetterComposer;
 use App\Support\Locale\Locales;
@@ -107,6 +108,8 @@ final class TrackedCasePage
 
         if ($cases === []) {
             $request->session()->forget(OpenTrackedReceipt::SESSION);
+            // Words a form held when the receipt's time ran out go on to the track page (Q266).
+            KeptWords::keep($request);
 
             return redirect()->route('citizen.track')->withErrors(['receipt' => __('track.ended')]);
         }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\NoticeChoices;
 use App\Domain\Cases\CaseNotFound;
+use App\Http\Support\KeptWords;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -30,6 +31,8 @@ final class TrackedCaseNotices
     {
         $proof = TrackedSession::proofs($request)[$case] ?? null;
         if ($proof === null) {
+            KeptWords::flash($request);
+
             return redirect()->route('citizen.track.case');
         }
 

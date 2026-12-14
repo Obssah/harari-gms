@@ -7,6 +7,7 @@ use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
 use App\Domain\Intake\Submission;
+use App\Http\Support\KeptWords;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -31,6 +32,8 @@ final class TrackedCaseCheckins
     {
         $proof = TrackedSession::proofs($request)[$case] ?? null;
         if ($proof === null) {
+            KeptWords::flash($request);
+
             return redirect()->route('citizen.track.case');
         }
 
@@ -51,6 +54,8 @@ final class TrackedCaseCheckins
     {
         $proof = TrackedSession::proofs($request)[$case] ?? null;
         if ($proof === null) {
+            KeptWords::flash($request);
+
             return redirect()->route('citizen.track.case');
         }
 

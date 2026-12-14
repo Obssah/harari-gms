@@ -4,6 +4,7 @@
     <div class="wrap narrow">
         <h1>{{ $title }}</h1>
         <p class="notice notice-warn" role="alert" data-error="{{ $kind }}"@if ($kind === '429') data-site="busy"@endif>{{ $kind === '429' ? __('site.busy.text') : __('site.error.'.$kind.'.text') }}</p>
+        <x-citizen.kept-words :texts="$kept" />
         <p class="hint" data-error="code">{{ __('site.error.code', ['status' => $status]) }}</p>
         <ul class="error-next">
             <li><a href="{{ route('citizen.home') }}">{{ __('site.home') }}</a></li>

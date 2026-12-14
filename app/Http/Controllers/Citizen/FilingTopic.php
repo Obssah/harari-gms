@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\FilingQuestions;
+use App\Http\Support\KeptWords;
 use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Letters\LetterComposer;
 use Carbon\CarbonImmutable;
@@ -41,6 +42,9 @@ final class FilingTopic
     {
         $draft = FilingWizard::draft($request);
         if (($before = FilingWizard::before($draft, 'kind')) !== null) {
+            // The draft ended with the session: give back what was typed (Q266).
+            KeptWords::flash($request);
+
             return redirect()->route($before);
         }
 
@@ -105,6 +109,9 @@ final class FilingTopic
     {
         $draft = FilingWizard::draft($request);
         if (($before = FilingWizard::before($draft, 'questions')) !== null) {
+            // The draft ended with the session: give back what was typed (Q266).
+            KeptWords::flash($request);
+
             return redirect()->route($before);
         }
         $locale = app()->getLocale();

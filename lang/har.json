@@ -766,5 +766,8 @@
     "site.danger_region": "",
     "rights.display.title": "",
     "rights.display.zoom": "",
-    "rights.display.contrast": ""
+    "rights.display.contrast": "",
+    "site.error.kept.title": "",
+    "site.error.kept.text": "",
+    "site.error.kept.label": ""
 }

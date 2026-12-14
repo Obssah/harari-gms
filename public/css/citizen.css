@@ -402,3 +402,9 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
   :focus-visible { outline: 3px solid Highlight; }
 }
 .display-help { margin: var(--s5) 0; padding: var(--s4) 0 0; border-top: 1px solid var(--line); }
+
+/* Q266: the words a form held when the citizen's time ran out, given back to copy. */
+.kept { margin: var(--s5) 0; display: grid; gap: var(--s3); padding: var(--s4); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md); }
+.kept h2 { font-size: var(--fs-lg); margin: 0; }
+.kept p { margin: 0; }
+.kept textarea { width: 100%; }

@@ -6,6 +6,7 @@ use App\Actions\Audit\SubjectRequests;
 use App\Actions\Citizen\DataRightsRequests;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
+use App\Http\Support\KeptWords;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -29,6 +30,8 @@ final class TrackedCaseDataRights
     {
         $proof = TrackedSession::proofs($request)[$case] ?? null;
         if ($proof === null) {
+            KeptWords::flash($request);
+
             return redirect()->route('citizen.track.case');
         }
 

@@ -19,6 +19,7 @@ use App\Domain\Intake\ContactAddress;
 use App\Domain\Intake\ReceiptCode;
 use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\Submission;
+use App\Http\Support\KeptWords;
 use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Letters\LetterComposer;
 use Carbon\CarbonImmutable;
@@ -144,6 +145,9 @@ final class FilingWizard
     public function saveWhat(Request $request): RedirectResponse
     {
         if (($before = self::before(self::draft($request), 'what')) !== null) {
+            // The draft ended with the session: give back what was typed (Q266).
+            KeptWords::flash($request);
+
             return redirect()->route($before);
         }
 
@@ -187,6 +191,8 @@ final class FilingWizard
     public function saveWhere(Request $request, CitizenDirectory $directory, EthiopianCalendar $calendar): RedirectResponse
     {
         if (($before = self::before(self::draft($request), 'where')) !== null) {
+            KeptWords::flash($request);
+
             return redirect()->route($before);
         }
 

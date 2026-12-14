@@ -8,6 +8,7 @@ use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceQuotaReached;
 use App\Domain\Evidence\EvidenceRefused;
+use App\Http\Support\KeptWords;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,8 @@ final class TrackedCaseEvidence
         $proof = TrackedSession::proofs($request)[$case] ?? null;
         if ($proof === null) {
             // The page itself sends the filer back to the form once the proofs end.
+            KeptWords::flash($request);
+
             return redirect()->route('citizen.track.case');
         }
 
