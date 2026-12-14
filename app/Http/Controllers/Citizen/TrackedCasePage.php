@@ -10,6 +10,7 @@ use App\Actions\Citizen\CitizenCaseActions;
 use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\RetaliationCheckins;
+use App\Actions\Citizen\SealCaseIdentity;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Evidence\EvidenceLimits;
@@ -56,12 +57,16 @@ use Illuminate\Http\Response;
  * the outcome, never the DPO's note; and a form to ask while no request
  * from the site is open.
  *
+ * And, while an anonymous case is open, a form to seal the filer's name
+ * on it, and the represented person's when a representative filed it
+ * (A23 part b; issue #876; Q159, Q253). One-way: it says so first.
+ *
  * Once the proofs end, or none of them opens a case any more, the
  * session forgets them and the filer is sent back to the form.
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, LetterComposer $composer): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -74,7 +79,8 @@ final class TrackedCasePage
                     + ['files' => $files->handle($caseId, $proof)]
                     + ['checkins' => self::checkins($checkins->until($caseId, $proof), $checkins->list($caseId, $proof), $composer, $locale)]
                     + ['notices' => $notices->get($caseId, $proof)]
-                    + ['rights' => self::rights($rights->list($caseId, $proof), $composer, $locale)];
+                    + ['rights' => self::rights($rights->list($caseId, $proof), $composer, $locale)]
+                    + ['identity' => $seals->takes($caseId, $proof)];
             } catch (CaseNotFound) {
                 continue;
             }

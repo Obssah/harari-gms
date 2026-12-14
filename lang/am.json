@@ -625,5 +625,18 @@
     "track.rights.choose": "የሚጠይቁትን ቢያንስ አንድ ነገር ይምረጡ።",
     "track.rights.length": "የሚጠይቁትን ከ:min እስከ :max ፊደላት ይግለጹ።",
     "track.rights.open": "ስለዚህ ቅሬታ የቀረበ ጥያቄ አሁንም ምላሽ እየጠበቀ ነው። ምላሽ ካገኘ በኋላ እንደገና መጠየቅ ይችላሉ።",
-    "track.rights.invalid": "ይህ ጥያቄ ሊላክ አልቻለም። ገጹን እንደገና ጭነው ይሞክሩ።"
+    "track.rights.invalid": "ይህ ጥያቄ ሊላክ አልቻለም። ገጹን እንደገና ጭነው ይሞክሩ።",
+    "track.identity.title": "በዚህ ቅሬታ ላይ ስምዎን ያክሉ",
+    "track.identity.lead": "ይህን ቅሬታ ያቀረቡት ማንነትዎን ሳይገልጹ ነው። አሁን ስምዎን ማከል ይችላሉ፦ እንደ ሚስጥራዊ ቅሬታ ታሽጎ ይቀመጣል፤ ሠራተኞች ስምዎን ሳያዩ በቅሬታው ላይ ይሠራሉ። ስልክ ቁጥር ወይም ኢሜይል ከሰጡ አንድ ነገር ሲለወጥ እናሳውቅዎታለን።",
+    "track.identity.represented": "ወክለው የሚያቀርቡለት ሰው ስም",
+    "track.identity.contact_channel": "ለማሳወቂያ ስልክ ወይም ኢሜይል (አማራጭ)",
+    "track.identity.contact_hint": "ከስምዎ ጋር ታሽጎ ይቀመጣል። ማሳወቂያ ካልፈለጉ ከታች ያለውን ሳጥን ባዶ ይተዉት፤ አሁንም በደረሰኝዎና በፒንዎ እዚህ መከታተል ይችላሉ።",
+    "track.identity.one_way": "ስምዎ ከተጨመረ በኋላ ቅሬታው እንደገና ማንነት የማይገለጽበት ሊሆን አይችልም።",
+    "track.identity.understood": "ተረድቻለሁ፤ ስሜን ማከል እፈልጋለሁ።",
+    "track.identity.send": "ስሜን አሽግ",
+    "track.identity.sealed": "ስምዎ ከቅሬታው ጋር ታሽጓል። ቅሬታው አሁን ሚስጥራዊ ነው።",
+    "track.identity.name_needed": "ስምዎን ይጻፉ።",
+    "track.identity.represented_needed": "ወክለው የሚያቀርቡለትን ሰው ስም ይጻፉ።",
+    "track.identity.confirm_needed": "ይህ ሊቀለበስ እንደማይችል መረዳትዎን ለማሳየት ሳጥኑን ምልክት ያድርጉ።",
+    "track.identity.closed": "ይህ ቅሬታ ከእንግዲህ ስም አይቀበልም፦ ተዘግቷል ወይም ስም አለው።"
 }

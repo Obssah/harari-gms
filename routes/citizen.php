@@ -37,6 +37,7 @@ use App\Http\Controllers\Citizen\TrackedCaseActions;
 use App\Http\Controllers\Citizen\TrackedCaseCheckins;
 use App\Http\Controllers\Citizen\TrackedCaseDataRights;
 use App\Http\Controllers\Citizen\TrackedCaseEvidence;
+use App\Http\Controllers\Citizen\TrackedCaseIdentity;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCaseNotices;
 use App\Http\Controllers\Citizen\TrackedCasePage;
@@ -159,6 +160,8 @@ Route::prefix('{locale}')
                 Route::post('notices', TrackedCaseNotices::class)->name('citizen.track.notices');
                 // Ask for data rights about the case (screen A27b; issue #874; Q123, Q252).
                 Route::post('data-rights', TrackedCaseDataRights::class)->name('citizen.track.data-rights');
+                // Seal your name on an anonymous case (screen A23 part b; issue #876; Q159, Q253).
+                Route::post('identity', TrackedCaseIdentity::class)->name('citizen.track.identity');
             });
         });
     });

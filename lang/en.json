@@ -625,5 +625,18 @@
     "track.rights.choose": "Choose at least one thing you ask for.",
     "track.rights.length": "Say what you ask in :min to :max characters.",
     "track.rights.open": "A request about this grievance is still waiting for a reply. You can ask again once it is answered.",
-    "track.rights.invalid": "This request could not be sent. Reload the page and try again."
+    "track.rights.invalid": "This request could not be sent. Reload the page and try again.",
+    "track.identity.title": "Add your name to this grievance",
+    "track.identity.lead": "You filed this grievance anonymously. You can add your name now: it is sealed, as for a confidential grievance, and officers work on the grievance without seeing it. A phone number or email lets us tell you when something changes.",
+    "track.identity.represented": "The name of the person you file for",
+    "track.identity.contact_channel": "A phone or email for notices (optional)",
+    "track.identity.contact_hint": "It is sealed with your name. Leave the box below empty if you do not want notices; you can still check here with your receipt and PIN.",
+    "track.identity.one_way": "Once your name is added, the grievance cannot be made anonymous again.",
+    "track.identity.understood": "I understand, and I want to add my name.",
+    "track.identity.send": "Seal my name",
+    "track.identity.sealed": "Your name is sealed with the grievance. It is now confidential.",
+    "track.identity.name_needed": "Write your name.",
+    "track.identity.represented_needed": "Write the name of the person you file for.",
+    "track.identity.confirm_needed": "Tick the box to say you understand this cannot be undone.",
+    "track.identity.closed": "This grievance no longer takes a name: it is closed, or it already has one."
 }

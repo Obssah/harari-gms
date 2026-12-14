@@ -84,8 +84,8 @@ it('offers only the channels the case holds a contact for, never app push, and n
 
     expect($html)->toContain('data-notices="form"')
         ->and($html)->toContain('<input type="checkbox" name="channels[]" value="sms" >')
-        ->and($html)->not->toContain('value="email"')
-        ->and($html)->not->toContain('value="push"')
+        ->and($html)->not->toContain('name="channels[]" value="email"')
+        ->and($html)->not->toContain('name="channels[]" value="push"')
         ->and($html)->toContain('<input type="checkbox" name="discreet" value="1" >')
         ->and($html)->not->toContain('c3ludGhldGlj');
 });

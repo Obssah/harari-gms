@@ -21,6 +21,32 @@ final class SealCaseIdentity
     public function __construct(private readonly SealIdentity $seal) {}
 
     /**
+     * Whether seal() would take a name for the case now, and whether the
+     * represented person must be named too (issue #876; Q253).
+     *
+     * @return array{open: bool, representative: bool}
+     *
+     * @throws CaseNotFound for a wrong proof or an unknown case, alike
+     */
+    public function takes(string $caseId, #[\SensitiveParameter] string $proof): array
+    {
+        try {
+            /** @var object{open: bool, representative: bool} $row */
+            $row = DB::transaction(fn () => DB::selectOne(
+                'SELECT open, representative FROM citizen.case_takes_identity(?::uuid, ?)',
+                [$caseId, $proof],
+            ));
+        } catch (QueryException $e) {
+            throw match ($e->getCode()) {
+                'P0002' => new CaseNotFound('No such case.', previous: $e),
+                default => $e,
+            };
+        }
+
+        return ['open' => $row->open, 'representative' => $row->representative];
+    }
+
+    /**
      * @throws CaseNotFound for a wrong proof or a tombstoned case
      * @throws TransitionNotAllowed when the case is not anonymous, or is closed
      * @throws InvalidArgumentException when a representative's case lacks the represented person

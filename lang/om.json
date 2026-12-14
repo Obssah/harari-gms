@@ -625,5 +625,18 @@
     "track.rights.choose": "",
     "track.rights.length": "",
     "track.rights.open": "",
-    "track.rights.invalid": ""
+    "track.rights.invalid": "",
+    "track.identity.title": "",
+    "track.identity.lead": "",
+    "track.identity.represented": "",
+    "track.identity.contact_channel": "",
+    "track.identity.contact_hint": "",
+    "track.identity.one_way": "",
+    "track.identity.understood": "",
+    "track.identity.send": "",
+    "track.identity.sealed": "",
+    "track.identity.name_needed": "",
+    "track.identity.represented_needed": "",
+    "track.identity.confirm_needed": "",
+    "track.identity.closed": ""
 }

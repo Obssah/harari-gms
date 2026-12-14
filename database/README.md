@@ -2923,3 +2923,16 @@ Migration `2026_12_10_018300_say_until_when_checkins_are_offered.php` (screen A2
 - `App\Actions\Citizen\RetaliationCheckins::until` calls it. `App\Http\Controllers\Citizen\TrackedCasePage` uses it to offer the choice only while the case takes it.
 
 `tests/Database/TrackCheckinsTest.php` covers it. `down()` drops the function.
+
+## Whether a case takes the filer's name (issue #876)
+Migration `2026_12_10_018400_say_whether_a_case_takes_an_identity.php` (screen A23 part b on the citizen site; Q159, Q253).
+
+- **`citizen.case_takes_identity(case, proof)`**: with the case's proof, one row with two flags.
+  - `open`: the case is anonymous, not closed and not tombstoned, so `citizen.seal_identity` would take a name.
+  - `representative`: a representative filed the case, so the represented person must be named too.
+  - It reads only, and mirrors the rules of `citizen.seal_identity`, which still decides.
+  - A wrong proof is `no_data_found`, as for an unknown case.
+  - `gms_citizen` may execute it; PUBLIC, `gms_staff` and `gms_worker` may not.
+- `App\Actions\Citizen\SealCaseIdentity::takes` calls it. `App\Http\Controllers\Citizen\TrackedCasePage` uses it to offer the form only while the case takes a name, with the represented person's field when needed.
+
+`tests/Database/TrackIdentityTest.php` covers it. `down()` drops the function.

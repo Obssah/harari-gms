@@ -1,4 +1,4 @@
-{{-- Screens A12, A17-A19, A21, A22, A24, A26, A27b: the grievance as its filer sees it, what they may do now, the files they added, the retaliation check-ins, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874; Q238-Q240, Q249-Q252). Texts keep their own language. --}}
+{{-- Screens A12, A17-A19, A21-A24, A26, A27b: the grievance as its filer sees it, what they may do now, the files they added, the retaliation check-ins, sealing their name on an anonymous grievance, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874, #876; Q238-Q240, Q249-Q253). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -230,6 +230,59 @@
                                     </li>
                                 @endforeach
                             </ol>
+                        @endif
+                    </div>
+                @endif
+                @php($field = 'identity-'.$case['id'])
+                @php($sealed = session(\App\Http\Controllers\Citizen\TrackedCaseIdentity::SEALED) === $case['id'])
+                @if ($case['identity']['open'] || $sealed || $errors->has($field))
+                    @php($refill = old('form') === $field)
+                    <div class="identity" id="{{ $field }}" data-case="identity">
+                        <h2>{{ __('track.identity.title') }}</h2>
+                        @if ($sealed)
+                            <p class="notice notice-ok" role="status" data-identity="sealed">{{ __('track.identity.sealed') }}</p>
+                        @endif
+                        @if (! $case['identity']['open'])
+                            @error($field)
+                                <p class="notice notice-warn" role="alert" data-identity="error">{{ $message }}</p>
+                            @enderror
+                        @else
+                            <p>{{ __('track.identity.lead') }}</p>
+                            <form class="form" method="post" action="{{ route('citizen.track.identity', ['case' => $case['id']]) }}" data-identity="form">
+                                @csrf
+                                <div class="field">
+                                    <label for="{{ $field }}-name">{{ __('filing.how.name') }}</label>
+                                    <input id="{{ $field }}-name" name="name" type="text" maxlength="{{ \App\Domain\Intake\ConfidentialIdentity::NAME_MAX }}" autocomplete="name" required value="{{ $refill ? old('name') : '' }}">
+                                </div>
+                                @if ($case['identity']['representative'])
+                                    <div class="field" data-identity="represented">
+                                        <label for="{{ $field }}-represented">{{ __('track.identity.represented') }}</label>
+                                        <input id="{{ $field }}-represented" name="represented" type="text" maxlength="{{ \App\Domain\Intake\ConfidentialIdentity::NAME_MAX }}" autocomplete="off" required value="{{ $refill ? old('represented') : '' }}">
+                                    </div>
+                                @endif
+                                <fieldset class="field">
+                                    <legend>{{ __('track.identity.contact_channel') }}</legend>
+                                    <p class="hint">{{ __('track.identity.contact_hint') }}</p>
+                                    @php($channel = $refill ? old('contact_channel', 'sms') : 'sms')
+                                    <div class="options">
+                                        @foreach (['sms', 'email'] as $option)
+                                            <label class="option"><input type="radio" name="contact_channel" value="{{ $option }}" @checked($channel === $option)> {{ __('filing.how.contact.'.$option) }}</label>
+                                        @endforeach
+                                    </div>
+                                </fieldset>
+                                <div class="field">
+                                    <label for="{{ $field }}-contact">{{ __('filing.how.contact') }}</label>
+                                    <input id="{{ $field }}-contact" name="contact" type="text" maxlength="254" autocomplete="off" inputmode="email" value="{{ $refill ? old('contact') : '' }}">
+                                </div>
+                                <div class="field">
+                                    <p class="notice notice-warn" data-identity="one-way">{{ __('track.identity.one_way') }}</p>
+                                    <label class="option"><input type="checkbox" name="understood" value="1" required> {{ __('track.identity.understood') }}</label>
+                                </div>
+                                @error($field)
+                                    <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
+                                @enderror
+                                <button class="button" type="submit">{{ __('track.identity.send') }}</button>
+                            </form>
                         @endif
                     </div>
                 @endif
