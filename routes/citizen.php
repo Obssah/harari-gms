@@ -34,6 +34,7 @@ use App\Http\Controllers\Citizen\ReferralsPage;
 use App\Http\Controllers\Citizen\RightsPages;
 use App\Http\Controllers\Citizen\StatisticsPage;
 use App\Http\Controllers\Citizen\TrackedCaseActions;
+use App\Http\Controllers\Citizen\TrackedCaseCheckins;
 use App\Http\Controllers\Citizen\TrackedCaseEvidence;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCasePage;
@@ -149,6 +150,9 @@ Route::prefix('{locale}')
                 Route::post('appeal', [TrackedCaseActions::class, 'appeal'])->name('citizen.track.appeal');
                 // Add a file to the case (screen A12; issue #868; Q249).
                 Route::post('evidence', TrackedCaseEvidence::class)->name('citizen.track.evidence');
+                // Retaliation check-ins after closure (screen A24; issue #870; Q124, Q250).
+                Route::post('checkins', [TrackedCaseCheckins::class, 'choose'])->name('citizen.track.checkins');
+                Route::post('checkins/{after}', [TrackedCaseCheckins::class, 'answer'])->whereIn('after', ['30', '90', '180'])->name('citizen.track.checkin');
             });
         });
     });

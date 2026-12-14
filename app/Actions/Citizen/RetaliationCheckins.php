@@ -55,6 +55,25 @@ final class RetaliationCheckins
     }
 
     /**
+     * The last day the filer may still choose check-ins (Y-m-d, Addis
+     * Ababa), or null when the case does not offer them now (issue #870;
+     * Q250). citizen.retaliation_checkins_until mirrors the rules of
+     * citizen.choose_retaliation_checkins, which still decides.
+     *
+     * @throws CaseNotFound for an unknown case or a proof that does not open it, alike
+     */
+    public function until(string $caseId, string $proof): ?string
+    {
+        /** @var string|null $until */
+        $until = $this->run(fn (): mixed => DB::scalar(
+            'SELECT citizen.retaliation_checkins_until(?::uuid, ?)::text',
+            [$caseId, $proof],
+        ));
+
+        return $until;
+    }
+
+    /**
      * Chooses the check-ins. Returns their due dates (Y-m-d), in order.
      *
      * @return list<string>

@@ -1,4 +1,4 @@
-{{-- Screens A12, A17-A19, A21, A22: the grievance as its filer sees it, what they may do now, the files they added, and the thread with the office (issues #846, #848, #850, #868; Q238-Q240, Q249). Texts keep their own language. --}}
+{{-- Screens A12, A17-A19, A21, A22, A24: the grievance as its filer sees it, what they may do now, the files they added, the retaliation check-ins, and the thread with the office (issues #846, #848, #850, #868, #870; Q238-Q240, Q249, Q250). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -167,6 +167,72 @@
                         <p class="notice notice-warn" role="alert" data-files="error">{{ $errors->first($field) }}</p>
                     @endif
                 </div>
+                @php($checkins = $case['checkins'])
+                @if ($checkins['until'] !== null || $checkins['list'] !== [])
+                    <div class="checkins" id="checkins-{{ $case['id'] }}" data-case="checkins">
+                        <h2>{{ __('track.checkins.title') }}</h2>
+                        @php($done = session(\App\Http\Controllers\Citizen\TrackedCaseCheckins::DONE))
+                        @if ($done === 'chosen-'.$case['id'])
+                            <p class="notice notice-ok" role="status" data-checkins="chosen">{{ __('track.checkins.chosen') }}</p>
+                        @elseif ($done === 'answered-'.$case['id'])
+                            <p class="notice notice-ok" role="status" data-checkins="answered">{{ __('track.checkins.thanks') }}</p>
+                        @elseif ($done === 'reported-'.$case['id'])
+                            <p class="notice notice-info" role="status" data-checkins="reported">{{ __('track.checkins.reported') }}</p>
+                        @endif
+                        @error('checkins-'.$case['id'])
+                            <p class="notice notice-warn" role="alert" data-checkins="error">{{ $message }}</p>
+                        @enderror
+                        @if ($checkins['until'] !== null)
+                            <form class="form" method="post" action="{{ route('citizen.track.checkins', ['case' => $case['id']]) }}" data-checkins="offer">
+                                @csrf
+                                <p>{{ __('track.checkins.offer') }}</p>
+                                <p class="hint">{{ __('track.checkins.offer_until', ['date' => $checkins['until']]) }}</p>
+                                <button class="button" type="submit">{{ __('track.checkins.choose') }}</button>
+                            </form>
+                        @else
+                            <ol class="checkin-list">
+                                @foreach ($checkins['list'] as $checkin)
+                                    @php($field = 'checkin-'.$case['id'].'-'.$checkin['after'])
+                                    <li data-checkin="{{ $checkin['after'] }}">
+                                        <p class="checkin-when"><strong>{{ __('track.checkins.after', ['days' => $checkin['after']]) }}</strong> · {{ __('track.checkins.due', ['date' => $checkin['due']]) }}</p>
+                                        @if ($checkin['answer'] === 'no')
+                                            <p data-checkin-answer="no">{{ __('track.checkins.answered_no', ['date' => $checkin['answered']]) }}</p>
+                                        @elseif ($checkin['answer'] === 'yes')
+                                            <p data-checkin-answer="yes">{{ __('track.checkins.answered_yes', ['date' => $checkin['answered']]) }}</p>
+                                            @if ($checkin['follow_up'] !== null)
+                                                <p data-checkin="follow-up">{{ __('track.checkins.follow_up', ['reference' => $checkin['follow_up']]) }}</p>
+                                            @endif
+                                        @elseif ($checkin['open'])
+                                            @php($refill = old('form') === $field)
+                                            <form class="form" method="post" action="{{ route('citizen.track.checkin', ['case' => $case['id'], 'after' => $checkin['after']]) }}" data-checkin-form="{{ $checkin['after'] }}">
+                                                @csrf
+                                                <fieldset class="field">
+                                                    <legend>{{ __('track.checkins.question') }}</legend>
+                                                    <div class="options">
+                                                        <label class="option"><input type="radio" name="answer" value="no" required @checked($refill && old('answer') === 'no')> {{ __('track.checkins.no') }}</label>
+                                                        <label class="option"><input type="radio" name="answer" value="yes" @checked($refill && old('answer') === 'yes')> {{ __('track.checkins.yes') }}</label>
+                                                    </div>
+                                                </fieldset>
+                                                <div class="field">
+                                                    <label for="{{ $field }}-what">{{ __('track.checkins.what') }}</label>
+                                                    <textarea id="{{ $field }}-what" name="description" rows="5" maxlength="{{ $groundsMax }}" aria-describedby="{{ $field }}-hint">{{ $refill ? old('description') : '' }}</textarea>
+                                                    <p class="hint" id="{{ $field }}-hint">{{ __('track.checkins.what_hint', ['min' => $checkinMin]) }}</p>
+                                                </div>
+                                                @error($field)
+                                                    <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
+                                                @enderror
+                                                <p class="notice notice-info" data-checkin="safety">{{ __('track.checkins.safety') }} <a href="{{ route('citizen.emergency') }}">{{ __('site.emergency_link') }}</a></p>
+                                                <button class="button" type="submit">{{ __('track.checkins.send') }}</button>
+                                            </form>
+                                        @else
+                                            <p class="hint" data-checkin="not-yet">{{ __('track.checkins.not_yet') }}</p>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ol>
+                        @endif
+                    </div>
+                @endif
                 <div class="thread" data-case="thread">
                     <h2>{{ __('track.messages') }}</h2>
                     @if (session(\App\Http\Controllers\Citizen\TrackedCaseMessages::SENT) === 'message-'.$case['id'])

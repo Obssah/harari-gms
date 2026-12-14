@@ -6,6 +6,7 @@ use App\Actions\Citizen\CaseChoices;
 use App\Actions\Citizen\CaseFiles;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\RetaliationCheckins;
 use App\Actions\Citizen\ViewCase;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Evidence\EvidenceLimits;
@@ -38,12 +39,17 @@ use Illuminate\Http\Response;
  * a form to add one more while the case takes them (A12; issue #868;
  * Q249). Never the files' names or types.
  *
+ * Once the case is closed, the retaliation check-ins (A24; issue #870;
+ * Q124, Q250): the offer to be asked, until its last day, then each
+ * check-in with its day, a form for the one that is due, and the
+ * reference of any follow-up case a "yes" opened.
+ *
  * Once the proofs end, or none of them opens a case any more, the
  * session forgets them and the filer is sent back to the form.
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, LetterComposer $composer): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -53,7 +59,8 @@ final class TrackedCasePage
                 $cases[] = self::shown($caseId, $view->handle($caseId, $proof, $locale), $composer, $locale)
                     + self::thread($messages->list($caseId, $proof), $messages->openRequest($caseId, $proof), $composer, $locale)
                     + ['choices' => self::choices($choices->handle($caseId, $proof), $composer, $locale)]
-                    + ['files' => $files->handle($caseId, $proof)];
+                    + ['files' => $files->handle($caseId, $proof)]
+                    + ['checkins' => self::checkins($checkins->until($caseId, $proof), $checkins->list($caseId, $proof), $composer, $locale)];
             } catch (CaseNotFound) {
                 continue;
             }
@@ -73,7 +80,32 @@ final class TrackedCasePage
             'groundsMax' => Submission::DESCRIPTION_MAX,
             'grounds' => CitizenCaseActions::APPEAL_GROUNDS,
             'fileMb' => intdiv(EvidenceLimits::MAX_BYTES, 1024 * 1024),
+            'checkinMin' => RetaliationCheckins::DESCRIPTION_MIN,
         ]);
+    }
+
+    /**
+     * The check-ins as the page shows them, their days in the citizen's calendar.
+     *
+     * @param  list<array{after_days: int, due_on: string, open: bool, answered_at: ?string, answer: ?string, follow_up: array{case_id: string, reference: string}|null}>  $list
+     * @return array{until: ?string, list: list<array{after: int, due: string, open: bool, answer: ?string, answered: ?string, follow_up: ?string}>}
+     */
+    private static function checkins(?string $until, array $list, LetterComposer $composer, string $locale): array
+    {
+        return [
+            'until' => $until === null ? null : $composer->day($until, $locale),
+            'list' => array_map(fn (array $checkin): array => [
+                'after' => $checkin['after_days'],
+                'due' => $composer->day($checkin['due_on'], $locale),
+                'open' => $checkin['open'],
+                'answer' => $checkin['answer'],
+                'answered' => $checkin['answered_at'] === null ? null : $composer->day(
+                    CarbonImmutable::parse($checkin['answered_at'])->setTimezone(EthiopianCalendar::timezone())->format('Y-m-d'),
+                    $locale,
+                ),
+                'follow_up' => $checkin['follow_up']['reference'] ?? null,
+            ], $list),
+        ];
     }
 
     /**

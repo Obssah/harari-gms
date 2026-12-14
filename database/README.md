@@ -2913,3 +2913,13 @@ Migration `2026_12_10_018200_count_the_filers_files.php` (screen A12; Q45, Q249)
 - `App\Actions\Citizen\CaseFiles` calls it. `App\Http\Controllers\Citizen\TrackedCasePage` shows the count and offers the file form only while the case is open and below the cap.
 
 `tests/Database/TrackEvidenceTest.php` covers it. `down()` drops the function.
+
+## Until when check-ins are offered (issue #870)
+Migration `2026_12_10_018300_say_until_when_checkins_are_offered.php` (screen A24; Q124, Q250).
+
+- **`citizen.retaliation_checkins_until(case, proof)`**: with the case's proof, the last Addis Ababa day the filer may still choose retaliation check-ins (30 days after the day the case closed). NULL when the case is not closed, was closed by a merge, already has its check-ins, or that day has passed. It reads only, and mirrors the rules of `citizen.choose_retaliation_checkins`, which still decides.
+  - A wrong proof is `no_data_found`, as for an unknown case.
+  - `gms_citizen` may execute it; PUBLIC, `gms_staff` and `gms_worker` may not.
+- `App\Actions\Citizen\RetaliationCheckins::until` calls it. `App\Http\Controllers\Citizen\TrackedCasePage` uses it to offer the choice only while the case takes it.
+
+`tests/Database/TrackCheckinsTest.php` covers it. `down()` drops the function.
