@@ -1,4 +1,4 @@
-{{-- Screens A12, A17-A19, A21-A24, A26, A27b: the grievance as its filer sees it, with its hearings and shutdown pauses, its letters, what they may do now, the files they added, the retaliation check-ins, sealing their name on an anonymous grievance, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874, #876, #878, #880; Q238-Q240, Q249-Q255). Texts keep their own language. --}}
+{{-- Screens A12, A17-A19, A21-A24, A26, A27b: the grievance as its filer sees it, with its hearings and shutdown pauses, its letters, what they may do now, the files they added, the retaliation check-ins, sealing their name on an anonymous grievance or putting it under the signed-in account, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874, #876, #878, #880, #892; Q238-Q240, Q249-Q255, Q261). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -288,18 +288,43 @@
                 @endif
                 @php($field = 'identity-'.$case['id'])
                 @php($sealed = session(\App\Http\Controllers\Citizen\TrackedCaseIdentity::SEALED) === $case['id'])
-                @if ($case['identity']['open'] || $sealed || $errors->has($field))
+                @php($accountAdded = session(\App\Http\Controllers\Citizen\TrackedCaseAccount::ADDED) === $case['id'])
+                @if ($case['identity']['open'] || $sealed || $accountAdded || $errors->has($field))
                     @php($refill = old('form') === $field)
                     <div class="identity" id="{{ $field }}" data-case="identity">
                         <h2>{{ __('track.identity.title') }}</h2>
                         @if ($sealed)
                             <p class="notice notice-ok" role="status" data-identity="sealed">{{ __('track.identity.sealed') }}</p>
                         @endif
+                        @if ($accountAdded)
+                            <p class="notice notice-ok" role="status" data-identity="account-added">{{ __('track.identity.account_added') }} <a href="{{ route('citizen.account') }}">{{ __('filing.receipt.account_link') }}</a></p>
+                        @endif
                         @if (! $case['identity']['open'])
                             @error($field)
                                 <p class="notice notice-warn" role="alert" data-identity="error">{{ $message }}</p>
                             @enderror
                         @else
+                            @if ($signedIn)
+                                <div class="identity-account" data-identity="account">
+                                    <p>{{ __('track.identity.account_lead') }}</p>
+                                    <form class="form" method="post" action="{{ route('citizen.track.account', ['case' => $case['id']]) }}" data-identity="account-form">
+                                        @csrf
+                                        <div class="field">
+                                            <p class="notice notice-warn">{{ __('track.identity.one_way') }}</p>
+                                            <label class="option"><input type="checkbox" name="understood" value="1" required> {{ __('track.identity.account_understood') }}</label>
+                                        </div>
+                                        @if (old('form') === $field.'-account')
+                                            @error($field)
+                                                <p class="error" role="alert">{{ $message }}</p>
+                                            @enderror
+                                        @endif
+                                        <button class="button" type="submit">{{ __('track.identity.account_send') }}</button>
+                                    </form>
+                                    <p class="hint">{{ __('track.identity.account_or') }}</p>
+                                </div>
+                            @else
+                                <p class="hint" data-identity="sign-in">{{ __('track.identity.sign_in_hint') }} <a href="{{ route('citizen.sign-in') }}">{{ __('filing.how.sign_in_link') }}</a></p>
+                            @endif
                             <p>{{ __('track.identity.lead') }}</p>
                             <form class="form" method="post" action="{{ route('citizen.track.identity', ['case' => $case['id']]) }}" data-identity="form">
                                 @csrf
@@ -331,9 +356,11 @@
                                     <p class="notice notice-warn" data-identity="one-way">{{ __('track.identity.one_way') }}</p>
                                     <label class="option"><input type="checkbox" name="understood" value="1" required> {{ __('track.identity.understood') }}</label>
                                 </div>
-                                @error($field)
-                                    <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
-                                @enderror
+                                @if (old('form') !== $field.'-account')
+                                    @error($field)
+                                        <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
+                                    @enderror
+                                @endif
                                 <button class="button" type="submit">{{ __('track.identity.send') }}</button>
                             </form>
                         @endif

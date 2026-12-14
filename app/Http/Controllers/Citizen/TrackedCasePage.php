@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Audit\SubjectRequests;
+use App\Actions\Citizen\AccountSessions;
 use App\Actions\Citizen\CaseChoices;
 use App\Actions\Citizen\CaseFiles;
 use App\Actions\Citizen\CaseMessages;
@@ -82,7 +83,7 @@ use Illuminate\Support\Facades\Lang;
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, CitizenLetters $letters, EthiopianCalendar $calendar, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, CitizenLetters $letters, EthiopianCalendar $calendar, LetterComposer $composer, AccountSessions $sessions): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -112,6 +113,8 @@ final class TrackedCasePage
 
         return response()->view('citizen.tracked-case', [
             'cases' => $cases,
+            // A signed-in citizen may put an anonymous case under the account (issue #892; Q261).
+            'signedIn' => SignedInAccount::token($request, $sessions) !== null,
             'warning' => TrackedSession::failedSinceOpen($request),
             'max' => TrackedCaseMessages::MAX,
             'commentMax' => TrackedCaseActions::COMMENT_MAX,

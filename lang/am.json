@@ -739,5 +739,11 @@
     "account.details.end": "ይህን መግቢያ ያቋርጡ",
     "account.details.ended": "ያ መግቢያ ተቋርጧል።",
     "account.details.not_found": "ያ መግቢያ ቀድሞውኑ አብቅቷል።",
-    "account.details.back": "ወደ «የእኔ ቅሬታዎች» ይመለሱ"
+    "account.details.back": "ወደ «የእኔ ቅሬታዎች» ይመለሱ",
+    "track.identity.account_lead": "ገብተዋል። በምትኩ ይህን ቅሬታ በመለያዎ ስር ማድረግ ይችላሉ፤ ያን ጊዜ በስምዎ እንደቀረበ ይቆጠራል፣ በ«የእኔ ቅሬታዎች» ውስጥ ይታያል፣ የተመደቡት ኃላፊዎችም ስልክ ቁጥርዎንና በመለያዎ ላይ ያለውን ስም ያያሉ።",
+    "track.identity.account_understood": "ተረድቻለሁ፤ ይህ ቅሬታ በመለያዬ ስር እንዲሆን እፈልጋለሁ።",
+    "track.identity.account_send": "በመለያዬ ስር ያድርጉት",
+    "track.identity.account_or": "ወይም ስምዎ ታሽጎ እንዲቀመጥ ከታች ይምረጡ።",
+    "track.identity.account_added": "ይህ ቅሬታ አሁን በመለያዎ ስር ነው።",
+    "track.identity.sign_in_hint": "በስልክዎ ወይም በፋይዳ ከገቡ በምትኩ ይህን ቅሬታ በመለያዎ ስር ማድረግ ይችላሉ።"
 }

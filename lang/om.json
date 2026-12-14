@@ -739,5 +739,11 @@
     "account.details.end": "",
     "account.details.ended": "",
     "account.details.not_found": "",
-    "account.details.back": ""
+    "account.details.back": "",
+    "track.identity.account_lead": "",
+    "track.identity.account_understood": "",
+    "track.identity.account_send": "",
+    "track.identity.account_or": "",
+    "track.identity.account_added": "",
+    "track.identity.sign_in_hint": ""
 }

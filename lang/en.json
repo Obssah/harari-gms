@@ -739,5 +739,11 @@
     "account.details.end": "End this sign-in",
     "account.details.ended": "That sign-in is ended.",
     "account.details.not_found": "That sign-in had already ended.",
-    "account.details.back": "Back to My grievances"
+    "account.details.back": "Back to My grievances",
+    "track.identity.account_lead": "You are signed in. You can put this grievance under your account instead: it is then filed under your name, shows in My grievances, and the officers assigned to it see your phone number and the name on your account.",
+    "track.identity.account_understood": "I understand, and I want this grievance under my account.",
+    "track.identity.account_send": "Put it under my account",
+    "track.identity.account_or": "Or keep your name sealed instead, below.",
+    "track.identity.account_added": "This grievance is now under your account.",
+    "track.identity.sign_in_hint": "Signed in with your phone or Fayda, you could instead put this grievance under your account."
 }

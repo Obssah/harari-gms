@@ -38,6 +38,7 @@ use App\Http\Controllers\Citizen\RedirectToPreferredLocale;
 use App\Http\Controllers\Citizen\ReferralsPage;
 use App\Http\Controllers\Citizen\RightsPages;
 use App\Http\Controllers\Citizen\StatisticsPage;
+use App\Http\Controllers\Citizen\TrackedCaseAccount;
 use App\Http\Controllers\Citizen\TrackedCaseActions;
 use App\Http\Controllers\Citizen\TrackedCaseCheckins;
 use App\Http\Controllers\Citizen\TrackedCaseDataRights;
@@ -191,6 +192,8 @@ Route::prefix('{locale}')
                 Route::post('data-rights', TrackedCaseDataRights::class)->name('citizen.track.data-rights');
                 // Seal your name on an anonymous case (screen A23 part b; issue #876; Q159, Q253).
                 Route::post('identity', TrackedCaseIdentity::class)->name('citizen.track.identity');
+                // An anonymous case under the signed-in account (issue #892; Q261).
+                Route::post('account', TrackedCaseAccount::class)->name('citizen.track.account');
                 // Download one of the case's letters as a PDF (screen A17; issue #880; Q104, Q255).
                 Route::get('letters/{letter}', TrackedCaseLetter::class)->whereUuid('letter')->name('citizen.track.letter');
             });

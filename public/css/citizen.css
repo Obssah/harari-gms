@@ -356,6 +356,7 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 /* A26: how the filer is told about the case. */
 .notices { margin: var(--s5) 0 0; }
 .identity { margin: var(--s5) 0 0; }
+.identity-account { margin: 0 0 var(--s4); padding: 0 0 var(--s3); border-bottom: 1px solid var(--line); }
 .pauses ul { margin: 0 0 var(--s2); padding-left: var(--s4); }
 .hearings { margin: var(--s5) 0 0; }
 .hearing-list { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s3); }
