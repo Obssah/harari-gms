@@ -393,3 +393,12 @@ All are **⚠ needs legal confirmation**. Each one is set out in full, with its 
 | Fayda (the client with NIDP) | Q153 | the app's return link |
 | Fayda (the client with NIDP) | Q190 | whether eSignet sends `acr` |
 | Fayda (the client with NIDP) | Q231 | whether eSignet honours `max_age` and sends `auth_time` |
+
+## Decisions of 2026-12-14, later (obssa)
+
+`obssa` decided two more points the same day. The rows above are not edited; this section records the change.
+
+- **Q264 is decided: officials' names may be shown to citizens.** `obssa` gave the go-ahead for the President's Office side. An administrator lists, in D01 ("shown to citizens", with a step-up), the officials whose names and position titles the citizen may pick at filing (screen A09, ADR-0035). Nothing in the code changes: the flag already exists and is off for every official until an administrator turns it on. ⚠ The legal check under PDPP 1321/2024 was not obtained; it is still recommended before the first official is listed on the live site.
+- **Fayda sign-in is for a later release.** The first release does not offer it. The D13 flag `citizen.fayda_sign_in` stays off, and the feature-flags page says so ("Later release"). The code stays in place, so nothing needs rebuilding later. Q14, Q14a, Q14b, Q14c, Q152, Q153, Q190 and Q231 stay open, but they no longer block the first release.
+
+**Still open after this: 47 questions** (the 48 listed above, less Q264).

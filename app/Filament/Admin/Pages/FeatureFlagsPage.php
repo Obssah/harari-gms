@@ -74,6 +74,10 @@ final class FeatureFlagsPage extends Page implements HasTable
             ->paginated(false)
             ->columns([
                 TextColumn::make('key')->label(__('Flag'))->fontFamily('mono'),
+                TextColumn::make('about')->label(__('What it does'))->wrap()
+                    ->state(fn (array $record): string => self::about($record['key'])[0]),
+                TextColumn::make('when')->label(__('When'))->wrap()
+                    ->state(fn (array $record): string => self::about($record['key'])[1]),
                 IconColumn::make('enabled')->label(__('On'))->boolean(),
                 IconColumn::make('locked')->label(__('Locked: sends data abroad'))->boolean(),
                 TextColumn::make('changed_by_name')->label(__('Last changed by'))->placeholder('—'),
@@ -99,6 +103,31 @@ final class FeatureFlagsPage extends Page implements HasTable
                     ->schema([ReasonField::make()])
                     ->action(fn (array $data, array $record, Action $action) => $this->set($action, $record['key'], false, $data)),
             ]);
+    }
+
+    /**
+     * What a flag does and when it is meant to be turned on, so an
+     * administrator need not know the keys (Q93, Q285). Fayda sign-in
+     * is for a later release and stays off at the first (obssa,
+     * 2026-12-14; "Decisions of 2026-12-14, later" in 00-open-questions.md).
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function about(string $key): array
+    {
+        $locked = __('Locked: only a reviewed migration turns it on.');
+
+        return match ($key) {
+            'locale.so' => [__('The citizen site in Somali.'), __('Later: needs Somali texts checked by a person first.')],
+            'intake.voice_notes' => [__('Citizens may record a voice note when they file.'), __('First release: install FFmpeg on the worker host first.')],
+            'citizen.fayda_sign_in' => [__('Citizens sign in with their Fayda national ID.'), __('Later release: not used at the first release; needs Fayda onboarding with NIDP.')],
+            'public.statistics' => [__('The public statistics page and its data on /api/v1.'), __('First release: when the office is ready to publish.')],
+            'channel.telegram' => [__('Filing and notices through a Telegram bot.'), $locked],
+            'channel.push' => [__('Push notices to the mobile app through foreign servers.'), $locked],
+            'channel.foreign_email' => [__('Email through a provider outside Ethiopia.'), $locked],
+            'channel.foreign_sms' => [__('Text messages through a provider outside Ethiopia.'), $locked],
+            default => [__('No description yet.'), '—'],
+        };
     }
 
     /** @param  array<string, mixed>  $data */

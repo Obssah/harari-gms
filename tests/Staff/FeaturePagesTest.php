@@ -118,6 +118,21 @@ it('opens both pages to administrators only', function () {
     Livewire::test(AiSwitchesPage::class)->assertForbidden();
 });
 
+it('says what every flag does and when, with Fayda sign-in marked for a later release', function () {
+    $this->actingAs($this->admin);
+
+    foreach (array_keys((new FeatureFlagsPage)->rows()) as $key) {
+        expect(FeatureFlagsPage::about($key)[0])->not->toBe('No description yet.');
+    }
+    expect(FeatureFlagsPage::about('unknown.flag'))->toBe(['No description yet.', '—']);
+
+    Livewire::test(FeatureFlagsPage::class)->assertOk()
+        ->assertSee('What it does')
+        ->assertSee('Citizens sign in with their Fayda national ID.')
+        ->assertSee('Later release: not used at the first release; needs Fayda onboarding with NIDP.')
+        ->assertSee('First release: install FFmpeg on the worker host first.');
+});
+
 it('turns a flag on with a reason and a fresh code, and offers no Turn on for a locked flag', function () {
     $this->actingAs($this->admin);
 
