@@ -1,6 +1,6 @@
 # ADR-0034: A staff member who lost their authenticator app is reset by two administrators and starts again from a one-use link sent to their work address
 
-- **Status:** Proposed (2026-12-13). Needs obssa's acceptance. It adds to ADR-0023 and ADR-0033 and supersedes nothing.
+- **Status:** Accepted (obssa, 2026-12-14). It adds to ADR-0023 and ADR-0033 and supersedes nothing.
 - **Date:** 2026-12-13
 - **Deciders:** Obssa
 - **Related:** ADR-0023, ADR-0029, ADR-0033; asvs-mapping.md V6.4; `asvs/sections.csv` V6.4; asvs-verification.md V6.4 ("lost-TOTP (D12) recovery not tested"); staff-console-map.md D11, D12; Q41, Q212, Q213, Q224 to Q228; issue #803

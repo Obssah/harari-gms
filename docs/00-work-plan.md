@@ -50,6 +50,7 @@ We start clean and **port named parts** from the Harari ITA and President's Offi
 | 2026-12-14 | The mobile app ships after the first release (v1.1); the web site, SMS and desk filing carry the launch | ADR-0031 |
 | 2026-12-14 | The citizen may name the official at filing (A09), from officials an administrator lists | ADR-0035 |
 | 2026-12-14 | The working assumptions of 233 open questions become decisions; 48 stay open for the client, the law or NIDP | `00-open-questions.md`, "Decisions of 2026-12-14" |
+| 2026-12-14 | Backups on the database host; letter PDFs; the desk receipt by SMS and on a paired display; staff uploads; hardware keys for the privileged roles (built once Q38 is yes); the first administrator, staff invitations and authenticator resets | ADR-0025 to ADR-0030, ADR-0032 to ADR-0034 |
 
 ## Actions after Gate 0 (`obssa`, with the client)
 1. **Send to the client:**

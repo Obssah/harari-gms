@@ -1,6 +1,6 @@
 # ADR-0032: The first administrator is made once by a console command, granted by a disabled installation account
 
-- **Status:** Proposed (2026-12-13). Needs obssa's acceptance. It adds to ADR-0023 and supersedes nothing.
+- **Status:** Accepted (obssa, 2026-12-14). It adds to ADR-0023 and supersedes nothing.
 - **Date:** 2026-12-13
 - **Deciders:** Obssa
 - **Related:** ADR-0022, ADR-0023; asvs-mapping.md V6.3; `asvs/sections.csv` V6.3; data-model.md §3.7; staff-console-map.md D11, D12; Q92, Q223; issue #791

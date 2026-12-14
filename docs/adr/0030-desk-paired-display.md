@@ -1,6 +1,6 @@
 # ADR-0030: A desk filing's receipt can be shown on a citizen display paired with the desk, sealed to a key only that display holds
 
-- **Status:** Proposed (2026-12-13). Needs obssa's acceptance, and the client's answer to Q184 (the displays). It adds to ADR-0027 and supersedes nothing: SMS stays the first way.
+- **Status:** Accepted (obssa, 2026-12-14). Displays are installed where the client answers Q184 (the displays) yes. It adds to ADR-0027 and supersedes nothing: SMS stays the first way.
 - **Date:** 2026-12-13
 - **Deciders:** Obssa
 - **Related:** ADR-0011, ADR-0022, ADR-0027; staff-console-map.md C14 and §10 item 10; screen-index.md C14; threat-model.md TM-5.7; Q83, Q135, Q174, Q184; issues #230, #566, #623

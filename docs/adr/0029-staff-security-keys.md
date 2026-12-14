@@ -1,6 +1,6 @@
 # ADR-0029: Hardware security keys for the privileged staff roles, through web-auth/webauthn-lib behind our own Filament MFA provider
 
-- **Status:** Proposed (2026-12-13). Needs obssa's acceptance, and the client's answer to Q38 (buying the keys). Once accepted, it supersedes ADR-0023 on the second factor of the privileged roles only. ADR-0023 stays in force for every other member of staff.
+- **Status:** Accepted (obssa, 2026-12-14). It is built once the client answers Q38 (buying the keys) yes. It supersedes ADR-0023 on the second factor of the privileged roles only. ADR-0023 stays in force for every other member of staff.
 - **Date:** 2026-12-13
 - **Deciders:** Obssa
 - **Related:** ADR-0010, ADR-0022, ADR-0023; threat-model.md §6.2 (DEV-2), TM-4.2; Q38, Q182; issue #47

@@ -52,19 +52,19 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0020](0020-two-site-split.md) | One codebase, two sites: citizen and staff hosts, sessions, DB roles | Accepted |
 | [0021](0021-citizen-web.md) | Citizen web: server-rendered Blade + progressive enhancement + JSON API | Accepted |
 | [0022](0022-staff-admin-console.md) | Staff + admin console: Filament 5 panels | Accepted |
-| [0023](0023-staff-identity.md) | Staff identity: Laravel + Filament built-in MFA, step-up, passkeys later | Accepted |
+| [0023](0023-staff-identity.md) | Staff identity: Laravel + Filament built-in MFA, step-up, passkeys later | Accepted; superseded by 0029 for the privileged roles' second factor |
 | [0024](0024-staging-environment.md) | Staging: one small server, synthetic data only, SSH deploy with rollback | Accepted |
-| [0025](0025-database-backups.md) | Database backups on the database host: pgBackRest for recovery, age-encrypted dumps offline | Proposed |
-| [0026](0026-letter-pdf.md) | Letter PDFs: dompdf with embedded Noto fonts, QR codes with chillerlan/php-qrcode | Proposed |
-| [0027](0027-desk-receipt-sms.md) | A desk filing's receipt reaches the citizen by SMS only, through the sealed receipt copy | Proposed |
-| [0028](0028-staff-upload-temporary-files.md) | A file staff upload waits briefly in a Livewire temporary file on the staff-web VM, deleted once sealed | Proposed |
-| [0029](0029-staff-security-keys.md) | Hardware security keys for the privileged staff roles, through web-auth/webauthn-lib behind our own Filament MFA provider | Proposed |
-| [0030](0030-desk-paired-display.md) | A desk filing's receipt can be shown on a citizen display paired with the desk, sealed to a key only that display holds | Proposed |
+| [0025](0025-database-backups.md) | Database backups on the database host: pgBackRest for recovery, age-encrypted dumps offline | Accepted |
+| [0026](0026-letter-pdf.md) | Letter PDFs: dompdf with embedded Noto fonts, QR codes with chillerlan/php-qrcode | Accepted |
+| [0027](0027-desk-receipt-sms.md) | A desk filing's receipt reaches the citizen by SMS only, through the sealed receipt copy | Accepted |
+| [0028](0028-staff-upload-temporary-files.md) | A file staff upload waits briefly in a Livewire temporary file on the staff-web VM, deleted once sealed | Accepted |
+| [0029](0029-staff-security-keys.md) | Hardware security keys for the privileged staff roles, through web-auth/webauthn-lib behind our own Filament MFA provider | Accepted |
+| [0030](0030-desk-paired-display.md) | A desk filing's receipt can be shown on a citizen display paired with the desk, sealed to a key only that display holds | Accepted |
 
 | [0031](0031-mobile-app-after-first-release.md) | The mobile app ships after the first release (v1.1); the citizen web site, SMS and desk filing carry the launch | Accepted |
-| [0032](0032-first-administrator.md) | The first administrator is made once by a console command, granted by a disabled installation account | Proposed |
-| [0033](0033-staff-invitations.md) | A new staff account is asked for by one administrator, approved by another, and opened by a one-use invitation link sent to the joiner | Proposed |
-| [0034](0034-staff-factor-reset.md) | A staff member who lost their authenticator app is reset by two administrators and starts again from a one-use link sent to their work address | Proposed |
+| [0032](0032-first-administrator.md) | The first administrator is made once by a console command, granted by a disabled installation account | Accepted |
+| [0033](0033-staff-invitations.md) | A new staff account is asked for by one administrator, approved by another, and opened by a one-use invitation link sent to the joiner | Accepted |
+| [0034](0034-staff-factor-reset.md) | A staff member who lost their authenticator app is reset by two administrators and starts again from a one-use link sent to their work address | Accepted |
 | [0035](0035-official-named-at-filing.md) | The citizen may name the official at filing, from the officials an administrator lists for their office, and the case is about them from its first moment | Accepted |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.

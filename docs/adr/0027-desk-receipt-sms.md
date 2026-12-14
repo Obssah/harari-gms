@@ -1,6 +1,6 @@
 # ADR-0027: A desk filing's receipt reaches the citizen by SMS only, to their own phone
 
-- **Status:** Proposed (2026-12-13). Needs obssa's acceptance.
+- **Status:** Accepted (obssa, 2026-12-14).
 - **Date:** 2026-12-13
 - **Deciders:** Obssa
 - **Related:** ADR-0011, ADR-0017, ADR-0022; staff-console-map.md C14; screen-index.md A15, C14; notifications.md §5.3, §5.4; threat-model.md TM-5.7, TM-9.3; Q83, Q141, Q174; issues #230, #362, #566

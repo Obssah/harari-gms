@@ -1,6 +1,6 @@
 # ADR-0026: Letter PDFs with dompdf and embedded Noto fonts, QR codes with chillerlan/php-qrcode
 
-- **Status:** Proposed (2026-12-11). Needs obssa's acceptance.
+- **Status:** Accepted (obssa, 2026-12-14).
 - **Date:** 2026-12-11
 - **Deciders:** Obssa
 - **Related:** ADR-0002, ADR-0013, ADR-0020, ADR-0021, ADR-0022; notifications.md §8; screen-index.md C15, E04, A21; feature-matrix.md FM-059; i18n.md §6.1; Q02, Q102, Q103, Q104; issues #272, #274, #276, #278

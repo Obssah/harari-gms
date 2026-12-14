@@ -1,6 +1,6 @@
 # ADR-0028: A file staff upload waits briefly in a Livewire temporary file on the staff-web VM, deleted once sealed
 
-- **Status:** Proposed (2026-12-13). Needs obssa's acceptance.
+- **Status:** Accepted (obssa, 2026-12-14).
 - **Date:** 2026-12-13
 - **Deciders:** Obssa
 - **Related:** ADR-0006, ADR-0011, ADR-0020, ADR-0022; staff-console-map.md C05d, C14, §3.2 `UploadEvidence`; architecture.md §3.1; Q75, Q175; issues #214, #572

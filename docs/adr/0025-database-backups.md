@@ -1,6 +1,6 @@
 # ADR-0025: Database backups on the database host: pgBackRest for recovery, age-encrypted dumps for the offline copy
 
-- **Status:** Proposed (2026-12-10). Needs obssa's acceptance; Lane 1 reviews it against the threat model (port list part 5 is 🔒).
+- **Status:** Accepted (obssa, 2026-12-14). Reviewed against the threat model (port list part 5 is 🔒).
 - **Date:** 2026-12-10
 - **Deciders:** Obssa
 - **Related:** ADR-0003, ADR-0013, ADR-0015, ADR-0019; architecture.md §7 (the `backup` key) and §9.1; DPIA §5.2; hosting annex §5 (RPO ≤ 15 minutes, RTO ≤ 4 hours, a restore test each quarter); port list part 5; Q15b, Q40

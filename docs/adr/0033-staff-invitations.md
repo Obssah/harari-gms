@@ -1,6 +1,6 @@
 # ADR-0033: A new staff account is asked for by one administrator, approved by another, and opened by a one-use invitation link sent to the joiner
 
-- **Status:** Proposed (2026-12-13). Needs obssa's acceptance. It adds to ADR-0023 and ADR-0032 and supersedes nothing.
+- **Status:** Accepted (obssa, 2026-12-14). It adds to ADR-0023 and ADR-0032 and supersedes nothing.
 - **Date:** 2026-12-13
 - **Deciders:** Obssa
 - **Related:** ADR-0023, ADR-0032; asvs-mapping.md V6.4; `asvs/sections.csv` V6.4; data-model.md §3.7; staff-console-map.md D11, D12; notifications §5.4 and Q141 (receipt copies); Q92, Q223, Q224; issue #793
