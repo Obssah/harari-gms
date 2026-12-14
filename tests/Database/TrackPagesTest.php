@@ -124,7 +124,7 @@ it('tells the filer when a wrong PIN was tried since they last opened the receip
     $this->get('/en/track/case')->assertOk()->assertSee(__('api.receipt.failed_since_open', [], 'en'));
 });
 
-it('locks the receipt after too many wrong PINs and says so (A16b)', function () {
+it('locks the receipt after too many wrong PINs and says when to try again (A16b)', function () {
     $filed = trpFile();
 
     for ($i = 0; $i < 5; $i++) {
@@ -132,7 +132,12 @@ it('locks the receipt after too many wrong PINs and says so (A16b)', function ()
     }
     $this->post('/en/track', ['receipt' => $filed['receipt'], 'pin' => TRP_PIN])->assertRedirect('/en/track');
 
-    $this->get('/en/track')->assertOk()->assertSee(__('api.receipt.locked', [], 'en'));
+    // The time the API's locked_until gives, read as the owner (#922).
+    DB::statement('RESET ROLE');
+    $until = DB::scalar('SELECT locked_until FROM identity.receipts WHERE locked_until IS NOT NULL ORDER BY locked_until DESC LIMIT 1');
+    DB::statement('SET LOCAL ROLE gms_citizen');
+    $at = app(EthiopianCalendar::class)->format(new DateTimeImmutable((string) $until), 'en', true);
+    $this->get('/en/track')->assertOk()->assertSee(__('track.locked_until', ['at' => $at], 'en'));
     expect(session(OpenTrackedReceipt::SESSION))->toBeNull();
 });
 

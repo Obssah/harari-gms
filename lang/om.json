@@ -777,5 +777,6 @@
     "site.outbox.waiting": "",
     "site.outbox.sending": "",
     "site.outbox.busy": "",
-    "site.counter.left": ""
+    "site.counter.left": "",
+    "track.locked_until": ""
 }

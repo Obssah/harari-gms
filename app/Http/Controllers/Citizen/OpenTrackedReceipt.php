@@ -6,6 +6,7 @@ use App\Actions\Citizen\ProofOfWork;
 use App\Actions\Intake\OpenReceipt;
 use App\Domain\Intake\ReceiptOutcome;
 use App\Domain\Intake\ReceiptPin;
+use App\Support\Calendar\EthiopianCalendar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -16,7 +17,8 @@ use Illuminate\Http\Request;
  * a cookie of their own. The session gets a new id once the receipt opens.
  *
  * An unknown receipt and a wrong PIN get the same answer (TM-3.2); a
- * locked receipt says so (A16b). Neither the receipt nor the PIN is put
+ * locked receipt says so, and when it can be tried again, as the API's
+ * locked_until does (A16b; issue #922). Neither the receipt nor the PIN is put
  * back into the form. The adaptive proof-of-work check counts this form
  * with the API's receipt route, so the web is no way around it.
  */
@@ -28,7 +30,7 @@ final class OpenTrackedReceipt
     /** The flash key that tells the form to load the proof-of-work script. */
     public const CHECK = 'citizen_track_check';
 
-    public function __invoke(Request $request, OpenReceipt $open, ProofOfWork $proofOfWork): RedirectResponse
+    public function __invoke(Request $request, OpenReceipt $open, ProofOfWork $proofOfWork, EthiopianCalendar $calendar): RedirectResponse
     {
         /** @var array{receipt: string, pin: string} $input */
         $input = $request->validate([
@@ -46,7 +48,10 @@ final class OpenTrackedReceipt
         return match ($result->outcome) {
             ReceiptOutcome::Opened => $this->opened($request, $result->proofs, $result->expiresAt?->getTimestamp() ?? 0, $result->failedSinceOpen),
             ReceiptOutcome::Mistyped => self::back('receipt', __('api.receipt.mistyped')),
-            ReceiptOutcome::Locked => self::back('pin', __('api.receipt.locked'))->with('citizen_track_locked', true),
+            ReceiptOutcome::Locked => self::back('pin', $result->lockedUntil === null
+                ? __('api.receipt.locked')
+                : __('track.locked_until', ['at' => $calendar->format($result->lockedUntil, withTime: true)]))
+                ->with('citizen_track_locked', true),
             ReceiptOutcome::Refused => self::back('pin', __('api.receipt.refused')),
         };
     }

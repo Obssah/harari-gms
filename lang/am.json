@@ -777,5 +777,6 @@
     "site.outbox.waiting": "ከኢንተርኔት ጋር አልተገናኙም። የጻፉት በዚህ ገጽ ላይ ተቀምጧል፤ ግንኙነቱ ሲመለስ ይላካል። ይህን ገጽ ክፍት ያድርጉት።",
     "site.outbox.sending": "እንደገና ተገናኝተዋል። አሁን እየተላከ ነው።",
     "site.outbox.busy": "እየተላከ ነው…",
-    "site.counter.left": "የቀሩ ፊደላት፦ :count"
+    "site.counter.left": "የቀሩ ፊደላት፦ :count",
+    "track.locked_until": "በዚህ ደረሰኝ በጣም ብዙ ሙከራዎች ተደርገዋል። ከ:at በኋላ (የአዲስ አበባ ሰዓት) እንደገና መሞከር ይችላሉ።"
 }
