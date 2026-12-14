@@ -70,4 +70,33 @@ final class DeskCategories
 
         return $offices;
     }
+
+    /**
+     * The officials listed for filers at one office (A09; ADR-0035; issue
+     * #952), the most senior first, as "Name · position title": the same
+     * test as intake.listed_official, so the desk offers what the
+     * citizen site offers and the filing accepts.
+     *
+     * @return array<string, string> by official id
+     */
+    public function listedOfficials(StaffUser $clerk, string $officeId): array
+    {
+        /** @var list<object{id: string, display_name: string, title: string}> $rows */
+        $rows = StaffContext::run($clerk->id, fn (): array => DB::select(
+            'SELECT o.id, o.display_name, pos.title FROM directory.officials o
+             JOIN directory.positions pos ON pos.id = o.position_id
+             JOIN directory.units u ON u.id = pos.unit_id
+             JOIN directory.offices f ON f.id = u.office_id
+             WHERE f.id = ?::uuid AND o.active AND o.shown_to_citizens AND pos.active AND u.active AND f.active
+             ORDER BY pos.rank DESC, o.display_name, o.id',
+            [$officeId],
+        ));
+
+        $officials = [];
+        foreach ($rows as $row) {
+            $officials[$row->id] = "{$row->display_name} · {$row->title}";
+        }
+
+        return $officials;
+    }
 }

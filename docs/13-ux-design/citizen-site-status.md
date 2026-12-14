@@ -15,7 +15,7 @@ Status words: **Built** (the screen works end to end on the web), **Part** (buil
 | A06 | Filing for someone else | Built | #862 | Group filing is v1.1 |
 | A07 | Kind of grievance | Built | #866 | — |
 | A08 | The kind's questions | Built | #866 | — |
-| A09 | Office and official | Part | #946, #948, #950 | Built on the web and the API; the desk page (C14) and the office on the tracked case are next (Q277). Officials' names public only once listed (Q264) |
+| A09 | Office and official | Part | #946, #948, #950, #952 | Built on the web, the API and the desk page (C14, Q278); the office on the tracked case is next (Q277). Officials' names public only once listed (Q264) |
 | A10 | Where and when | Built | #864 | Ethiopian calendar only, no map pin (Q247) |
 | A11 | What happened | Part | #862, #914, #916 | Voice note is v1.1 |
 | A12 | Files | Built | #868, #912, #926 | Sent in parts (tus) with a progress bar, so a dropped connection loses one part (Q269); the whole form without the script |
@@ -45,7 +45,7 @@ Across all screens: the speed budget of ADR-0021 is checked by a test (#910); ev
 
 ## Still to do
 
-- **A09**: the office and official at the desk (C14), and the office on the tracked case (Q277).
+- **A09**: the office on the tracked case (Q277).
 - **Harari and Afaan Oromoo texts** from human translators: new keys are added with empty `har` and `om` values and fall back until then.
 - **Screen-reader and usability sessions** with native speakers and at kebele offices (accessibility notes, "Still to do").
 - **Lighthouse in CI**, once staging exists (Q30).

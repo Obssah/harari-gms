@@ -355,6 +355,11 @@ Every tab is a query on state and attributes (domain model §1.10), inside the e
   - **Who and when:** only the clerk who filed the case, with an active account, within 30 minutes of filing, on an open case. The database decides, so a case id the browser sets on the page is refused like any other case ("Only the clerk who filed the case adds its scan, within 30 minutes.").
   - **How many:** at most 10 files by the clerk on the filing, counted within the 50 staff may add to a case (Q75).
   - **The file:** as on the case page: up to 5 MB, typed by its bytes, in quarantine until the malware scan, never previewed, and the temporary file and its meta file deleted whatever happens (ADR-0028, proposed). The clerk cannot open it afterwards (Q83).
+- **Result (2026-12-14, #952): C14 part e, the office and the official at the desk (A09; ADR-0035 part c).** "File for a citizen" takes the office the grievance is about and the official the citizen names, both optional, in the same `FilingParty` as the website and the app (Q278).
+  - **The office:** any office the desk offers. Changing it clears the official.
+  - **The official:** only those listed for filers at that office (`DeskCategories::listedOfficials`: active, shown to citizens, in an active position, unit and office), most senior first, as "Name · title". With no official chosen, a note of up to 300 characters says what the citizen knows ("the man at window 3").
+  - **What is filed:** the case's first party, counted as the citizen's, so the official and their line manager are excluded from the case as on the website. The audit names the clerk, not the citizen.
+  - **Refused:** an official taken off the list while the dialog was open, or a note with an official, files nothing, and the clerk is told why in plain words.
 - **Result (2026-12-13, #576): C05 part ee, AI suggestions on the case page.** The case page lists the case's AI suggestions, newest first, over `ListCaseSuggestions` (#301; Q111).
   - **Each suggestion shows:**
     - what it is for, in which language

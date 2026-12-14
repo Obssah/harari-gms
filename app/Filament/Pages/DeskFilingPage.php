@@ -15,6 +15,7 @@ use App\Domain\Cases\TransitionRefused;
 use App\Domain\Evidence\EvidenceKind;
 use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Intake\ConfidentialIdentity;
+use App\Domain\Intake\FilingParty;
 use App\Domain\Intake\Submission;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\TemporaryUploads;
@@ -50,6 +51,10 @@ use RuntimeException;
  * the phone the citizen gives: it is never on this page, in its payload
  * or in a log, and there is no reprint. The page keeps only the reference
  * of the last filing, to show whether the text went.
+ *
+ * The office and official the citizen names (A09; ADR-0035 part c2; issue
+ * #952; Q278): optional, from the same list as the citizen site; the case's
+ * first reported party, counted as the citizen's, with the clerk audited.
  *
  * Part d (issue #574; Q176): after a filing, the same clerk adds the paper
  * form's scan, or a document the citizen brought, through
@@ -204,6 +209,16 @@ final class DeskFilingPage extends Page
                     Fieldset::make(__('Questions for this category'))->key('questions', isInheritable: false)
                         ->schema(fn (Get $get): array => $this->questionFields($get('category_id')))
                         ->visible(fn (Get $get): bool => $this->questions($get('category_id')) !== []),
+                    Select::make('party_office_id')->label(__('Office the grievance is about (optional)'))->searchable()->live()
+                        ->options(fn (): array => app(DeskCategories::class)->offices($this->user()))
+                        ->afterStateUpdated(fn (Set $set) => $set('party_official_id', null))
+                        ->helperText(__('Ask the citizen. An official they name here, and that official\'s line manager, will not see the case.')),
+                    Select::make('party_official_id')->label(__('Official (optional)'))->live()
+                        ->options(fn (Get $get): array => is_string($get('party_office_id')) ? app(DeskCategories::class)->listedOfficials($this->user(), $get('party_office_id')) : [])
+                        ->visible(fn (Get $get): bool => filled($get('party_office_id')))
+                        ->helperText(__('Only officials listed for filers. Leave it empty if the citizen does not know the name or the official is not listed.')),
+                    Textarea::make('party_hint')->label(__('What the citizen says about the official (optional)'))->maxLength(FilingParty::HINT_MAX)->rows(2)
+                        ->visible(fn (Get $get): bool => filled($get('party_office_id')) && blank($get('party_official_id'))),
                     DatePicker::make('incident_date')->label(__('When it happened'))->maxDate(fn (): string => CarbonImmutable::now()->format('Y-m-d')),
                     Radio::make('identity')->label(__('Who the citizen is'))->required()->default('anonymous')->live()->options([
                         'anonymous' => __('Anonymous: no name is kept'),
@@ -262,6 +277,7 @@ final class DeskFilingPage extends Page
                 contact: self::optional($data, 'contact_channel') === null ? null : self::optional($data, 'contact'),
             ) : null;
             $incident = self::optional($data, 'incident_date');
+            $partyOffice = self::optional($data, 'party_office_id');
             $category = self::optional($data, 'category_id');
 
             $filed = app(RegisterAssistedCase::class)->handle(
@@ -276,6 +292,11 @@ final class DeskFilingPage extends Page
                     incidentDate: $incident === null ? null : CarbonImmutable::parse($incident),
                     answers: $this->answers($category, $data['answers'] ?? []),
                     atDesk: true,
+                    party: $partyOffice === null ? null : new FilingParty(
+                        $partyOffice,
+                        self::optional($data, 'party_official_id'),
+                        self::optional($data, 'party_official_id') === null ? self::optional($data, 'party_hint') : null,
+                    ),
                 ),
                 self::text($data, 'pin'),
                 self::text($data, 'office_id'),

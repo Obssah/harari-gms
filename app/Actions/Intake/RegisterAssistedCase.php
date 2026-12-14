@@ -114,10 +114,13 @@ final class RegisterAssistedCase
         } catch (QueryException $e) {
             $answers = FilingErrors::answers($e);
             $category = FilingErrors::category($e);
+            $party = FilingErrors::party($e);
 
             throw match (true) {
                 $answers !== null => new InvalidArgumentException("The answers do not fit the questionnaire ({$answers}).", previous: $e),
                 $category !== null => new InvalidArgumentException("The case cannot be filed on this category ({$category}).", previous: $e),
+                $party === 'party' => new InvalidArgumentException('The office or official the citizen named is not on the list for filers. Nothing was filed.', previous: $e),
+                $party === 'hint' => new InvalidArgumentException('The note about the official goes only with no official chosen, in at most 300 characters. Nothing was filed.', previous: $e),
                 str_contains($e->getMessage(), 'no receipt copy in discreet mode') => new InvalidArgumentException(
                     'A text may not carry the receipt of a case in discreet mode. Nothing was filed.', previous: $e),
                 default => TransitionErrors::map($e, 'register_assisted_case'),
