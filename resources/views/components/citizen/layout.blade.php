@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@if ($title){{ $title }} · @endif{{ __('brand.system') }}</title>
     <link rel="stylesheet" href="{{ asset('css/citizen.css') }}">
+    {{-- The page language's regular font, fetched with the stylesheet rather than after it (ADR-0021 speed budget; issue #910). --}}
+    <link rel="preload" href="{{ asset(in_array(app()->getLocale(), ['am', 'har'], true) ? 'fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2' : 'fonts/noto-sans-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     <x-locale-meta />
     @if ($offline)
         {{-- Offline support (A30; issues #904, #906; Q267): the service worker that shows the offline page, a form sent with no connection held in the page until it returns, and a form being sent not sent twice (#908). Not on the offline page itself. --}}
