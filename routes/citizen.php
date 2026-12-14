@@ -35,6 +35,7 @@ use App\Http\Controllers\Citizen\RightsPages;
 use App\Http\Controllers\Citizen\StatisticsPage;
 use App\Http\Controllers\Citizen\TrackedCaseActions;
 use App\Http\Controllers\Citizen\TrackedCaseCheckins;
+use App\Http\Controllers\Citizen\TrackedCaseDataRights;
 use App\Http\Controllers\Citizen\TrackedCaseEvidence;
 use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Controllers\Citizen\TrackedCaseNotices;
@@ -156,6 +157,8 @@ Route::prefix('{locale}')
                 Route::post('checkins/{after}', [TrackedCaseCheckins::class, 'answer'])->whereIn('after', ['30', '90', '180'])->name('citizen.track.checkin');
                 // How the filer is told about the case (screen A26; issue #872; Q251).
                 Route::post('notices', TrackedCaseNotices::class)->name('citizen.track.notices');
+                // Ask for data rights about the case (screen A27b; issue #874; Q123, Q252).
+                Route::post('data-rights', TrackedCaseDataRights::class)->name('citizen.track.data-rights');
             });
         });
     });

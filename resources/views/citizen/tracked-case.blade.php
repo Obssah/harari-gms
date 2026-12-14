@@ -1,4 +1,4 @@
-{{-- Screens A12, A17-A19, A21, A22, A24, A26: the grievance as its filer sees it, what they may do now, the files they added, the retaliation check-ins, how they are told, and the thread with the office (issues #846, #848, #850, #868, #870, #872; Q238-Q240, Q249-Q251). Texts keep their own language. --}}
+{{-- Screens A12, A17-A19, A21, A22, A24, A26, A27b: the grievance as its filer sees it, what they may do now, the files they added, the retaliation check-ins, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874; Q238-Q240, Q249-Q252). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -263,6 +263,59 @@
                                 <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
                             @enderror
                             <button class="button" type="submit">{{ __('track.notices.save') }}</button>
+                        </form>
+                    @endif
+                </div>
+                @php($rights = $case['rights'])
+                @php($field = 'rights-'.$case['id'])
+                @php($refill = old('form') === $field)
+                <div class="rights" id="{{ $field }}" data-case="rights">
+                    <h2>{{ __('track.rights.title') }}</h2>
+                    <p>{{ __('track.rights.lead') }}</p>
+                    @if (session(\App\Http\Controllers\Citizen\TrackedCaseDataRights::SENT) === $case['id'])
+                        <p class="notice notice-ok" role="status" data-rights="sent">{{ __('track.rights.sent') }}</p>
+                    @endif
+                    @if ($rights['list'] !== [])
+                        <ol class="rights-list">
+                            @foreach ($rights['list'] as $asked)
+                                <li data-rights="request">
+                                    <p><strong>{{ __('track.rights.received', ['date' => $asked['received']]) }}</strong></p>
+                                    <p>{{ implode(', ', array_map(fn (string $right): string => __('track.rights.right.'.$right), $asked['rights'])) }}</p>
+                                    @if ($asked['closed'] === null)
+                                        <p class="hint" data-rights="due">{{ __('track.rights.due', ['date' => $asked['due']]) }}</p>
+                                    @else
+                                        <p data-rights="closed">{{ __('track.rights.closed', ['date' => $asked['closed']]) }}@if ($asked['outcome'] !== null) {{ __('track.rights.outcome.'.$asked['outcome']) }}@endif</p>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endif
+                    @if ($rights['open'])
+                        <p class="hint" data-rights="waiting">{{ __('track.rights.waiting') }}</p>
+                        @error($field)
+                            <p class="notice notice-warn" role="alert" data-rights="error">{{ $message }}</p>
+                        @enderror
+                    @else
+                        <form class="form" method="post" action="{{ route('citizen.track.data-rights', ['case' => $case['id']]) }}" data-rights="form">
+                            @csrf
+                            <fieldset class="field">
+                                <legend>{{ __('track.rights.which') }}</legend>
+                                <div class="options">
+                                    @foreach ($rightKinds as $right)
+                                        <label class="option"><input type="checkbox" name="rights[]" value="{{ $right }}" @checked($refill && in_array($right, (array) old('rights', []), true))> {{ __('track.rights.right.'.$right) }}</label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+                            <div class="field">
+                                <label for="{{ $field }}-summary">{{ __('track.rights.summary') }}</label>
+                                <p class="hint" id="{{ $field }}-hint">{{ __('track.rights.summary_hint', ['min' => $rightsMin, 'max' => $rightsMax]) }}</p>
+                                <textarea id="{{ $field }}-summary" name="summary" rows="4" maxlength="{{ $rightsMax }}" aria-describedby="{{ $field }}-hint{{ $errors->has($field) ? ' '.$field.'-error' : '' }}"@if ($errors->has($field)) aria-invalid="true"@endif>{{ $refill ? old('summary') : '' }}</textarea>
+                            </div>
+                            @error($field)
+                                <p class="error" id="{{ $field }}-error" role="alert">{{ $message }}</p>
+                            @enderror
+                            <p class="hint">{{ __('track.rights.reply') }}</p>
+                            <button class="button" type="submit">{{ __('track.rights.send') }}</button>
                         </form>
                     @endif
                 </div>

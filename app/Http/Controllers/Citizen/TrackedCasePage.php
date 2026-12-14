@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Citizen;
 
+use App\Actions\Audit\SubjectRequests;
 use App\Actions\Citizen\CaseChoices;
 use App\Actions\Citizen\CaseFiles;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\RetaliationCheckins;
 use App\Actions\Citizen\ViewCase;
@@ -49,12 +51,17 @@ use Illuminate\Http\Response;
  * email to the contact sealed with the case, when there is one, and
  * discreet mode. Never the contact itself.
  *
+ * And the filer's data-rights requests about it (A27b; issue #874; Q123,
+ * Q252): each with the rights asked, its day, the day a reply is due and
+ * the outcome, never the DPO's note; and a form to ask while no request
+ * from the site is open.
+ *
  * Once the proofs end, or none of them opens a case any more, the
  * session forgets them and the filer is sent back to the form.
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, LetterComposer $composer): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -66,7 +73,8 @@ final class TrackedCasePage
                     + ['choices' => self::choices($choices->handle($caseId, $proof), $composer, $locale)]
                     + ['files' => $files->handle($caseId, $proof)]
                     + ['checkins' => self::checkins($checkins->until($caseId, $proof), $checkins->list($caseId, $proof), $composer, $locale)]
-                    + ['notices' => $notices->get($caseId, $proof)];
+                    + ['notices' => $notices->get($caseId, $proof)]
+                    + ['rights' => self::rights($rights->list($caseId, $proof), $composer, $locale)];
             } catch (CaseNotFound) {
                 continue;
             }
@@ -88,7 +96,36 @@ final class TrackedCasePage
             'fileMb' => intdiv(EvidenceLimits::MAX_BYTES, 1024 * 1024),
             'checkinMin' => RetaliationCheckins::DESCRIPTION_MIN,
             'webChannels' => TrackedCaseNotices::WEB_CHANNELS,
+            'rightKinds' => SubjectRequests::RIGHTS,
+            'rightsMin' => DataRightsRequests::SUMMARY_MIN,
+            'rightsMax' => DataRightsRequests::SUMMARY_MAX,
         ]);
+    }
+
+    /**
+     * The data-rights requests as the page shows them, their days in the
+     * citizen's calendar, and whether one is still open.
+     *
+     * @param  list<array{received_at: string, rights: list<string>, due_on: string, closed_at: ?string, outcome: ?string}>  $list
+     * @return array{open: bool, list: list<array{rights: list<string>, received: string, due: string, closed: ?string, outcome: ?string}>}
+     */
+    private static function rights(array $list, LetterComposer $composer, string $locale): array
+    {
+        $day = fn (string $at): string => $composer->day(
+            CarbonImmutable::parse($at)->setTimezone(EthiopianCalendar::timezone())->format('Y-m-d'),
+            $locale,
+        );
+
+        return [
+            'open' => array_filter($list, fn (array $request): bool => $request['closed_at'] === null) !== [],
+            'list' => array_map(fn (array $request): array => [
+                'rights' => $request['rights'],
+                'received' => $day($request['received_at']),
+                'due' => $composer->day($request['due_on'], $locale),
+                'closed' => $request['closed_at'] === null ? null : $day($request['closed_at']),
+                'outcome' => $request['outcome'],
+            ], $list),
+        ];
     }
 
     /**
