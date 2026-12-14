@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\AccountSessions;
+use App\Actions\Citizen\FaydaSignIn;
 use App\Actions\Citizen\PhoneSignIn;
 use App\Actions\Citizen\ProofOfWork;
 use App\Domain\Identity\OtpCodeEnded;
@@ -37,7 +38,7 @@ final class CitizenSignIn
     public const CODE_SECONDS = 300;
 
     /** GET /{locale}/sign-in: the phone number form, or My grievances once signed in. */
-    public function phone(Request $request, AccountSessions $sessions): Response|RedirectResponse
+    public function phone(Request $request, AccountSessions $sessions, FaydaSignIn $fayda): Response|RedirectResponse
     {
         if (SignedInAccount::token($request, $sessions) !== null) {
             return redirect()->route('citizen.account');
@@ -46,6 +47,7 @@ final class CitizenSignIn
         return response()->view('citizen.account.sign-in', [
             'step' => 'phone',
             'checkNeeded' => $request->session()->get(self::CHECK) === true,
+            'faydaOffered' => $fayda->offered(web: true),
         ]);
     }
 

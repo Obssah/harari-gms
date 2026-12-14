@@ -707,5 +707,15 @@
     "filing.how.signed_out": "Your sign-in has ended. Sign in again to file under your name, or choose another way to file.",
     "filing.receipt.account": "This grievance is also in My grievances whenever you are signed in.",
     "filing.receipt.account_link": "Open My grievances",
-    "account.cases.file": "File a new grievance under your name"
+    "account.cases.file": "File a new grievance under your name",
+    "account.fayda.title": "Sign in with Fayda",
+    "account.fayda.lead": "If you have a Fayda national ID, you can sign in with it instead of a phone code. You confirm who you are on the Fayda site, then come back here.",
+    "account.fayda.use_name": "Use the name Fayda confirms on my account",
+    "account.fayda.use_name_hint": "Without this, Fayda tells us only that you are the same person each time, not your name. Officers assigned to a grievance you file under your name see the name on your account.",
+    "account.fayda.start": "Continue with Fayda",
+    "account.fayda.leaving": "You are going to the Fayda national ID site to confirm who you are. When you are done there, it sends you back here.",
+    "account.fayda.leaving_hint": "This link works for 10 minutes. Check that the address in your browser is the Fayda site before you type anything there.",
+    "account.fayda.go": "Go to Fayda",
+    "account.fayda.back": "Sign in with your phone instead",
+    "account.fayda.cancelled": "The Fayda sign-in was stopped. Start again, or sign in with your phone."
 }

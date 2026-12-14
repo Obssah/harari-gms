@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\SignInController;
 use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Api\V1\WalkInController;
+use App\Http\Controllers\Citizen\CitizenFaydaSignIn;
 use App\Http\Controllers\Citizen\CitizenSignIn;
 use App\Http\Controllers\Citizen\DeskDisplayEnrol;
 use App\Http\Controllers\Citizen\DeskDisplayPage;
@@ -79,6 +80,12 @@ Route::get('letters/{code}', RedirectLetterCheck::class)
     ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
     ->middleware(NoIndexOutsideProduction::class)
     ->name('citizen.letters.redirect');
+
+// Where eSignet sends a citizen back after a Fayda sign-in on the web (issue #888; Q259):
+// one exact address, so outside the language prefix. Never cached, rate-limited.
+Route::get('fayda/return', [CitizenFaydaSignIn::class, 'back'])
+    ->middleware([NoStore::class, 'throttle:citizen-sign-in', NoIndexOutsideProduction::class])
+    ->name('citizen.fayda.return');
 
 // The citizen display of a walk-in desk (issue #623; ADR-0030, proposed):
 // it enrols once, then takes the receipts sealed for it. No session; the
@@ -152,6 +159,9 @@ Route::prefix('{locale}')
             Route::post('sign-in', [CitizenSignIn::class, 'start'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.start');
             Route::get('sign-in/code', [CitizenSignIn::class, 'code'])->name('citizen.sign-in.code');
             Route::post('sign-in/code', [CitizenSignIn::class, 'verify'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.verify');
+            // Sign in with Fayda on the web (issue #888; Q259): the flow, then the way to the Fayda site.
+            Route::post('sign-in/fayda', [CitizenFaydaSignIn::class, 'start'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.fayda.start');
+            Route::get('sign-in/fayda', [CitizenFaydaSignIn::class, 'leave'])->name('citizen.sign-in.fayda');
             Route::post('sign-out', [CitizenSignIn::class, 'signOut'])->name('citizen.sign-out');
             Route::get('account', MyGrievancesPage::class)->name('citizen.account');
             Route::post('account/cases/{case}', [MyGrievancesPage::class, 'open'])->whereUuid('case')->name('citizen.account.open');

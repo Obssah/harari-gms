@@ -67,6 +67,8 @@ return [
         'acr_values' => env('GMS_FAYDA_ACR_VALUES', 'mosip:idp:acr:generated-code'),
         // Where eSignet sends the citizen back: the app's sign-in link (issue #386).
         'redirect_uri' => env('GMS_FAYDA_REDIRECT_URI'),
+        // Where eSignet sends a citizen who signed in on the web site: https://<citizen host>/fayda/return (issue #888; Q259).
+        'web_redirect_uri' => env('GMS_FAYDA_WEB_REDIRECT_URI'),
         // After this many failures in a row eSignet is not asked for this many seconds (ASVS V16.5.2; issue #840).
         'breaker_failures' => (int) env('GMS_FAYDA_BREAKER_FAILURES', 5),
         'breaker_seconds' => (int) env('GMS_FAYDA_BREAKER_SECONDS', 60),

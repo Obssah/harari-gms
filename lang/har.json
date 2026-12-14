@@ -707,5 +707,15 @@
     "filing.how.signed_out": "",
     "filing.receipt.account": "",
     "filing.receipt.account_link": "",
-    "account.cases.file": ""
+    "account.cases.file": "",
+    "account.fayda.title": "",
+    "account.fayda.lead": "",
+    "account.fayda.use_name": "",
+    "account.fayda.use_name_hint": "",
+    "account.fayda.start": "",
+    "account.fayda.leaving": "",
+    "account.fayda.leaving_hint": "",
+    "account.fayda.go": "",
+    "account.fayda.back": "",
+    "account.fayda.cancelled": ""
 }

@@ -707,5 +707,15 @@
     "filing.how.signed_out": "መግባትዎ አብቅቷል። በስምዎ ለማቅረብ እንደገና ይግቡ፤ ወይም ሌላ የማቅረቢያ መንገድ ይምረጡ።",
     "filing.receipt.account": "ይህ ቅሬታ በገቡ ቁጥር በ«የእኔ ቅሬታዎች» ውስጥም ይገኛል።",
     "filing.receipt.account_link": "«የእኔ ቅሬታዎች»ን ይክፈቱ",
-    "account.cases.file": "በስምዎ አዲስ ቅሬታ ያቅርቡ"
+    "account.cases.file": "በስምዎ አዲስ ቅሬታ ያቅርቡ",
+    "account.fayda.title": "በፋይዳ ይግቡ",
+    "account.fayda.lead": "የፋይዳ ብሔራዊ መታወቂያ ካለዎት በስልክ ኮድ ፋንታ በእሱ መግባት ይችላሉ። ማንነትዎን በፋይዳ ገጽ ላይ አረጋግጠው ወደዚህ ይመለሳሉ።",
+    "account.fayda.use_name": "ፋይዳ ያረጋገጠውን ስሜን በመለያዬ ላይ ተጠቀሙ",
+    "account.fayda.use_name_hint": "ይህን ካልመረጡ ፋይዳ የሚነግረን በየጊዜው ያው ሰው መሆንዎን ብቻ ነው፤ ስምዎን አይደለም። በስምዎ ላቀረቡት ቅሬታ የተመደቡ ኃላፊዎች በመለያዎ ላይ ያለውን ስም ያያሉ።",
+    "account.fayda.start": "በፋይዳ ይቀጥሉ",
+    "account.fayda.leaving": "ማንነትዎን ለማረጋገጥ ወደ ፋይዳ ብሔራዊ መታወቂያ ገጽ እየሄዱ ነው። እዚያ ሲጨርሱ ወደዚህ ይመልስዎታል።",
+    "account.fayda.leaving_hint": "ይህ ማገናኛ ለ10 ደቂቃ ይሠራል። እዚያ ምንም ከመጻፍዎ በፊት በአሳሽዎ ያለው አድራሻ የፋይዳ ገጽ መሆኑን ያረጋግጡ።",
+    "account.fayda.go": "ወደ ፋይዳ ይሂዱ",
+    "account.fayda.back": "በምትኩ በስልክዎ ይግቡ",
+    "account.fayda.cancelled": "በፋይዳ መግባቱ ተቋርጧል። እንደገና ይጀምሩ፤ ወይም በስልክዎ ይግቡ።"
 }

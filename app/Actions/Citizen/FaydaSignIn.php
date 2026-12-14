@@ -32,6 +32,10 @@ use InvalidArgumentException;
  * - When eSignet gives no answer, or its configuration cannot be used, the
  *   answer is FaydaUnavailable at once: the citizen signs in with their
  *   phone instead (ASVS V16.5.2; issue #840).
+ * - The web site (issue #888; Q259) starts with $web: eSignet sends the
+ *   citizen back to the site's own address, gms.fayda.web_redirect_uri.
+ *   The flow remembers which address it was made for, and finish() uses
+ *   that one, as eSignet requires.
  */
 final class FaydaSignIn
 {
@@ -48,12 +52,12 @@ final class FaydaSignIn
      * @throws FaydaUnavailable when Fayda is not set up on this site, or eSignet cannot be used now
      * @throws InvalidArgumentException for an unknown language
      */
-    public function start(bool $withName, string $locale): FaydaStart
+    public function start(bool $withName, string $locale, bool $web = false): FaydaStart
     {
         if (! in_array($locale, PhoneSignIn::LOCALES, true)) {
             throw new InvalidArgumentException('Not a language of the site.');
         }
-        $redirectUri = $this->redirectUri();
+        $redirectUri = $this->redirectUri($web);
         $flow = FaydaFlow::start($withName);
         $expires = now()->addMinutes(self::MINUTES)->toDateTimeImmutable();
         try {
@@ -70,6 +74,7 @@ final class FaydaSignIn
                 'verifier' => $flow->verifier,
                 'with_name' => $flow->withName,
                 'locale' => $locale,
+                'web' => $web,
                 'expires' => $expires->getTimestamp(),
             ], JSON_THROW_ON_ERROR)),
             $expires,
@@ -82,8 +87,8 @@ final class FaydaSignIn
      */
     public function finish(#[\SensitiveParameter] string $sealedFlow, #[\SensitiveParameter] string $code, string $state): AccountSession
     {
-        $redirectUri = $this->redirectUri();
-        [$flow, $locale] = $this->open($sealedFlow);
+        [$flow, $locale, $web] = $this->open($sealedFlow);
+        $redirectUri = $this->redirectUri($web);
         if (! $flow->matchesState($state)) {
             throw new FaydaSignInFailed('The sign-in does not match.');
         }
@@ -114,9 +119,17 @@ final class FaydaSignIn
         return new AccountSession($row->account_id, $row->session_id, $token, new DateTimeImmutable($row->expires_at), 0);
     }
 
-    private function redirectUri(): string
+    /** Whether Fayda sign-in can be offered: set up, with an address to come back to. */
+    public function offered(bool $web = false): bool
     {
-        $uri = config('gms.fayda.redirect_uri');
+        $uri = config($web ? 'gms.fayda.web_redirect_uri' : 'gms.fayda.redirect_uri');
+
+        return $this->fayda->isConfigured() && is_string($uri) && $uri !== '';
+    }
+
+    private function redirectUri(bool $web): string
+    {
+        $uri = config($web ? 'gms.fayda.web_redirect_uri' : 'gms.fayda.redirect_uri');
         if (! $this->fayda->isConfigured() || ! is_string($uri) || $uri === '') {
             throw new FaydaUnavailable('Fayda sign-in is not set up.');
         }
@@ -124,7 +137,7 @@ final class FaydaSignIn
         return $uri;
     }
 
-    /** @return array{0: FaydaFlow, 1: string} */
+    /** @return array{0: FaydaFlow, 1: string, 2: bool} */
     private function open(#[\SensitiveParameter] string $sealedFlow): array
     {
         try {
@@ -141,6 +154,12 @@ final class FaydaSignIn
             throw new FaydaSignInFailed('The sign-in has ended.');
         }
 
-        return [new FaydaFlow($data['state'], $data['nonce'], $data['verifier'], $data['with_name']), $data['locale']];
+        // A flow sealed before the web had its own address is the app's.
+        $web = $data['web'] ?? false;
+        if (! is_bool($web)) {
+            throw new FaydaSignInFailed('Not a sign-in from this site.');
+        }
+
+        return [new FaydaFlow($data['state'], $data['nonce'], $data['verifier'], $data['with_name']), $data['locale'], $web];
     }
 }

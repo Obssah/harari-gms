@@ -1,4 +1,4 @@
-{{-- Screen A05: sign in with a phone code (issue #884; Q145, Q147, Q257). The number is never put back into the form. --}}
+{{-- Screen A05: sign in with a phone code (issue #884; Q145, Q147, Q257), or with Fayda when it is set up (issue #888; Q259). The number is never put back into the form. --}}
 <x-citizen.layout :title="__('account.sign_in.title')">
     <div class="wrap narrow">
         <h1>{{ __('account.sign_in.title') }}</h1>
@@ -29,6 +29,20 @@
             </form>
             @if ($checkNeeded)
                 <script src="{{ asset('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
+            @endif
+            @if ($faydaOffered)
+                <div class="fayda" data-account="fayda">
+                    <h2>{{ __('account.fayda.title') }}</h2>
+                    <p>{{ __('account.fayda.lead') }}</p>
+                    <form class="form" method="post" action="{{ route('citizen.sign-in.fayda.start') }}" data-account="fayda-form">
+                        @csrf
+                        <div class="field">
+                            <label class="option"><input type="checkbox" name="use_verified_name" value="1"> {{ __('account.fayda.use_name') }}</label>
+                            <p class="hint">{{ __('account.fayda.use_name_hint') }}</p>
+                        </div>
+                        <button class="button button-quiet" type="submit">{{ __('account.fayda.start') }}</button>
+                    </form>
+                </div>
             @endif
         @else
             <p>{{ __('account.sign_in.code_lead') }}</p>
