@@ -2983,3 +2983,11 @@ Migration `2026_12_10_018800_show_the_named_office.php` (screen A09; ADR-0035 pa
 - `App\Actions\Citizen\NamedOffice` calls it. The tracked case page shows the office and, while it holds, that the official and their line manager cannot see the grievance; `GET /api/v1/cases/{id}` gives it as `named_office`.
 
 `tests/Database/NamedOfficeTest.php` covers it. `down()` drops the function.
+
+## Voice notes only while the flag is on (issue #963)
+Migration `2026_12_10_018900_take_voice_notes_only_when_on.php` (screen A11; ADR-0038 point 1; Q284).
+
+- **`citizen.add_evidence`** refuses kind `voice_note` (0A000, `feature_not_supported`) while `config.feature_enabled('intake.voice_notes')` is false, which it is at launch (Q93). The check comes after the proof check, so an unknown case or a wrong proof still gets only "no such case". A file of any accepted type, audio included, is still taken as kind `file`. Everything else is as `2026_12_10_016000` left it.
+- `App\Actions\Citizen\AddEvidence` turns the refusal into `EvidenceRefused` with no database cause, so `POST /api/v1/cases/{id}/evidence` answers 422 on `file`, as for a type it does not accept.
+
+`tests/Database/VoiceNoteFlagTest.php` covers it. `down()` puts the function of `2026_12_10_016000` back.
