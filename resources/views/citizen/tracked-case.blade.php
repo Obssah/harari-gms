@@ -20,6 +20,12 @@
                 @if ($case['expected_by'] !== null)
                     <p data-case="expected-by">{{ __('track.expected_by', ['date' => $case['expected_by']]) }}</p>
                 @endif
+                @if ($case['office'] !== null)
+                    <p data-case="office">{{ __('track.office') }} <span lang="{{ $case['office']['name_lang'] }}">{{ $case['office']['name'] }}</span></p>
+                    @if ($case['office']['official_excluded'])
+                        <p class="hint" data-case="excluded">{{ __('track.office_excluded') }}</p>
+                    @endif
+                @endif
                 @if ($case['interim'] !== null)
                     <div class="notice notice-info" data-case="interim">
                         <p>{{ __('track.interim', ['date' => $case['interim']['new_date']]) }}</p>

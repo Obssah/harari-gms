@@ -805,5 +805,7 @@
     "filing.official.choose": "ኃላፊ ይምረጡ፣ ወይም \"ስሙን አላውቀውም\" የሚለውን ይምረጡ።",
     "filing.official.not_known": "ስሙ አይታወቅም",
     "filing.official.change": "ኃላፊውን ይቀይሩ",
-    "filing.receipt.excluded": "የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።"
+    "filing.receipt.excluded": "የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።",
+    "track.office": "የሚመለከተው ቢሮ፦",
+    "track.office_excluded": "የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።"
 }

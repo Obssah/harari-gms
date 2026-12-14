@@ -3156,6 +3156,26 @@ components:
                           type: [string, 'null']
                         hours_lang:
                           type: [string, 'null']
+        named_office:
+          description: |
+            The office the filer named at filing (screen A09; ADR-0035;
+            issue #954; Q279), its name in the answer's language where an
+            approved translation exists, else English, with its own
+            language; and whether the official named with it, and their
+            line manager, are still kept out of the case. Never the
+            official's name or the note about them, and never a party staff
+            added. Null when the filer named no office.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [name, name_lang, official_excluded]
+              properties:
+                name:
+                  type: string
+                name_lang:
+                  type: string
+                official_excluded:
+                  type: boolean
 
     Message:
       type: object

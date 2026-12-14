@@ -2975,3 +2975,11 @@ Migration `2026_12_10_018700_list_officials_for_filers.php` (screen A09; ADR-003
 - `App\Actions\Directory\CitizenDirectory::listedOfficials` calls it; `App\Http\Controllers\Api\V1\OfficeController` (`GET /api/v1/offices`, operation `listOffices`) nests the officials in `citizen.offices`. `POST /api/v1/cases` takes the choice as `party`, and `App\Actions\Intake\FilingErrors::party` turns the database's refusals into 422s on `party` or `party.hint`.
 
 `tests/Database/ApiFilingPartyTest.php` covers it. `down()` drops the function.
+
+## The office the filer named, on the tracked case (issue #954)
+Migration `2026_12_10_018800_show_the_named_office.php` (screen A09; ADR-0035 part c3; Q279).
+
+- **`citizen.case_named_office(case, proof, locales)`**: for the holder of the case's proof, the office named at filing (the case's party with `added_by_citizen`), its name in the first language of the chain with an approved translation, else English, and `official_excluded`: whether an official was named with it and that party is not removed. Never the official, the note about them, or a party staff added. No row when the filer named no office; an unknown case and a proof that does not open it raise `no such case` alike. `SECURITY DEFINER`, granted to `gms_citizen` only.
+- `App\Actions\Citizen\NamedOffice` calls it. The tracked case page shows the office and, while it holds, that the official and their line manager cannot see the grievance; `GET /api/v1/cases/{id}` gives it as `named_office`.
+
+`tests/Database/NamedOfficeTest.php` covers it. `down()` drops the function.

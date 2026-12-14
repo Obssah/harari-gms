@@ -10,6 +10,7 @@ use App\Actions\Citizen\CitizenHearings;
 use App\Actions\Citizen\CitizenLetters;
 use App\Actions\Citizen\CitizenShutdowns;
 use App\Actions\Citizen\DataRightsRequests;
+use App\Actions\Citizen\NamedOffice;
 use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\ReceiptCopies;
 use App\Actions\Citizen\RetaliationCheckins;
@@ -49,11 +50,13 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 final class CaseController
 {
-    public function view(Request $request, string $caseId, ViewCase $view): SymfonyResponse
+    public function view(Request $request, string $caseId, ViewCase $view, NamedOffice $named): SymfonyResponse
     {
-        return self::guard(function () use ($request, $caseId, $view): SymfonyResponse {
+        return self::guard(function () use ($request, $caseId, $view, $named): SymfonyResponse {
             $case = $view->handle($caseId, self::proof($request), app()->getLocale());
             $case['stage_since'] = CarbonImmutable::parse($case['stage_since'])->toIso8601String();
+            // The office the filer named, never the official (A09; Q279).
+            $case['named_office'] = $named->find($caseId, self::proof($request), app()->getLocale());
 
             return NoStore::json($case);
         });

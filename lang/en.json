@@ -805,5 +805,7 @@
     "filing.official.choose": "Choose an official, or \"I don't know the name\".",
     "filing.official.not_known": "Name not known",
     "filing.official.change": "Change the official",
-    "filing.receipt.excluded": "The official you named, and their line manager, cannot see your grievance."
+    "filing.receipt.excluded": "The official you named, and their line manager, cannot see your grievance.",
+    "track.office": "Office it is about:",
+    "track.office_excluded": "The official you named, and their line manager, cannot see your grievance."
 }

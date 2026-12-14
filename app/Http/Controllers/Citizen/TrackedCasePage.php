@@ -12,6 +12,7 @@ use App\Actions\Citizen\CitizenHearings;
 use App\Actions\Citizen\CitizenLetters;
 use App\Actions\Citizen\CitizenShutdowns;
 use App\Actions\Citizen\DataRightsRequests;
+use App\Actions\Citizen\NamedOffice;
 use App\Actions\Citizen\NoticeChoices;
 use App\Actions\Citizen\RetaliationCheckins;
 use App\Actions\Citizen\SealCaseIdentity;
@@ -84,7 +85,7 @@ use Illuminate\Support\Facades\Lang;
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, CitizenLetters $letters, EthiopianCalendar $calendar, LetterComposer $composer, AccountSessions $sessions): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, CitizenLetters $letters, EthiopianCalendar $calendar, LetterComposer $composer, AccountSessions $sessions, NamedOffice $named): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -100,7 +101,9 @@ final class TrackedCasePage
                     + ['rights' => self::rights($rights->list($caseId, $proof), $composer, $locale)]
                     + ['identity' => $seals->takes($caseId, $proof)]
                     + self::times($hearings->list($caseId, $proof), $shutdowns->list($caseId, $proof), $calendar, $locale)
-                    + ['letters' => self::letters($letters->list($caseId, $proof), $composer, $locale)];
+                    + ['letters' => self::letters($letters->list($caseId, $proof), $composer, $locale)]
+                    // The office the filer named, never the official (A09; Q279).
+                    + ['office' => $named->find($caseId, $proof, $locale)];
             } catch (CaseNotFound) {
                 continue;
             }
