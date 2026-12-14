@@ -15,7 +15,7 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 - **Extend**: a new feature or a widened scope.
 - **Challenge**: a priority or scope changed; the reason is in the Note column.
 
-**Totals:** 100 features. MVP 66 · v1.1 28 · Later 5 · Excluded 1. Change vs Gate D: Confirm 62 · Extend 27 · Challenge 11.
+**Totals:** 100 features. MVP 60 · v1.1 34 · Later 5 · Excluded 1. Change vs Gate D: Confirm 56 · Extend 27 · Challenge 17.
 
 **USSD is excluded** (FM-012).
 
@@ -26,7 +26,7 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 | ID | Feature | Priority | Change | Gate D | Screens | Evidence | Note |
 |---|---|---|---|---|---|---|---|
 | FM-001 | Citizen web portal (PWA), 4 languages, /{lang}/ URLs | MVP | Confirm | MVP | Area A | F01; ADR-0021 |  |
-| FM-002 | Android-first mobile app (iOS optional) | MVP | Confirm | MVP | Area B | EFPApp profile; ADR-0009 |  |
+| FM-002 | Android-first mobile app (iOS optional) | **v1.1** | Challenge | MVP | Area B | EFPApp profile; ADR-0009; ADR-0031 | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch |
 | FM-003 | Assisted / walk-in / call-centre filing, 'filed on behalf of', free of charge notice | MVP | Extend | MVP | C14 | F52 | Add a visible 'this service is free' notice: CPGRAMS had to forbid intermediary fees |
 | FM-004 | Printable paper intake form for kebele offices, later data entry | MVP | Confirm | MVP | E05 | F52; INT §9 | Shutdown fallback |
 | FM-005 | SMS outbound notifications and OTP (content-free) | MVP | Confirm | MVP | E03 | INT §2; ADR-0013 |  |
@@ -164,17 +164,18 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 
 | ID | Feature | Priority | Change | Gate D | Screens | Evidence | Note |
 |---|---|---|---|---|---|---|---|
-| FM-095 | File, track, message, appeal, rate | MVP | Confirm | MVP | B05–B09 |  |  |
-| FM-096 | Content-free push (FCM 'sync' only); in-app polling fallback; optional UnifiedPush | MVP | Confirm | MVP | B10 | INT §5 |  |
-| FM-097 | One-tap hotline and emergency | MVP | Confirm | MVP | B04 |  |  |
-| FM-098 | Biometric / PIN app lock; screenshot protection | MVP | Confirm | MVP | B03, B12 |  |  |
-| FM-099 | No third-party analytics or crash SDKs; egress test in CI | MVP | Confirm | MVP | ⚙ | ADR-0009, ADR-0015 |  |
+| FM-095 | File, track, message, appeal, rate | **v1.1** | Challenge | MVP | B05–B09 | ADR-0031 | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch |
+| FM-096 | Content-free push (FCM 'sync' only); in-app polling fallback; optional UnifiedPush | **v1.1** | Challenge | MVP | B10 | INT §5; ADR-0031 | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch |
+| FM-097 | One-tap hotline and emergency | **v1.1** | Challenge | MVP | B04 | ADR-0031 | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch |
+| FM-098 | Biometric / PIN app lock; screenshot protection | **v1.1** | Challenge | MVP | B03, B12 | ADR-0031 | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch. Until then the web site has a short idle timeout and a leave-quickly control on case pages |
+| FM-099 | No third-party analytics or crash SDKs; egress test in CI | **v1.1** | Challenge | MVP | ⚙ | ADR-0009, ADR-0015, ADR-0031 | Applies when the app is built (v1.1) |
 | FM-100 | Direct signed APK download for phones without Play Services | v1.1 | Extend | — | — | Q20 |  |
 
 ## Challenges at a glance
 
 | ID | Feature | Gate D → Phase 0 | Why |
 |---|---|---|---|
+| FM-002 | Android-first mobile app (iOS optional) | MVP → **v1.1** | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch |
 | FM-007 | Telegram bot | v1.1 → **v1.1** | Limited mode only (content-free notices + coarse status, no filing), and only after legal clearance and written client approval |
 | FM-008 | Voice note recording (stored as evidence) | v1.1 → **MVP** | Recording and storing audio is cheap and helps low-literacy users; only the transcription waits for v1.1 |
 | FM-066 | Retention policies and legal hold | v1.1 → **MVP** | PDPP needs a defined retention policy at go-live; automated deletion jobs and certificates can follow in v1.1 |
@@ -186,3 +187,8 @@ It confirms, extends or challenges the Gate D feature map (`docs/13-ux-design/fe
 | FM-075 | Summarisation | v1.1 → **Later** | Shadow pilot first; small LLM quality in Amharic is unproven |
 | FM-076 | Draft replies grounded in policy | v1.1 → **Later** | ACRC built theirs in-house over years |
 | FM-088 | Public case map | — → **Later** | Only for non-sensitive infrastructure categories; re-identification risk in a small region |
+| FM-095 | File, track, message, appeal, rate | MVP → **v1.1** | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch |
+| FM-096 | Content-free push (FCM 'sync' only); in-app polling fallback; optional UnifiedPush | MVP → **v1.1** | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch |
+| FM-097 | One-tap hotline and emergency | MVP → **v1.1** | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch |
+| FM-098 | Biometric / PIN app lock; screenshot protection | MVP → **v1.1** | Moved to v1.1 by ADR-0031: the installable web site, SMS and desk filing carry the launch. Until then the web site has a short idle timeout and a leave-quickly control on case pages |
+| FM-099 | No third-party analytics or crash SDKs; egress test in CI | MVP → **v1.1** | Applies when the app is built (v1.1) |
