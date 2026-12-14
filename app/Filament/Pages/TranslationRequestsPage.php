@@ -4,10 +4,14 @@ namespace App\Filament\Pages;
 
 use App\Actions\Access\AdminPanelAccess;
 use App\Actions\Cases\ListTranslationQueue;
+use App\Actions\Cases\OpenVoiceForTranslation;
 use App\Actions\Cases\SubmitTranslation;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
+use App\Domain\Evidence\EvidenceNotFound;
+use App\Domain\Evidence\EvidenceNotReady;
+use App\Domain\Evidence\EvidenceTampered;
 use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
@@ -17,6 +21,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
@@ -30,6 +35,10 @@ use LogicException;
  * (#196). A translator reads the open requests in the languages they
  * translate, oldest first: the citizen's text alone, never the case. They
  * write the translation themselves; nothing here suggests one.
+ *
+ * A voice note (ADR-0038 part c2; issue #973; Q287) has no text: the
+ * translator listens to its safe copy on the page, each listen recorded in
+ * its custody, and writes what it says in the other language.
  */
 final class TranslationRequestsPage extends Page implements HasTable
 {
@@ -77,7 +86,11 @@ final class TranslationRequestsPage extends Page implements HasTable
         $languages = CasePage::languages();
         $rows = [];
         foreach (app(ListTranslationQueue::class)->handle($this->user()) as $request) {
-            $rows[$request['request_id']] = $request + [
+            $voice = $request['source_kind'] === 'voice_note';
+            $rows[$request['request_id']] = [
+                'body' => $voice ? __('A voice note: listen to it, then write what it says.') : $request['body'],
+                'voice' => $voice,
+            ] + $request + [
                 'from' => $languages[$request['source_language']] ?? $request['source_language'],
                 'into' => $languages[$request['target_locale']] ?? $request['target_locale'],
                 'asked' => MyWorkPage::time($request['requested_at']),
@@ -100,6 +113,11 @@ final class TranslationRequestsPage extends Page implements HasTable
                 TextColumn::make('asked')->label(__('Asked')),
             ])
             ->recordActions([
+                Action::make('listen')
+                    ->label(__('Listen'))
+                    ->icon('heroicon-o-speaker-wave')
+                    ->visible(fn (array $record): bool => ($record['voice'] ?? false) === true)
+                    ->action(fn (array $record): bool => $this->listen(self::text($record, 'request_id'))),
                 Action::make('translate')
                     ->label(__('Translate'))
                     ->icon('heroicon-o-language')
@@ -107,13 +125,29 @@ final class TranslationRequestsPage extends Page implements HasTable
                         'language' => is_string($record['into'] ?? null) ? $record['into'] : '',
                     ]))
                     ->schema(fn (array $record): array => [
-                        TextEntry::make('original')->label(__('The text to translate'))->state(is_string($record['body'] ?? null) ? $record['body'] : ''),
+                        TextEntry::make('original')->label(($record['voice'] ?? false) === true ? __('The voice note to translate') : __('The text to translate'))->state(is_string($record['body'] ?? null) ? $record['body'] : ''),
                         Textarea::make('text')->label(__('Translation'))->required()->maxLength(20000)->rows(6),
                     ])
                     ->action(fn (array $data, array $record, Action $action) => ConsoleChange::run($action, fn (): bool => app(SubmitTranslation::class)->handle(
                         $this->user(), self::text($record, 'request_id'), self::text($data, 'text'), StaffAddress::current(),
                     ) !== '', self::REFUSALS)),
             ]);
+    }
+
+    /** Plays the request's voice note on the page, or says why not. */
+    private function listen(string $requestId): bool
+    {
+        try {
+            $opened = app(OpenVoiceForTranslation::class)->handle($this->user(), $requestId, StaffAddress::current());
+        } catch (EvidenceNotFound|EvidenceNotReady|EvidenceTampered $e) {
+            Notification::make()->danger()->title(__('Not opened'))->body($e->getMessage())->send();
+
+            return false;
+        }
+
+        $this->dispatch(CasePage::LISTEN_EVENT, sound: base64_encode($opened->bytes), type: $opened->mimeType);
+
+        return true;
     }
 
     /** @param  array<string, mixed>  $data */

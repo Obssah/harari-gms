@@ -1419,8 +1419,9 @@ final class CasePage extends Page
 
     /**
      * The citizen's texts a translation may be asked for: the description
-     * and each message from the citizen, in a known language, with the
-     * languages not yet asked for. Keyed by the text's id.
+     * and each message from the citizen, in a known language, and each
+     * clean voice note (ADR-0038 part c2), with the languages not yet asked
+     * for. Keyed by the text's id.
      *
      * @return array<string, array{kind: string, label: string, targets: array<string, string>}>
      */
@@ -1436,12 +1437,20 @@ final class CasePage extends Page
                 $texts[$message['id']] = ['message', __('The citizen\'s message of :at', ['at' => MyWorkPage::time($message['created_at'])]), $message['language']];
             }
         }
+        // A voice note has no recorded language: the person names it when asking (ADR-0038 part c2; Q287).
+        foreach ($this->evidence() as $item) {
+            if ($item['voice'] === true && is_string($item['id'])) {
+                $texts[$item['id']] = ['voice_note', __('The voice note added :at', ['at' => $item['at']]), null];
+            }
+        }
 
         $offered = [];
         foreach ($texts as $id => [$kind, $label, $language]) {
             $asked = array_column(array_filter($this->translations(), fn (array $t): bool => $t['source_id'] === $id), 'target_locale');
-            $targets = array_diff_key(self::languages(), array_flip([...$asked, $language, 'und']));
-            if ($language !== 'und' && $targets !== []) {
+            $targets = array_diff_key(self::languages(), array_flip([...$asked, $language ?? 'und', 'und']));
+            if ($language === null && $targets !== []) {
+                $offered[$id] = ['kind' => $kind, 'label' => $label, 'targets' => $targets];
+            } elseif ($language !== 'und' && $targets !== []) {
                 $offered[$id] = ['kind' => $kind, 'label' => __(':text, in :language', ['text' => $label, 'language' => self::languages()[$language] ?? $language]), 'targets' => $targets];
             }
         }
@@ -1799,6 +1808,9 @@ final class CasePage extends Page
         return array_map(fn (array $item): array => [
             'id' => $item['id'],
             'openable' => $item['scan_status'] === 'clean' && ! $item['shredded'],
+            // A voice note a translator can listen to (ADR-0038 part c2; Q287).
+            'voice' => $item['kind'] === 'voice_note' && $item['scan_status'] === 'clean' && $item['has_safe_copy'] && ! $item['shredded'],
+            'translations' => $item['kind'] === 'voice_note' ? $this->translationsOf($item['id']) : [],
             'kind' => self::evidenceKinds()[$item['kind']] ?? $item['kind'],
             'type' => $item['mime_type'],
             'size' => self::size($item['size_bytes']),
@@ -3504,6 +3516,9 @@ final class CasePage extends Page
                 ->schema([
                     Select::make('text')->label(__('Text'))->required()->live()
                         ->options(fn (): array => array_map(fn (array $text): string => $text['label'], $this->translatableTexts())),
+                    Select::make('spoken')->label(__('Spoken in'))->required()
+                        ->options(fn (): array => array_diff_key(self::languages(), ['und' => true]))
+                        ->visible(fn (Get $get): bool => ($this->translatableTexts()[(string) $get('text')]['kind'] ?? null) === 'voice_note'),
                     Select::make('target')->label(__('Into'))->required()
                         ->options(fn (Get $get): array => $this->translatableTexts()[(string) $get('text')]['targets'] ?? []),
                 ])
@@ -3512,6 +3527,7 @@ final class CasePage extends Page
                     $this->change($action, function () use ($data, $text): bool {
                         app(RequestTranslation::class)->handle(
                             $this->user(), $this->case, $text['kind'], self::text($data, 'text'), self::text($data, 'target'), StaffAddress::current(),
+                            $text['kind'] === 'voice_note' ? self::text($data, 'spoken') : null,
                         );
 
                         return true;

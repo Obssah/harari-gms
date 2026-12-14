@@ -123,7 +123,7 @@ it('asks for a translation, shows the text alone in the queue, and keeps the tra
 
     $queue = cttQueue($this->translator);
     expect(array_map(fn (array $q): array => array_diff_key($q, ['requested_at' => true]), $queue))->toBe([
-        ['request_id' => $request, 'source_language' => 'har', 'target_locale' => 'am', 'body' => CTT_DESCRIPTION],
+        ['request_id' => $request, 'source_language' => 'har', 'target_locale' => 'am', 'body' => CTT_DESCRIPTION, 'source_kind' => 'case_description'],
     ]);
 
     $translation = cttSubmit($this->translator, $request, "  \n".CTT_TEXT."\n ");
