@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Citizen\FilingWizard;
 use Illuminate\Support\Facades\DB;
 
 /*
@@ -38,6 +39,14 @@ function rcwAsOwner(Closure $callback): mixed
     }
 }
 
+/** The key the review page gives its send form (A14; Q270). */
+function rcwKey(): string
+{
+    test()->get('/en/file/online/review');
+
+    return (string) (session(FilingWizard::DRAFT)['send_key'] ?? '');
+}
+
 /**
  * Files through the wizard and lands on the receipt screen; the case id.
  *
@@ -49,7 +58,7 @@ function rcwFile(array $how = ['mode' => 'anonymous']): string
     test()->post('/en/file/online/what', ['description' => RCW_TEXT, 'description_language' => 'om'])->assertRedirect('/en/file/online/kind');
     test()->post('/en/file/online/kind', ['category' => ''])->assertRedirect('/en/file/online/where');
     test()->post('/en/file/online/where', [])->assertRedirect('/en/file/online/review');
-    test()->post('/en/file/online/send', ['pin' => RCW_PIN, 'pin_confirmation' => RCW_PIN, 'consent' => '1'])->assertRedirect('/en/file/online/receipt');
+    test()->post('/en/file/online/send', ['pin' => RCW_PIN, 'pin_confirmation' => RCW_PIN, 'consent' => '1', 'send_key' => rcwKey()])->assertRedirect('/en/file/online/receipt');
 
     return (string) rcwAsOwner(fn (): mixed => DB::scalar('SELECT id FROM cases.cases ORDER BY created_at DESC LIMIT 1'));
 }

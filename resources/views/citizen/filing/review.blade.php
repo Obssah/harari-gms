@@ -77,6 +77,8 @@
         @endif
         <form class="form" method="post" action="{{ route('citizen.filing.send') }}" @if ($checkNeeded) data-proof-of-work="{{ url('api/v1/challenge') }}" @endif>
             @csrf
+            {{-- The same form sent twice files once (A14; Q270). --}}
+            <input type="hidden" name="send_key" value="{{ $sendKey }}">
             <h2>{{ __('filing.review.pin_title') }}</h2>
             <p>{{ __('filing.review.pin_lead') }}</p>
             <div class="field">

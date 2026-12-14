@@ -117,7 +117,15 @@ function ftcCase(): object
 
 function ftcSend(): void
 {
-    test()->post('/en/file/online/send', ['pin' => FTC_PIN, 'pin_confirmation' => FTC_PIN, 'consent' => '1'])->assertRedirect('/en/file/online/receipt');
+    test()->post('/en/file/online/send', ['pin' => FTC_PIN, 'pin_confirmation' => FTC_PIN, 'consent' => '1', 'send_key' => ftcKey()])->assertRedirect('/en/file/online/receipt');
+}
+
+/** The key the review page gives its send form (A14; Q270). */
+function ftcKey(): string
+{
+    test()->get('/en/file/online/review');
+
+    return (string) (session(FilingWizard::DRAFT)['send_key'] ?? '');
 }
 
 /** A day by the Ethiopian calendar that has not come yet in Addis Ababa. @return array{day: string, month: string, year: string} */
@@ -272,7 +280,7 @@ it('sends the filer back when the category closed before sending', function () {
 
     // The refused filing aborts its statement; a savepoint keeps the test's transaction usable.
     DB::beginTransaction();
-    $this->post('/en/file/online/send', ['pin' => FTC_PIN, 'pin_confirmation' => FTC_PIN, 'consent' => '1'])->assertRedirect('/en/file/online/kind');
+    $this->post('/en/file/online/send', ['pin' => FTC_PIN, 'pin_confirmation' => FTC_PIN, 'consent' => '1', 'send_key' => ftcKey()])->assertRedirect('/en/file/online/kind');
     DB::rollBack();
     expect((string) $this->get('/en/file/online/kind')->getContent())->toContain(e('That kind of grievance is no longer offered. Choose another, or let staff choose.'))
         ->and(ftcAsOwner(fn (): mixed => DB::scalar('SELECT count(*) FROM cases.cases WHERE category_id = ?', [FTC_ROADS])))->toBe(0);

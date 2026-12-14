@@ -62,7 +62,15 @@ function wifRest(): void
 
 function wifSend(): TestResponse
 {
-    return test()->post('/en/file/online/send', ['pin' => WIF_PIN, 'pin_confirmation' => WIF_PIN, 'consent' => '1']);
+    return test()->post('/en/file/online/send', ['pin' => WIF_PIN, 'pin_confirmation' => WIF_PIN, 'consent' => '1', 'send_key' => wifKey()]);
+}
+
+/** The key the review page gives its send form (A14; Q270). */
+function wifKey(): string
+{
+    test()->get('/en/file/online/review');
+
+    return (string) (session(FilingWizard::DRAFT)['send_key'] ?? '');
 }
 
 function wifCases(): int

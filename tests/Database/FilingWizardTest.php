@@ -52,7 +52,15 @@ function fwzDraft(array $how = ['mode' => 'anonymous'], string $text = FWZ_TEXT,
 
 function fwzSend(array $extra = []): TestResponse
 {
-    return test()->post('/en/file/online/send', ['pin' => FWZ_PIN, 'pin_confirmation' => FWZ_PIN, 'consent' => '1'] + $extra);
+    return test()->post('/en/file/online/send', ['pin' => FWZ_PIN, 'pin_confirmation' => FWZ_PIN, 'consent' => '1', 'send_key' => fwzKey()] + $extra);
+}
+
+/** The key the review page gives its send form (A14; Q270). */
+function fwzKey(): string
+{
+    test()->get('/en/file/online/review');
+
+    return (string) (session(FilingWizard::DRAFT)['send_key'] ?? '');
 }
 
 function fwzCases(): int
@@ -158,7 +166,7 @@ it('files nothing without the consent, two matching PINs and an acceptable PIN, 
     fwzDraft();
     $before = fwzCases();
 
-    $this->from('/en/file/online/review')->post('/en/file/online/send', $input)->assertRedirect('/en/file/online/review');
+    $this->from('/en/file/online/review')->post('/en/file/online/send', $input + ['send_key' => fwzKey()])->assertRedirect('/en/file/online/review');
     $html = (string) $this->get('/en/file/online/review')->getContent();
 
     expect(fwzCases())->toBe($before)

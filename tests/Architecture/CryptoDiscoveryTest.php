@@ -60,6 +60,8 @@ const CDR_INVENTORY = [
     'app/Adapters/MetadataStripper/QpdfMetadataStripper.php' => ['random_bytes'],
     // Receipt codes: a CSPRNG with a check character (DEV-1 control 1).
     'app/Domain/Intake/ReceiptCode.php' => ['random_int'],
+    // The key that lets a form be sent twice and take effect once (A14; Q270).
+    'app/Http/Support/SentOnce.php' => ['random_bytes'],
     'app/Ports/KeyManager.php' => ['KeyManager'],
     'app/Providers/PortServiceProvider.php' => ['KeyManager'],
     // The desk display's one-time enrolment code.

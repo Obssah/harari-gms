@@ -20,6 +20,7 @@ use App\Domain\Intake\ReceiptCode;
 use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\Submission;
 use App\Http\Support\KeptWords;
+use App\Http\Support\SentOnce;
 use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Letters\LetterComposer;
 use Carbon\CarbonImmutable;
@@ -70,6 +71,12 @@ final class FilingWizard
 
     /** How long the receipt stays on its page, in minutes. */
     public const RECEIPT_MINUTES = 30;
+
+    /** Where a sent form leaves its receipt for a repeat of it. */
+    private const SENT = 'citizen-filing';
+
+    /** How long a repeat of the form waits for the first one to be filed. */
+    private const SEND_WAIT_SECONDS = 20;
 
     public const MODES = ['anonymous', 'confidential'];
 
@@ -257,9 +264,14 @@ final class FilingWizard
             return redirect()->route($before);
         }
         $locale = app()->getLocale();
+        if (! isset($draft['send_key'])) {
+            $draft['send_key'] = SentOnce::key();
+            self::put($request, $draft);
+        }
 
         return response()->view('citizen.filing.review', [
             'draft' => $draft,
+            'sendKey' => $draft['send_key'],
             'category' => isset($draft['category_id']) ? $questions->categoryName($draft['category_id'], $locale) : null,
             'answers' => FilingTopic::describe($draft, $questions, $composer, $locale),
             'place' => self::placeName(self::woredas($directory), $draft['woreda_id'] ?? null, $draft['kebele_id'] ?? null),
@@ -270,9 +282,19 @@ final class FilingWizard
 
     public function send(Request $request, RegisterCase $register, ProofOfWork $proofOfWork, ReceiptCopies $copies, AccountSessions $sessions): RedirectResponse
     {
+        // The same form again, because the answer to the first one was lost: the same receipt, not a second case (A14; Q270).
+        $key = $request->input('send_key');
+        $pin = $request->input('pin');
+        if (SentOnce::valid($key) && is_string($pin) && ($earlier = SentOnce::earlier(self::SENT, $key)) !== null) {
+            return self::again($request, $earlier, $key, $pin);
+        }
+
         $draft = self::draft($request);
         if (($before = self::next($draft)) !== 'citizen.filing.review' || ! isset($draft['mode'], $draft['description'], $draft['description_language'])) {
             return redirect()->route($before);
+        }
+        if (! SentOnce::valid($key) || ! isset($draft['send_key']) || ! hash_equals($draft['send_key'], $key)) {
+            return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.page_old')]);
         }
 
         /** @var array{pin: string} $input */
@@ -318,24 +340,42 @@ final class FilingWizard
             answers: $draft['answers'] ?? [],
         );
 
+        return SentOnce::run(
+            self::SENT,
+            $key,
+            self::RECEIPT_MINUTES * 60,
+            self::SEND_WAIT_SECONDS,
+            fn (): array => $this->file($request, $register, $copies, $submission, $input['pin'], $confidential, $token, $key),
+            fn (array $earlier): RedirectResponse => self::again($request, $earlier, $key, $input['pin']),
+            fn (): RedirectResponse => redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.still_sending')]),
+        );
+    }
+
+    /**
+     * Files the grievance, and returns the answer and what a repeat of the same form gets back.
+     *
+     * @return array{0: RedirectResponse, 1: array<string, mixed>|null}
+     */
+    private function file(Request $request, RegisterCase $register, ReceiptCopies $copies, Submission $submission, string $pin, ?ConfidentialIdentity $confidential, ?string $token, string $key): array
+    {
         try {
             $case = $token !== null
-                ? $register->handleIdentified($submission, $input['pin'], $token)
-                : $register->handle($submission, $input['pin'], $confidential);
+                ? $register->handleIdentified($submission, $pin, $token)
+                : $register->handle($submission, $pin, $confidential);
         } catch (NotSignedIn) {
-            return redirect()->route('citizen.filing.how')->withErrors(['mode' => __('filing.how.signed_out')]);
+            return [redirect()->route('citizen.filing.how')->withErrors(['mode' => __('filing.how.signed_out')]), null];
         } catch (QueryException $e) {
             // The category was closed, or its questions changed, since the filer chose: back to that step.
             if (FilingErrors::category($e) !== null) {
-                return redirect()->route('citizen.filing.kind')->withErrors(['category' => __('filing.kind.changed')]);
+                return [redirect()->route('citizen.filing.kind')->withErrors(['category' => __('filing.kind.changed')]), null];
             }
             if (FilingErrors::answers($e) !== null) {
-                return redirect()->route('citizen.filing.questions')->withErrors(['answers' => __('filing.questions.changed')]);
+                return [redirect()->route('citizen.filing.questions')->withErrors(['answers' => __('filing.questions.changed')]), null];
             }
 
-            return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]);
+            return [redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]), null];
         } catch (InvalidArgumentException) {
-            return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]);
+            return [redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]), null];
         }
 
         // A confidential filer who gave a phone or email asked for the receipt there (A04; Q256): one copy.
@@ -349,22 +389,56 @@ final class FilingWizard
             }
         }
 
+        $sent = [
+            'filed' => [
+                'case_id' => $case->caseId,
+                'receipt' => $case->receipt->display(),
+                'reference' => $case->reference,
+                'notice_tag' => $case->noticeTag,
+                'until' => now()->addMinutes(self::RECEIPT_MINUTES)->getTimestamp(),
+            ] + ($copied === null ? [] : ['copied' => $copied]) + ($token === null ? [] : ['account' => true]),
+            'tracked' => [
+                'proofs' => [$case->caseId => $case->proof],
+                'expires_at' => $case->proofExpiresAt->getTimestamp(),
+                'failed_since_open' => 0,
+            ],
+        ];
+
+        return [self::land($request, $sent), $sent + ['pin' => self::pinHash($key, $pin)]];
+    }
+
+    /**
+     * A repeat of a form already sent: the same receipt, if the PIN is the same one.
+     *
+     * @param  array<string, mixed>  $earlier
+     */
+    private static function again(Request $request, array $earlier, string $key, string $pin): RedirectResponse
+    {
+        if (! is_string($earlier['pin'] ?? null) || ! hash_equals($earlier['pin'], self::pinHash($key, $pin))) {
+            return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.page_old')]);
+        }
+
+        return self::land($request, $earlier);
+    }
+
+    /**
+     * Shows the receipt: a fresh session that holds it, and the case open to follow.
+     *
+     * @param  array<string, mixed>  $sent
+     */
+    private static function land(Request $request, array $sent): RedirectResponse
+    {
         $request->session()->regenerate();
         $request->session()->forget(self::DRAFT);
-        $request->session()->put(self::FILED, [
-            'case_id' => $case->caseId,
-            'receipt' => $case->receipt->display(),
-            'reference' => $case->reference,
-            'notice_tag' => $case->noticeTag,
-            'until' => now()->addMinutes(self::RECEIPT_MINUTES)->getTimestamp(),
-        ] + ($copied === null ? [] : ['copied' => $copied]) + ($token === null ? [] : ['account' => true]));
-        $request->session()->put(OpenTrackedReceipt::SESSION, [
-            'proofs' => [$case->caseId => $case->proof],
-            'expires_at' => $case->proofExpiresAt->getTimestamp(),
-            'failed_since_open' => 0,
-        ]);
+        $request->session()->put(self::FILED, $sent['filed'] ?? null);
+        $request->session()->put(OpenTrackedReceipt::SESSION, $sent['tracked'] ?? null);
 
         return redirect()->route('citizen.filing.receipt');
+    }
+
+    private static function pinHash(string $key, string $pin): string
+    {
+        return hash('sha256', $key."\0".$pin);
     }
 
     public function receipt(Request $request): Response|RedirectResponse
@@ -401,11 +475,11 @@ final class FilingWizard
     }
 
     /**
-     * @return array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool}
+     * @return array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool, send_key?: string}
      */
     public static function draft(Request $request): array
     {
-        /** @var array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool}|null $draft */
+        /** @var array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool, send_key?: string}|null $draft */
         $draft = $request->session()->get(self::DRAFT);
 
         return is_array($draft) ? $draft : [];

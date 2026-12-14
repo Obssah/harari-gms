@@ -779,5 +779,7 @@
     "site.outbox.busy": "",
     "site.counter.left": "",
     "track.locked_until": "",
-    "site.outbox.file_waiting": ""
+    "site.outbox.file_waiting": "",
+    "filing.review.page_old": "",
+    "filing.review.still_sending": ""
 }

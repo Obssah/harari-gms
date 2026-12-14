@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Citizen\FilingWizard;
 use App\Support\Calendar\EthiopianCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,14 @@ function fwhStart(): void
     test()->post('/en/file/online/what', ['description' => 'Synthetic: the water office cut our supply without notice.', 'description_language' => 'en'])
         ->assertRedirect('/en/file/online/kind');
     test()->post('/en/file/online/kind', ['category' => ''])->assertRedirect('/en/file/online/where');
+}
+
+/** The key the review page gives its send form (A14; Q270). */
+function fwhKey(): string
+{
+    test()->get('/en/file/online/review');
+
+    return (string) (session(FilingWizard::DRAFT)['send_key'] ?? '');
 }
 
 /** Tomorrow in Addis Ababa, as the three parts of an Ethiopian date. @return array<string, string> */
@@ -92,7 +101,7 @@ it('files with the kebele, its woreda and the Gregorian day of the Ethiopian dat
     expect($where)->toContain('<option value="K:'.FWH_KEBELE.'" lang="en" selected>')
         ->toContain('<option value="2018" selected>');
 
-    $this->post('/en/file/online/send', ['pin' => '492107', 'pin_confirmation' => '492107', 'consent' => '1'])->assertRedirect('/en/file/online/receipt');
+    $this->post('/en/file/online/send', ['pin' => '492107', 'pin_confirmation' => '492107', 'consent' => '1', 'send_key' => fwhKey()])->assertRedirect('/en/file/online/receipt');
     $case = fwhCase();
     expect($case->woreda_id)->toBe(FWH_WOREDA)
         ->and($case->kebele_id)->toBe(FWH_KEBELE)
@@ -106,7 +115,7 @@ it('files with a whole woreda and no day, or with neither', function (string $pl
     $review = (string) $this->get('/en/file/online/review')->getContent();
     expect(substr_count($review, '<dd>Not given</dd>'))->toBe($woreda === null ? 2 : 1);
 
-    $this->post('/en/file/online/send', ['pin' => '492107', 'pin_confirmation' => '492107', 'consent' => '1'])->assertRedirect('/en/file/online/receipt');
+    $this->post('/en/file/online/send', ['pin' => '492107', 'pin_confirmation' => '492107', 'consent' => '1', 'send_key' => fwhKey()])->assertRedirect('/en/file/online/receipt');
     $case = fwhCase();
     expect($case->woreda_id)->toBe($woreda)
         ->and($case->kebele_id)->toBeNull()

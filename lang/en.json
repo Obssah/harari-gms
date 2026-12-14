@@ -779,5 +779,7 @@
     "site.outbox.busy": "Sending…",
     "site.counter.left": "Characters left: :count",
     "track.locked_until": "Too many tries with this receipt. You can try again after :at, Addis Ababa time.",
-    "site.outbox.file_waiting": "You are offline. Your file will be sent when the connection returns. Keep this page open, and do not choose the file again."
+    "site.outbox.file_waiting": "You are offline. Your file will be sent when the connection returns. Keep this page open, and do not choose the file again.",
+    "filing.review.page_old": "This page was out of date, so nothing was sent. Check it, type your PIN again and send.",
+    "filing.review.still_sending": "Your grievance is still being sent. Wait a moment, then press “Send the grievance” again: it will be filed only once."
 }
