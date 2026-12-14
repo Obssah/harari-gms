@@ -66,6 +66,9 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0033](0033-staff-invitations.md) | A new staff account is asked for by one administrator, approved by another, and opened by a one-use invitation link sent to the joiner | Accepted |
 | [0034](0034-staff-factor-reset.md) | A staff member who lost their authenticator app is reset by two administrators and starts again from a one-use link sent to their work address | Accepted |
 | [0035](0035-official-named-at-filing.md) | The citizen may name the official at filing, from the officials an administrator lists for their office, and the case is about them from its first moment | Accepted |
+| [0036](0036-sms-filing-and-status.md) | A citizen can file a short complaint and check a case's stage by text message, on a short code reached from both networks; every reply carries no case content | Proposed |
+| [0037](0037-telegram-in-v11.md) | No Telegram bot in v1.1; ADR-0016's limited mode waits for counsel and the client's written approval, and starts as an information-only bot | Proposed |
+| [0038](0038-voice-notes.md) | A citizen can record a voice note on the website or send one from their phone's recorder; it is kept as evidence, with a cleaned copy for staff, and transcribed by people | Proposed |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 
