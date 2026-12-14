@@ -183,7 +183,9 @@ it('has no other job a staff page could start', function () {
     $dispatchers = [];
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('app'), FilesystemIterator::SKIP_DOTS));
     foreach ($files as $file) {
-        if ($file->getExtension() === 'php' && preg_match('/\bBus::dispatch|::dispatch\(|\bdispatch\(/', (string) file_get_contents($file->getPathname())) === 1) {
+        // $this->dispatch() on a page is a Livewire browser event (the sound player, ADR-0038), not a job.
+        $code = str_replace('$this->dispatch(', '', (string) file_get_contents($file->getPathname()));
+        if ($file->getExtension() === 'php' && preg_match('/\bBus::dispatch|::dispatch\(|\bdispatch\(/', $code) === 1) {
             $dispatchers[] = substr($file->getPathname(), strlen(base_path()) + 1);
         }
     }
