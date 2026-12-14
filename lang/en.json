@@ -745,5 +745,22 @@
     "track.identity.account_send": "Put it under my account",
     "track.identity.account_or": "Or keep your name sealed instead, below.",
     "track.identity.account_added": "This grievance is now under your account.",
-    "track.identity.sign_in_hint": "Signed in with your phone or Fayda, you could instead put this grievance under your account."
+    "track.identity.sign_in_hint": "Signed in with your phone or Fayda, you could instead put this grievance under your account.",
+    "site.error.code": "Error code: :status",
+    "site.error.403.title": "You cannot open this page",
+    "site.error.403.text": "This page is not open to this visit. If you were following your grievance, open it again with your receipt and PIN.",
+    "site.error.404.title": "Page not found",
+    "site.error.404.text": "This page does not exist or has moved. Check the address, or start again from the home page.",
+    "site.error.413.title": "What you sent is too large",
+    "site.error.413.text": "A file or text you sent is larger than the site takes, so nothing was kept. Go back and send a smaller file; the page you came from says how large a file may be.",
+    "site.error.419.title": "This page has expired",
+    "site.error.419.text": "For your safety, a form left open for a long time stops working, so nothing was sent. Go back, reload the page and send it again.",
+    "site.error.500.title": "Something went wrong on our side",
+    "site.error.500.text": "It was not caused by anything you did. Try again in a few minutes.",
+    "site.error.503.title": "The service is being updated",
+    "site.error.503.text": "Try again in a little while. In an emergency, use the numbers on the emergency page.",
+    "site.error.other.title": "This request could not be handled",
+    "site.error.other.text": "Go back and try again, or start from the home page.",
+    "site.error.track": "Open your grievance with its receipt and PIN",
+    "site.error.hint": "If this keeps happening, call the grievance hotline and tell them the error code."
 }

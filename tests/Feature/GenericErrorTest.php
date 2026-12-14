@@ -60,7 +60,7 @@ it('answers an unexpected error on a page with a generic 500 page, and reports i
 
     expect($response->getStatusCode())->toBe(500)
         ->and($response->headers->get('Content-Type'))->toStartWith('text/html')
-        ->and((string) $response->getContent())->toContain('Server Error')
+        ->and((string) $response->getContent())->toContain(e(__('site.error.500.title', [], 'en')))
         ->and(gepLeaks((string) $response->getContent()))->toBe([]);
     Exceptions::assertReported(fn (RuntimeException $e): bool => str_contains($e->getMessage(), GEP_HIDDEN));
 });

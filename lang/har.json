@@ -745,5 +745,22 @@
     "track.identity.account_send": "",
     "track.identity.account_or": "",
     "track.identity.account_added": "",
-    "track.identity.sign_in_hint": ""
+    "track.identity.sign_in_hint": "",
+    "site.error.code": "",
+    "site.error.403.title": "",
+    "site.error.403.text": "",
+    "site.error.404.title": "",
+    "site.error.404.text": "",
+    "site.error.413.title": "",
+    "site.error.413.text": "",
+    "site.error.419.title": "",
+    "site.error.419.text": "",
+    "site.error.500.title": "",
+    "site.error.500.text": "",
+    "site.error.503.title": "",
+    "site.error.503.text": "",
+    "site.error.other.title": "",
+    "site.error.other.text": "",
+    "site.error.track": "",
+    "site.error.hint": ""
 }

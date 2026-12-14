@@ -4,6 +4,7 @@ use App\Http\Middleware\GuardStaffSite;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Support\CitizenErrorPage;
 use App\Support\Locale\Locales;
 use App\Support\Site;
 use Illuminate\Foundation\Application;
@@ -73,6 +74,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 $response->headers->set('Cache-Control', 'no-store, private');
                 $response->headers->set('Pragma', 'no-cache');
             }
+
+            // A citizen page gets the site's own error page, in the
+            // citizen's language (screen A31; issue #894; Q262).
+            $response = CitizenErrorPage::replace($response, $e, $request);
 
             return $response;
         });
