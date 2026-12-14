@@ -823,5 +823,17 @@
     "track.voice.label": "",
     "track.voice.hint": "",
     "track.voice.send": "",
-    "filing.what.voice_later": ""
+    "filing.what.voice_later": "",
+    "home.eyebrow": "",
+    "home.trust.no_trackers": "",
+    "home.trust.ethiopia": "",
+    "home.trust.anonymous": "",
+    "home.how": "",
+    "home.how.1": "",
+    "home.how.1_text": "",
+    "home.how.2": "",
+    "home.how.2_text": "",
+    "home.how.3": "",
+    "home.how.3_text": "",
+    "home.sample_code": ""
 }

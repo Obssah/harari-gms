@@ -823,5 +823,17 @@
     "track.voice.label": "Sound file",
     "track.voice.hint": "Up to :minutes minutes and :mb MB: MP3, M4A, Ogg or WebM.",
     "track.voice.send": "Send the voice note",
-    "filing.what.voice_later": "Once you have your receipt, you can add a voice note of up to :minutes minutes on your grievance's page."
+    "filing.what.voice_later": "Once you have your receipt, you can add a voice note of up to :minutes minutes on your grievance's page.",
+    "home.eyebrow": "A free public service",
+    "home.trust.no_trackers": "No trackers or advertising",
+    "home.trust.ethiopia": "Your data stays in Ethiopia",
+    "home.trust.anonymous": "Anonymous if you wish",
+    "home.how": "How it works",
+    "home.how.1": "Tell us what happened",
+    "home.how.1_text": "Choose the office, describe the problem and add files if you have them.",
+    "home.how.2": "Keep your receipt",
+    "home.how.2_text": "You get a receipt code and a PIN. They are your way back to your case.",
+    "home.how.3": "Follow it to the end",
+    "home.how.3_text": "See each step, answer the office's questions and rate the decision.",
+    "home.sample_code": "HR7K · 4QXM · 92PD · TB6W"
 }

@@ -48,3 +48,4 @@ To rebuild the Harari kit after adding strings: `npm run i18n-kit`. To rebuild t
 - **Staff and admin consoles** are shown in English for review. Every label becomes a translation key in the build.
 - All data is synthetic. Phone numbers, contacts and SLA targets are placeholders (see `../00-open-questions.md`).
 - **USSD is out of scope** and appears nowhere.
+- Citizen site design refresh (issue #986): [`citizen-design-refresh.md`](citizen-design-refresh.md).

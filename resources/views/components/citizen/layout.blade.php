@@ -15,7 +15,7 @@
     @endif
 </head>
 <body>
-    {{-- The citizen pages' frame (screens A01–A30; ADR-0021): a text wordmark only until the emblem may be used (Q02). --}}
+    {{-- The citizen pages' frame (screens A01–A30; ADR-0021): the site's own mark and a text wordmark; the regional emblem waits for permission (Q02). --}}
     <a class="skip" href="#main">{{ __('site.skip') }}</a>
     <aside class="danger-strip" aria-label="{{ __('site.danger_region') }}">
         <div class="wrap">
@@ -25,8 +25,11 @@
     <header class="site-header">
         <div class="wrap">
             <a class="wordmark" href="{{ route('citizen.home') }}">
-                <span class="wordmark-region">{{ __('brand.region') }}</span>
-                <span class="wordmark-name">{{ __('brand.system') }}</span>
+                <x-citizen.mark />
+                <span class="wordmark-text">
+                    <span class="wordmark-region">{{ __('brand.region') }}</span>
+                    <span class="wordmark-name">{{ __('brand.system') }}</span>
+                </span>
             </a>
             <x-language-switcher />
         </div>
@@ -41,7 +44,8 @@
     </main>
     <footer class="site-footer">
         <div class="wrap">
-            <p>{{ __('site.privacy') }}</p>
+            <p class="footer-brand"><x-citizen.mark /> <span><b>{{ __('brand.system') }}</b> {{ __('brand.region') }}</span></p>
+            <p class="footer-privacy"><x-citizen.icon name="rights" /> <span>{{ __('site.privacy') }}</span></p>
             <ul class="footer-links">
                 <li><a href="{{ route('citizen.rights') }}">{{ __('rights.title') }}</a></li>
                 <li><a href="{{ route('citizen.page', ['page' => 'privacy']) }}">{{ __('site.privacy_link') }}</a></li>

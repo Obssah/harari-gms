@@ -823,5 +823,17 @@
     "track.voice.label": "የድምፅ ፋይል",
     "track.voice.hint": "እስከ :minutes ደቂቃ እና :mb MB፦ MP3፣ M4A፣ Ogg ወይም WebM።",
     "track.voice.send": "የድምፅ መልእክቱን ይላኩ",
-    "filing.what.voice_later": "ደረሰኝዎን ካገኙ በኋላ እስከ :minutes ደቂቃ የሚደርስ የድምፅ መልእክት በአቤቱታዎ ገጽ ላይ ማከል ይችላሉ።"
+    "filing.what.voice_later": "ደረሰኝዎን ካገኙ በኋላ እስከ :minutes ደቂቃ የሚደርስ የድምፅ መልእክት በአቤቱታዎ ገጽ ላይ ማከል ይችላሉ።",
+    "home.eyebrow": "ነፃ የሕዝብ አገልግሎት",
+    "home.trust.no_trackers": "መከታተያም ማስታወቂያም የለም",
+    "home.trust.ethiopia": "መረጃዎ በኢትዮጵያ ውስጥ ይቀመጣል",
+    "home.trust.anonymous": "ከፈለጉ ስምዎን ሳይገልጹ",
+    "home.how": "እንዴት እንደሚሠራ",
+    "home.how.1": "የሆነውን ይንገሩን",
+    "home.how.1_text": "ተቋሙን ይምረጡ፣ ችግሩን ይግለጹ፣ ሰነዶች ካሉዎትም ያያይዙ።",
+    "home.how.2": "ደረሰኝዎን ይያዙ",
+    "home.how.2_text": "የደረሰኝ ኮድ እና ፒን ያገኛሉ። ወደ ጉዳይዎ የሚመለሱት በእነሱ ነው።",
+    "home.how.3": "እስከ መጨረሻው ይከታተሉ",
+    "home.how.3_text": "እያንዳንዱን ደረጃ ይመልከቱ፣ የተቋሙን ጥያቄዎች ይመልሱ፣ ውሳኔውንም ይገምግሙ።",
+    "home.sample_code": "HR7K · 4QXM · 92PD · TB6W"
 }
