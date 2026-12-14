@@ -1,5 +1,10 @@
 <?php
 
+use App\Actions\Citizen\DataRightsRequests;
+use App\Actions\Citizen\FilingQuestions;
+use App\Domain\Intake\Submission;
+use App\Http\Controllers\Citizen\TrackedCaseActions;
+use App\Http\Controllers\Citizen\TrackedCaseMessages;
 use App\Http\Support\KeptWords;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Route;
@@ -110,7 +115,7 @@ it('gives nothing back for any other error', function () {
         ->assertDontSee(CKW_WORDS);
 });
 
-it('keeps at most twenty texts, each cut to ten thousand characters', function () {
+it('keeps at most twenty texts, each cut to the longest box a citizen form has', function () {
     $answers = [];
     foreach (range(1, 30) as $n) {
         $answers['q'.$n] = 'Synthetic answer number '.$n.'.';
@@ -123,4 +128,18 @@ it('keeps at most twenty texts, each cut to ten thousand characters', function (
         ->and($content)->not->toContain(str_repeat('ስ', KeptWords::LENGTH + 1))
         ->and($content)->toContain('Synthetic answer number 19.')
         ->and($content)->not->toContain('Synthetic answer number 20.');
+});
+
+it('gives back a grievance at the length its box takes whole (#920; Q268)', function () {
+    $limits = [
+        Submission::DESCRIPTION_MAX,
+        TrackedCaseMessages::MAX,
+        TrackedCaseActions::COMMENT_MAX,
+        DataRightsRequests::SUMMARY_MAX,
+        FilingQuestions::TEXT_MAX,
+    ];
+    expect(KeptWords::LENGTH)->toBe(max($limits));
+
+    $words = str_repeat('ስ', Submission::DESCRIPTION_MAX - 1).'.';
+    expect((string) ckwPost(['description' => $words])->getContent())->toContain($words.'</textarea>');
 });

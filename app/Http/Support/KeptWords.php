@@ -2,6 +2,7 @@
 
 namespace App\Http\Support;
 
+use App\Domain\Intake\Submission;
 use Illuminate\Http\Request;
 
 /**
@@ -23,10 +24,15 @@ final class KeptWords
     /** The free-text fields; "answers" holds a questionnaire's answers. */
     public const FIELDS = ['description', 'body', 'comment', 'grounds', 'summary', 'answers'];
 
-    /** At most this many texts, each cut to this many characters. */
+    /** At most this many texts. */
     public const MOST = 20;
 
-    public const LENGTH = 10000;
+    /**
+     * Each text cut to the longest any citizen form takes, a grievance's
+     * description, so a text that fitted its box comes back whole (issue
+     * #920; Q268).
+     */
+    public const LENGTH = Submission::DESCRIPTION_MAX;
 
     /**
      * The typed words of a post, in the form's order.
