@@ -157,6 +157,21 @@ final class CitizenDirectory
         return $rows;
     }
 
+    /**
+     * The officials an administrator has listed for filers to name (A09;
+     * ADR-0035; issue #948), by office code, the most senior first: the
+     * display name and the translated position title, nothing more.
+     *
+     * @return list<object{id: string, office_id: string, display_name: string, position_title: string, position_title_lang: string}>
+     */
+    public function listedOfficials(string $locale): array
+    {
+        /** @var list<object{id: string, office_id: string, display_name: string, position_title: string, position_title_lang: string}> $rows */
+        $rows = DB::select('SELECT * FROM citizen.listed_officials(?::text[])', [$this->chain($locale)]);
+
+        return $rows;
+    }
+
     /** The translated locales to try, as a PostgreSQL array literal: English is the row itself. */
     public static function chain(string $locale): string
     {

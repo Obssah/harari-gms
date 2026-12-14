@@ -6,6 +6,7 @@ use App\Actions\Intake\FilingErrors;
 use App\Actions\Intake\RegisterCase;
 use App\Domain\Identity\NotSignedIn;
 use App\Domain\Intake\ConfidentialIdentity;
+use App\Domain\Intake\FilingParty;
 use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\Submission;
 use App\Http\Support\SentOnce;
@@ -31,6 +32,12 @@ use InvalidArgumentException;
  * answer was lost, gets the same answer and files nothing (issue #932;
  * Q271): the app's outbox (B07) sends with one. The same key with another
  * filing is a 422; while the first is still being filed, a 409.
+ *
+ * With `party` the filer names whom the grievance is about (screen A09;
+ * ADR-0035; issue #948): an office from listOffices and one of its listed
+ * officials, or no official and an optional hint. The database records it
+ * as the case's first reported party, so the official is kept out of the
+ * case from the start. A party it does not know is a 422 on `party`.
  */
 final class FileCaseController
 {
@@ -44,7 +51,7 @@ final class FileCaseController
 
     public function __invoke(Request $request, RegisterCase $register): JsonResponse
     {
-        /** @var array{identified?: bool, description: string, description_language: string, pin: string, category_id?: ?string, questionnaire_version_id?: ?string, incident_date?: ?string, woreda_id?: ?string, kebele_id?: ?string, is_urgent?: bool, answers?: array<string, scalar|list<scalar>|null>, confidential?: array{name: string, represented_person?: ?string, contact_channel?: ?string, contact?: ?string}} $input */
+        /** @var array{identified?: bool, description: string, description_language: string, pin: string, category_id?: ?string, questionnaire_version_id?: ?string, incident_date?: ?string, woreda_id?: ?string, kebele_id?: ?string, is_urgent?: bool, answers?: array<string, scalar|list<scalar>|null>, confidential?: array{name: string, represented_person?: ?string, contact_channel?: ?string, contact?: ?string}, party?: ?array{office_id: string, official_id?: ?string, hint?: ?string}} $input */
         $input = $request->validate([
             'description' => ['required', 'string', 'max:'.Submission::DESCRIPTION_MAX],
             'description_language' => ['required', Rule::in(Submission::TEXT_LANGUAGES)],
@@ -62,7 +69,24 @@ final class FileCaseController
             'confidential.represented_person' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
             'confidential.contact_channel' => ['nullable', Rule::in(['sms', 'email']), 'required_with:confidential.contact'],
             'confidential.contact' => ['nullable', 'string', 'max:254', 'required_with:confidential.contact_channel'],
+            'party' => ['sometimes', 'nullable', 'array:office_id,official_id,hint'],
+            'party.office_id' => ['required_with:party', 'uuid'],
+            'party.official_id' => ['nullable', 'uuid'],
+            'party.hint' => ['nullable', 'string', 'max:'.FilingParty::HINT_MAX],
         ]);
+
+        $party = null;
+        if (isset($input['party'])) {
+            try {
+                $party = new FilingParty(
+                    officeId: $input['party']['office_id'],
+                    officialId: $input['party']['official_id'] ?? null,
+                    hint: $input['party']['hint'] ?? null,
+                );
+            } catch (InvalidArgumentException) {
+                throw ValidationException::withMessages(['party.hint' => [__('api.filing.party_hint')]]);
+            }
+        }
 
         try {
             $submission = new Submission(
@@ -77,6 +101,7 @@ final class FileCaseController
                 kebeleId: $input['kebele_id'] ?? null,
                 isUrgent: (bool) ($input['is_urgent'] ?? false),
                 answers: $input['answers'] ?? [],
+                party: $party,
             );
         } catch (InvalidArgumentException) {
             throw ValidationException::withMessages(['description' => [__('validation.required', ['attribute' => 'description'])]]);
@@ -145,6 +170,14 @@ final class FileCaseController
             // A category the citizen site does not offer (Q98).
             if (FilingErrors::category($e) !== null) {
                 throw ValidationException::withMessages(['category_id' => [__('api.filing.place')]]);
+            }
+
+            // An office or official the filer may not name, or a hint that does not fit (issue #948).
+            $party = FilingErrors::party($e);
+            if ($party !== null) {
+                throw ValidationException::withMessages($party === 'hint'
+                    ? ['party.hint' => [__('api.filing.party_hint')]]
+                    : ['party' => [__('api.filing.party')]]);
             }
 
             // An unknown woreda, kebele or category, or a kebele outside its woreda.

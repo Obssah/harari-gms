@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\FileCaseController;
 use App\Http\Controllers\Api\V1\GeographyController;
 use App\Http\Controllers\Api\V1\HotlineController;
 use App\Http\Controllers\Api\V1\LetterCheckController;
+use App\Http\Controllers\Api\V1\OfficeController;
 use App\Http\Controllers\Api\V1\OpenDataController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\PageController;
@@ -226,6 +227,8 @@ Route::prefix('api/v1')
             Route::get('referrals', ReferralController::class)->name('api.v1.referrals');
             // Where to file in person (issue #350): screen A29.
             Route::get('walk-in-points', WalkInController::class)->name('api.v1.walk-in-points');
+            // The offices a filer may name and their listed officials (ADR-0035; issue #948): screen A09.
+            Route::get('offices', OfficeController::class)->name('api.v1.offices');
             // The hotline and emergency numbers (issue #402): screens A01, A02b, B04.
             Route::get('hotlines', HotlineController::class)->name('api.v1.hotlines');
             // The public statistics of screen A28 (issue #329): counts and shares, k = 5.

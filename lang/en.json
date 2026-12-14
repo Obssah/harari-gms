@@ -786,5 +786,7 @@
     "api.filing.idempotency_reused": "This Idempotency-Key was already used for another filing. Use a new key for a new filing.",
     "api.filing.still_filing": "The filing sent with this Idempotency-Key is still being filed. Send it again in a moment: it will be filed only once.",
     "api.request.still_running": "The request sent with this Idempotency-Key is still being handled. Send it again in a moment: it will take effect only once.",
-    "api.request.idempotency_reused": "This Idempotency-Key was already used for another request. Use a new key for each new request."
+    "api.request.idempotency_reused": "This Idempotency-Key was already used for another request. Use a new key for each new request.",
+    "api.filing.party": "This office or official is not in the list. Choose them again from the list, or choose \"I don't know the name\".",
+    "api.filing.party_hint": "Describe the official only when you do not choose one from the list, in at most 300 characters."
 }

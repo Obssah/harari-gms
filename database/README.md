@@ -2967,3 +2967,11 @@ Migration `2026_12_10_018600_name_the_official_at_filing.php` (screen A09; ADR-0
 - `App\Domain\Intake\FilingParty` carries the choice in `Submission`. `App\Actions\Directory\OrgDirectory::showToCitizens` and `App\Filament\Admin\Pages\OfficialsForFilersPage` list and unlist officials. `ListReportedParties` and the case page show a filer's party as named by the citizen at filing, with the hint.
 
 `tests/Database/FilingPartyTest.php` and `tests/Staff/OfficialsForFilersPageTest.php` cover it. `down()` puts the functions back, deletes the filers' parties, recomputes the exclusions and drops the columns and functions.
+
+## The officials filers may name, for the app (issue #948)
+Migration `2026_12_10_018700_list_officials_for_filers.php` (screen A09; ADR-0035 part b; Q276).
+
+- **`citizen.listed_officials(locales)`**: every official listed for filers (`shown_to_citizens`) who is active, in an active position, unit and office (the same test as `intake.listed_official`), with the office, the display name and the position title in the first language of the chain with an approved translation, else English. By office code, the most senior position first, then name. No staff account, unit or rank. `gms_citizen` may execute it; PUBLIC may not.
+- `App\Actions\Directory\CitizenDirectory::listedOfficials` calls it; `App\Http\Controllers\Api\V1\OfficeController` (`GET /api/v1/offices`, operation `listOffices`) nests the officials in `citizen.offices`. `POST /api/v1/cases` takes the choice as `party`, and `App\Actions\Intake\FilingErrors::party` turns the database's refusals into 422s on `party` or `party.hint`.
+
+`tests/Database/ApiFilingPartyTest.php` covers it. `down()` drops the function.

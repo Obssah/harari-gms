@@ -202,6 +202,44 @@ paths:
         '422':
           $ref: '#/components/responses/Invalid'
 
+  /offices:
+    get:
+      operationId: listOffices
+      tags: [reference]
+      summary: The offices a filer may name, and their listed officials (screen A09)
+      description: |
+        ADR-0035 part b; issue #948; Q248. The active offices, by woreda
+        (regional offices first) and code, each with the officials an
+        administrator has listed for filers: active, in an active position,
+        unit and office, the most senior first. An official is a display
+        name and a position title only. Each name comes in the first
+        language of the answer's fallback chain with an approved
+        translation, with the language it is in. A filing names one with
+        `party`; an office may have no listed official, and the filer may
+        always say they do not know the name.
+      x-status: live
+      x-action: App\Actions\Directory\CitizenDirectory::listedOfficials
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The offices and their listed officials.
+          headers:
+            Content-Language:
+              $ref: '#/components/headers/ContentLanguage'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [offices]
+                properties:
+                  offices:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FilingOffice'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
   /hotlines:
     get:
       operationId: listHotlines
@@ -2787,6 +2825,45 @@ components:
           pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
           description: Closing time, Addis Ababa.
 
+    FilingOffice:
+      type: object
+      required: [id, code, name, name_lang, woreda_id, woreda_name, woreda_name_lang, officials]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        name_lang:
+          $ref: '#/components/schemas/NameLanguage'
+        woreda_id:
+          type: [string, 'null']
+          format: uuid
+          description: Null for a regional office.
+        woreda_name:
+          type: [string, 'null']
+        woreda_name_lang:
+          oneOf:
+            - $ref: '#/components/schemas/NameLanguage'
+            - type: 'null'
+        officials:
+          type: array
+          items:
+            type: object
+            required: [id, display_name, position_title, position_title_lang]
+            properties:
+              id:
+                type: string
+                format: uuid
+              display_name:
+                type: string
+              position_title:
+                type: string
+              position_title_lang:
+                $ref: '#/components/schemas/NameLanguage'
+
     Filing:
       type: object
       required: [description, description_language, pin]
@@ -2835,6 +2912,31 @@ components:
           type: boolean
           default: false
           description: Filed under the signed-in account; needs the session as the bearer token (#380; Q149).
+        party:
+          $ref: '#/components/schemas/FilingParty'
+
+    FilingParty:
+      type: [object, 'null']
+      description: |
+        Whom the grievance is about (screen A09; ADR-0035; #948): an office
+        from `listOffices`, and one of its listed officials, or no official
+        ("I don't know the name") with an optional hint. It becomes the
+        case's first reported party, and a named official is kept out of
+        the case from the start. A party not in the list is a 422 on
+        `party`; a hint with an official, or too long, on `party.hint`.
+      required: [office_id]
+      additionalProperties: false
+      properties:
+        office_id:
+          type: string
+          format: uuid
+        official_id:
+          type: [string, 'null']
+          format: uuid
+        hint:
+          type: [string, 'null']
+          maxLength: 300
+          description: Who it is, in the filer's words, when the official is not in the list. Not with `official_id`.
 
     ConfidentialIdentity:
       type: object

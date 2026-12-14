@@ -786,5 +786,7 @@
     "api.filing.idempotency_reused": "ይህ Idempotency-Key ለሌላ ማመልከቻ አስቀድሞ ጥቅም ላይ ውሏል። ለአዲስ ማመልከቻ አዲስ ቁልፍ ይጠቀሙ።",
     "api.filing.still_filing": "በዚህ Idempotency-Key የተላከው ማመልከቻ አሁንም እየተመዘገበ ነው። ትንሽ ቆይተው እንደገና ይላኩት፤ አንድ ጊዜ ብቻ ይመዘገባል።",
     "api.request.still_running": "በዚህ Idempotency-Key የተላከው ጥያቄ አሁንም እየተስተናገደ ነው። ትንሽ ቆይተው እንደገና ይላኩት፤ አንድ ጊዜ ብቻ ይፈጸማል።",
-    "api.request.idempotency_reused": "ይህ Idempotency-Key ለሌላ ጥያቄ አስቀድሞ ጥቅም ላይ ውሏል። ለእያንዳንዱ አዲስ ጥያቄ አዲስ ቁልፍ ይጠቀሙ።"
+    "api.request.idempotency_reused": "ይህ Idempotency-Key ለሌላ ጥያቄ አስቀድሞ ጥቅም ላይ ውሏል። ለእያንዳንዱ አዲስ ጥያቄ አዲስ ቁልፍ ይጠቀሙ።",
+    "api.filing.party": "ይህ ቢሮ ወይም ኃላፊ በዝርዝሩ ውስጥ የለም። ከዝርዝሩ እንደገና ይምረጡ፣ ወይም \"ስሙን አላውቀውም\" የሚለውን ይምረጡ።",
+    "api.filing.party_hint": "ኃላፊውን የሚገልጹት ከዝርዝሩ ካልመረጡ ብቻ ነው፤ ቢበዛ በ300 ፊደላት ይጻፉ።"
 }
