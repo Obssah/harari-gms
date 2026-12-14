@@ -651,5 +651,17 @@
     "track.hearings.hint": "ሰዓቶቹ በአዲስ አበባ ሰዓት በ24 ሰዓት አቆጣጠር ናቸው። መምጣት ካልቻሉ ከታች ለጽሕፈት ቤቱ ይጻፉ።",
     "sla.shutdown.internet": "ምክንያት፦ በክልሉ የኢንተርኔት መቋረጥ።",
     "sla.shutdown.sms": "ምክንያት፦ በክልሉ የጽሑፍ መልእክት መቋረጥ።",
-    "sla.shutdown.both": "ምክንያት፦ በክልሉ የኢንተርኔትና የጽሑፍ መልእክት መቋረጥ።"
+    "sla.shutdown.both": "ምክንያት፦ በክልሉ የኢንተርኔትና የጽሑፍ መልእክት መቋረጥ።",
+    "track.letters.title": "ደብዳቤዎች",
+    "track.letters.kind.t4": "ቅሬታዎ ወደ ፊት አልተወሰደም",
+    "track.letters.kind.t12": "በቅሬታዎ ላይ የተሰጠ ውሳኔ",
+    "track.letters.kind.t17": "ይግባኝዎ ተቀባይነት አግኝቷል",
+    "track.letters.kind.t18": "ይግባኝዎ ተቀባይነት አላገኘም",
+    "track.letters.kind.t20": "ምላሽ ባለመገኘቱ ጉዳይዎ ተዘግቷል",
+    "track.letters.issued": "በ:date በ:language የተሰጠ።",
+    "track.letters.code": "የማረጋገጫ ኮድ፦ :code",
+    "track.letters.replaced": "የዚህ ደብዳቤ አዲስ ቅጂ ተሰጥቷል። አዲሱን ይጠቀሙ።",
+    "track.letters.download": "ደብዳቤውን ያውርዱ (PDF)",
+    "track.letters.cleared": "የዚህ ደብዳቤ ጽሑፍ ከእንግዲህ አይቀመጥም፣ ስለዚህ ማውረድ አይቻልም። የማረጋገጫ ኮዱ ግን አሁንም ይሠራል።",
+    "track.letters.hint": "ደብዳቤውን ያሳዩት ማንኛውም ሰው በማረጋገጫ ኮዱ ትክክለኛ መሆኑን በ«ደብዳቤ ያረጋግጡ» ገጽ ላይ ማረጋገጥ ይችላል።"
 }

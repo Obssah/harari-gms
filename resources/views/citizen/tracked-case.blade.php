@@ -1,4 +1,4 @@
-{{-- Screens A12, A17-A19, A21-A24, A26, A27b: the grievance as its filer sees it, with its hearings and shutdown pauses, what they may do now, the files they added, the retaliation check-ins, sealing their name on an anonymous grievance, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874, #876, #878; Q238-Q240, Q249-Q254). Texts keep their own language. --}}
+{{-- Screens A12, A17-A19, A21-A24, A26, A27b: the grievance as its filer sees it, with its hearings and shutdown pauses, its letters, what they may do now, the files they added, the retaliation check-ins, sealing their name on an anonymous grievance, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874, #876, #878, #880; Q238-Q240, Q249-Q255). Texts keep their own language. --}}
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -92,6 +92,29 @@
                         @if ($case['early']['explanation'] !== null)
                             <p lang="{{ $case['early']['language'] ?? 'und' }}">{{ $case['early']['explanation'] }}</p>
                         @endif
+                    </div>
+                @endif
+                @if ($case['letters'] !== [])
+                    <div class="letters" data-case="letters">
+                        <h2>{{ __('track.letters.title') }}</h2>
+                        <ol class="letter-list">
+                            @foreach ($case['letters'] as $letter)
+                                <li data-letter="{{ $letter['current'] ? 'current' : 'replaced' }}">
+                                    <p><strong>{{ __('track.letters.kind.'.$letter['kind']) }}</strong></p>
+                                    <p>{{ __('track.letters.issued', ['date' => $letter['issued'], 'language' => $letter['language']]) }}</p>
+                                    <p class="hint">{{ __('track.letters.code', ['code' => $letter['code']]) }}</p>
+                                    @if (! $letter['current'])
+                                        <p class="hint" data-letter="replaced-note">{{ __('track.letters.replaced') }}</p>
+                                    @endif
+                                    @if ($letter['kept'])
+                                        <a class="button button-quiet" href="{{ route('citizen.track.letter', ['case' => $case['id'], 'letter' => $letter['id']]) }}" hreflang="{{ $letter['locale'] }}" type="application/pdf" download>{{ __('track.letters.download') }}</a>
+                                    @else
+                                        <p class="hint" data-letter="cleared">{{ __('track.letters.cleared') }}</p>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ol>
+                        <p class="hint">{{ __('track.letters.hint') }}</p>
                     </div>
                 @endif
                 @php($choices = $case['choices'])

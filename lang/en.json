@@ -651,5 +651,17 @@
     "track.hearings.hint": "Times are Addis Ababa time on the 24-hour clock. If you cannot come, write to the office below.",
     "sla.shutdown.internet": "Cause: an internet shutdown in the region.",
     "sla.shutdown.sms": "Cause: a text-message shutdown in the region.",
-    "sla.shutdown.both": "Cause: an internet and text-message shutdown in the region."
+    "sla.shutdown.both": "Cause: an internet and text-message shutdown in the region.",
+    "track.letters.title": "Letters",
+    "track.letters.kind.t4": "Your grievance was not taken forward",
+    "track.letters.kind.t12": "The decision on your grievance",
+    "track.letters.kind.t17": "Your appeal was upheld",
+    "track.letters.kind.t18": "Your appeal was not upheld",
+    "track.letters.kind.t20": "Your case was closed for want of a reply",
+    "track.letters.issued": "Issued on :date, in :language.",
+    "track.letters.code": "Check code: :code",
+    "track.letters.replaced": "A newer copy of this letter has been issued. Use the newer one.",
+    "track.letters.download": "Download the letter (PDF)",
+    "track.letters.cleared": "The text of this letter is no longer kept, so it cannot be downloaded. Its check code still works.",
+    "track.letters.hint": "Anyone you show a letter to can check that it is genuine with its check code, on the “Check a letter” page."
 }

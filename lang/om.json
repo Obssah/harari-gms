@@ -651,5 +651,17 @@
     "track.hearings.hint": "",
     "sla.shutdown.internet": "",
     "sla.shutdown.sms": "",
-    "sla.shutdown.both": ""
+    "sla.shutdown.both": "",
+    "track.letters.title": "",
+    "track.letters.kind.t4": "",
+    "track.letters.kind.t12": "",
+    "track.letters.kind.t17": "",
+    "track.letters.kind.t18": "",
+    "track.letters.kind.t20": "",
+    "track.letters.issued": "",
+    "track.letters.code": "",
+    "track.letters.replaced": "",
+    "track.letters.download": "",
+    "track.letters.cleared": "",
+    "track.letters.hint": ""
 }

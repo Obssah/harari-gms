@@ -361,6 +361,11 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .hearing-list { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s3); }
 .hearing-list > li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .hearing-list p { margin: 0 0 var(--s2); }
+.letters { margin: var(--s5) 0 0; }
+.letter-list { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s3); }
+.letter-list > li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+.letter-list p { margin: 0 0 var(--s2); }
+.letter-list .hint { overflow-wrap: anywhere; }
 .rights { margin: var(--s5) 0 0; }
 .rights-list { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s3); }
 .rights-list > li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }

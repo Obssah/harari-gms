@@ -8,6 +8,7 @@ use App\Actions\Citizen\CaseFiles;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
 use App\Actions\Citizen\CitizenHearings;
+use App\Actions\Citizen\CitizenLetters;
 use App\Actions\Citizen\CitizenShutdowns;
 use App\Actions\Citizen\DataRightsRequests;
 use App\Actions\Citizen\NoticeChoices;
@@ -19,6 +20,7 @@ use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Intake\Submission;
 use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Letters\LetterComposer;
+use App\Support\Locale\Locales;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +40,11 @@ use Illuminate\Support\Facades\Lang;
  * (A17; issue #878; Q134, Q139, Q254), each in the citizen's calendar
  * with the time of day. Never a hearing's title or outcome, or why a
  * shutdown was declared.
+ *
+ * And the letters issued about it (C15, A17; issue #880; Q102, Q255):
+ * what each is about, the day it was issued, its language, whether a
+ * newer copy replaced it, and a link to its PDF while its content is
+ * kept. Never the letter's text on the page itself.
  *
  * Below each case is its thread with the office (A18; issue #848; Q239):
  * staff shown by role only, and an open question with its own answer
@@ -75,7 +82,7 @@ use Illuminate\Support\Facades\Lang;
  */
 final class TrackedCasePage
 {
-    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, EthiopianCalendar $calendar, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, CitizenLetters $letters, EthiopianCalendar $calendar, LetterComposer $composer): Response|RedirectResponse
     {
         $locale = app()->getLocale();
 
@@ -90,7 +97,8 @@ final class TrackedCasePage
                     + ['notices' => $notices->get($caseId, $proof)]
                     + ['rights' => self::rights($rights->list($caseId, $proof), $composer, $locale)]
                     + ['identity' => $seals->takes($caseId, $proof)]
-                    + self::times($hearings->list($caseId, $proof), $shutdowns->list($caseId, $proof), $calendar, $locale);
+                    + self::times($hearings->list($caseId, $proof), $shutdowns->list($caseId, $proof), $calendar, $locale)
+                    + ['letters' => self::letters($letters->list($caseId, $proof), $composer, $locale)];
             } catch (CaseNotFound) {
                 continue;
             }
@@ -116,6 +124,27 @@ final class TrackedCasePage
             'rightsMin' => DataRightsRequests::SUMMARY_MIN,
             'rightsMax' => DataRightsRequests::SUMMARY_MAX,
         ]);
+    }
+
+    /**
+     * The letters as the page shows them, newest first, their days in the
+     * citizen's calendar. A letter whose content was cleared has no link.
+     *
+     * @param  list<array{id: string, kind: string, locale: string, issued_on: string, verify_code: string, content_sha256: string, current: bool, content: array<string, mixed>|null}>  $list
+     * @return list<array{id: string, kind: string, issued: string, language: string, locale: string, current: bool, kept: bool, code: string}>
+     */
+    private static function letters(array $list, LetterComposer $composer, string $locale): array
+    {
+        return array_reverse(array_map(fn (array $letter): array => [
+            'id' => $letter['id'],
+            'kind' => $letter['kind'],
+            'issued' => $composer->day($letter['issued_on'], $locale),
+            'language' => Locales::nativeName($letter['locale']),
+            'locale' => $letter['locale'],
+            'current' => $letter['current'],
+            'kept' => $letter['content'] !== null,
+            'code' => $letter['verify_code'],
+        ], $list));
     }
 
     /**
