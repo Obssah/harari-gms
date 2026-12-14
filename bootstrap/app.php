@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\GuardStaffSite;
+use App\Http\Middleware\NormalizeLineBreaks;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SecurityHeaders;
@@ -61,6 +62,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // A PIN is taken exactly as typed: spaces at its ends are part of it.
         $middleware->trimStrings(except: ['pin']);
+
+        // A line break counts as one character, as in the browser (issue #916).
+        $middleware->append(NormalizeLineBreaks::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
