@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\SignInController;
 use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Api\V1\WalkInController;
+use App\Http\Controllers\Citizen\AccountDetailsPage;
 use App\Http\Controllers\Citizen\CitizenFaydaSignIn;
 use App\Http\Controllers\Citizen\CitizenSignIn;
 use App\Http\Controllers\Citizen\DeskDisplayEnrol;
@@ -165,6 +166,10 @@ Route::prefix('{locale}')
             Route::post('sign-out', [CitizenSignIn::class, 'signOut'])->name('citizen.sign-out');
             Route::get('account', MyGrievancesPage::class)->name('citizen.account');
             Route::post('account/cases/{case}', [MyGrievancesPage::class, 'open'])->whereUuid('case')->name('citizen.account.open');
+            // The account's name and its sign-ins (issue #890; Q260).
+            Route::get('account/details', AccountDetailsPage::class)->name('citizen.account.details');
+            Route::post('account/name', [AccountDetailsPage::class, 'name'])->name('citizen.account.name');
+            Route::post('account/sign-ins/{signIn}/end', [AccountDetailsPage::class, 'end'])->whereUuid('signIn')->name('citizen.account.sign-ins.end');
             Route::get('track/case', TrackedCasePage::class)->name('citizen.track.case');
             Route::post('track/leave', LeaveTrackedCase::class)->name('citizen.track.leave');
             // Write to the office and answer its question (screens A18, A19; issue #848; Q239), held to the API's case limit.

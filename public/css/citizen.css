@@ -370,6 +370,8 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .my-cases > li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .my-cases p { margin: 0 0 var(--s2); }
 .fayda { margin: var(--s5) 0 0; padding: var(--s4) 0 0; border-top: 1px solid var(--line); }
+.account-name, .sign-ins { margin: 0 0 var(--s5); }
+.account-name .button { margin: 0 0 var(--s2); margin-inline-end: var(--s2); }
 .rights { margin: var(--s5) 0 0; }
 .rights-list { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s3); }
 .rights-list > li { padding: var(--s3) 0; border-bottom: 1px solid var(--line); }

@@ -1,4 +1,4 @@
-{{-- Screen A25: My grievances, the signed-in account's identified grievances (issue #884; Q149, Q257), and the way to file under the account (issue #886; Q258). Stages are the public ones. --}}
+{{-- Screen A25: My grievances, the signed-in account's identified grievances (issue #884; Q149, Q257), and the way to file under the account (issue #886; Q258) and to its name and sign-ins (issue #890; Q260). Stages are the public ones. --}}
 <x-citizen.layout :title="__('account.cases.title')">
     <div class="wrap narrow">
         <h1>{{ __('account.cases.title') }}</h1>
@@ -24,6 +24,7 @@
         @endif
         <p class="hint">{{ __('account.cases.hint') }}</p>
         <p><a class="button" href="{{ route('citizen.filing.how') }}" data-account="file">{{ __('account.cases.file') }}</a></p>
+        <p><a href="{{ route('citizen.account.details') }}" data-account="details">{{ __('account.details.link') }}</a></p>
         <form method="post" action="{{ route('citizen.sign-out') }}">
             @csrf
             <button class="button button-quiet" type="submit" data-account="sign-out">{{ __('account.sign_out') }}</button>
