@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Citizen;
 
+use App\Actions\Citizen\FilingQuestions;
 use App\Actions\Citizen\ProofOfWork;
 use App\Actions\Directory\CitizenDirectory;
+use App\Actions\Intake\FilingErrors;
 use App\Actions\Intake\ReceiptSheet;
 use App\Actions\Intake\RegisterCase;
 use App\Domain\Intake\ConfidentialIdentity;
@@ -30,6 +32,8 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * 1. how to be known: anonymous, or confidential with a name, the person
  *    filed for and a contact for the receipt (A04, A06);
  * 2. what happened, in which language, and whether it is urgent (A11);
+ * 2a. what kind of grievance, optional, and the questions its category
+ *    asks (A07, A08; issue #866; Q248; FilingTopic);
  * 2b. where and when, both optional: a woreda or one of its kebeles, and
  *    the day by the Ethiopian calendar (A10; issue #864; Q247);
  * 3. a review with links back to each step, the privacy notice and a PIN
@@ -62,6 +66,9 @@ final class FilingWizard
 
     /** How many Ethiopian years back the date may go. */
     public const YEARS_BACK = 5;
+
+    /** The steps before the review, in order, by route name. */
+    public const STEPS = ['how', 'what', 'kind', 'questions', 'where'];
 
     public function how(Request $request): Response
     {
@@ -98,16 +105,16 @@ final class FilingWizard
             $draft += ['name' => $input['name'] ?? null, 'represented' => $input['represented'] ?? null, 'contact_channel' => $channel, 'contact' => $contact];
         }
 
-        self::put($request, $draft + array_intersect_key(self::draft($request), array_flip(['description', 'description_language', 'is_urgent', 'woreda_id', 'kebele_id', 'incident_date', 'where_done'])));
+        self::put($request, $draft + array_diff_key(self::draft($request), array_flip(['mode', 'name', 'represented', 'contact_channel', 'contact'])));
 
-        return redirect()->route(self::draft($request)['description'] ?? null ? 'citizen.filing.review' : 'citizen.filing.what');
+        return redirect()->route(self::next(self::draft($request)));
     }
 
     public function what(Request $request): Response|RedirectResponse
     {
         $draft = self::draft($request);
-        if (! isset($draft['mode'])) {
-            return redirect()->route('citizen.filing.how');
+        if (($before = self::before($draft, 'what')) !== null) {
+            return redirect()->route($before);
         }
 
         return response()->view('citizen.filing.what', [
@@ -119,8 +126,8 @@ final class FilingWizard
 
     public function saveWhat(Request $request): RedirectResponse
     {
-        if (! isset(self::draft($request)['mode'])) {
-            return redirect()->route('citizen.filing.how');
+        if (($before = self::before(self::draft($request), 'what')) !== null) {
+            return redirect()->route($before);
         }
 
         /** @var array{description: string, description_language: string, is_urgent?: ?string} $input */
@@ -136,14 +143,14 @@ final class FilingWizard
             'is_urgent' => ($input['is_urgent'] ?? null) === '1',
         ] + self::draft($request));
 
-        return redirect()->route(isset(self::draft($request)['where_done']) ? 'citizen.filing.review' : 'citizen.filing.where');
+        return redirect()->route(self::next(self::draft($request)));
     }
 
     public function where(Request $request, CitizenDirectory $directory, EthiopianCalendar $calendar): Response|RedirectResponse
     {
         $draft = self::draft($request);
-        if (! isset($draft['description'])) {
-            return redirect()->route(isset($draft['mode']) ? 'citizen.filing.what' : 'citizen.filing.how');
+        if (($before = self::before($draft, 'where')) !== null) {
+            return redirect()->route($before);
         }
 
         $date = isset($draft['incident_date']) ? $calendar->toEthiopian(new DateTimeImmutable($draft['incident_date'])) : null;
@@ -162,8 +169,8 @@ final class FilingWizard
 
     public function saveWhere(Request $request, CitizenDirectory $directory, EthiopianCalendar $calendar): RedirectResponse
     {
-        if (! isset(self::draft($request)['description'])) {
-            return redirect()->route('citizen.filing.how');
+        if (($before = self::before(self::draft($request), 'where')) !== null) {
+            return redirect()->route($before);
         }
 
         /** @var array{place?: ?string, day?: ?string, month?: ?string, year?: ?string} $input */
@@ -217,24 +224,21 @@ final class FilingWizard
             'where_done' => true,
         ] + self::draft($request));
 
-        return redirect()->route('citizen.filing.review');
+        return redirect()->route(self::next(self::draft($request)));
     }
 
-    public function review(Request $request, CitizenDirectory $directory, LetterComposer $composer): Response|RedirectResponse
+    public function review(Request $request, CitizenDirectory $directory, FilingQuestions $questions, LetterComposer $composer): Response|RedirectResponse
     {
         $draft = self::draft($request);
-        if (! isset($draft['mode'])) {
-            return redirect()->route('citizen.filing.how');
+        if (($before = self::next($draft)) !== 'citizen.filing.review') {
+            return redirect()->route($before);
         }
-        if (! isset($draft['description'])) {
-            return redirect()->route('citizen.filing.what');
-        }
-        if (! isset($draft['where_done'])) {
-            return redirect()->route('citizen.filing.where');
-        }
+        $locale = app()->getLocale();
 
         return response()->view('citizen.filing.review', [
             'draft' => $draft,
+            'category' => isset($draft['category_id']) ? $questions->categoryName($draft['category_id'], $locale) : null,
+            'answers' => FilingTopic::describe($draft, $questions, $composer, $locale),
             'place' => self::placeName(self::woredas($directory), $draft['woreda_id'] ?? null, $draft['kebele_id'] ?? null),
             'day' => isset($draft['incident_date']) ? $composer->day($draft['incident_date'], app()->getLocale()) : null,
             'checkNeeded' => (bool) $request->session()->get(self::CHECK, false),
@@ -244,11 +248,8 @@ final class FilingWizard
     public function send(Request $request, RegisterCase $register, ProofOfWork $proofOfWork): RedirectResponse
     {
         $draft = self::draft($request);
-        if (! isset($draft['mode'], $draft['description'], $draft['description_language'])) {
-            return redirect()->route('citizen.filing.how');
-        }
-        if (! isset($draft['where_done'])) {
-            return redirect()->route('citizen.filing.where');
+        if (($before = self::next($draft)) !== 'citizen.filing.review' || ! isset($draft['mode'], $draft['description'], $draft['description_language'])) {
+            return redirect()->route($before);
         }
 
         /** @var array{pin: string} $input */
@@ -280,15 +281,25 @@ final class FilingWizard
                 locale: app()->getLocale(),
                 description: $draft['description'],
                 descriptionLanguage: $draft['description_language'],
-                categoryId: null,
-                questionnaireVersionId: null,
+                categoryId: $draft['category_id'] ?? null,
+                questionnaireVersionId: $draft['version_id'] ?? null,
                 incidentDate: isset($draft['incident_date']) ? new DateTimeImmutable($draft['incident_date']) : null,
                 woredaId: $draft['woreda_id'] ?? null,
                 kebeleId: $draft['kebele_id'] ?? null,
                 isUrgent: (bool) ($draft['is_urgent'] ?? false),
-                answers: [],
+                answers: $draft['answers'] ?? [],
             ), $input['pin'], $confidential);
-        } catch (InvalidArgumentException|QueryException) {
+        } catch (QueryException $e) {
+            // The category was closed, or its questions changed, since the filer chose: back to that step.
+            if (FilingErrors::category($e) !== null) {
+                return redirect()->route('citizen.filing.kind')->withErrors(['category' => __('filing.kind.changed')]);
+            }
+            if (FilingErrors::answers($e) !== null) {
+                return redirect()->route('citizen.filing.questions')->withErrors(['answers' => __('filing.questions.changed')]);
+            }
+
+            return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]);
+        } catch (InvalidArgumentException) {
             return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]);
         }
 
@@ -343,11 +354,11 @@ final class FilingWizard
     }
 
     /**
-     * @return array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool}
+     * @return array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool}
      */
     public static function draft(Request $request): array
     {
-        /** @var array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool}|null $draft */
+        /** @var array{mode?: string, name?: ?string, represented?: ?string, contact_channel?: ?string, contact?: ?string, description?: string, description_language?: string, is_urgent?: bool, category_id?: ?string, version_id?: ?string, answers?: array<string, string|bool>, kind_done?: bool, questions_done?: bool, woreda_id?: ?string, kebele_id?: ?string, incident_date?: ?string, where_done?: bool}|null $draft */
         $draft = $request->session()->get(self::DRAFT);
 
         return is_array($draft) ? $draft : [];
@@ -396,9 +407,46 @@ final class FilingWizard
     }
 
     /** @param array<string, mixed> $draft */
-    private static function put(Request $request, array $draft): void
+    public static function put(Request $request, array $draft): void
     {
         $request->session()->put(self::DRAFT, $draft);
+    }
+
+    /**
+     * The route of the first step the draft has not done, or the review.
+     *
+     * @param  array<string, mixed>  $draft
+     */
+    public static function next(array $draft): string
+    {
+        return self::before($draft, null) ?? 'citizen.filing.review';
+    }
+
+    /**
+     * The route of the first step before $step that the draft has not
+     * done, or null when they are all done.
+     *
+     * @param  array<string, mixed>  $draft
+     */
+    public static function before(array $draft, ?string $step): ?string
+    {
+        foreach (self::STEPS as $earlier) {
+            if ($earlier === $step) {
+                return null;
+            }
+            $done = match ($earlier) {
+                'how' => isset($draft['mode']),
+                'what' => isset($draft['description']),
+                'kind' => isset($draft['kind_done']),
+                'questions' => ! isset($draft['version_id']) || isset($draft['questions_done']),
+                default => isset($draft['where_done']),
+            };
+            if (! $done) {
+                return 'citizen.filing.'.$earlier;
+            }
+        }
+
+        return null;
     }
 
     /** @return array{receipt: string, reference: string, notice_tag: string, until: int}|null */

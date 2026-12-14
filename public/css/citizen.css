@@ -316,6 +316,15 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .date-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 6rem; gap: var(--s2); }
 .date-row .field { min-width: 0; }
 
+/* A07/A08: the category tree as groups and choices, and the category's questions. */
+.kinds .kind-group { margin: var(--s3) 0 0; font-weight: 700; }
+.kinds .kind-group[data-depth="2"], .kinds [data-kind="leaf"][data-depth="2"] { margin-left: var(--s4); }
+.kinds [data-kind="leaf"][data-depth="3"] { margin-left: var(--s6); }
+.question { padding: 0 0 var(--s4); border: 0; border-bottom: 1px solid var(--line); }
+.question legend { font-weight: 700; margin-bottom: var(--s2); }
+.question textarea { width: 100%; }
+.question-condition { font-style: italic; }
+
 @media (max-width: 30rem) {
   h1, .hero h1 { font-size: var(--fs-xl); }
   .hero p { font-size: var(--fs-md); }

@@ -37,7 +37,8 @@ function fwhStart(): void
 {
     test()->post('/en/file/online', ['mode' => 'anonymous'])->assertRedirect('/en/file/online/what');
     test()->post('/en/file/online/what', ['description' => 'Synthetic: the water office cut our supply without notice.', 'description_language' => 'en'])
-        ->assertRedirect('/en/file/online/where');
+        ->assertRedirect('/en/file/online/kind');
+    test()->post('/en/file/online/kind', ['category' => ''])->assertRedirect('/en/file/online/where');
 }
 
 /** Tomorrow in Addis Ababa, as the three parts of an Ethiopian date. @return array<string, string> */

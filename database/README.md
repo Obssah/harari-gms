@@ -2894,3 +2894,12 @@ Migration `2026_12_10_018000_say_what_the_filer_may_do.php` (screens A17, A21, A
 - `App\Actions\Citizen\CaseChoices` calls it. `App\Http\Controllers\Citizen\TrackedCasePage` uses it to offer only the forms the case takes.
 
 `tests/Database/CaseChoicesTest.php` and `tests/Database/TrackChoicesTest.php` cover it. `down()` drops the function.
+
+## The offices a filer may name (issue #866)
+Migration `2026_12_10_018100_list_offices_for_filers.php` (screens A08, A09; Q97, Q248).
+
+- **`citizen.offices(locales)`**: the active offices, for an "office" question on the citizen site, each with its woreda (none for a regional office). Every name is in the first language of the chain with an approved translation, else English. Ordered by woreda code (regional offices first), then office code. Offices are public; their names already show on the walk-in page (Q135). It reads only.
+  - `gms_citizen` may execute it; PUBLIC, `gms_staff` and `gms_worker` may not.
+- `App\Actions\Directory\CitizenDirectory::offices` calls it. `App\Actions\Citizen\FilingQuestions` groups the result by woreda for the questions step.
+
+`tests/Database/FilingTopicTest.php` covers it. `down()` drops the function.

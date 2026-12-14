@@ -23,6 +23,7 @@ use App\Http\Controllers\Citizen\DeskDisplayPage;
 use App\Http\Controllers\Citizen\DeskDisplayReceipt;
 use App\Http\Controllers\Citizen\EmergencyPage;
 use App\Http\Controllers\Citizen\FilePage;
+use App\Http\Controllers\Citizen\FilingTopic;
 use App\Http\Controllers\Citizen\FilingWizard;
 use App\Http\Controllers\Citizen\LeaveTrackedCase;
 use App\Http\Controllers\Citizen\LetterCheckPage;
@@ -115,12 +116,17 @@ Route::prefix('{locale}')
         // Track a grievance with its receipt and PIN (screens A16, A16b, A17; issue #846; Q238).
         // The proofs stay in the server-side session; every page is no-store.
         Route::middleware(NoStore::class)->group(function (): void {
-            // File a grievance on this site (screens A04, A06, A10, A11, A13-A15; issues #862, #864; Q246, Q247).
+            // File a grievance on this site (screens A04, A06-A08, A10, A11, A13-A15; issues #862, #864, #866; Q246-Q248).
             // The draft and the receipt stay in the server-side session; sending is held to the API's filing limit.
             Route::get('file/online', [FilingWizard::class, 'how'])->name('citizen.filing.how');
             Route::post('file/online', [FilingWizard::class, 'saveHow'])->name('citizen.filing.how.save');
             Route::get('file/online/what', [FilingWizard::class, 'what'])->name('citizen.filing.what');
             Route::post('file/online/what', [FilingWizard::class, 'saveWhat'])->name('citizen.filing.what.save');
+            // A07/A08: what kind, and the category's questions (issue #866; Q248).
+            Route::get('file/online/kind', [FilingTopic::class, 'kind'])->name('citizen.filing.kind');
+            Route::post('file/online/kind', [FilingTopic::class, 'saveKind'])->name('citizen.filing.kind.save');
+            Route::get('file/online/questions', [FilingTopic::class, 'questions'])->name('citizen.filing.questions');
+            Route::post('file/online/questions', [FilingTopic::class, 'saveQuestions'])->name('citizen.filing.questions.save');
             Route::get('file/online/where', [FilingWizard::class, 'where'])->name('citizen.filing.where');
             Route::post('file/online/where', [FilingWizard::class, 'saveWhere'])->name('citizen.filing.where.save');
             Route::get('file/online/review', [FilingWizard::class, 'review'])->name('citizen.filing.review');

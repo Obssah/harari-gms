@@ -1,4 +1,4 @@
-{{-- Screens A13 and A14: check, agree, choose a PIN and send (issue #862; Q246). The PIN is never put back into the form. --}}
+{{-- Screens A13 and A14: check, agree, choose a PIN and send (issues #862, #864, #866; Q246-Q248). The PIN is never put back into the form. --}}
 <x-citizen.layout :title="__('filing.review.title')">
     <div class="wrap narrow">
         <x-citizen.steps current="review" />
@@ -33,6 +33,25 @@
                     <dd>{{ ($draft['is_urgent'] ?? false) ? __('filing.review.yes') : __('filing.review.no') }}</dd>
                 </dl>
                 <p><a href="{{ route('citizen.filing.what') }}">{{ __('filing.review.change', ['step' => __('filing.step.what')]) }}</a></p>
+            </div>
+            <div class="summary-part" data-summary="kind">
+                <h2>{{ __('filing.step.kind') }}</h2>
+                <dl class="facts">
+                    <dt>{{ __('filing.kind.category') }}</dt>
+                    @if ($category === null)
+                        <dd>{{ __('filing.kind.none_review') }}</dd>
+                    @else
+                        <dd lang="{{ $category['lang'] }}">{{ $category['name'] }}</dd>
+                    @endif
+                    @foreach ($answers as $answer)
+                        <dt lang="{{ $answer['label_lang'] }}">{{ $answer['label'] }}</dt>
+                        <dd lang="{{ $answer['value_lang'] ?? app()->getLocale() }}">{{ $answer['value'] }}</dd>
+                    @endforeach
+                </dl>
+                <p><a href="{{ route('citizen.filing.kind') }}">{{ __('filing.review.change', ['step' => __('filing.step.kind')]) }}</a></p>
+                @if (($draft['version_id'] ?? null) !== null)
+                    <p><a href="{{ route('citizen.filing.questions') }}">{{ __('filing.questions.change') }}</a></p>
+                @endif
             </div>
             <div class="summary-part" data-summary="where">
                 <h2>{{ __('filing.step.where') }}</h2>

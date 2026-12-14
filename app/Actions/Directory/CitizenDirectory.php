@@ -143,6 +143,20 @@ final class CitizenDirectory
         return $texts;
     }
 
+    /**
+     * The active offices a filer may name in an "office" question (A08,
+     * A09; issue #866; Q248), by woreda (regional offices first) and code.
+     *
+     * @return list<object{id: string, code: string, name: string, name_lang: string, woreda_id: ?string, woreda_name: ?string, woreda_name_lang: ?string}>
+     */
+    public function offices(string $locale): array
+    {
+        /** @var list<object{id: string, code: string, name: string, name_lang: string, woreda_id: ?string, woreda_name: ?string, woreda_name_lang: ?string}> $rows */
+        $rows = DB::select('SELECT * FROM citizen.offices(?::text[])', [$this->chain($locale)]);
+
+        return $rows;
+    }
+
     /** The translated locales to try, as a PostgreSQL array literal: English is the row itself. */
     public static function chain(string $locale): string
     {

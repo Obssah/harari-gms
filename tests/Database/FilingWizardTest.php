@@ -45,7 +45,8 @@ function fwzDraft(array $how = ['mode' => 'anonymous'], string $text = FWZ_TEXT,
 {
     test()->post('/en/file/online', $how)->assertRedirect('/en/file/online/what');
     test()->post('/en/file/online/what', ['description' => $text, 'description_language' => 'om'] + ($urgent ? ['is_urgent' => '1'] : []))
-        ->assertRedirect('/en/file/online/where');
+        ->assertRedirect('/en/file/online/kind');
+    test()->post('/en/file/online/kind', ['category' => ''])->assertRedirect('/en/file/online/where');
     test()->post('/en/file/online/where', [])->assertRedirect('/en/file/online/review');
 }
 
