@@ -781,5 +781,8 @@
     "track.locked_until": "",
     "site.outbox.file_waiting": "",
     "filing.review.page_old": "",
-    "filing.review.still_sending": ""
+    "filing.review.still_sending": "",
+    "api.filing.idempotency_key": "",
+    "api.filing.idempotency_reused": "",
+    "api.filing.still_filing": ""
 }

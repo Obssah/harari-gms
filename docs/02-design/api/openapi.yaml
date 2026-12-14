@@ -635,6 +635,9 @@ paths:
         (#380; Q149): it is filed under the account, still gets a receipt
         and PIN, and its `proof` is an account proof. An identified filing
         has no `confidential` part. Without a live sign-in it is a 401.
+        With an `Idempotency-Key` (#932; Q271), the same filing sent again,
+        because its answer was lost, gets the same 201 answer and files
+        nothing; the app's outbox sends every filing with one.
       x-status: live
       x-action: App\Actions\Intake\RegisterCase
       security:
@@ -643,6 +646,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Lang'
         - $ref: '#/components/parameters/Altcha'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -661,6 +665,8 @@ paths:
                 $ref: '#/components/schemas/FiledCase'
         '401':
           $ref: '#/components/responses/SignedOut'
+        '409':
+          $ref: '#/components/responses/StillFiling'
         '422':
           $ref: '#/components/responses/Invalid'
         '428':
@@ -2350,6 +2356,20 @@ components:
       schema:
         type: string
         maxLength: 2048
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        A key the app makes for one filing, such as a random UUID, and sends
+        with every try of it (#932; Q271). The first try with the key files;
+        a later one with the same key and the same filing gets the same 201
+        answer for 24 hours and files nothing. The same key with another
+        filing is a 422 on `idempotency_key`; a try while the first is still
+        being filed is a 409.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{16,64}$'
 
   headers:
     ContentLanguage:
@@ -2407,6 +2427,14 @@ components:
       description: |
         No session token, an unknown one, or one that has ended. The three
         are not told apart; sign in again.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    StillFiling:
+      description: |
+        A filing with this `Idempotency-Key` is still being filed. Send it
+        again in a moment with the same key: it is filed only once.
       content:
         application/json:
           schema:

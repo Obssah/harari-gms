@@ -226,4 +226,12 @@ return [
         'timeout_ms' => (int) env('GMS_SEARCH_TIMEOUT_MS', 5000),
     ],
 
+    /*
+    | How long a repeat of a filing waits, in seconds, for the first try with
+    | the same key to be filed, before it is told to send again (the web
+    | send form and the API's Idempotency-Key; issues #930, #932; Q270, Q271).
+    */
+
+    'sent_once_wait_seconds' => (int) env('GMS_SENT_ONCE_WAIT_SECONDS', 20),
+
 ];

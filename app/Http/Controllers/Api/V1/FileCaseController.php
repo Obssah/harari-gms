@@ -8,6 +8,7 @@ use App\Domain\Identity\NotSignedIn;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\Submission;
+use App\Http\Support\SentOnce;
 use Closure;
 use DateTimeImmutable;
 use Illuminate\Database\QueryException;
@@ -25,9 +26,22 @@ use InvalidArgumentException;
  * With "identified": true and the session from phone sign-in as the bearer
  * token, the case is filed under the signed-in account (issue #380; Q149),
  * and the proof is an account proof. No live sign-in is a 401.
+ *
+ * With an Idempotency-Key header the same filing sent again, because its
+ * answer was lost, gets the same answer and files nothing (issue #932;
+ * Q271): the app's outbox (B07) sends with one. The same key with another
+ * filing is a 422; while the first is still being filed, a 409.
  */
 final class FileCaseController
 {
+    /** Letters, digits, - and _: a UUID fits. */
+    private const KEY_FORMAT = '/\A[A-Za-z0-9_-]{16,64}\z/';
+
+    /** How long the answer is kept for a repeat: an outbox may send again the next day. */
+    private const KEEP_SECONDS = 86400;
+
+    private const SENT = 'api-filing';
+
     public function __invoke(Request $request, RegisterCase $register): JsonResponse
     {
         /** @var array{identified?: bool, description: string, description_language: string, pin: string, category_id?: ?string, questionnaire_version_id?: ?string, incident_date?: ?string, woreda_id?: ?string, kebele_id?: ?string, is_urgent?: bool, answers?: array<string, scalar|list<scalar>|null>, confidential?: array{name: string, represented_person?: ?string, contact_channel?: ?string, contact?: ?string}} $input */
@@ -87,12 +101,41 @@ final class FileCaseController
             }
         }
 
+        $key = $request->headers->get('Idempotency-Key');
+        if ($key === null) {
+            return $this->file($register, $submission, $input['pin'], $identified, $request->bearerToken(), $confidential, null)[0];
+        }
+        if (preg_match(self::KEY_FORMAT, $key) !== 1) {
+            throw ValidationException::withMessages(['idempotency_key' => [__('api.filing.idempotency_key')]]);
+        }
+
+        // The filing as sent, so that a repeat is told from another filing under the same key.
+        $fingerprint = hash('sha256', json_encode(self::sorted($input + ['session' => $identified ? hash('sha256', (string) $request->bearerToken()) : null]), JSON_THROW_ON_ERROR));
+
+        return SentOnce::run(
+            self::SENT,
+            $key,
+            self::KEEP_SECONDS,
+            config()->integer('gms.sent_once_wait_seconds', 20),
+            fn (): array => $this->file($register, $submission, $input['pin'], $identified, $request->bearerToken(), $confidential, $fingerprint),
+            fn (array $earlier): JsonResponse => self::again($earlier, $fingerprint),
+            fn (): JsonResponse => NoStore::json(['message' => __('api.filing.still_filing')], 409),
+        );
+    }
+
+    /**
+     * Files the case; returns the answer and, with a fingerprint, what a repeat gets back.
+     *
+     * @return array{0: JsonResponse, 1: array<string, mixed>|null}
+     */
+    private function file(RegisterCase $register, Submission $submission, string $pin, bool $identified, ?string $token, ?ConfidentialIdentity $confidential, ?string $fingerprint): array
+    {
         try {
             $case = $identified
-                ? $register->handleIdentified($submission, $input['pin'], $request->bearerToken())
-                : $register->handle($submission, $input['pin'], $confidential);
+                ? $register->handleIdentified($submission, $pin, $token)
+                : $register->handle($submission, $pin, $confidential);
         } catch (NotSignedIn) {
-            return NoStore::json(['message' => __('api.account.signed_out')], 401);
+            return [NoStore::json(['message' => __('api.account.signed_out')], 401), null];
         } catch (QueryException $e) {
             // Answers that do not fit the questionnaire version (Q97).
             if (FilingErrors::answers($e) !== null) {
@@ -112,14 +155,47 @@ final class FileCaseController
             throw $e;
         }
 
-        return NoStore::json([
+        $answer = [
             'case_id' => $case->caseId,
             'reference' => $case->reference,
             'receipt' => $case->receipt->display(),
             'notice_tag' => $case->noticeTag,
             'proof' => $case->proof,
             'proof_expires_at' => $case->proofExpiresAt->format(DATE_RFC3339),
-        ], 201);
+        ];
+
+        return [NoStore::json($answer, 201), $fingerprint === null ? null : ['answer' => $answer, 'fingerprint' => $fingerprint]];
+    }
+
+    /**
+     * A repeat under a key already used: the same answer for the same filing.
+     *
+     * @param  array<string, mixed>  $earlier
+     */
+    private static function again(array $earlier, string $fingerprint): JsonResponse
+    {
+        if (! is_string($earlier['fingerprint'] ?? null) || ! hash_equals($earlier['fingerprint'], $fingerprint) || ! is_array($earlier['answer'] ?? null)) {
+            throw ValidationException::withMessages(['idempotency_key' => [__('api.filing.idempotency_reused')]]);
+        }
+
+        $response = response()->json($earlier['answer'], 201);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
+    /** Keys in order at every level, lists left as they are. */
+    private static function sorted(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        $value = array_map(self::sorted(...), $value);
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return $value;
     }
 
     private static function acceptablePin(string $attribute, mixed $value, Closure $fail): void

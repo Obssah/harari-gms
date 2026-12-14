@@ -75,9 +75,6 @@ final class FilingWizard
     /** Where a sent form leaves its receipt for a repeat of it. */
     private const SENT = 'citizen-filing';
 
-    /** How long a repeat of the form waits for the first one to be filed. */
-    private const SEND_WAIT_SECONDS = 20;
-
     public const MODES = ['anonymous', 'confidential'];
 
     /** The way of filing offered only while signed in (issue #886; Q258). */
@@ -344,7 +341,7 @@ final class FilingWizard
             self::SENT,
             $key,
             self::RECEIPT_MINUTES * 60,
-            self::SEND_WAIT_SECONDS,
+            config()->integer('gms.sent_once_wait_seconds', 20),
             fn (): array => $this->file($request, $register, $copies, $submission, $input['pin'], $confidential, $token, $key),
             fn (array $earlier): RedirectResponse => self::again($request, $earlier, $key, $input['pin']),
             fn (): RedirectResponse => redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.still_sending')]),

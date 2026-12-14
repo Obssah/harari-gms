@@ -20,7 +20,7 @@ Status words: **Built** (the screen works end to end on the web), **Part** (buil
 | A11 | What happened | Part | #862, #914, #916 | Voice note is v1.1 |
 | A12 | Files | Built | #868, #912, #926 | Sent in parts (tus) with a progress bar, so a dropped connection loses one part (Q269); the whole form without the script |
 | A13 | Check and agree | Built | #862 | Privacy notice ⚠ needs legal confirmation |
-| A14 | Sending (proof-of-work) | Built | #862, #908, #930 | Sent twice, filed once on the web (Q270); the API's `Idempotency-Key` is still to do |
+| A14 | Sending (proof-of-work) | Built | #862, #908, #930, #932 | Sent twice, filed once on the web (Q270) and on the API with `Idempotency-Key` (#932; Q271) |
 | A15 | Receipt and PIN, copy by SMS or email | Built | #862, #882 | — |
 | A16 | Track with receipt and PIN | Built | #846 | — |
 | A16b | Too many tries | Built | #846, #922 | — |
@@ -49,4 +49,3 @@ Across all screens: the speed budget of ADR-0021 is checked by a test (#910); ev
 - **Harari and Afaan Oromoo texts** from human translators: new keys are added with empty `har` and `om` values and fall back until then.
 - **Screen-reader and usability sessions** with native speakers and at kebele offices (accessibility notes, "Still to do").
 - **Lighthouse in CI**, once staging exists (Q30).
-- **`Idempotency-Key` on the `/api/v1` filing**, for the app's outbox (Q270): the web form already files once however often it is sent.
