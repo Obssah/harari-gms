@@ -5,6 +5,7 @@ use App\Http\Middleware\NormalizeLineBreaks;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SendFormOnce;
 use App\Http\Support\CitizenErrorPage;
 use App\Support\Locale\Locales;
 use App\Support\Site;
@@ -65,6 +66,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // A line break counts as one character, as in the browser (issue #916).
         $middleware->append(NormalizeLineBreaks::class);
+
+        // A form sent again, because its answer was lost, takes effect once
+        // (screens A18-A24, A27b, A30; issue #934; Q272).
+        $middleware->appendToGroup('web', SendFormOnce::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -142,6 +142,7 @@
                     @php($refill = old('form') === $field)
                     <form class="form choice" method="post" action="{{ route('citizen.track.rate', ['case' => $case['id']]) }}" data-choice="rate">
                         @csrf
+                        @include('citizen.form-key')
                         <h2>{{ __('track.rate.title') }}</h2>
                         <p class="hint">{{ __('track.rate.until', ['date' => $choices['rate']]) }}</p>
                         <fieldset class="field">
@@ -168,6 +169,7 @@
                     @php($refill = old('form') === $field)
                     <form class="form choice" method="post" action="{{ route('citizen.track.appeal', ['case' => $case['id']]) }}" data-choice="appeal">
                         @csrf
+                        @include('citizen.form-key')
                         <h2>{{ __('track.appeal.title') }}</h2>
                         <p>{{ __('track.appeal.lead') }}</p>
                         <p class="hint">{{ __('track.appeal.until', ['date' => $choices['appeal']]) }}</p>
@@ -204,6 +206,7 @@
                     @else
                         <form class="form" method="post" enctype="multipart/form-data" action="{{ route('citizen.track.evidence', ['case' => $case['id']]) }}" data-files="add" data-upload data-resumable="{{ route('citizen.track.uploads', ['case' => $case['id']]) }}" data-waiting="{{ __('site.outbox.file_waiting') }}">
                             @csrf
+                            @include('citizen.form-key')
                             <div class="field">
                                 <label for="{{ $field }}">{{ __('track.files.label') }}</label>
                                 <input id="{{ $field }}" type="file" name="file" required aria-describedby="{{ $field }}-hint{{ $errors->has($field) ? ' '.$field.'-error' : '' }}"@if ($errors->has($field)) aria-invalid="true"@endif>
@@ -259,6 +262,7 @@
                                             @php($refill = old('form') === $field)
                                             <form class="form" method="post" action="{{ route('citizen.track.checkin', ['case' => $case['id'], 'after' => $checkin['after']]) }}" data-checkin-form="{{ $checkin['after'] }}">
                                                 @csrf
+                                                @include('citizen.form-key')
                                                 <fieldset class="field">
                                                     <legend>{{ __('track.checkins.question') }}</legend>
                                                     <div class="options">
@@ -309,6 +313,7 @@
                                     <p>{{ __('track.identity.account_lead') }}</p>
                                     <form class="form" method="post" action="{{ route('citizen.track.account', ['case' => $case['id']]) }}" data-identity="account-form">
                                         @csrf
+                                        @include('citizen.form-key')
                                         <div class="field">
                                             <p class="notice notice-warn">{{ __('track.identity.one_way') }}</p>
                                             <label class="option"><input type="checkbox" name="understood" value="1" required> {{ __('track.identity.account_understood') }}</label>
@@ -328,6 +333,7 @@
                             <p>{{ __('track.identity.lead') }}</p>
                             <form class="form" method="post" action="{{ route('citizen.track.identity', ['case' => $case['id']]) }}" data-identity="form">
                                 @csrf
+                                @include('citizen.form-key')
                                 <div class="field">
                                     <label for="{{ $field }}-name">{{ __('filing.how.name') }}</label>
                                     <input id="{{ $field }}-name" name="name" type="text" maxlength="{{ \App\Domain\Intake\ConfidentialIdentity::NAME_MAX }}" autocomplete="name" required value="{{ $refill ? old('name') : '' }}">
@@ -431,6 +437,7 @@
                     @else
                         <form class="form" method="post" action="{{ route('citizen.track.data-rights', ['case' => $case['id']]) }}" data-rights="form">
                             @csrf
+                            @include('citizen.form-key')
                             <fieldset class="field">
                                 <legend>{{ __('track.rights.which') }}</legend>
                                 <div class="options">
@@ -482,6 +489,7 @@
                         @php($field = 'answer-'.$case['id'])
                         <form class="form notice notice-warn" method="post" action="{{ route('citizen.track.answer', ['case' => $case['id']]) }}" data-thread="question">
                             @csrf
+                            @include('citizen.form-key')
                             <p><strong>{{ __('track.question', ['date' => $case['question']]) }}</strong></p>
                             <p>{{ __('track.question.text') }}</p>
                             <div class="field">
@@ -497,6 +505,7 @@
                     @php($field = 'message-'.$case['id'])
                     <form class="form" method="post" action="{{ route('citizen.track.message', ['case' => $case['id']]) }}" data-thread="write">
                         @csrf
+                        @include('citizen.form-key')
                         <div class="field">
                             <label for="{{ $field }}">{{ __('track.message.label') }}</label>
                             <textarea id="{{ $field }}" name="body" rows="5" maxlength="{{ $max }}" required aria-describedby="{{ $field }}-hint{{ $errors->has($field) ? ' '.$field.'-error' : '' }}"@if ($errors->has($field)) aria-invalid="true"@endif>{{ old($field) }}</textarea>
@@ -513,6 +522,7 @@
                             <summary>{{ __('track.withdraw.title') }}</summary>
                             <form class="form" method="post" action="{{ route('citizen.track.withdraw', ['case' => $case['id']]) }}">
                                 @csrf
+                                @include('citizen.form-key')
                                 <p>{{ __('track.withdraw.text') }}</p>
                                 <p class="notice notice-info" data-choice="pressure">{{ __('track.withdraw.pressure') }} <a href="{{ route('citizen.emergency') }}">{{ __('site.emergency_link') }}</a></p>
                                 <label class="option"><input type="checkbox" name="confirm" value="1" required> {{ __('track.withdraw.confirm') }}</label>

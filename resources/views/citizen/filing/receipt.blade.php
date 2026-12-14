@@ -29,6 +29,7 @@
                 <p class="notice notice-warn" data-filing="copy-warn">{{ __('filing.copy.warn') }}</p>
                 <form class="form" method="post" action="{{ route('citizen.filing.copy') }}" data-filing="copy-form">
                     @csrf
+                    @include('citizen.form-key')
                     <fieldset class="field">
                         <legend>{{ __('filing.copy.channel') }}</legend>
                         <div class="options">

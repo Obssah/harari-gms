@@ -38,7 +38,7 @@ Status words: **Built** (the screen works end to end on the web), **Part** (buil
 | A27b | Data-rights request | Built | #874 | — |
 | A28 | Statistics, stories, open data | Built | #858, #860 | — |
 | A29 | Help, walk-in places, accessibility | Built | #854, #856, #900, #902, #918, #920 | Text size and contrast follow the device (Q265) |
-| A30 | Offline page and outbox | Built | #904, #906 | Drafts on the device only if the region asks (Q267) |
+| A30 | Offline page and outbox | Built | #904, #906, #934 | Drafts on the device only if the region asks (Q267); a form sent again takes effect once (Q272) |
 | A31 | Errors, empty and sending states | Built | #894, #896, #908 | — |
 
 Across all screens: the speed budget of ADR-0021 is checked by a test (#910); every page passes axe in en and am, light and dark, at 360 px (sweep of 14 December 2026); a line break counts as one character, as in the browser (#916).
