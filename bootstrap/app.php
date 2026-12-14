@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\GuardStaffSite;
+use App\Http\Middleware\IdempotentCaseWrites;
 use App\Http\Middleware\NormalizeLineBreaks;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
@@ -70,6 +71,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // A form sent again, because its answer was lost, takes effect once
         // (screens A18-A24, A27b, A30; issue #934; Q272).
         $middleware->appendToGroup('web', SendFormOnce::class);
+
+        // The API's case writes sent again with the same Idempotency-Key take
+        // effect once (B07; issue #936; Q273).
+        $middleware->appendToGroup('web', IdempotentCaseWrites::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

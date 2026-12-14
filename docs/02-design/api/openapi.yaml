@@ -834,6 +834,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       responses:
         '204':
           description: Withdrawn.
@@ -859,6 +860,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -910,6 +912,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -955,6 +958,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -1065,6 +1069,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -1117,6 +1122,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -1198,6 +1204,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -1296,6 +1303,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -1409,6 +1417,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       responses:
         '201':
           description: Chosen; the due dates, in order.
@@ -1452,6 +1461,7 @@ paths:
             type: integer
             enum: [30, 90, 180]
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -1618,6 +1628,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -1677,6 +1688,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/CaseId'
         - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/CaseWriteKey'
       requestBody:
         required: true
         content:
@@ -2356,6 +2368,22 @@ components:
       schema:
         type: string
         maxLength: 2048
+    CaseWriteKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        A key the app makes for one write on the case (a message, an answer,
+        a file, a request), such as a random UUID, and sends with every try
+        of it (B07; #936; Q273). The first try with the key runs; when it
+        succeeds, a later one with the same key, proof and request gets the
+        same answer for 24 hours and changes nothing. The same key with
+        another request is a 422 on `idempotency_key`; a try while the first
+        is still running waits, then is a 409 with a message to send it
+        again. A refused try keeps nothing. Keys are kept apart per proof.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{16,64}$'
     IdempotencyKey:
       name: Idempotency-Key
       in: header

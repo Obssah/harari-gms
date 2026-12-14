@@ -784,5 +784,7 @@
     "filing.review.still_sending": "",
     "api.filing.idempotency_key": "",
     "api.filing.idempotency_reused": "",
-    "api.filing.still_filing": ""
+    "api.filing.still_filing": "",
+    "api.request.still_running": "",
+    "api.request.idempotency_reused": ""
 }

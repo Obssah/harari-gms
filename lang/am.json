@@ -784,5 +784,7 @@
     "filing.review.still_sending": "ቅሬታዎ አሁንም እየተላከ ነው። ትንሽ ይጠብቁ፣ ከዚያ «ቅሬታውን ይላኩ» የሚለውን እንደገና ይጫኑ፤ አንድ ጊዜ ብቻ ይመዘገባል።",
     "api.filing.idempotency_key": "የIdempotency-Key ራስጌ ከ16 እስከ 64 ፊደላት፣ አሃዞች፣ ሰረዞች ወይም የታች መስመሮች ነው፤ ለምሳሌ UUID።",
     "api.filing.idempotency_reused": "ይህ Idempotency-Key ለሌላ ማመልከቻ አስቀድሞ ጥቅም ላይ ውሏል። ለአዲስ ማመልከቻ አዲስ ቁልፍ ይጠቀሙ።",
-    "api.filing.still_filing": "በዚህ Idempotency-Key የተላከው ማመልከቻ አሁንም እየተመዘገበ ነው። ትንሽ ቆይተው እንደገና ይላኩት፤ አንድ ጊዜ ብቻ ይመዘገባል።"
+    "api.filing.still_filing": "በዚህ Idempotency-Key የተላከው ማመልከቻ አሁንም እየተመዘገበ ነው። ትንሽ ቆይተው እንደገና ይላኩት፤ አንድ ጊዜ ብቻ ይመዘገባል።",
+    "api.request.still_running": "በዚህ Idempotency-Key የተላከው ጥያቄ አሁንም እየተስተናገደ ነው። ትንሽ ቆይተው እንደገና ይላኩት፤ አንድ ጊዜ ብቻ ይፈጸማል።",
+    "api.request.idempotency_reused": "ይህ Idempotency-Key ለሌላ ጥያቄ አስቀድሞ ጥቅም ላይ ውሏል። ለእያንዳንዱ አዲስ ጥያቄ አዲስ ቁልፍ ይጠቀሙ።"
 }

@@ -784,5 +784,7 @@
     "filing.review.still_sending": "Your grievance is still being sent. Wait a moment, then press “Send the grievance” again: it will be filed only once.",
     "api.filing.idempotency_key": "The Idempotency-Key header is 16 to 64 letters, digits, hyphens or underscores, such as a UUID.",
     "api.filing.idempotency_reused": "This Idempotency-Key was already used for another filing. Use a new key for a new filing.",
-    "api.filing.still_filing": "The filing sent with this Idempotency-Key is still being filed. Send it again in a moment: it will be filed only once."
+    "api.filing.still_filing": "The filing sent with this Idempotency-Key is still being filed. Send it again in a moment: it will be filed only once.",
+    "api.request.still_running": "The request sent with this Idempotency-Key is still being handled. Send it again in a moment: it will take effect only once.",
+    "api.request.idempotency_reused": "This Idempotency-Key was already used for another request. Use a new key for each new request."
 }
