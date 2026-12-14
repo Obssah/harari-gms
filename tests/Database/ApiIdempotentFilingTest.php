@@ -12,7 +12,7 @@ use Illuminate\Testing\TestResponse;
 | as the citizen database role; cases counted as the owner. Synthetic data.
 */
 
-const AIK_KEY = '6f1c2b8e-3d4a-4f5b-9c7d-1e2f3a4b5c6d';
+const AIK_RETRY = '6f1c2b8e-3d4a-4f5b-9c7d-1e2f3a4b5c6d';
 
 /** @var array<string, string> */
 const AIK_FILING = [
@@ -43,7 +43,7 @@ function aikCases(): int
 }
 
 /** @param array<string, mixed> $filing */
-function aikFile(array $filing = AIK_FILING, ?string $key = AIK_KEY): TestResponse
+function aikFile(array $filing = AIK_FILING, ?string $key = AIK_RETRY): TestResponse
 {
     return test()->postJson('/api/v1/cases', $filing, $key === null ? [] : ['Idempotency-Key' => $key]);
 }
@@ -112,7 +112,7 @@ it('keeps no answer for a filing that was refused, so it can be sent again', fun
     DB::beginTransaction();
     aikFile(['woreda_id' => '00000000-0000-4000-8000-000000000001'] + AIK_FILING)->assertUnprocessable();
     DB::rollBack();
-    expect(Cache::get('sent-once:done:api-filing:'.hash('sha256', AIK_KEY)))->toBeNull();
+    expect(Cache::get('sent-once:done:api-filing:'.hash('sha256', AIK_RETRY)))->toBeNull();
 
     aikFile()->assertCreated();
     expect(aikCases())->toBe($before + 1);
@@ -120,7 +120,7 @@ it('keeps no answer for a filing that was refused, so it can be sent again', fun
 
 it('says still filing while the first try holds the key, and files nothing', function () {
     config(['gms.sent_once_wait_seconds' => 1]);
-    $held = Cache::lock('sent-once:lock:api-filing:'.hash('sha256', AIK_KEY), 60);
+    $held = Cache::lock('sent-once:lock:api-filing:'.hash('sha256', AIK_RETRY), 60);
     expect($held->get())->toBeTrue();
 
     $before = aikCases();
@@ -136,7 +136,7 @@ it('says still filing while the first try holds the key, and files nothing', fun
 it('keeps the answer encrypted, without the receipt or the PIN in the clear', function () {
     $receipt = aikFile()->assertCreated()->json('receipt');
 
-    $stored = Cache::get('sent-once:done:api-filing:'.hash('sha256', AIK_KEY));
+    $stored = Cache::get('sent-once:done:api-filing:'.hash('sha256', AIK_RETRY));
     expect($stored)->toBeString()
         ->and($stored)->not->toContain($receipt)
         ->and($stored)->not->toContain(AIK_FILING['pin']);

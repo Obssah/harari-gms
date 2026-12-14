@@ -1,0 +1,6 @@
+# Findings checked by hand and found not to be secrets. One fingerprint per
+# line: commit:file:rule:line, with the reason above it.
+
+# A synthetic UUID used as an Idempotency-Key in a test (issue #932), renamed
+# in the next commit so that it no longer looks like a key to the scanner.
+111d745368bf3296bb26fd523575d0af197bcf6d:tests/Database/ApiIdempotentFilingTest.php:generic-api-key:15
