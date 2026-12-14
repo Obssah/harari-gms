@@ -4,6 +4,7 @@
 
 namespace App\Support\Health;
 
+use App\Support\Health\Checks\AudioToolCheck;
 use App\Support\Health\Checks\ClamdCheck;
 use App\Support\Health\Checks\ErrorLogCheck;
 use App\Support\Health\Checks\FailedJobsCheck;
@@ -31,7 +32,7 @@ final class HealthChecks
     /** Check names, in the order a health page shows them. */
     public const NAMES = [
         'database', 'cache', 'valkey', 'scheduler', 'queue', 'queue_backlog', 'failed_jobs',
-        'malware_scanner', 'pdf_tool', 'wal_archiving', 'storage', 'disk', 'errors', 'debug_mode', 'optimized',
+        'malware_scanner', 'pdf_tool', 'audio_tool', 'wal_archiving', 'storage', 'disk', 'errors', 'debug_mode', 'optimized',
     ];
 
     public static function register(): void
@@ -51,6 +52,7 @@ final class HealthChecks
             FailedJobsCheck::new()->name('failed_jobs'),
             ClamdCheck::new()->name('malware_scanner')->address($clamd)->if($clamd !== ''),
             PdfToolCheck::new()->name('pdf_tool')->binary(config()->string('gms.qpdf', 'qpdf'))->if($clamd !== ''),
+            AudioToolCheck::new()->name('audio_tool')->binary(config()->string('gms.ffmpeg', 'ffmpeg'))->if($clamd !== ''),
             WalArchivingCheck::new()->name('wal_archiving')->required(app()->isProduction()),
             StorageSizeCheck::new()->name('storage')
                 ->paths([storage_path('app'), storage_path('logs')])

@@ -7,6 +7,7 @@ use App\Adapters\Fayda\EsignetClient;
 use App\Adapters\Fayda\FakeFaydaClient;
 use App\Adapters\KeyManager\LocalKeyManager;
 use App\Adapters\MalwareScanner\ClamdScanner;
+use App\Adapters\MetadataStripper\FfmpegAudioStripper;
 use App\Adapters\MetadataStripper\GdMetadataStripper;
 use App\Adapters\MetadataStripper\MetadataStrippers;
 use App\Adapters\MetadataStripper\OfficeMetadataStripper;
@@ -56,11 +57,13 @@ final class PortServiceProvider extends ServiceProvider
             return new ClamdScanner($address);
         });
 
-        // Images by GD; DOCX and XLSX without their properties (TM-6.2).
+        // Images by GD; DOCX and XLSX without their properties (TM-6.2);
+        // sound re-encoded by FFmpeg (ADR-0038).
         $this->app->singleton(MetadataStripper::class, fn (): MetadataStripper => new MetadataStrippers(
             new GdMetadataStripper,
             new OfficeMetadataStripper,
             new QpdfMetadataStripper(config()->string('gms.qpdf', 'qpdf')),
+            new FfmpegAudioStripper(config()->string('gms.ffmpeg', 'ffmpeg')),
         ));
 
         // Fayda is optional (DPIA §4.2): unconfigured, isConfigured() is

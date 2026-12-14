@@ -8,7 +8,7 @@ use App\Ports\MetadataStripper;
 /**
  * Asks each stripper in turn and keeps the first safe copy: images by
  * GD, DOCX and XLSX by their package, PDFs by qpdf (ADR-0011 step 4;
- * TM-6.2).
+ * TM-6.2), sound by FFmpeg (ADR-0038).
  */
 final readonly class MetadataStrippers implements MetadataStripper
 {

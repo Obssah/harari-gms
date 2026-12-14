@@ -53,7 +53,7 @@ it('refuses other ZIPs, macro documents and broken archives', function (string $
 ]);
 
 it('lists exactly the types the database accepts', function () {
-    expect(EvidenceType::allowed())->toHaveCount(11);
+    expect(EvidenceType::allowed())->toHaveCount(12);
 });
 
 it('cleans file names', function (string $given, string $kept) {

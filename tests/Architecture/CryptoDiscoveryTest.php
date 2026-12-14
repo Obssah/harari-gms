@@ -58,6 +58,8 @@ const CDR_INVENTORY = [
     'app/Adapters/MetadataStripper/OfficeMetadataStripper.php' => ['random_bytes'],
     // Unique scratch file names for the PDF safe copy, not a secret (TM-6.2).
     'app/Adapters/MetadataStripper/QpdfMetadataStripper.php' => ['random_bytes'],
+    // Unique scratch file names for the cleaned sound copy, not a secret (ADR-0038).
+    'app/Adapters/MetadataStripper/FfmpegAudioStripper.php' => ['random_bytes'],
     // Receipt codes: a CSPRNG with a check character (DEV-1 control 1).
     'app/Domain/Intake/ReceiptCode.php' => ['random_int'],
     // The key that lets a form be sent twice and take effect once (A14; Q270).

@@ -16,6 +16,9 @@ final class EvidenceLimits
 
     public const MAX_FILENAME_LENGTH = 255;
 
+    /** A voice note plays for at most 5 minutes (ADR-0038 point 2; Q283). */
+    public const MAX_VOICE_NOTE_SECONDS = 300;
+
     /**
      * The name as the filer gave it, made safe to store and show: no path,
      * no control or bidi-override characters, at most 255 characters.

@@ -53,6 +53,14 @@ return [
     'qpdf' => env('GMS_QPDF', 'qpdf'),
 
     /*
+    | Worker only: the FFmpeg program that makes the cleaned Ogg/Opus copy of
+    | a sound file or voice note (ADR-0038; issue #968). It needs the libopus
+    | encoder. Not running, sound items stay pending until it does.
+    */
+
+    'ffmpeg' => env('GMS_FFMPEG', 'ffmpeg'),
+
+    /*
     | Sign-in with Fayda through eSignet (DPIA §4.2; citizen site, identified
     | filing only). Off until the issuer, client id and key are set. The
     | private key is a PEM file outside the repository. adapter "fake" is

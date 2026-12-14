@@ -2991,3 +2991,12 @@ Migration `2026_12_10_018900_take_voice_notes_only_when_on.php` (screen A11; ADR
 - `App\Actions\Citizen\AddEvidence` turns the refusal into `EvidenceRefused` with no database cause, so `POST /api/v1/cases/{id}/evidence` answers 422 on `file`, as for a type it does not accept.
 
 `tests/Database/VoiceNoteFlagTest.php` covers it. `down()` puts the function of `2026_12_10_016000` back.
+
+## Voice notes part a: WebM and the cleaned copy (issue #968)
+Migration `2026_12_10_019000_keep_voice_note_copies.php` (screens A11, A16; ADR-0038 points 3 and 4; Q283).
+
+- **`evidence.evidence_items.mime_type`** also takes `audio/webm`. `App\Domain\Evidence\EvidenceType` gives it only to a WebM whose track list, read before any media, holds one track of Opus audio; libmagic calls every WebM `video/webm`, and video WebM stays refused.
+- **`safe_mime_type`** also takes `audio/ogg`: the cleaned copy that `App\Adapters\MetadataStripper\FfmpegAudioStripper` makes on the worker of every clean MP3, M4A, Ogg or WebM sound. FFmpeg reads only the detected container from a scratch file, keeps the first audio stream and writes Ogg/Opus, mono, 16 kHz, 24 kbit/s, with no tags, chapters, picture or encoder name. When FFmpeg does not run, the scan throws `ScannerUnavailable` and the item stays pending; the health check `audio_tool` (worker host only) fails.
+- **`evidence.scan_input`** also returns `kind`. `App\Actions\Evidence\ScanEvidence` quarantines a clean voice note with the finding `GMS.VoiceNote.NotAudio` when it gets no sound copy, or `GMS.VoiceNote.TooLong` when the copy plays for more than 300 seconds (`EvidenceLimits::MAX_VOICE_NOTE_SECONDS`). A sound file of kind `file` has no length limit. Only `gms_worker` may execute the function; PUBLIC may not.
+
+`tests/Database/VoiceNoteCopyTest.php` and `tests/Feature/Health/HealthChecksTest.php` cover it; they make synthetic tones with FFmpeg, which CI now installs. `down()` puts back the function without `kind` and the two checks.

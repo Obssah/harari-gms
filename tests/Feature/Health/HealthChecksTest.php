@@ -2,6 +2,7 @@
 
 /* Ported from obssa/harari-pp-portal@6af9413b6fc4ceeb35a81f5b16f3ee4ffe316f53:tests/Feature/Health/HealthChecksTest.php. Changes: results read from the cache store instead of a history table; failed jobs logged through a file failed-job store and the backlog read from a stand-in queue, since the GMS queue is Valkey; adds the ClamAV, error-log, configuration and schedule tests; drops the mail, notification and health-page tests (not in issue #102). */
 
+use App\Support\Health\Checks\AudioToolCheck;
 use App\Support\Health\Checks\ClamdCheck;
 use App\Support\Health\Checks\ErrorLogCheck;
 use App\Support\Health\Checks\FailedJobsCheck;
@@ -63,6 +64,7 @@ it('runs the checks and keeps the latest results in the cache', function () {
         ->and($status('scheduler'))->toBe('failed')
         ->and($status('malware_scanner'))->toBe('skipped')
         ->and($status('pdf_tool'))->toBe('skipped')
+        ->and($status('audio_tool'))->toBe('skipped')
         ->and($status('valkey'))->toBe('skipped')
         ->and($status('optimized'))->toBe('skipped');
 });
@@ -269,4 +271,36 @@ it('reads the archiver of the database it runs against', function () {
     expect($result->meta['mode'])->toBe($mode)
         ->and($mode !== 'off' || $result->status->value === 'ok')->toBeTrue()
         ->and($mode !== 'off' || WalArchivingCheck::new()->required()->run()->status->value === 'failed')->toBeTrue();
+});
+
+it('tells whether FFmpeg runs with the libopus encoder, on the worker host only (ADR-0038; issue #968)', function () {
+    $dir = healthTempDir('ffmpeg');
+    $fake = function (string $name, string $body) use ($dir): string {
+        file_put_contents("{$dir}/{$name}", "#!/bin/sh\n{$body}\n");
+        chmod("{$dir}/{$name}", 0755);
+
+        return "{$dir}/{$name}";
+    };
+
+    $installed = AudioToolCheck::new()->run();
+    $noOpus = AudioToolCheck::new()->binary($fake('no-opus', "echo ' A....D aac   AAC (Advanced Audio Coding)'"))->run();
+    $broken = AudioToolCheck::new()->binary($fake('broken', "echo ' A....D libopus  libopus Opus'; exit 1"))->run();
+
+    expect($installed)->status->value->toBe('ok')->getShortSummary()->toBe('libopus')
+        ->and($noOpus)->status->value->toBe('failed')->getShortSummary()->toBe('no libopus')
+        ->and($noOpus->getNotificationMessage())->toBe('FFmpeg has no libopus encoder, so sound files and voice notes stay pending.')
+        ->and($broken)->status->value->toBe('failed')->getShortSummary()->toBe('missing')
+        ->and(AudioToolCheck::new()->binary("{$dir}/none")->run())->status->value->toBe('failed')->getShortSummary()->toBe('missing');
+
+    config(['gms.clamd' => '', 'gms.ffmpeg' => '/nowhere/ffmpeg']);
+    Health::clearChecks();
+    HealthChecks::register();
+    expect(Health::registeredChecks()->first(fn ($c): bool => $c->getName() === 'audio_tool')->shouldRun())->toBeFalse();
+
+    config(['gms.clamd' => 'unix:///nowhere/clamd.sock']);
+    Health::clearChecks();
+    HealthChecks::register();
+    $check = Health::registeredChecks()->first(fn ($c): bool => $c->getName() === 'audio_tool');
+    expect($check->shouldRun())->toBeTrue()
+        ->and($check->run())->status->value->toBe('failed')->getShortSummary()->toBe('missing');
 });

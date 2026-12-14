@@ -2,6 +2,8 @@
 
 namespace App\Actions\Evidence;
 
+use App\Domain\Evidence\EvidenceKind;
+use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Evidence\EvidenceMissing;
 use App\Domain\Evidence\EvidenceNotFound;
 use App\Domain\Evidence\EvidenceNotReady;
@@ -29,8 +31,11 @@ use Throwable;
  * 3. The scanner gives its verdict. No verdict (ScannerUnavailable): the
  *    item stays pending, and the scan is retried.
  * 4. A clean image, DOCX, XLSX or PDF gets a safe copy without metadata
- *    (TM-6.2), encrypted under its own data key and stored in the
- *    evidence area.
+ *    (TM-6.2), and a clean sound file a cleaned Ogg/Opus copy (ADR-0038),
+ *    encrypted under its own data key and stored in the evidence area.
+ *    A voice note that gets no sound copy, or whose copy plays for more
+ *    than 5 minutes, is refused (quarantined) with a finding, like a file
+ *    that does not match its hash (ADR-0038 point 4; Q283; issue #968).
  * 5. evidence.record_scan records it all, with custody and audit events,
  *    and a clean original moves out of quarantine. If recording fails, the
  *    safe copy is deleted again; the move is safe to retry.
@@ -42,6 +47,10 @@ final class ScanEvidence
     public const FINDING_UNDECRYPTABLE = 'GMS.Integrity.Undecryptable';
 
     public const FINDING_HASH_MISMATCH = 'GMS.Integrity.HashMismatch';
+
+    public const FINDING_VOICE_NOT_AUDIO = 'GMS.VoiceNote.NotAudio';
+
+    public const FINDING_VOICE_TOO_LONG = 'GMS.VoiceNote.TooLong';
 
     public function __construct(
         private readonly EvidenceStore $store,
@@ -55,9 +64,9 @@ final class ScanEvidence
      */
     public function handle(string $evidenceId): ScanVerdict
     {
-        /** @var object{object_key: string, wrapped_dek: string, mime_type: string, sha256: string} $input */
+        /** @var object{object_key: string, wrapped_dek: string, mime_type: string, sha256: string, kind: string} $input */
         $input = $this->query(fn (): object => DB::transaction(fn (): object => DB::selectOne(
-            "SELECT object_key, wrapped_dek, mime_type, encode(sha256, 'hex') AS sha256 FROM evidence.scan_input(?::uuid)",
+            "SELECT object_key, wrapped_dek, mime_type, encode(sha256, 'hex') AS sha256, kind FROM evidence.scan_input(?::uuid)",
             [$evidenceId],
         )));
 
@@ -73,6 +82,15 @@ final class ScanEvidence
         }
 
         $safe = $verdict->clean && $bytes !== null ? $this->stripper->safeCopy($bytes, $input->mime_type) : null;
+
+        if ($verdict->clean && $input->kind === EvidenceKind::VoiceNote->value) {
+            $refusal = self::voiceNoteRefusal($safe);
+            if ($refusal !== null) {
+                $verdict = ScanVerdict::infected($refusal);
+                $safe = null;
+            }
+        }
+
         $sealed = $safe !== null ? $this->storeSafeCopy($safe) : null;
 
         try {
@@ -97,6 +115,16 @@ final class ScanEvidence
         }
 
         return $verdict;
+    }
+
+    /** Why a clean voice note is refused, or null when its cleaned copy is sound of at most 5 minutes. */
+    private static function voiceNoteRefusal(?SafeCopy $safe): ?string
+    {
+        return match (true) {
+            $safe === null || $safe->seconds === null || $safe->mimeType !== 'audio/ogg' => self::FINDING_VOICE_NOT_AUDIO,
+            $safe->seconds > EvidenceLimits::MAX_VOICE_NOTE_SECONDS => self::FINDING_VOICE_TOO_LONG,
+            default => null,
+        };
     }
 
     /**
