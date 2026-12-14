@@ -370,6 +370,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '404':
+          description: |
+            The statistics are not published: the D13 flag
+            `public.statistics` is off, as it is at launch (issue #965; Q93,
+            Q285). Not cached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /stories:
     get:

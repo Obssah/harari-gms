@@ -87,7 +87,17 @@ function tppGet(string $uri): TestResponse
     return test()->asRole('gms_citizen', null, fn (): TestResponse => test()->get($uri));
 }
 
+/** Turns public.statistics on, as an administrator does in D13: the flag is off at launch (Q93). */
+function tppFlagOn(): void
+{
+    DB::update(
+        "UPDATE config.feature_flags SET enabled = true, changed_by = ?, changed_at = now() WHERE key = 'public.statistics'",
+        [test()->staff('Administrator Tpp')],
+    );
+}
+
 beforeEach(function () {
+    tppFlagOn();
     $this->granter = $this->staff('Granter Tpp');
     $this->approver = $this->staff('Approver Tpp');
     $this->office = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-TPP', 'Synthetic land office') RETURNING id");

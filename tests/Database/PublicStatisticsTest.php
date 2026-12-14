@@ -80,7 +80,17 @@ function pstGet(string $uri): TestResponse
     return test()->asRole('gms_citizen', null, fn (): TestResponse => test()->getJson($uri));
 }
 
+/** Turns public.statistics on, as an administrator does in D13: the flag is off at launch (Q93). */
+function pstFlagOn(): void
+{
+    DB::update(
+        "UPDATE config.feature_flags SET enabled = true, changed_by = ?, changed_at = now() WHERE key = 'public.statistics'",
+        [test()->staff('Administrator Pst')],
+    );
+}
+
 beforeEach(function () {
+    pstFlagOn();
     DB::statement('DELETE FROM analytics.case_facts');
     DB::statement('DELETE FROM analytics.facts_built');
     // The facts of March 2026 are complete: built just after it ended, in Addis Ababa.

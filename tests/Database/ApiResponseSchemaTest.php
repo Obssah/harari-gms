@@ -161,7 +161,17 @@ function arsAnswer(string $path, string $method, TestResponse $response): array
     return arsCheck($schema, json_decode($body, true, flags: JSON_THROW_ON_ERROR), $where);
 }
 
+/** Turns public.statistics on, as an administrator does in D13: the flag is off at launch (Q93). */
+function arsFlagOn(): void
+{
+    DB::update(
+        "UPDATE config.feature_flags SET enabled = true, changed_by = ?, changed_at = now() WHERE key = 'public.statistics'",
+        [test()->staff('Administrator Ars')],
+    );
+}
+
 beforeEach(function () {
+    arsFlagOn();
     DB::beginTransaction();
     DB::statement('SET LOCAL ROLE gms_citizen');
 
