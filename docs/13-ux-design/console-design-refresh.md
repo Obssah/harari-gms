@@ -50,7 +50,7 @@ Checked by the WCAG formula.
 Every 600 shade but warning keeps white text at 4.5:1 or better (red 7.48, green 6.52, sky 7.00, gray 6.78); warning buttons use gold-500 with dark text (9.35), as the citizen site's gold button.
 
 ## Part 2: the custom pages (issue #1004)
-The consoles' 18 own page views (`resources/views/filament/pages`: My work, queues, search, the case page, the notification centre, the executive dashboard, office scorecards, desk filing and the others built on `<x-filament::section>`) are written in Blade with Tailwind class names: `grid`, `sm:grid-cols-2`, `text-sm`, `sr-only`, `border`, `space-y-4` and so on. Filament's prebuilt CSS ships none of these utilities, so until now those pages had no layout at all: the case page's facts ran down the page as one column of bare text, and tables had no rules.
+The consoles' 50 own page views (18 staff views in `resources/views/filament/pages`, such as My work, queues, search, the case page, the notification centre and the executive dashboard; 32 admin views in `resources/views/filament/admin/pages`, such as system health, audit integrity, the translation editor and SLA policies; all built on `<x-filament::section>`) are written in Blade with Tailwind class names: `grid`, `sm:grid-cols-2`, `text-sm`, `sr-only`, `border`, `space-y-4` and so on. Filament's prebuilt CSS ships none of these utilities, so until now those pages had no layout at all: the case page's facts ran down the page as one column of bare text, and tables had no rules.
 
 | Part | Change |
 |---|---|
