@@ -134,7 +134,7 @@ it('installs packages only as the lockfiles say', function () {
         ->and($commands)->not->toMatch('/\byarn\b|\bpnpm\b/');
 });
 
-it('takes every action at a version tag or a full commit, never a branch', function () {
+it('takes every outside action at a full commit, never a tag or a branch (issue #1046)', function () {
     $refs = [];
     foreach (wscWorkflows() as $file => $workflow) {
         foreach ((array) ($workflow['jobs'] ?? []) as $name => $job) {
@@ -151,9 +151,25 @@ it('takes every action at a version tag or a full commit, never a branch', funct
 
     expect($refs)->not->toBeEmpty();
     foreach ($refs as $ref) {
-        expect(str_starts_with($ref, './') || preg_match('/^[\w.-]+\/[\w.\/-]+@(v\d+(\.\d+){0,2}|[0-9a-f]{40})$/', $ref) === 1)
-            ->toBeTrue("{$ref} is not pinned to a version tag or a full commit");
+        expect(str_starts_with($ref, './') || preg_match('/^[\w.-]+\/[\w.\/-]+@[0-9a-f]{40}$/', $ref) === 1)
+            ->toBeTrue("{$ref} is not pinned to a full commit");
     }
+});
+
+it('names the version beside every pinned commit, so a reader and Dependabot can see it', function () {
+    $pinned = 0;
+    foreach (glob(dirname(__DIR__, 2).'/.github/workflows/*.yml') ?: [] as $file) {
+        foreach (file($file, FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+            if (preg_match('/^\s*(-\s+)?uses:\s+[\w.-]+\/[\w.\/-]+@[0-9a-f]{40}\b/', $line) !== 1) {
+                continue;
+            }
+            $pinned++;
+            expect(preg_match('/@[0-9a-f]{40} # v\d+(\.\d+){0,2}$/', $line))
+                ->toBe(1, basename($file).": {$line} has no '# vN' version comment");
+        }
+    }
+
+    expect($pinned)->toBeGreaterThan(0);
 });
 
 it('pipes nothing it downloads into a shell', function () {
