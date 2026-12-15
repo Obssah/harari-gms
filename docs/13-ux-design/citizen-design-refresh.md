@@ -127,3 +127,26 @@ On all three pages, "See also" is two tiles with an icon and one line on what ea
 
 ### New texts
 `stats.eyebrow`, `stats.glance`, `stats.blurb.statistics`, `stats.blurb.stories` and `stats.blurb.open_data` in English and Amharic; Afaan Oromoo and Harari empty for the translators. A new `chart` icon marks the statistics page.
+
+## Part 6: account pages (issue #996)
+The pages for a citizen who filed under their name and phone number. What each page does, and what it never shows (no phone number, no token), is unchanged.
+
+| Page | Change |
+|---|---|
+| Sign in (A05) | A raised white card on the teal band, with a phone icon for the number step and a key icon for the code step. "Filed without your name?" is a strip with a mask icon and the link to open a grievance with its receipt. The code is typed in a large, spaced field. "Sign in with Fayda", when offered, is its own panel with a key icon. |
+| On the way to Fayda (A05) | The same card with a key icon; the 10-minute warning is a strip with a lock icon. |
+| My grievances (A25) | A header band with a "Your account" label. Each grievance is a card with its reference in a fixed-width font, its stage as a pill (green once a decision is made or it is closed) and an "Open" button. "File a new grievance under your name" is a gold tile and "Your name and where you are signed in" a white one. Sign out sits in its own dashed row with its reminder. |
+| Your name and sign-ins (A25, A26) | A header band with the same label and one line on what the page holds. The name and the sign-ins are each a card with an icon. Each sign-in is a row with a device icon, and this browser's row is tinted. The save and remove buttons sit side by side. |
+
+The tested markup (the forms and their fields, the data attributes, the sign-in rows and their links) is unchanged. Print hides the icons, the tiles and the sign-out row.
+
+### Contrast of the new text colours
+| Text | On | Ratio |
+|---|---|---|
+| `#0B5E63` (stage pill) | `#DCF1EF` | 6.39:1 |
+| `#246B30` (decision made or closed pill) | `#E3F3E5` | 5.66:1 |
+| `#1B2629` (this browser's row) | `#DCF1EF` | 13.18:1 |
+| `#4D5E63` (hint in this browser's row) | `#DCF1EF` | 5.77:1 |
+
+### New texts
+`account.eyebrow` and `account.details.lead` in English and Amharic; Afaan Oromoo and Harari empty for the translators.

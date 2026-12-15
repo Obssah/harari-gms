@@ -857,5 +857,7 @@
     "stats.glance": "",
     "stats.blurb.statistics": "",
     "stats.blurb.stories": "",
-    "stats.blurb.open_data": ""
+    "stats.blurb.open_data": "",
+    "account.eyebrow": "",
+    "account.details.lead": ""
 }

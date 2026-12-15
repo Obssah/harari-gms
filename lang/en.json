@@ -857,5 +857,7 @@
     "stats.glance": "Last month at a glance: :month",
     "stats.blurb.statistics": "Grievances filed and closed, and how fast, month by month.",
     "stats.blurb.stories": "What people raised and what changed because of it.",
-    "stats.blurb.open_data": "Each month's figures as files to download and reuse."
+    "stats.blurb.open_data": "Each month's figures as files to download and reuse.",
+    "account.eyebrow": "Your account",
+    "account.details.lead": "The name officers see on grievances you file under your name, and the phones and browsers where you are signed in."
 }

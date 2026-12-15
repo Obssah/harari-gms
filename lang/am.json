@@ -857,5 +857,7 @@
     "stats.glance": "ያለፈው ወር በአጭሩ፦ :month",
     "stats.blurb.statistics": "በየወሩ የቀረቡና የተዘጉ አቤቱታዎች፣ እና በምን ያህል ፍጥነት።",
     "stats.blurb.stories": "ሰዎች ያነሱት ጉዳይ እና በዚህ ምክንያት የተለወጠው።",
-    "stats.blurb.open_data": "የእያንዳንዱ ወር አሃዞች ለማውረድና እንደገና ለመጠቀም በፋይል።"
+    "stats.blurb.open_data": "የእያንዳንዱ ወር አሃዞች ለማውረድና እንደገና ለመጠቀም በፋይል።",
+    "account.eyebrow": "የእርስዎ መለያ",
+    "account.details.lead": "በስምዎ ባቀረቧቸው አቤቱታዎች ላይ ኃላፊዎች የሚያዩት ስም፣ እና የገቡባቸው ስልኮችና አሳሾች።"
 }

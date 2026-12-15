@@ -1,6 +1,7 @@
-{{-- Screen A05: sign in with a phone code (issue #884; Q145, Q147, Q257), or with Fayda when it is set up (issue #888; Q259). The number is never put back into the form. --}}
-<x-citizen.layout :title="__('account.sign_in.title')">
-    <div class="wrap narrow">
+{{-- Screen A05: sign in with a phone code (issue #884; Q145, Q147, Q257), or with Fayda when it is set up (issue #888; Q259). The number is never put back into the form. A raised card on the band, the code in a large field and Fayda in its own panel (design refresh, issue #996). --}}
+<x-citizen.layout :title="__('account.sign_in.title')" :band="true">
+    <div class="wrap narrow auth-card">
+        <span class="card-icon"><x-citizen.icon :name="$step === 'phone' ? 'phone' : 'key'" /></span>
         <h1>{{ __('account.sign_in.title') }}</h1>
         @if (session('status'))
             <p class="notice notice-ok" role="status" data-account="signed-out">{{ session('status') }}</p>
@@ -14,7 +15,7 @@
         @endif
         @if ($step === 'phone')
             <p>{{ __('account.sign_in.lead') }}</p>
-            <p class="hint">{{ __('account.sign_in.anonymous_hint') }} <a href="{{ route('citizen.track') }}">{{ __('account.sign_in.track_link') }}</a></p>
+            <p class="hint auth-strip"><span class="auth-strip-icon"><x-citizen.icon name="mask" /></span><span>{{ __('account.sign_in.anonymous_hint') }} <a href="{{ route('citizen.track') }}">{{ __('account.sign_in.track_link') }}</a></span></p>
             <form class="form" method="post" action="{{ route('citizen.sign-in.start') }}" data-account="phone-form" @if ($checkNeeded) data-proof-of-work="{{ url('api/v1/challenge') }}" @endif>
                 @csrf
                 <div class="field">
@@ -32,7 +33,10 @@
             @endif
             @if ($faydaOffered)
                 <div class="fayda" data-account="fayda">
-                    <h2>{{ __('account.fayda.title') }}</h2>
+                    <div class="kind-head">
+                        <span class="kind-icon"><x-citizen.icon name="key" /></span>
+                        <h2>{{ __('account.fayda.title') }}</h2>
+                    </div>
                     <p>{{ __('account.fayda.lead') }}</p>
                     <form class="form" method="post" action="{{ route('citizen.sign-in.fayda.start') }}" data-account="fayda-form">
                         @csrf
@@ -50,11 +54,11 @@
                 @csrf
                 <div class="field">
                     <label for="code">{{ __('account.sign_in.code') }}</label>
-                    <input id="code" name="code" type="text" required maxlength="16" inputmode="numeric" autocomplete="one-time-code" @error('code') aria-invalid="true" @enderror>
+                    <input class="code-input" id="code" name="code" type="text" required maxlength="16" inputmode="numeric" autocomplete="one-time-code" @error('code') aria-invalid="true" @enderror>
                 </div>
                 <button class="button" type="submit">{{ __('account.sign_in.sign_in') }}</button>
             </form>
-            <p><a href="{{ route('citizen.sign-in') }}">{{ __('account.sign_in.new_code') }}</a></p>
+            <p class="auth-again"><a href="{{ route('citizen.sign-in') }}">{{ __('account.sign_in.new_code') }}</a></p>
         @endif
     </div>
 </x-citizen.layout>

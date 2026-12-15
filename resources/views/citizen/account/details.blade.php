@@ -1,12 +1,21 @@
-{{-- Screens A25, A26: the name on the account and its sign-ins (issue #890; Q151, Q147, Q260). No token or phone number is shown. --}}
+{{-- Screens A25, A26: the name on the account and its sign-ins (issue #890; Q151, Q147, Q260). No token or phone number is shown. Header band, the name and the sign-ins each in a card, each sign-in as a row with a device icon (design refresh, issue #996). --}}
 <x-citizen.layout :title="__('account.details.title')">
-    <div class="wrap narrow">
-        <h1>{{ __('account.details.title') }}</h1>
+    <div class="page-head">
+        <div class="wrap">
+            <p class="eyebrow">{{ __('account.eyebrow') }}</p>
+            <h1>{{ __('account.details.title') }}</h1>
+            <p class="page-lead">{{ __('account.details.lead') }}</p>
+        </div>
+    </div>
+    <div class="wrap page-body">
         @if (session('status'))
             <p class="notice notice-ok" role="status" data-account="status">{{ session('status') }}</p>
         @endif
-        <div class="account-name" id="name" data-account="name">
-            <h2>{{ __('account.details.name') }}</h2>
+        <div class="account-name account-card" id="name" data-account="name">
+            <div class="kind-head">
+                <span class="kind-icon"><x-citizen.icon name="people" /></span>
+                <h2>{{ __('account.details.name') }}</h2>
+            </div>
             <p class="hint">{{ __('account.details.name_hint') }}</p>
             @if ($name === null)
                 <p data-account="no-name">{{ __('account.details.no_name') }}</p>
@@ -26,14 +35,20 @@
                 @endif
             </form>
         </div>
-        <div class="sign-ins" id="sign-ins" data-account="sign-ins">
-            <h2>{{ __('account.details.sign_ins') }}</h2>
+        <div class="sign-ins account-card" id="sign-ins" data-account="sign-ins">
+            <div class="kind-head">
+                <span class="kind-icon"><x-citizen.icon name="lock" /></span>
+                <h2>{{ __('account.details.sign_ins') }}</h2>
+            </div>
             <p class="hint">{{ __('account.details.sign_ins_hint') }}</p>
-            <ol class="my-cases">
+            <ol class="my-cases sign-in-rows">
                 @foreach ($signIns as $signIn)
                     <li data-sign-in="{{ $signIn['current'] ? 'current' : 'other' }}">
-                        <p><strong>{{ $signIn['current'] ? __('account.details.this_browser') : __('account.details.elsewhere') }}</strong></p>
-                        <p class="hint">{{ __('account.details.started', ['date' => $signIn['started']]) }} · {{ __('account.details.used', ['date' => $signIn['used']]) }} · {{ __('account.details.ends', ['date' => $signIn['ends']]) }}</p>
+                        <span class="hand-icon"><x-citizen.icon :name="$signIn['current'] ? 'laptop' : 'phone'" /></span>
+                        <div class="sign-in-text">
+                            <p><strong>{{ $signIn['current'] ? __('account.details.this_browser') : __('account.details.elsewhere') }}</strong></p>
+                            <p class="hint">{{ __('account.details.started', ['date' => $signIn['started']]) }} · {{ __('account.details.used', ['date' => $signIn['used']]) }} · {{ __('account.details.ends', ['date' => $signIn['ends']]) }}</p>
+                        </div>
                         @unless ($signIn['current'])
                             <form method="post" action="{{ route('citizen.account.sign-ins.end', ['signIn' => $signIn['id']]) }}">
                                 @csrf
@@ -44,6 +59,6 @@
                 @endforeach
             </ol>
         </div>
-        <p><a href="{{ route('citizen.account') }}">{{ __('account.details.back') }}</a></p>
+        <p class="account-back"><a href="{{ route('citizen.account') }}">{{ __('account.details.back') }}</a></p>
     </div>
 </x-citizen.layout>

@@ -891,6 +891,59 @@ main.has-band::after { inset: 0 0 auto 0; height: 15rem; z-index: -1; }
   .more-tiles { display: none; }
 }
 
+/* ------------------------------------------------------------------
+ * Account pages (design refresh, issue #996): sign in and Fayda as a
+ * raised card on the band, the code in a large spaced field, My
+ * grievances as cards with the stage as a pill, and the name and the
+ * sign-ins each in a card.
+ * ------------------------------------------------------------------ */
+.auth-strip { display: flex; align-items: flex-start; gap: var(--s3); margin: 0 0 var(--s5); padding: var(--s3) var(--s4); background: var(--surface-2); border-radius: var(--r-lg); color: var(--ink); }
+.auth-strip-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--teal-100); color: var(--primary); }
+.auth-strip-icon .icon { width: 18px; height: 18px; }
+.auth-strip a { font-weight: 600; }
+.auth-card .form { margin-bottom: var(--s4); }
+.auth-card .form .button { justify-self: start; }
+.auth-again { margin: 0; }
+.field .code-input { font-size: 1.75rem; font-weight: 700; letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; max-width: 16rem; }
+.auth-card .fayda { margin: var(--s5) 0 0; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); }
+.auth-card .fayda .form { margin: var(--s3) 0 0; }
+.case-cards { gap: var(--s3); }
+.case-cards > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); padding: var(--s4) var(--s5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-2); }
+.case-card-text { flex: 1 1 14rem; min-width: 0; }
+.case-cards p { margin: 0; }
+.case-ref { font-family: ui-monospace, monospace; font-size: var(--fs-lg); letter-spacing: .04em; overflow-wrap: anywhere; }
+.case-cards .stage-name { display: inline-block; margin: var(--s1) 0; padding: 2px 12px; border-radius: var(--r-pill); background: var(--teal-100); color: var(--primary); font-size: var(--fs-sm); }
+.case-cards li[data-stage="decision_made"] .stage-name, .case-cards li[data-stage="closed"] .stage-name { background: var(--green-100); color: var(--green-700); }
+.case-cards form { margin: 0; }
+.account-tiles { margin: var(--s5) 0; }
+.account-tiles li { align-items: center; }
+.sign-out-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s4); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
+.sign-out-row .hint { flex: 1 1 14rem; }
+.sign-out-row form { margin: 0; }
+.account-card { margin: 0 0 var(--s5); padding: var(--s5); background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-2); }
+.account-card > .hint { margin-bottom: var(--s4); }
+.account-card .form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-bottom: 0; }
+.account-card .form .field { flex: 1 1 100%; }
+.account-name.account-card .button { margin: 0; }
+.sign-in-rows { margin: 0; gap: var(--s2); }
+.sign-in-rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-lg); }
+.sign-in-rows > li[data-sign-in="current"] { border-color: var(--primary); background: var(--teal-100); }
+.sign-in-text { flex: 1 1 14rem; min-width: 0; }
+.sign-in-rows p { margin: 0; }
+.sign-in-rows form { margin: 0; }
+.account-back { margin: 0; }
+@media (max-width: 40rem) {
+  .account-card, .case-cards > li { padding: var(--s4); }
+  .field .code-input { max-width: none; }
+}
+@media (prefers-color-scheme: dark) {
+  .case-cards > li, .account-card { box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .35); }
+}
+@media print {
+  .auth-strip-icon, .sign-out-row, .account-tiles { display: none; }
+  .case-cards > li, .account-card { box-shadow: none; }
+}
+
 @media (prefers-color-scheme: dark) {
   .task { box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .35); }
   .task[data-task="file"] .task-icon { color: #2B1D00; }
