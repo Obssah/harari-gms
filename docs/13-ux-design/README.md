@@ -49,3 +49,4 @@ To rebuild the Harari kit after adding strings: `npm run i18n-kit`. To rebuild t
 - All data is synthetic. Phone numbers, contacts and SLA targets are placeholders (see `../00-open-questions.md`).
 - **USSD is out of scope** and appears nowhere.
 - Citizen site design refresh (issue #986): [`citizen-design-refresh.md`](citizen-design-refresh.md).
+- Staff and admin consoles design refresh (issue #1002): [`console-design-refresh.md`](console-design-refresh.md).

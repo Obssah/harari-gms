@@ -27,6 +27,7 @@ use App\Filament\Pages\ScheduledReportsPage;
 use App\Filament\Pages\SearchPage;
 use App\Filament\Pages\TranslationRequestsPage;
 use App\Filament\Pages\UnsealPage;
+use App\Filament\Support\ConsoleTheme;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\AuditDeniedStaffRequests;
 use App\Http\Middleware\AuthenticateStaff;
@@ -35,14 +36,12 @@ use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SetStaffContext;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -68,7 +67,8 @@ final class StaffPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        // The Jugol look shared by both consoles: palette, Noto fonts, the site's mark, console.css.
+        return ConsoleTheme::apply($panel, 'staff')
             ->default()
             ->id('staff')
             ->path('')
@@ -77,11 +77,6 @@ final class StaffPanelProvider extends PanelProvider
             ->routes(fn () => Route::get('invitation/{token}', AcceptInvitation::class)->name('invitation'))
             ->profile(EditProfile::class, isSimple: false)
             ->brandName('Harari GMS')
-            ->colors([
-                // teal-700 of the Jugol palette (docs/13-ux-design/design-tokens.json).
-                'primary' => Color::hex('#0B5E63'),
-            ])
-            ->font('system-ui', provider: LocalFontProvider::class)
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             // Threat model §6.3 (TM-5.2): no global search, database notifications or broadcasts; staff search on C04.
             ->globalSearch(false)
