@@ -861,5 +861,7 @@
     "account.eyebrow": "Your account",
     "account.details.lead": "The name officers see on grievances you file under your name, and the phones and browsers where you are signed in.",
     "letters.check.code": "Code on the letter",
-    "site.error.next": "What you can do now"
+    "site.error.next": "What you can do now",
+    "sms.reply.help": "Harari GMS: call :hotline, or file and follow a grievance at :site",
+    "sms.reply.help_site": "Harari GMS: file and follow a grievance at :site"
 }

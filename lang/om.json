@@ -861,5 +861,7 @@
     "account.eyebrow": "",
     "account.details.lead": "",
     "letters.check.code": "",
-    "site.error.next": ""
+    "site.error.next": "",
+    "sms.reply.help": "",
+    "sms.reply.help_site": ""
 }

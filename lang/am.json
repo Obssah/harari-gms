@@ -861,5 +861,7 @@
     "account.eyebrow": "የእርስዎ መለያ",
     "account.details.lead": "በስምዎ ባቀረቧቸው አቤቱታዎች ላይ ኃላፊዎች የሚያዩት ስም፣ እና የገቡባቸው ስልኮችና አሳሾች።",
     "letters.check.code": "በደብዳቤው ላይ ያለው ኮድ",
-    "site.error.next": "አሁን ማድረግ የሚችሉት"
+    "site.error.next": "አሁን ማድረግ የሚችሉት",
+    "sms.reply.help": "የሐረሪ ቅሬታ፦ በ:hotline ይደውሉ ወይም :site ላይ ያቅርቡ",
+    "sms.reply.help_site": "የሐረሪ ቅሬታ፦ ቅሬታዎን :site ላይ ያቅርቡና ይከታተሉ"
 }

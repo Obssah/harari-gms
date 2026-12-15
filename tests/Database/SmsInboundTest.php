@@ -1,11 +1,19 @@
 <?php
 
 use App\Actions\Citizen\CitizenFlags;
+use App\Actions\Messaging\SendSmsReplies;
+use App\Actions\Sms\QueueSmsReply;
 use App\Actions\Sms\ReceiveSms;
+use App\Adapters\NoticeGateway\FakeNoticeGateway;
 use App\Adapters\SmsGateway\FakeSmsGateway;
+use App\Domain\Messaging\ChannelPaused;
 use App\Domain\Sms\InboundSms;
+use App\Domain\Sms\SmsKeyword;
 use App\Ports\KeyManager;
 use App\Support\Messaging\InboundSmsGateway;
+use App\Support\Messaging\NoticeGateways;
+use App\Support\Messaging\SmsReplyRenderer;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -55,8 +63,50 @@ function smsPost(string $body, array $headers): TestResponse
 }
 
 beforeEach(function () {
-    config(['gms.proof_of_work.mode' => 'always']);
+    config([
+        'gms.proof_of_work.mode' => 'always',
+        'gms.notice_gateways' => ['sms' => 'fake', 'email' => null],
+        'gms.notice_channels' => ['sms'],
+        'gms.citizen_host' => 'gms.example.et',
+        'app.locale' => 'en',
+    ]);
 });
+
+/** @return list<object{id: string, kind: string, locale: string, contact_enc: ?string, sent_at: ?string, given_up_at: ?string}> */
+function smsReplies(): array
+{
+    return DB::select('SELECT id, kind, locale, contact_enc, sent_at, given_up_at FROM messaging.sms_replies ORDER BY requested_at, id');
+}
+
+/** Runs $callback as $role in a savepoint that is kept, then goes back to the test's own role. */
+function smsAs(string $role, Closure $callback): mixed
+{
+    return DB::transaction(function () use ($role, $callback): mixed {
+        DB::statement("SET LOCAL ROLE {$role}");
+        try {
+            return $callback();
+        } finally {
+            DB::statement('RESET ROLE');
+        }
+    });
+}
+
+/** Posts one signed message as the citizen site. */
+function smsSend(string $text, string $id, string $from = '+251900000001'): void
+{
+    [$body, $headers] = smsBody($id, $from, $text);
+    smsAs('gms_citizen', fn () => smsPost($body, $headers)->assertNoContent());
+}
+
+function smsFakeGateway(): FakeNoticeGateway
+{
+    $gateway = app(NoticeGateways::class)->for('sms');
+    if (! $gateway instanceof FakeNoticeGateway) {
+        throw new RuntimeException('Not the fake gateway.');
+    }
+
+    return $gateway;
+}
 
 it('adds the flag off and unlocked, and lets the citizen site read it', function () {
     expect(DB::selectOne("SELECT enabled, locked FROM config.feature_flags WHERE key = 'channel.sms_inbound'"))
@@ -157,4 +207,131 @@ it('writes nothing of the body to the log and repeats none of it in an answer', 
     Log::shouldNotHaveReceived('error');
     expect(print_r(new InboundSms('msg-log-01', '+251900000003', 'ቅሬታ'), true))->not->toContain('251900000003')
         ->not->toContain('ቅሬታ');
+});
+
+/*
+| Part b1 (issue #1012; Q288, Q289): keywords, the help reply, sealed
+| replies and the per-number limits.
+*/
+
+it('reads the first word as a keyword, without regard to case or spaces', function () {
+    expect(SmsKeyword::of('help'))->toBe(SmsKeyword::Help)
+        ->and(SmsKeyword::of("  Status  ABCD 1234\n"))->toBe(SmsKeyword::Status)
+        ->and(SmsKeyword::of('gms'))->toBe(SmsKeyword::Gms)
+        ->and(SmsKeyword::of('Stop'))->toBe(SmsKeyword::Stop)
+        ->and(SmsKeyword::of('CALL me'))->toBe(SmsKeyword::Call)
+        ->and(SmsKeyword::of('helpme'))->toBeNull()
+        ->and(SmsKeyword::of(''))->toBeNull()
+        ->and(SmsKeyword::of('ቅሬታ'))->toBeNull();
+});
+
+it('answers HELP with a sealed reply in the default language, and other text at most once a day', function () {
+    smsOn();
+    smsGateway();
+
+    smsSend('HELP', 'b1-1');
+    smsSend('hello there', 'b1-2');
+    smsSend('STATUS ABC 123', 'b1-3');
+    smsSend('help', 'b1-4');
+    smsSend('HELP', 'b1-4'); // a replay
+    smsSend('hello', 'b1-5', '+251900000009');
+
+    $rows = smsReplies();
+    expect($rows)->toHaveCount(4)
+        ->and(array_unique(array_column($rows, 'kind')))->toBe(['help'])
+        ->and(array_unique(array_column($rows, 'locale')))->toBe(['en']);
+    foreach ($rows as $row) {
+        expect($row->contact_enc)->toStartWith('v1.')->not->toContain('251900000');
+    }
+});
+
+it('sends at most 10 replies a day to one number, and again the next day', function () {
+    smsOn();
+    smsGateway();
+
+    foreach (range(1, 12) as $i) {
+        smsSend('HELP', "b1-limit-{$i}");
+    }
+    expect(smsReplies())->toHaveCount(ReceiveSms::REPLIES_PER_DAY);
+
+    $this->travel(ReceiveSms::REPLAY_SECONDS + 1)->seconds();
+    smsSend('HELP', 'b1-limit-next');
+    expect(smsReplies())->toHaveCount(ReceiveSms::REPLIES_PER_DAY + 1);
+});
+
+it('queues no reply while the flag is off, and lets only the citizen site queue one', function () {
+    expect(fn () => DB::transaction(fn () => app(QueueSmsReply::class)->handle(QueueSmsReply::HELP, '+251900000001')))
+        ->toThrow(QueryException::class, 'not taken now');
+
+    $can = fn (string $role, string $function): bool => (bool) DB::scalar("SELECT has_function_privilege(?, ?, 'EXECUTE')", [$role, $function]);
+    foreach (['gms_staff', 'gms_worker', 'gms_citizen', 'gms_report', 'gms_audit'] as $role) {
+        expect($can($role, 'citizen.queue_sms_reply(text, text, text, text)'))->toBe($role === 'gms_citizen', $role)
+            ->and($can($role, 'messaging.claim_sms_replies(integer)'))->toBe($role === 'gms_worker', $role)
+            ->and($can($role, 'messaging.record_sms_reply(uuid, boolean)'))->toBe($role === 'gms_worker', $role)
+            ->and((bool) DB::scalar("SELECT has_table_privilege(?, 'messaging.sms_replies', 'SELECT, INSERT, UPDATE, DELETE')", [$role]))->toBeFalse($role);
+    }
+});
+
+it('sends a reply from the sender, opening the number only there, and wipes it', function () {
+    smsOn();
+    smsGateway();
+    smsSend('HELP', 'b1-send', '+251900000004');
+
+    $result = smsAs('gms_worker', fn () => app(SendSmsReplies::class)->handle());
+    $sent = smsFakeGateway()->sent;
+
+    expect($result)->toBe(['claimed' => 1, 'sent' => 1, 'retried' => 0, 'failed' => 0])
+        ->and($sent)->toHaveCount(1)
+        ->and($sent[0]->to)->toBe('+251900000004')
+        ->and($sent[0]->text)->toContain('gms.example.et')
+        ->and(smsReplies()[0]->contact_enc)->toBeNull()
+        ->and(smsReplies()[0]->sent_at)->not->toBeNull()
+        ->and(DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'sms_reply.sent' AND case_id IS NULL"))->toBe(1);
+});
+
+it('retries a failed reply twice, then gives it up; and gives up a reply older than an hour', function () {
+    smsOn();
+    smsGateway();
+    smsSend('HELP', 'b1-fail');
+    smsFakeGateway()->answers = [new RuntimeException('down'), new RuntimeException('down'), new RuntimeException('down')];
+
+    $send = fn () => smsAs('gms_worker', fn () => app(SendSmsReplies::class)->handle());
+    // The database's own clock does not travel: the retry is made due here.
+    $due = fn () => DB::update("UPDATE messaging.sms_replies SET available_at = clock_timestamp() - interval '1 second' WHERE sent_at IS NULL AND given_up_at IS NULL");
+    expect($send()['retried'])->toBe(1);
+    $due();
+    expect($send()['retried'])->toBe(1);
+    $due();
+    expect($send()['failed'])->toBe(1)
+        ->and(smsReplies()[0]->given_up_at)->not->toBeNull()
+        ->and(smsReplies()[0]->contact_enc)->toBeNull();
+
+    smsSend('HELP', 'b1-old');
+    DB::statement('SET LOCAL session_replication_role = replica');
+    DB::update("UPDATE messaging.sms_replies SET requested_at = clock_timestamp() - interval '61 minutes' WHERE sent_at IS NULL AND given_up_at IS NULL");
+    DB::statement('SET LOCAL session_replication_role = DEFAULT');
+    expect($send()['claimed'])->toBe(0)
+        ->and(smsReplies()[1]->given_up_at)->not->toBeNull();
+});
+
+it('leaves the replies waiting while an administrator has paused SMS', function () {
+    smsOn();
+    smsGateway();
+    smsSend('HELP', 'b1-pause');
+    DB::update("UPDATE config.channel_settings SET paused = true, changed_by = ?, changed_at = now() WHERE channel = 'sms'", [test()->staff('Administrator Sms Pause')]);
+
+    expect(fn () => smsAs('gms_worker', fn () => app(SendSmsReplies::class)->handle()))->toThrow(ChannelPaused::class)
+        ->and(smsReplies()[0]->contact_enc)->not->toBeNull();
+});
+
+it('keeps each help reply within one text message', function () {
+    $renderer = app(SmsReplyRenderer::class);
+    config(['gms.citizen_host' => 'gms.harari.gov.et']);
+
+    foreach ([['en', '6060'], ['am', '6060'], ['en', null], ['am', null]] as [$locale, $hotline]) {
+        $text = $renderer->render(QueueSmsReply::HELP, $locale, $hotline);
+        $limit = preg_match('/\p{Ethiopic}/u', $text) === 1 ? 67 : 160;
+        expect(mb_strlen($text))->toBeLessThanOrEqual($limit, $locale)
+            ->and($text)->toContain('gms.harari.gov.et');
+    }
 });

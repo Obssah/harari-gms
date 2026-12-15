@@ -3,27 +3,38 @@
 namespace App\Actions\Sms;
 
 use App\Domain\Sms\InboundSms;
+use App\Domain\Sms\SmsKeyword;
 use App\Ports\KeyManager;
 use Illuminate\Support\Facades\Cache;
 
 /**
  * Takes one authentic message from the aggregator's webhook (ADR-0036
- * point 2; part a).
+ * points 2, 3 and 6; parts a and b1).
  *
- * A message is handled once: its id, with the aggregator's name, is kept
- * as a keyed hash under the key manager's `sms-inbound` key for 24 hours,
- * so an aggregator's retry, or a replayed call, is acknowledged and not
- * handled again. Nothing else about the message is kept: not the sender's
- * number, not its words.
+ * - A message is handled once: its id, with the aggregator's name, is kept
+ *   as a keyed hash under the key manager's `sms-inbound` key for 24
+ *   hours, so an aggregator's retry, or a replayed call, is acknowledged
+ *   and not handled again.
+ * - The first word chooses the answer. `HELP` gets the help reply; any
+ *   other text gets it at most once a day per number. `STATUS`, `STOP`,
+ *   `GMS` and `CALL` are answered by later parts; until then they count as
+ *   other text.
+ * - A number gets at most 10 replies a day. The counters are keyed by an
+ *   HMAC of the number and end after 24 hours.
  *
- * Part a stops there. The keywords (part b) and filing by text (part c)
- * take the message from here.
+ * The number is kept only sealed in the reply, for the sender (Q288);
+ * the words are never kept.
  */
 final class ReceiveSms
 {
     public const REPLAY_SECONDS = 86400;
 
-    public function __construct(private readonly KeyManager $keys) {}
+    public const REPLIES_PER_DAY = 10;
+
+    public function __construct(
+        private readonly KeyManager $keys,
+        private readonly QueueSmsReply $replies,
+    ) {}
 
     /**
      * Whether this is the first time the message came; false for a replay.
@@ -32,6 +43,29 @@ final class ReceiveSms
     {
         $seen = 'sms-inbound:seen:'.$this->keys->hmac('sms-inbound', $provider."\n".$message->messageId);
 
-        return Cache::add($seen, true, self::REPLAY_SECONDS);
+        if (! Cache::add($seen, true, self::REPLAY_SECONDS)) {
+            return false;
+        }
+
+        $number = $this->keys->hmac('sms-inbound', "number\n".$message->sender);
+        $keyword = SmsKeyword::of($message->text);
+
+        if ($keyword !== SmsKeyword::Help && ! Cache::add('sms-inbound:help-once:'.$number, true, self::REPLAY_SECONDS)) {
+            return true;
+        }
+
+        if ($this->replyAllowed($number)) {
+            $this->replies->handle(QueueSmsReply::HELP, $message->sender);
+        }
+
+        return true;
+    }
+
+    private function replyAllowed(string $number): bool
+    {
+        $key = 'sms-inbound:replies:'.$number;
+        Cache::add($key, 0, self::REPLAY_SECONDS);
+
+        return (int) Cache::increment($key) <= self::REPLIES_PER_DAY;
     }
 }

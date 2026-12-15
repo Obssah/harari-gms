@@ -107,6 +107,10 @@ Schedule::command('gms:desk-displays-tidy')->everyTenMinutes()->onOneServer();
 Schedule::command('gms:exclusions-check')->dailyAt('02:25')->onOneServer();
 
 // Which process runs which timed command (architecture.md §3.1, issue #613).
+// Replies to text messages to the short code (ADR-0036 part b1; issue
+// #1012): every minute, on the sender, while it sends SMS.
+Schedule::command('gms:sms-replies-send')->everyMinute()->withoutOverlapping()->onOneServer();
+
 // The sender and the scheduler each run `schedule:work` over this one list.
 // Only the sender holds the notice channels and reads the contact key, so
 // the four senders run only where GMS_SITE=sender, and everything else only
@@ -114,6 +118,7 @@ Schedule::command('gms:exclusions-check')->dailyAt('02:25')->onOneServer();
 // onOneServer lock, so the scheduler never takes a sender's minute.
 $senderCommands = ['gms:notices-send', 'gms:staff-alerts-send', 'gms:receipt-copies-send', 'gms:otp-send'];
 $senderCommands[] = 'gms:staff-invitations-send';
+$senderCommands[] = 'gms:sms-replies-send';
 foreach (Schedule::events() as $event) {
     $forSender = in_array(Str::afterLast((string) $event->command, ' '), $senderCommands, true);
     $event->when(fn (): bool => config('gms.site') === ($forSender ? 'sender' : 'scheduler'));

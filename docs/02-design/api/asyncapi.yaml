@@ -132,6 +132,7 @@ operations:
       - App\Actions\Messaging\SendNotices
       - App\Actions\Messaging\SendOtpCodes
       - App\Actions\Messaging\SendReceiptCopies
+      - App\Actions\Messaging\SendSmsReplies
       - App\Actions\Messaging\SendStaffAlerts
       - App\Actions\Messaging\SendStaffInvitations
   sendAppSync:
