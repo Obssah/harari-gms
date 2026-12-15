@@ -21,7 +21,8 @@
             </div>
             <div class="field">
                 <label for="pin">{{ __('track.pin') }}</label>
-                <input id="pin" name="pin" type="password" required maxlength="{{ \App\Domain\Intake\ReceiptPin::MAX }}" inputmode="numeric" autocomplete="off" @error('pin') aria-invalid="true" @enderror>
+                <p class="hint" id="pin-hint" data-track="never-asked">{{ __('receipt_sheet.never') }}</p>
+                <input id="pin" name="pin" type="password" required maxlength="{{ \App\Domain\Intake\ReceiptPin::MAX }}" inputmode="numeric" autocomplete="off" aria-describedby="pin-hint" @error('pin') aria-invalid="true" @enderror>
             </div>
             @if ($checkNeeded)
                 <input type="hidden" name="altcha" value="">

@@ -14,6 +14,7 @@
         </dl>
         <p class="hint">{{ __('filing.receipt.tag_hint') }}</p>
         <p class="hint">{{ __('filing.receipt.pin_hint') }}</p>
+        <p class="hint" data-filing="never-asked">{{ __('receipt_sheet.never') }}</p>
         @if (isset($filed['excluded']))
             <p class="notice notice-info" data-filing="excluded">{{ __('filing.receipt.excluded') }}</p>
         @endif
