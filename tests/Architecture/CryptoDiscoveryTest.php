@@ -43,6 +43,7 @@ const CDR_INVENTORY = [
     'app/Actions/Intake/RegisterCase.php' => ['KeyManager'],
     // The keyed hash of an SMS message id in the 24-hour replay record (ADR-0036 part a).
     'app/Actions/Sms/ReceiveSms.php' => ['KeyManager'],
+    'app/Support/Messaging/SmsStopList.php' => ['KeyManager'],
     // A unique file name for the exported kit, not a secret.
     'app/Actions/Translation/ExportTranslationKit.php' => ['random_bytes'],
     // A unique temporary file name, not a secret.

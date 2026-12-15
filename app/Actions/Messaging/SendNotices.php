@@ -10,6 +10,7 @@ use App\Domain\Messaging\NoticeMessage;
 use App\Support\Crypto\VaultCipher;
 use App\Support\Messaging\NoticeGateways;
 use App\Support\Messaging\NoticeRenderer;
+use App\Support\Messaging\SmsStopList;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -27,6 +28,9 @@ use Throwable;
  *    a failure back to the queue with back-off.
  * 4. At the contact cap (53400, Q53) the batch stops; the claimed notices
  *    left are taken back after 15 minutes.
+ * 5. An SMS number that replied STOP since SMS was chosen for the case is
+ *    not sent to: SMS comes off the case's choices (ADR-0036; part b3;
+ *    SmsStopList).
  *
  * Nothing here logs or keeps a contact or a text.
  */
@@ -38,6 +42,7 @@ final class SendNotices
         private readonly NoticeGateways $gateways,
         private readonly NoticeRenderer $renderer,
         private readonly VaultCipher $vault,
+        private readonly SmsStopList $stops,
     ) {}
 
     /**
@@ -78,6 +83,17 @@ final class SendNotices
                 }
                 // No longer allowed, or no contact: the next claim cancels it.
                 $outcome = $this->record($notice, $gateway->provider(), DeliveryResult::failed('not_allowed'));
+                $result[$outcome]++;
+
+                continue;
+            }
+
+            // The number replied STOP since SMS was chosen for this case
+            // (ADR-0036; part b3): SMS comes off the case and the next
+            // claim cancels the notice.
+            if ($channel === 'sms' && $this->stops->applies($notice->caseId, $to)) {
+                unset($to);
+                $outcome = $this->record($notice, $gateway->provider(), DeliveryResult::failed('stopped'));
                 $result[$outcome]++;
 
                 continue;

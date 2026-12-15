@@ -868,5 +868,6 @@
     "sms.reply.status_by": "Harari GMS: your grievance: :stage. Decision expected by :date. Details at :site",
     "sms.reply.status_refused": "Harari GMS: that receipt and PIN do not match. Send STATUS, then the receipt, then the PIN.",
     "sms.reply.status_locked": "Harari GMS: too many tries on this receipt. Try again later, or at :site",
-    "sms.reply.status_many": "Harari GMS: this receipt opens more than one grievance. Follow them at :site"
+    "sms.reply.status_many": "Harari GMS: this receipt opens more than one grievance. Follow them at :site",
+    "sms.reply.stopped": "Harari GMS: no more text notices will come to this number. Your grievance goes on; follow it at :site"
 }

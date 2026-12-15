@@ -868,5 +868,6 @@
     "sms.reply.status_by": "ቅሬታዎ፦ :stage። ውሳኔ፦ :date። :site",
     "sms.reply.status_refused": "የሐረሪ ቅሬታ፦ ደረሰኙና ፒኑ አይዛመዱም። STATUS ደረሰኝ ፒን ብለው ይላኩ",
     "sms.reply.status_locked": "የሐረሪ ቅሬታ፦ ብዙ ሙከራ ተደርጓል። ቆይተው ይሞክሩ ወይም :site",
-    "sms.reply.status_many": "የሐረሪ ቅሬታ፦ ደረሰኙ ከአንድ በላይ ቅሬታ ይከፍታል። :site ላይ ይከታተሉ"
+    "sms.reply.status_many": "የሐረሪ ቅሬታ፦ ደረሰኙ ከአንድ በላይ ቅሬታ ይከፍታል። :site ላይ ይከታተሉ",
+    "sms.reply.stopped": "የሐረሪ ቅሬታ፦ ወደዚህ ቁጥር መልእክት አይላክም። ቅሬታዎ ይቀጥላል፤ :site"
 }

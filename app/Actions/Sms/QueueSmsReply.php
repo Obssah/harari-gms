@@ -29,6 +29,8 @@ final class QueueSmsReply
 
     public const STATUS_MANY = 'status_many';
 
+    public const STOPPED = 'stopped';
+
     public function __construct(private readonly VaultCipher $vault) {}
 
     /**

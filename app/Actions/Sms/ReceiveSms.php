@@ -5,6 +5,7 @@ namespace App\Actions\Sms;
 use App\Domain\Sms\InboundSms;
 use App\Domain\Sms\SmsKeyword;
 use App\Ports\KeyManager;
+use App\Support\Messaging\SmsStopList;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -18,9 +19,11 @@ use Illuminate\Support\Facades\Cache;
  * - The first word chooses the answer. `HELP` gets the help reply.
  *   `STATUS <receipt> <PIN>` gets the case's public stage (part b2;
  *   CheckStatusBySms), and is not tried once the number has had its
- *   replies for the day. Any other text gets the help reply at most once a
- *   day per number. `STOP`, `GMS` and `CALL` are answered by later parts;
- *   until then they count as other text.
+ *   replies for the day. `STOP` puts the number on the stop list for text
+ *   notices and gets one confirmation (part b3; SmsStopList). Any other
+ *   text gets the help reply at most once a day per number. `GMS` and
+ *   `CALL` are answered by later parts; until then they count as other
+ *   text.
  * - A number gets at most 10 replies a day. The counters are keyed by an
  *   HMAC of the number and end after 24 hours.
  *
@@ -37,6 +40,7 @@ final class ReceiveSms
         private readonly KeyManager $keys,
         private readonly QueueSmsReply $replies,
         private readonly CheckStatusBySms $status,
+        private readonly SmsStopList $stops,
     ) {}
 
     /**
@@ -57,6 +61,15 @@ final class ReceiveSms
             if ($this->replyAllowed($number)) {
                 [$kind, $detail] = $this->status->handle($message->text);
                 $this->replies->handle($kind, $message->sender, detail: $detail);
+            }
+
+            return true;
+        }
+
+        if ($keyword === SmsKeyword::Stop) {
+            $this->stops->stop($message->sender);
+            if ($this->replyAllowed($number)) {
+                $this->replies->handle(QueueSmsReply::STOPPED, $message->sender);
             }
 
             return true;

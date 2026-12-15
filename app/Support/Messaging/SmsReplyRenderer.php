@@ -34,6 +34,7 @@ final class SmsReplyRenderer
             QueueSmsReply::STATUS_REFUSED => __('sms.reply.status_refused', [], $locale),
             QueueSmsReply::STATUS_LOCKED => __('sms.reply.status_locked', ['site' => $site], $locale),
             QueueSmsReply::STATUS_MANY => __('sms.reply.status_many', ['site' => $site], $locale),
+            QueueSmsReply::STOPPED => __('sms.reply.stopped', ['site' => $site], $locale),
             default => throw new InvalidArgumentException("No SMS reply of kind {$kind}."),
         };
     }

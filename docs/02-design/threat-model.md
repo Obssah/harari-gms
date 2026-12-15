@@ -427,6 +427,7 @@ Covered by TM-8.1, TM-9.1 and TM-9.3. One more rule: **a citizen can switch disc
 | `evidence-kek` | AES-256-GCM | OpenBao Transit | `citizen-web`, `staff-web`, `scanner` | AS5 |
 | `audit-anchor` | Ed25519 | OpenBao Transit | `workers` (sign) | AS7 |
 | `sms-inbound` | HMAC-SHA256, 256-bit | OpenBao Transit | `citizen-web` (hmac) | The 24-hour replay record of SMS message ids (ADR-0036; #1010) |
+| `sms-stop` | HMAC-SHA256, 256-bit | OpenBao Transit | `citizen-web` (hmac), `sender` (hmac) | The numbers that replied STOP, kept only as this hash (ADR-0036; #1016; Q291) |
 | `proof` secret | HMAC-SHA256, 256-bit | A table readable only by the `citizen.*` owner role, set by the deploy step from OpenBao | PostgreSQL functions | `proof` tokens |
 | `backup` | age X25519 | Public key on the database host; private key offline (§7.3) | Backup job | Backups |
 | TLS keys | ECDSA P-256 | Edges; internal CA in OpenBao PKI | nginx, services | Transport |

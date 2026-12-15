@@ -2,14 +2,18 @@
 
 use App\Actions\Citizen\CitizenFlags;
 use App\Actions\Intake\OpenReceipt;
+use App\Actions\Intake\RegisterCase;
+use App\Actions\Messaging\SendNotices;
 use App\Actions\Messaging\SendSmsReplies;
 use App\Actions\Sms\QueueSmsReply;
 use App\Actions\Sms\ReceiveSms;
 use App\Adapters\NoticeGateway\FakeNoticeGateway;
 use App\Adapters\SmsGateway\FakeSmsGateway;
+use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ReceiptCode;
 use App\Domain\Intake\ReceiptOutcome;
 use App\Domain\Intake\ReceiptPin;
+use App\Domain\Intake\Submission;
 use App\Domain\Messaging\ChannelPaused;
 use App\Domain\Sms\InboundSms;
 use App\Domain\Sms\SmsKeyword;
@@ -29,8 +33,8 @@ use Illuminate\Testing\TestResponse;
 | aggregator's signature, the 24-hour replay record, and nothing of the
 | body kept or logged. Part b1 (issue #1012): HELP and other text answered
 | by a sealed reply that the sender sends. Part b2 (issue #1014):
-| STATUS <receipt> <PIN>. Synthetic numbers, words, cases and receipts
-| only.
+| STATUS <receipt> <PIN>. Part b3 (issue #1016): STOP. Synthetic
+| numbers, words, cases and receipts only.
 */
 
 const SMS_SECRET = 'synthetic-sms-signing-secret';
@@ -477,4 +481,106 @@ it('keeps each status reply within one text message, with the expected date in t
     expect($renderer->render(QueueSmsReply::STATUS, 'en', null, $detail))
         ->toBe('Harari GMS: your grievance: Being looked into. Decision expected by Tahsas 22, 2019 EC. Details at gms.harari.gov.et')
         ->and(fn () => $renderer->render(QueueSmsReply::STATUS, 'en', null, ['stage' => 'Bad stage']))->toThrow(InvalidArgumentException::class);
+});
+
+/** A confidential case whose sealed contact is $phone, with SMS chosen for its notices; returns the case. */
+function smsNoticeCase(string $phone): string
+{
+    $case = app(RegisterCase::class)->handle(
+        new Submission(channel: 'web', locale: 'en', description: 'Synthetic test complaint about a delayed permit.', descriptionLanguage: 'en'),
+        '492107',
+        new ConfidentialIdentity(name: 'Synthetic Filer', contactChannel: 'sms', contact: $phone),
+    )->caseId;
+    DB::insert("INSERT INTO messaging.notice_preferences (case_id, channels, updated_at) VALUES (?, '{sms}', clock_timestamp() - interval '1 minute')", [$case]);
+
+    return $case;
+}
+
+/** A due SMS notice about $case. */
+function smsNotice(string $case): string
+{
+    return (string) DB::scalar(
+        "INSERT INTO messaging.notification_outbox (case_id, channel, template_key, locale, events, created_at, available_at)
+         SELECT c.id, 'sms', 'citizen.notice.generic', c.locale, '{t3}', t.at, t.at FROM cases.cases c, (SELECT clock_timestamp() AS at) t WHERE c.id = ? RETURNING id",
+        [$case],
+    );
+}
+
+it('puts a number that sends STOP on the stop list as a keyed hash only, and confirms once', function () {
+    smsOn();
+    smsGateway();
+
+    smsSend('STOP', 'b3-1', '+251911000301');
+    smsSend('stop please', 'b3-2', '0911000301');
+
+    $stops = DB::select('SELECT number_hash FROM messaging.sms_stops');
+    expect($stops)->toHaveCount(1)
+        ->and($stops[0]->number_hash)->not->toContain('911000301')
+        ->and(smsKinds())->toBe([QueueSmsReply::STOPPED, QueueSmsReply::STOPPED])
+        ->and(DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'sms.stopped' AND case_id IS NULL AND data = '{}'::jsonb"))->toBe(2);
+
+    smsSend('STOP', 'b3-3', '+442079460000'); // not a number any case can have
+    expect(DB::scalar('SELECT count(*) FROM messaging.sms_stops'))->toBe(1);
+});
+
+it('sends no SMS notice to a number that stopped, takes SMS off the case, and the case goes on', function () {
+    smsOn();
+    smsGateway();
+    $stopped = smsNoticeCase('0911 000 302');
+    $other = smsNoticeCase('0911 000 303');
+    smsSend('STOP', 'b3-4', '+251911000302');
+    $notices = [smsNotice($stopped), smsNotice($other)];
+
+    $result = smsAs('gms_worker', fn () => app(SendNotices::class)->handle('sms'));
+    $sent = smsFakeGateway()->sent;
+
+    expect($result['sent'])->toBe(1)
+        ->and(array_column($sent, 'to'))->toBe(['+251911000303'])
+        ->and(DB::scalar('SELECT channels::text FROM messaging.notice_preferences WHERE case_id = ?', [$stopped]))->toBe('{}')
+        ->and(DB::scalar('SELECT channels::text FROM messaging.notice_preferences WHERE case_id = ?', [$other]))->toBe('{sms}')
+        ->and(DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'notice.sms_stopped' AND case_id = ?", [$stopped]))->toBe(1);
+
+    // The database's own clock does not travel: the retry is made due here.
+    DB::statement('SET LOCAL session_replication_role = replica');
+    DB::update("UPDATE messaging.notification_outbox SET created_at = created_at - interval '1 minute', available_at = clock_timestamp() - interval '1 second' WHERE id = ?", [$notices[0]]);
+    DB::statement('SET LOCAL session_replication_role = DEFAULT');
+    smsAs('gms_worker', fn () => app(SendNotices::class)->handle('sms'));
+    expect(DB::scalar('SELECT status FROM messaging.notification_outbox WHERE id = ?', [$notices[0]]))->toBe('cancelled')
+        ->and(smsFakeGateway()->sent)->toHaveCount(1);
+});
+
+it('sends again once the citizen chooses SMS after the stop', function () {
+    smsOn();
+    smsGateway();
+    $case = smsNoticeCase('0911 000 304');
+    smsSend('STOP', 'b3-5', '+251911000304');
+    DB::update("UPDATE messaging.notice_preferences SET channels = '{sms}', updated_at = clock_timestamp() + interval '1 second' WHERE case_id = ?", [$case]);
+    smsNotice($case);
+
+    expect(smsAs('gms_worker', fn () => app(SendNotices::class)->handle('sms'))['sent'])->toBe(1)
+        ->and(smsFakeGateway()->sent[0]->to)->toBe('+251911000304');
+});
+
+it('takes no STOP while the flag is off, and lets only the citizen site stop and the sender apply it', function () {
+    expect(fn () => DB::transaction(fn () => DB::select('SELECT citizen.stop_sms(?)', [str_repeat('a', 40)])))
+        ->toThrow(QueryException::class, 'not taken now');
+
+    $can = fn (string $role, string $function): bool => (bool) DB::scalar("SELECT has_function_privilege(?, ?, 'EXECUTE')", [$role, $function]);
+    foreach (['gms_staff', 'gms_worker', 'gms_citizen', 'gms_report', 'gms_audit'] as $role) {
+        expect($can($role, 'citizen.stop_sms(text)'))->toBe($role === 'gms_citizen', $role)
+            ->and($can($role, 'messaging.apply_sms_stop(uuid, text)'))->toBe($role === 'gms_worker', $role)
+            ->and((bool) DB::scalar("SELECT has_table_privilege(?, 'messaging.sms_stops', 'SELECT, INSERT, UPDATE, DELETE')", [$role]))->toBeFalse($role);
+    }
+});
+
+it('keeps the STOP confirmation within one text message', function () {
+    $renderer = app(SmsReplyRenderer::class);
+    config(['gms.citizen_host' => 'gms.harari.gov.et']);
+
+    foreach (['en', 'am'] as $locale) {
+        $text = $renderer->render(QueueSmsReply::STOPPED, $locale, null);
+        $limit = preg_match('/\p{Ethiopic}/u', $text) === 1 ? 67 : 160;
+        expect(mb_strlen($text))->toBeLessThanOrEqual($limit, $locale)
+            ->and($text)->toContain('gms.harari.gov.et');
+    }
 });
