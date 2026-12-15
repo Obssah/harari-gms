@@ -944,6 +944,45 @@ main.has-band::after { inset: 0 0 auto 0; height: 15rem; z-index: -1; }
   .case-cards > li, .account-card { box-shadow: none; }
 }
 
+/* ------------------------------------------------------------------
+ * Letter check, error, busy and offline pages (design refresh, issue
+ * #998): a raised card on the band with a tick or a warning tile, the
+ * next steps as tiles, and the offline page under a header band with
+ * the phone lines as one-tap cards.
+ * ------------------------------------------------------------------ */
+.card-icon-warn { background: var(--gold-100); color: var(--gold-800); }
+.letter-code { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); }
+.letter-code .hint { margin: 0; }
+.letter-code code { padding: 4px 12px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); font-size: var(--fs-lg); font-weight: 700; letter-spacing: .06em; color: var(--ink); }
+.letter-current { display: flex; align-items: center; gap: var(--s2); font-weight: 700; color: var(--green-700); }
+.letter-current .icon { flex: none; width: 22px; height: 22px; stroke-width: 2.6; }
+.letter-hash { margin: var(--s4) 0 0; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface-2); border: 1px dashed var(--line-strong); font-size: var(--fs-sm); color: var(--ink-2); }
+
+.error-code { display: inline-block; margin: 0 0 var(--s5); padding: 2px 12px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--line); font-weight: 600; }
+.error-card .error-next-title { font-size: var(--fs-lg); margin: 0 0 var(--s3); }
+.error-card .error-next { margin-bottom: var(--s5); }
+.error-card .error-next li { align-items: center; }
+.error-card .error-next li:first-child { background: var(--gold-100); border-color: var(--gold-500); }
+.error-card .error-next li:first-child .hand-icon { background: var(--gold-500); color: #2B1D00; }
+.error-card .auth-strip { margin: 0; }
+.error-home { margin: var(--s5) 0 0; }
+.error-home .button { display: inline-flex; align-items: center; gap: var(--s2); text-decoration: none; }
+
+.offline-head .wrap { display: grid; justify-items: start; }
+.offline-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: var(--s4); border-radius: 16px; background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .2); color: var(--gold-500); }
+.offline-icon .icon { width: 30px; height: 30px; }
+.offline-head .offline-again { margin: var(--s5) 0 0; }
+.offline-head .offline-again .button { background: var(--gold-500); border-color: var(--gold-500); color: #2B1D00; }
+.offline-head .offline-again .button:hover { background: #FFFFFF; border-color: #FFFFFF; }
+.offline-calls { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); padding: var(--s4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); font-size: var(--fs-xl); }
+
+@media (prefers-color-scheme: dark) {
+  .offline-head .offline-again .button:hover { background: var(--gold-100); border-color: var(--gold-100); }
+}
+@media print {
+  .offline-icon, .offline-again, .offline-calls .hand-icon, .error-next .hand-icon { display: none; }
+}
+
 @media (prefers-color-scheme: dark) {
   .task { box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .35); }
   .task[data-task="file"] .task-icon { color: #2B1D00; }

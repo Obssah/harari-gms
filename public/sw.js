@@ -16,7 +16,7 @@
  */
 'use strict';
 
-const VERSION = 'gms-offline-1';
+const VERSION = 'gms-offline-2';
 const params = new URL(self.location.href).searchParams;
 const LOCALES = (params.get('locales') || '').split(',').filter((locale) => /^[a-z]{2,3}$/.test(locale));
 const DEFAULT_LOCALE = LOCALES.includes(params.get('default')) ? params.get('default') : LOCALES[0];

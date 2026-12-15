@@ -150,3 +150,31 @@ The tested markup (the forms and their fields, the data attributes, the sign-in 
 
 ### New texts
 `account.eyebrow` and `account.details.lead` in English and Amharic; Afaan Oromoo and Harari empty for the translators.
+
+## Part 7: letter check, error, busy and offline pages (issue #998)
+The last of the citizen pages. What each page says, and what it never shows, is unchanged. The letter check still says nothing about the letter's content, the case or the person. The error pages still give no detail of the error.
+
+| Page | Change |
+|---|---|
+| Letter check (E04, the page a letter's QR code opens) | A raised white card on the teal band. A green tick tile shows when the letter is genuine and the newest copy; a gold warning tile shows when no letter has the code or a newer copy exists. The code sits in a chip labelled "Code on the letter". "This is the newest copy" is a green line with a tick, and the fingerprint (SHA-256) is in a dashed box. |
+| Error pages (A31: 403, 404, 413, 419, 500, 503 and others) | A raised card on the band with a gold warning tile (a clock for "too many requests"). The error code is a pill. "What you can do now" heads the next steps as tiles: the home page in gold, and opening a grievance with its receipt where that helps. The hotline advice is a strip with a phone icon. The words a timed-out form held (Q266) still come first, above the code. |
+| Too many requests | The same card with a clock tile and a "Back to the home page" button. |
+| No connection (A30) | A header band with a "no signal" tile, the title, the text and a gold "Try again" button. "A phone call needs no internet" is a white bar with a phone icon, above the lines as the same one-tap cards as the emergency page. |
+
+The tested markup is unchanged: the `data-error`, `data-site`, `data-check` and `data-offline` attributes, the home and track links, the "Try again" link and the phone lines. The error and offline pages still hold no form and load no script.
+
+The service worker's cache name moves from `gms-offline-1` to `gms-offline-2`. A returning visitor's browser then fetches the new offline page and the new stylesheet together, instead of keeping the copies it saved at the first visit.
+
+Print hides the icons and the "Try again" button.
+
+### Contrast of the new text colours
+| Text | On | Ratio |
+|---|---|---|
+| `#7A4E00` (warning tile icon) | `#FDF1D2` | 6.41:1 |
+| `#2B1D00` ("Try again" on gold) | `#F2B93B` | 9.21:1 |
+| `#246B30` ("This is the newest copy") | `#FFFFFF` | 6.52:1 |
+| `#4D5E63` (fingerprint, code label) | `#FFFDF6` | 6.66:1 |
+| `#1B2629` (the code in its chip) | `#FFFDF6` | 15.22:1 |
+
+### New texts
+`letters.check.code` and `site.error.next` in English and Amharic; Afaan Oromoo and Harari empty for the translators.

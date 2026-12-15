@@ -80,5 +80,14 @@
         @case('leave')
             <path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>
             @break
+        @case('home')
+            <path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/>
+            @break
+        @case('clock')
+            <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+            @break
+        @case('offline')
+            <path d="M2.5 8.5a14 14 0 0 1 6-3.2M12 5c3.6 0 6.9 1.3 9.5 3.5M5.5 12a9.5 9.5 0 0 1 4.3-2.2M15.5 10.4a9.5 9.5 0 0 1 3 1.6M8.7 15.3a4.6 4.6 0 0 1 6.6 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/><path d="m3 3 18 18"/>
+            @break
     @endswitch
 </svg>
