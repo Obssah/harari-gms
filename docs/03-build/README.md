@@ -206,3 +206,24 @@ Figures from `main` at `51b248c` (CI run 49296484983):
 - **ADR-0036 waits on the short code** (Q13, Q13a) and the aggregator's agreement (Q281): its parts a to c are built only once those exist. ADR-0037 needs no code; its document changes are made.
 - **Before voice notes are turned on:** the worker needs FFmpeg with libopus (`GMS_FFMPEG`), and the om and har texts of the recorder need the human translators.
 - **Still waiting,** as in §10: staging (Q30), the client's walk-through, the Harari and Afaan Oromoo texts, #47 and the tags.
+
+## 12. Since §11 (2026-12-15)
+Figures from `main` at `319bbfa` (CI run 49662302111):
+
+| Measure | Figure |
+|---|---|
+| Tests (local run) | 4,843: Database 3,314, Staff 768, Feature 301, Unit and Architecture 460 |
+| Migrations | 198 |
+
+- **Text messages on the short code (ADR-0036) are built**, behind the D13 flag `channel.sms_inbound`, which is off:
+  - part a (#1011): the aggregator's webhook, a gateway port, and the flag;
+  - part b1 (#1013): HELP, and unknown keywords, answer by a sealed reply (Q288, Q289);
+  - part b2 (#1015): STATUS with the receipt and PIN, under the same lockout as the citizen site (Q290);
+  - part b3 (#1017): STOP ends text notices to the number (Q291);
+  - part c1 (#1019): file a grievance by text; the reply carries the receipt and PIN (Q292);
+  - part c2 (#1021): CALL asks for a call-back, which the desk sees on a page of its own (Q293);
+  - part d1 (#1023): the replies are D08 message templates, checked against the 67-character Ethiopic part (Q294);
+  - part d2 (#1025): each language can have its own words for the keywords, approved in D08; a word in one language answers in that language (Q295);
+  - part d3 (#1027): the DPIA rows for filing by text, and the OpenAPI note.
+- **Before ADR-0036 is turned on:** the short code (Q13, Q13a), the aggregator's agreement and the legal check (Q281), and the om and har texts of the replies and the keyword words from the human translators.
+- **Still waiting,** as in §11: staging (Q30), the client's walk-through, the Harari and Afaan Oromoo texts, #47 and the tags.
