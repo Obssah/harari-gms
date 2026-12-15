@@ -95,6 +95,7 @@ Protection classes are from data model §4. **P1** is disk encryption + roles + 
 | Audit events (staff IP at sign-in and step-up) | DS5; DS1 only as "citizen" with no identity | — | P1, hash-chained | `audit.events` | Auditors, the DPO | Audit period |
 | App, edge and key-manager logs | DS5; never citizen IPs | — | Scrubbed | Loki (in-country) | The GMS team | 14 days to 1 year (threat model §9) |
 | Backups of all of the above | All | — | age-encrypted | DR site, offline in Harar | Custodians (Q40) | §5.2 |
+| The sender's number of a text to the short code (v1.1, ADR-0036) | DS1 | Filing, `STATUS`, `STOP` and `CALL` by text | Keyed hash in the counters and the stop list; **P3c** as the confidential contact of a case filed by text; sealed under `contact-kek` in a queued reply, under `callback-kek` in a call-back request | Cache (counters), `messaging.sms_stops`, `messaging.sms_replies`, `identity.vault_contacts`, `intake.call_backs` | The sender; a regional intake clerk for a call-back, each showing audited | Counters 24 hours; a reply's sealed number until sent or given up (at most an hour); a call-back's until closed or 14 days; the stop-list hash with no end date (Q291); the contact as above |
 
 **Never collected:**
 - citizen IP addresses or user agents
@@ -166,6 +167,10 @@ Every period below is a **working value** ⚠ needs legal confirmation (LQ-16, Q
 | Key-manager audit, bastion logs | 1 year | Delete | Threat model §9 |
 | Drafts on the citizen's device | Until submitted or deleted | Cleared | ADR-0021 |
 | Staff alerts (`staff.alert` counts) and a disabled person's alert choice with its phone number | 90 days after the alert was queued; 90 days after the account was disabled | Delete | Notifications design §6; Q71 |
+| Texts to the short code (v1.1, ADR-0036): the per-number counters and the message ids that refuse a replay | 24 hours | Expire | ADR-0036 points 2 and 6; the words of a text are never kept, only a filing's complaint as the case description |
+| A reply by text: its sealed number and detail (receipt and PIN of a filing) | Until sent, or given up after an hour | Wipe the sealed fields; the row keeps the kind and the dates | Q288, Q292 |
+| A call-back request by text (`CALL`) | Until a clerk closes it, or 14 days | Wipe the sealed number; the row keeps the dates and the outcome | Q293 |
+| The stop list (a keyed hash of each number that sent `STOP`) | No end date, as an opt-out list | — | Q291 |
 
 ### 5.2 Backups (LQ-02)
 - **What and where:** daily backups kept 35 days, and monthly backups kept 6 months. They are encrypted with the offline `backup` key (threat model §7) and held only in Ethiopia (DR site and Harar).
@@ -183,6 +188,7 @@ Every period below is a **working value** ⚠ needs legal confirmation (LQ-16, Q
 | Citizens' own mail providers | Their address + a content-free template | Often not | The citizen chooses email. The message carries no case content |
 | Fayda (NIDP) | An OIDC request | Yes | Optional; minimum claims (§4.2) |
 | Other bureaus on referral | Only what the case needs | Yes | Need-to-know exchange between government bodies ⚠ (research §A "Scope"); never the vault |
+| SMS aggregator, **inbound** (processor; v1.1, ADR-0036) | The sender's number and the text: a complaint, a receipt and PIN in `STATUS`, `STOP` or `CALL`; the replies, which carry a filing's receipt and PIN | Yes, required (LEG-31) ⚠ Q13, Q281 | `channel.sms_inbound` stays off until the processing agreement covers this content, keeps it in Ethiopia and deletes it within 24 hours of delivery (ADR-0036 point 7) ⚠ needs legal confirmation (Q281) |
 | Police and courts | Only on a legal order checked by counsel, by a two-person workflow | Yes | LEG-21, LEG-41 ⚠ LQ-12 |
 | The public | Aggregates, k ≥ 5; "You said, we did" summaries without personal data | — | LEG-26 ⚠ LQ-14 |
 | GitHub | Code and synthetic test data only | No | No personal data ever (ADR-0018) |
@@ -228,6 +234,7 @@ Likelihood (L) and severity (S) are rated 1–3. Residual is after the measures.
 | R12 | **Discrimination in AI suggestions** (language bias) | 2×2 | Suggestions only; acceptance and bias monitoring by language (D15); no Harari machine processing | Low |
 | R13 | **A data subject cannot exercise rights** (anonymous) | 2×2 | Receipt + PIN as proof of control; DPO queue | Low |
 | R14 | **Loss of the service during unrest** (DS1 cannot complain) | 2×2 | SMS, paper and walk-in channels; clock pauses (architecture §10) | Medium (external) |
+| R15 | **A complaint by text is read outside the GMS** (v1.1, ADR-0036): at the aggregator, on the network, or on the sender's phone, which keeps the receipt and PIN of the reply (DS1, DS3, DS4) | 2×3 | The flag stays off until the aggregator's agreement (Q281); the number sealed at once and the words never logged; a filing by text is confidential, never anonymous, and the reply says so and points to the website for anonymity; `STATUS` gives the public stage only, with the website's lockout, and a discreet case answers as a wrong PIN; per-number limits | Medium (2×2): the text is on the sender's phone and passes the operator's network |
 
 ## 9. Breaches (LEG-08 to LEG-10)
 - **The ECA is notified within 72 hours** of the controller becoming aware of a breach (verified). The runbook starts the clock at detection. The breach log in M12 records detection, scope, records affected and the notification time.
@@ -257,3 +264,4 @@ Likelihood (L) and severity (S) are rated 1–3. Residual is after the measures.
 | 8 | Breach runbook and a tabletop exercise | Lane 1, DPO | Phase 2 |
 | 9 | Re-run this DPIA before each new channel or AI capability (LEG-07) | DPO, Lane 1 | Ongoing |
 | 10 | Decide Q38 (hardware keys), Q39 (managed devices) and Q40 (custodians) | Client | Phase 1B |
+| 11 | Before `channel.sms_inbound` is turned on: a processing agreement with the aggregator that covers inbound content, keeps it in Ethiopia and deletes it within 24 hours of delivery; the short code (Q13, Q13a); counsel's answer on Q281 | Client, counsel | Before SMS filing goes live (ADR-0036 point 7) |
