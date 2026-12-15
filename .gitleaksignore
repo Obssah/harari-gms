@@ -4,3 +4,8 @@
 # A synthetic UUID used as an Idempotency-Key in a test (issue #932), renamed
 # in the next commit so that it no longer looks like a key to the scanner.
 111d745368bf3296bb26fd523575d0af197bcf6d:tests/Database/ApiIdempotentFilingTest.php:generic-api-key:15
+
+# The empty GMS_SMS_INBOUND_SECRET= line in .env.example (issue #1010): the
+# scanner read the next line's number as its value. The next commit moves the
+# line so that a comment follows it.
+3e8670320bc9389a9b4a049ec082997c3467b7a1:.env.example:generic-api-key:109
