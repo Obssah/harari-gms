@@ -1,0 +1,304 @@
+{
+    "registered": {
+        "en": {
+            "stage": "Received",
+            "text": "We have your grievance and a receipt was issued."
+        },
+        "am": {
+            "stage": "ደርሷል",
+            "text": "ቅሬታዎ ደርሶናል፤ ደረሰኝ ተሰጥቷል።"
+        },
+        "om": {
+            "stage": "Received",
+            "text": "We have your grievance and a receipt was issued."
+        },
+        "har": {
+            "stage": "ደርሷል",
+            "text": "ቅሬታዎ ደርሶናል፤ ደረሰኝ ተሰጥቷል።"
+        }
+    },
+    "triage": {
+        "en": {
+            "stage": "Initial review",
+            "text": "An officer checks it and sends it to the right office."
+        },
+        "am": {
+            "stage": "የመጀመሪያ ግምገማ",
+            "text": "አንድ ኃላፊ ይመረምረዋል፤ ወደ ትክክለኛው ተቋም ይልከዋል።"
+        },
+        "om": {
+            "stage": "Initial review",
+            "text": "An officer checks it and sends it to the right office."
+        },
+        "har": {
+            "stage": "የመጀመሪያ ግምገማ",
+            "text": "አንድ ኃላፊ ይመረምረዋል፤ ወደ ትክክለኛው ተቋም ይልከዋል።"
+        }
+    },
+    "assigned": {
+        "en": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it."
+        },
+        "am": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።"
+        },
+        "om": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it."
+        },
+        "har": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።"
+        }
+    },
+    "investigation": {
+        "en": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it."
+        },
+        "am": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።"
+        },
+        "om": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it."
+        },
+        "har": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።"
+        }
+    },
+    "awaiting_citizen": {
+        "en": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it.",
+            "note": "We need information from you. Please answer the request below."
+        },
+        "am": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።",
+            "note": "ከእርስዎ መረጃ እንፈልጋለን። እባክዎ ከታች ያለውን ጥያቄ ይመልሱ።"
+        },
+        "om": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it.",
+            "note": "We need information from you. Please answer the request below."
+        },
+        "har": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።",
+            "note": "ከእርስዎ መረጃ እንፈልጋለን። እባክዎ ከታች ያለውን ጥያቄ ይመልሱ።"
+        }
+    },
+    "on_hold": {
+        "en": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it.",
+            "note": "Paused: another process must end first, such as a court case on the same matter. The time limit stops while it lasts."
+        },
+        "am": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።",
+            "note": "ቆሟል፦ ሌላ ሂደት፣ ለምሳሌ በተመሳሳይ ጉዳይ ላይ ያለ የፍርድ ቤት ክርክር፣ መጀመሪያ መጠናቀቅ አለበት። እስከዚያ የጊዜ ገደቡ ይቆማል።"
+        },
+        "om": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it.",
+            "note": "Paused: another process must end first, such as a court case on the same matter. The time limit stops while it lasts."
+        },
+        "har": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።",
+            "note": "ቆሟል፦ ሌላ ሂደት፣ ለምሳሌ በተመሳሳይ ጉዳይ ላይ ያለ የፍርድ ቤት ክርክር፣ መጀመሪያ መጠናቀቅ አለበት። እስከዚያ የጊዜ ገደቡ ይቆማል።"
+        }
+    },
+    "pending_approval": {
+        "en": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it."
+        },
+        "am": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።"
+        },
+        "om": {
+            "stage": "Being looked into",
+            "text": "The responsible office is looking into it."
+        },
+        "har": {
+            "stage": "እየተጣራ ነው",
+            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።"
+        }
+    },
+    "resolved": {
+        "en": {
+            "stage": "Decision made",
+            "text": "A decision has been made. It is explained below."
+        },
+        "am": {
+            "stage": "ውሳኔ ተሰጥቷል",
+            "text": "ውሳኔ ተሰጥቷል። ከዚህ በታች ተብራርቷል።"
+        },
+        "om": {
+            "stage": "Decision made",
+            "text": "A decision has been made. It is explained below."
+        },
+        "har": {
+            "stage": "ውሳኔ ተሰጥቷል",
+            "text": "ውሳኔ ተሰጥቷል። ከዚህ በታች ተብራርቷል።"
+        }
+    },
+    "appeal": {
+        "en": {
+            "stage": "Appeal",
+            "text": "Your appeal is being reviewed."
+        },
+        "am": {
+            "stage": "ይግባኝ",
+            "text": "ይግባኝዎ እየታየ ነው።"
+        },
+        "om": {
+            "stage": "Appeal",
+            "text": "Your appeal is being reviewed."
+        },
+        "har": {
+            "stage": "ይግባኝ",
+            "text": "ይግባኝዎ እየታየ ነው።"
+        }
+    },
+    "closed resolved": {
+        "en": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed after the decision."
+        },
+        "am": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ከውሳኔው በኋላ ተዘግቷል።"
+        },
+        "om": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed after the decision."
+        },
+        "har": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ከውሳኔው በኋላ ተዘግቷል።"
+        }
+    },
+    "closed appeal_dismissed": {
+        "en": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed after the appeal was decided."
+        },
+        "am": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ይግባኙ ከተወሰነ በኋላ ተዘግቷል።"
+        },
+        "om": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed after the appeal was decided."
+        },
+        "har": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ይግባኙ ከተወሰነ በኋላ ተዘግቷል።"
+        }
+    },
+    "closed redirected": {
+        "en": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed: another body deals with this kind of grievance."
+        },
+        "am": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ተዘግቷል፦ ይህን ዓይነት ቅሬታ የሚያየው ሌላ አካል ነው።"
+        },
+        "om": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed: another body deals with this kind of grievance."
+        },
+        "har": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ተዘግቷል፦ ይህን ዓይነት ቅሬታ የሚያየው ሌላ አካል ነው።"
+        }
+    },
+    "closed not_accepted": {
+        "en": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed: the grievance could not be accepted."
+        },
+        "am": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ተዘግቷል፦ ቅሬታው ተቀባይነት ማግኘት አልቻለም።"
+        },
+        "om": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed: the grievance could not be accepted."
+        },
+        "har": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ተዘግቷል፦ ቅሬታው ተቀባይነት ማግኘት አልቻለም።"
+        }
+    },
+    "closed withdrawn": {
+        "en": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed: you withdrew the grievance."
+        },
+        "am": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ተዘግቷል፦ ቅሬታውን አንስተዋል።"
+        },
+        "om": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed: you withdrew the grievance."
+        },
+        "har": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ተዘግቷል፦ ቅሬታውን አንስተዋል።"
+        }
+    },
+    "closed no_response": {
+        "en": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed: we did not hear back from you in time."
+        },
+        "am": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ተዘግቷል፦ በጊዜው ከእርስዎ ምላሽ አላገኘንም።"
+        },
+        "om": {
+            "stage": "Closed",
+            "text": "This grievance is closed.",
+            "closure": "Closed: we did not hear back from you in time."
+        },
+        "har": {
+            "stage": "ተዘግቷል",
+            "text": "ይህ ቅሬታ ተዘግቷል።",
+            "closure": "ተዘግቷል፦ በጊዜው ከእርስዎ ምላሽ አላገኘንም።"
+        }
+    }
+}

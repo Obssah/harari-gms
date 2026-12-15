@@ -875,5 +875,13 @@
     "sms.reply.file_limit": "",
     "sms.reply.filed": "",
     "sms.reply.filed_cut": "",
-    "sms.reply.call_queued": ""
+    "sms.reply.call_queued": "",
+    "track.note.information_needed": "",
+    "track.note.paused": "",
+    "track.closure.resolved": "",
+    "track.closure.appeal_dismissed": "",
+    "track.closure.redirected": "",
+    "track.closure.not_accepted": "",
+    "track.closure.withdrawn": "",
+    "track.closure.no_response": ""
 }
