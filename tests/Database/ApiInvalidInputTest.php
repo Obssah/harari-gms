@@ -51,6 +51,15 @@ const AII_NO_INPUT = [
     'api.v1.sign-out',
 ];
 
+/**
+ * The writes that read a raw body in their caller's own shape, not JSON
+ * fields: their own tests refuse a wrong one (the SMS aggregator's
+ * webhook: 400, 401 and 413 in SmsInboundTest).
+ */
+const AII_RAW_BODY = [
+    'api.v1.sms.inbound',
+];
+
 /** Signs the synthetic phone in on the API with a right code: the session token. */
 function aiiSignIn(): string
 {
@@ -100,7 +109,7 @@ it('names every write of the API here, with an invalid body or as taking no inpu
         ->map(fn (Route $route): string => (string) $route->getName())
         ->sort()->values()->all();
 
-    $named = [...array_keys(AII_INVALID), ...AII_NO_INPUT];
+    $named = [...array_keys(AII_INVALID), ...AII_NO_INPUT, ...AII_RAW_BODY];
     sort($named);
 
     expect($writes)->toBe($named);
