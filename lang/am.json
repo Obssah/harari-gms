@@ -874,5 +874,6 @@
     "sms.reply.file_ask": "ቅሬታዎን በአንድ መልእክት ይላኩ ወይም CALL። ቁጥርዎ ይታሸጋል፤ ያለስም፦ :site",
     "sms.reply.file_limit": "የሐረሪ ቅሬታ፦ ከዚህ ቁጥር ዛሬ 3 ቅሬታ ገብቷል። ተጨማሪ በ :site",
     "sms.reply.filed": "ቅሬታዎ ገብቷል። ደረሰኝ :receipt ፒን :pin ይጻፉ፤ ከዚያ ይህን ይሰርዙ።",
-    "sms.reply.filed_cut": "ገብቷል (1000 ፊደል)። ደረሰኝ :receipt ፒን :pin። ቀሪው፦ :site"
+    "sms.reply.filed_cut": "ገብቷል (1000 ፊደል)። ደረሰኝ :receipt ፒን :pin። ቀሪው፦ :site",
+    "sms.reply.call_queued": "የሐረሪ ቅሬታ፦ ባለሙያ ወደዚህ ቁጥር ይደውላል። ወይም በ :site ያቅርቡ"
 }

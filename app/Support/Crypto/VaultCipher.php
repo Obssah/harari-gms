@@ -24,6 +24,9 @@ final class VaultCipher
 
     public const CONTACT_KEK = 'contact-kek';
 
+    /** The number of a call-back by text: the citizen site wraps, the staff site opens it to call (ADR-0036 part c2; Q293). */
+    public const CALLBACK_KEK = 'callback-kek';
+
     private const VERSION = 'v1';
 
     public function __construct(private readonly KeyManager $keys) {}

@@ -30,9 +30,11 @@ use Illuminate\Support\Facades\Cache;
  *   HMAC of the number, never the words. While the complaint is awaited,
  *   a message is a keyword only when it is the keyword alone, or STATUS
  *   with a receipt and a PIN (Q292); anything else is the complaint.
- *   `CALL` comes in part c2; until then it ends the filing and counts as
- *   other text.
- * - A number gets at most 10 replies a day and 3 filings a day. A filing
+ * - `CALL`, alone or in place of the complaint, puts a call-back in the
+ *   desk's queue, in the filing's language if one was chosen (part c2;
+ *   RequestCallBack), and gets one reply.
+ * - A number gets at most 10 replies a day and 3 filings or call-backs a
+ *   day. A filing
  *   over the limit is not filed, and only the first of the day gets a
  *   reply. The counters are keyed by an HMAC of the number and end after
  *   24 hours.
@@ -60,6 +62,7 @@ final class ReceiveSms
         private readonly CheckStatusBySms $status,
         private readonly SmsStopList $stops,
         private readonly FileBySms $file,
+        private readonly RequestCallBack $callBacks,
     ) {}
 
     /**
@@ -107,7 +110,11 @@ final class ReceiveSms
         }
 
         if ($keyword === SmsKeyword::Call) {
+            $locale = is_array($step) && is_string($step['locale'] ?? null) ? $step['locale'] : QueueSmsReply::defaultLocale();
             Cache::forget($filing);
+            $this->callBack($number, $message->sender, $locale);
+
+            return true;
         }
 
         if ($keyword === SmsKeyword::Status) {
@@ -150,19 +157,43 @@ final class ReceiveSms
             return;
         }
 
-        $key = 'sms-inbound:filings:'.$number;
-        Cache::add($key, 0, self::REPLAY_SECONDS);
-        if ((int) Cache::increment($key) > self::FILINGS_PER_DAY) {
-            if (Cache::add('sms-inbound:filing-refused:'.$number, true, self::REPLAY_SECONDS) && $this->replyAllowed($number)) {
-                $this->replies->handle(QueueSmsReply::FILE_LIMIT, $sender, $locale);
-            }
+        if ($this->filingAllowed($number, $sender, $locale) && $this->replyAllowed($number)) {
+            $this->file->handle($sender, $text, $locale);
+        }
+    }
 
+    /**
+     * Queues a call-back, which counts as a filing (Q293), and says so.
+     */
+    private function callBack(string $number, #[\SensitiveParameter] string $sender, string $locale): void
+    {
+        if (! $this->filingAllowed($number, $sender, $locale)) {
             return;
         }
 
+        $this->callBacks->handle($sender, $locale);
         if ($this->replyAllowed($number)) {
-            $this->file->handle($sender, $text, $locale);
+            $this->replies->handle(QueueSmsReply::CALL_QUEUED, $sender, $locale);
         }
+    }
+
+    /**
+     * Counts a filing or a call-back against the 3 a day; only the first
+     * refusal of the day is answered.
+     */
+    private function filingAllowed(string $number, #[\SensitiveParameter] string $sender, string $locale): bool
+    {
+        $key = 'sms-inbound:filings:'.$number;
+        Cache::add($key, 0, self::REPLAY_SECONDS);
+        if ((int) Cache::increment($key) <= self::FILINGS_PER_DAY) {
+            return true;
+        }
+
+        if (Cache::add('sms-inbound:filing-refused:'.$number, true, self::REPLAY_SECONDS) && $this->replyAllowed($number)) {
+            $this->replies->handle(QueueSmsReply::FILE_LIMIT, $sender, $locale);
+        }
+
+        return false;
     }
 
     /**

@@ -40,6 +40,8 @@ final class QueueSmsReply
 
     public const FILED = 'filed';
 
+    public const CALL_QUEUED = 'call_queued';
+
     public function __construct(private readonly VaultCipher $vault) {}
 
     /**

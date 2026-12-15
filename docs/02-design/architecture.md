@@ -356,6 +356,7 @@ Keys live in **OpenBao's Transit engine** (or the host HSM, if the threat model 
 | `backup` (age recipient) | Encrypting backups before they leave the database host | The public key is on the database host. **The private key is offline**, in two sealed copies held by different people | | | | |
 | `sms-inbound` (HMAC) | The 24-hour replay record of SMS message ids from the aggregator's webhook (ADR-0036 part a) | **hmac** | — | — | — | — |
 | `sms-stop` (HMAC) | The stop list: numbers that replied STOP, as a hash only, checked by the sender before each SMS notice (ADR-0036 part b3) | **hmac** | — | — | **hmac** | — |
+| `callback-kek` | The number of a citizen who sent `CALL` to the short code (ADR-0036 part c2, Q293) | **wrap only** | **unwrap only through the call-back showing** (`intake.show_call_back`, audited) | — | — | — |
 | TLS keys | Edges, internal mTLS | On the edge and service hosts only | | | | |
 | `proof` secret | Citizen `proof` tokens (data model §5.3) | **Not held**: it lives in a table readable only by the `citizen.*` function owner. It is rotated from OpenBao by the deploy step | | | | |
 

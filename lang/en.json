@@ -874,5 +874,6 @@
     "sms.reply.file_ask": "Harari GMS: send your complaint in one message, or CALL to be called back. Your number stays sealed; to stay anonymous, use :site",
     "sms.reply.file_limit": "Harari GMS: this number has filed 3 grievances today. File more at :site",
     "sms.reply.filed": "Harari GMS: filed. Receipt :receipt PIN :pin. Write both down: staff cannot read them back. Then delete this text.",
-    "sms.reply.filed_cut": "Harari GMS: filed, cut at 1000 characters; add the rest at :site. Receipt :receipt PIN :pin. Write both down, then delete this text."
+    "sms.reply.filed_cut": "Harari GMS: filed, cut at 1000 characters; add the rest at :site. Receipt :receipt PIN :pin. Write both down, then delete this text.",
+    "sms.reply.call_queued": "Harari GMS: a desk officer will call this number back. You can also file at :site"
 }

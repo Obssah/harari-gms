@@ -2384,7 +2384,9 @@ paths:
         answered by a reply the sender sends (Q288, Q290). `STOP` (b3,
         #1016) ends text notices to the number (Q291). `GMS` (c1, #1018)
         starts a filing: the language, then the complaint, filed as
-        confidential with the receipt and PIN sent back (Q292). Called by the in-country SMS
+        confidential with the receipt and PIN sent back (Q292). `CALL` (c2,
+        #1020) puts a call-back in the queue of the regional intake desk,
+        with the number sealed (Q293). Called by the in-country SMS
         aggregator, never by the app. The path answers 404, as a path that
         does not exist, while the D13 flag `channel.sms_inbound` is off or
         the deployment has no aggregator set up (`GMS_SMS_INBOUND_GATEWAY`).

@@ -336,6 +336,7 @@ The flow is in domain model §4.2, data model §5.4 and architecture §8.3.
   - the approvals are checked again at read time
 - **Data model §11 test 6** is `tests/Database/VaultUnsealTest.php`.
 - **The vault KEK split:** the citizen site seals with `vault-kek` and `contact-kek` and never unwraps.
+- **Call-back numbers (ADR-0036 part c2, Q293):** sealed by the citizen site under `callback-kek`; the staff site unwraps one only when an intake clerk of a regional office shows it on the call-backs page, and each showing is an audit event. Closing a request, or 14 days without one, wipes the number.
 - **Still to build:**
   - the OpenBao policy that enforces that split: comes with the OpenBao adapter
   - the C12 screen and its `no-store` page
@@ -424,6 +425,7 @@ Covered by TM-8.1, TM-9.1 and TM-9.3. One more rule: **a citizen can switch disc
 | `p2-kek` | AES-256-GCM | OpenBao Transit | `citizen-web`, `staff-web`, `sender` | P2 fields |
 | `vault-kek` | AES-256-GCM | OpenBao Transit | `citizen-web` (wrap), `staff-web` unseal (unwrap) | AS1 |
 | `contact-kek` | AES-256-GCM | OpenBao Transit | `citizen-web` (wrap), `sender` (unwrap) | AS2 |
+| `callback-kek` | AES-256-GCM | OpenBao Transit | `citizen-web` (wrap), `staff-web` call-back showing (unwrap, audited) | AS2 |
 | `evidence-kek` | AES-256-GCM | OpenBao Transit | `citizen-web`, `staff-web`, `scanner` | AS5 |
 | `audit-anchor` | Ed25519 | OpenBao Transit | `workers` (sign) | AS7 |
 | `sms-inbound` | HMAC-SHA256, 256-bit | OpenBao Transit | `citizen-web` (hmac) | The 24-hour replay record of SMS message ids (ADR-0036; #1010) |

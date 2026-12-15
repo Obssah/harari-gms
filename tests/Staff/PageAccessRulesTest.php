@@ -59,6 +59,7 @@ const PGA_TABLE = [
     'OfficeScorecardsPage' => ['office_head', 'president_office_viewer'],
     'ScheduledReportsPage' => ['office_head', 'president_office_viewer'],
     'DeskFilingPage' => ['intake_clerk'],
+    'CallBacksPage' => ['intake_clerk'],
     'HotlineNumbers' => ['administrator'],
     'ChannelSettingsPage' => ['administrator'],
     'FeatureFlagsPage' => ['administrator'],

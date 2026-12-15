@@ -19,6 +19,7 @@ use App\Domain\Messaging\ChannelPaused;
 use App\Domain\Sms\InboundSms;
 use App\Domain\Sms\SmsKeyword;
 use App\Ports\KeyManager;
+use App\Support\Crypto\VaultCipher;
 use App\Support\Messaging\InboundSmsGateway;
 use App\Support\Messaging\NoticeGateways;
 use App\Support\Messaging\SmsReplyRenderer;
@@ -36,7 +37,8 @@ use Illuminate\Testing\TestResponse;
 | by a sealed reply that the sender sends. Part b2 (issue #1014):
 | STATUS <receipt> <PIN>. Part b3 (issue #1016): STOP. Part c1 (issue
 | #1018): GMS, the language, then the complaint, filed as confidential
-| with the receipt and PIN sent back sealed. Synthetic
+| with the receipt and PIN sent back sealed. Part c2 (issue #1020): CALL
+| puts a call-back in the desk's queue with the number sealed. Synthetic
 | numbers, words, cases and receipts only.
 */
 
@@ -245,7 +247,7 @@ it('answers HELP with a sealed reply in the default language, and other text at 
 
     smsSend('HELP', 'b1-1');
     smsSend('hello there', 'b1-2');
-    smsSend('CALL me', 'b1-3');
+    smsSend('thanks', 'b1-3'); // other text again: not answered
     smsSend('help', 'b1-4');
     smsSend('HELP', 'b1-4'); // a replay
     smsSend('hello', 'b1-5', '+251900000009');
@@ -621,7 +623,7 @@ it('files a complaint by text in the language chosen, confidential on channel sm
     $contact = DB::selectOne('SELECT channel, contact_enc FROM identity.vault_contacts WHERE case_id = ?', [$case->id]);
     expect($contact->channel)->toBe('sms')
         ->and($contact->contact_enc)->toStartWith('v1.')->not->toContain('900000031')
-        ->and(DB::scalar("SELECT count(*) FROM messaging.sms_replies WHERE detail_enc LIKE '%-%-%-%'"))->toBe(0);
+        ->and(DB::scalar("SELECT count(*) FROM messaging.sms_replies WHERE detail_enc ~ '[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}'"))->toBe(0);
 
     $texts = smsSendReplies();
     expect($texts)->toHaveCount(3)
@@ -671,13 +673,15 @@ it('takes a keyword alone during a filing, and any other message as the complain
     expect(smsKinds())->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK, QueueSmsReply::HELP, QueueSmsReply::FILED])
         ->and(DB::scalar('SELECT description FROM cases.cases'))->toBe('Help: the clinic in kebele 02 turns people away.');
 
-    // CALL ends the filing until part c2 takes it; it counts as other text.
+    // CALL alone in place of the complaint asks for a call-back (part c2)
+    // and ends the filing, so the next message is other text.
     smsSend('GMS', 'c1-kw-5', '+251900000035');
     smsSend('1', 'c1-kw-6', '+251900000035');
     smsSend('CALL', 'c1-kw-7', '+251900000035');
     smsSend('Another message.', 'c1-kw-8', '+251900000035');
-    expect(array_slice(smsKinds(), 4))->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK, QueueSmsReply::HELP])
-        ->and(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(1);
+    expect(array_slice(smsKinds(), 4))->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK, QueueSmsReply::CALL_QUEUED, QueueSmsReply::HELP])
+        ->and(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(1)
+        ->and(DB::scalar('SELECT count(*) FROM intake.call_backs'))->toBe(1);
 });
 
 it('cuts a complaint over 1000 characters there, and the reply says so', function () {
@@ -762,4 +766,87 @@ it('keeps the filing replies within one text message, but a cut complaint in Ge\
 
     expect(fn () => $renderer->render(QueueSmsReply::FILED, 'en', null, ['receipt' => 'ABCD', 'pin' => '1']))->toThrow(InvalidArgumentException::class)
         ->and($renderer->render(QueueSmsReply::FILED, 'en', null, $filed))->toContain('ABCD-EFGH-JKLM-NPQR-S')->toContain('482913');
+});
+
+it('queues a call-back for CALL with the number sealed under callback-kek, and says so', function () {
+    smsOn();
+    smsGateway();
+    smsSend(' call ', 'c2-1', '+251900000041');
+
+    expect(smsKinds())->toBe([QueueSmsReply::CALL_QUEUED])
+        ->and(array_column(smsReplies(), 'locale'))->toBe([QueueSmsReply::defaultLocale()]);
+
+    $row = DB::selectOne('SELECT id, locale, wrapped_dek, number_enc, shown_at, closed_at, outcome FROM intake.call_backs');
+    expect($row->locale)->toBe(QueueSmsReply::defaultLocale())
+        ->and($row->number_enc)->toStartWith('v1.')->not->toContain('900000041')
+        ->and([$row->shown_at, $row->closed_at, $row->outcome])->toBe([null, null, null])
+        ->and(app(VaultCipher::class)->open($row->wrapped_dek, ['number_enc' => $row->number_enc], VaultCipher::CALLBACK_KEK, 'intake.call_backs'))
+        ->toBe(['number_enc' => '+251900000041'])
+        ->and(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(0);
+
+    $audit = DB::selectOne("SELECT actor_kind, actor_ref, subject, data->>'locale' AS locale FROM audit.events WHERE action = 'call_back.requested'");
+    expect($audit)->toEqual((object) [
+        'actor_kind' => 'citizen', 'actor_ref' => null,
+        'subject' => 'intake.call_backs:'.$row->id, 'locale' => QueueSmsReply::defaultLocale(),
+    ]);
+
+    $texts = smsSendReplies();
+    expect($texts)->toHaveCount(1)
+        ->and(smsFakeGateway()->sent[0]->to)->toBe('+251900000041');
+});
+
+it('calls back in the language of the filing when CALL comes in place of the complaint', function () {
+    smsOn();
+    smsGateway();
+    smsSend('GMS', 'c2-lang-1', '+251900000042');
+    smsSend('3', 'c2-lang-2', '+251900000042');
+    smsSend('CALL', 'c2-lang-3', '+251900000042');
+
+    expect(smsKinds())->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK, QueueSmsReply::CALL_QUEUED])
+        ->and(array_column(smsReplies(), 'locale'))->toBe(['en', 'am', 'am'])
+        ->and(DB::scalar('SELECT locale FROM intake.call_backs'))->toBe('am')
+        ->and(Cache::get('sms-inbound:filing:'.smsNumberKey('+251900000042')))->toBeNull()
+        ->and(smsSendReplies()[2])->toBe('የሐረሪ ቅሬታ፦ ባለሙያ ወደዚህ ቁጥር ይደውላል። ወይም በ gms.example.et ያቅርቡ');
+
+    // A CALL within a longer complaint is the complaint.
+    smsSend('GMS', 'c2-lang-4', '+251900000043');
+    smsSend('4', 'c2-lang-5', '+251900000043');
+    smsSend('Call the woreda office, they never answer.', 'c2-lang-6', '+251900000043');
+    expect(DB::scalar('SELECT count(*) FROM intake.call_backs'))->toBe(1)
+        ->and(DB::scalar('SELECT description FROM cases.cases'))->toBe('Call the woreda office, they never answer.');
+});
+
+it('counts a call-back against the 3 filings a day, and answers only the first refusal', function () {
+    smsOn();
+    smsGateway();
+    $number = '+251900000044';
+    Cache::put('sms-inbound:filings:'.smsNumberKey($number), ReceiveSms::FILINGS_PER_DAY - 1, ReceiveSms::REPLAY_SECONDS);
+
+    smsSend('CALL', 'c2-lim-1', $number);
+    smsSend('CALL', 'c2-lim-2', $number);
+    smsSend('GMS', 'c2-lim-3', $number);
+    smsSend('4', 'c2-lim-4', $number);
+    smsSend('The market road is flooded.', 'c2-lim-5', $number);
+    smsSend('CALL', 'c2-lim-6', $number);
+
+    expect(smsKinds())->toBe([
+        QueueSmsReply::CALL_QUEUED, QueueSmsReply::FILE_LIMIT, QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK,
+    ])
+        ->and(DB::scalar('SELECT count(*) FROM intake.call_backs'))->toBe(1)
+        ->and(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(0);
+});
+
+it('lets only the citizen site request a call-back, and only while the flag is on', function () {
+    $sealed = app(VaultCipher::class)->seal(['number_enc' => '+251900000045'], VaultCipher::CALLBACK_KEK, 'intake.call_backs');
+    $request = fn () => DB::scalar('SELECT citizen.request_call_back(?, ?, ?)', ['en', $sealed['wrapped_dek'], $sealed['fields']['number_enc']]);
+
+    expect(fn () => test()->asRole('gms_citizen', null, $request))->toThrow(QueryException::class, 'not taken now');
+
+    smsOn();
+    foreach (['gms_staff', 'gms_worker', 'gms_report'] as $role) {
+        expect(fn () => test()->asRole($role, null, $request))->toThrow(QueryException::class, 'permission denied');
+    }
+    expect(test()->asRole('gms_citizen', null, $request))->toMatch('/^[0-9a-f-]{36}$/')
+        ->and(fn () => test()->asRole('gms_citizen', null, fn () => DB::select('SELECT * FROM intake.call_backs')))
+        ->toThrow(QueryException::class, 'permission denied');
 });

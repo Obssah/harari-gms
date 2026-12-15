@@ -111,6 +111,10 @@ Schedule::command('gms:exclusions-check')->dailyAt('02:25')->onOneServer();
 // #1012): every minute, on the sender, while it sends SMS.
 Schedule::command('gms:sms-replies-send')->everyMinute()->withoutOverlapping()->onOneServer();
 
+// Call-backs asked for by text (ADR-0036 part c2; issue #1020; Q293): those
+// older than 14 days are closed and their numbers wiped, daily on the worker.
+Schedule::command('gms:call-backs-expire')->dailyAt('03:10')->onOneServer();
+
 // The sender and the scheduler each run `schedule:work` over this one list.
 // Only the sender holds the notice channels and reads the contact key, so
 // the four senders run only where GMS_SITE=sender, and everything else only

@@ -874,5 +874,6 @@
     "sms.reply.file_ask": "",
     "sms.reply.file_limit": "",
     "sms.reply.filed": "",
-    "sms.reply.filed_cut": ""
+    "sms.reply.filed_cut": "",
+    "sms.reply.call_queued": ""
 }

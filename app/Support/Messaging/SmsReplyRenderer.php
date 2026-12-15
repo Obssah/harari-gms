@@ -43,6 +43,7 @@ final class SmsReplyRenderer
             QueueSmsReply::FILE_ASK => __('sms.reply.file_ask', ['site' => $site], $locale),
             QueueSmsReply::FILE_LIMIT => __('sms.reply.file_limit', ['site' => $site], $locale),
             QueueSmsReply::FILED => $this->filed($detail, $locale, $site),
+            QueueSmsReply::CALL_QUEUED => __('sms.reply.call_queued', ['site' => $site], $locale),
             default => throw new InvalidArgumentException("No SMS reply of kind {$kind}."),
         };
     }
