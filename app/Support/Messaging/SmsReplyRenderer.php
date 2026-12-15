@@ -16,12 +16,31 @@ use InvalidArgumentException;
  * refusals say nothing about the receipt. The replies of a filing by text
  * (part c1) number the languages by their own names, ask for the
  * complaint, and give back the receipt and the PIN; no reply says what the
- * complaint said. The D08 templates and each language's keyword aliases
- * follow; Harari and Afaan Oromoo texts come from the human translators.
+ * complaint said. Each text is a D08 template (part d1; Q294): the
+ * approved one in force, else the language file (TemplateTexts); Harari and
+ * Afaan Oromoo texts come from the human translators.
  */
 final class SmsReplyRenderer
 {
-    public function __construct(private readonly EthiopianCalendar $calendar) {}
+    /** The language file key of each reply's template (TemplateTexts). */
+    public const KEYS = [
+        'sms.reply.help' => 'sms.reply.help',
+        'sms.reply.help_site' => 'sms.reply.help_site',
+        'sms.reply.status' => 'sms.reply.status',
+        'sms.reply.status_by' => 'sms.reply.status_by',
+        'sms.reply.status_refused' => 'sms.reply.status_refused',
+        'sms.reply.status_locked' => 'sms.reply.status_locked',
+        'sms.reply.status_many' => 'sms.reply.status_many',
+        'sms.reply.stopped' => 'sms.reply.stopped',
+        'sms.reply.file_menu' => 'sms.reply.file_menu',
+        'sms.reply.file_ask' => 'sms.reply.file_ask',
+        'sms.reply.file_limit' => 'sms.reply.file_limit',
+        'sms.reply.filed' => 'sms.reply.filed',
+        'sms.reply.filed_cut' => 'sms.reply.filed_cut',
+        'sms.reply.call_queued' => 'sms.reply.call_queued',
+    ];
+
+    public function __construct(private readonly EthiopianCalendar $calendar, private readonly TemplateTexts $texts) {}
 
     /**
      * @param  array<string, mixed>|null  $detail  a status reply's public stage and expected date, or a filing's receipt and PIN
@@ -32,20 +51,30 @@ final class SmsReplyRenderer
 
         return match ($kind) {
             QueueSmsReply::HELP => $hotline === null || $hotline === ''
-                ? __('sms.reply.help_site', ['site' => $site], $locale)
-                : __('sms.reply.help', ['hotline' => $hotline, 'site' => $site], $locale),
+                ? $this->text('sms.reply.help_site', ['site' => $site], $locale)
+                : $this->text('sms.reply.help', ['hotline' => $hotline, 'site' => $site], $locale),
             QueueSmsReply::STATUS => $this->status($detail, $locale, $site),
-            QueueSmsReply::STATUS_REFUSED => __('sms.reply.status_refused', [], $locale),
-            QueueSmsReply::STATUS_LOCKED => __('sms.reply.status_locked', ['site' => $site], $locale),
-            QueueSmsReply::STATUS_MANY => __('sms.reply.status_many', ['site' => $site], $locale),
-            QueueSmsReply::STOPPED => __('sms.reply.stopped', ['site' => $site], $locale),
-            QueueSmsReply::FILE_MENU => __('sms.reply.file_menu', ['languages' => self::menu()], $locale),
-            QueueSmsReply::FILE_ASK => __('sms.reply.file_ask', ['site' => $site], $locale),
-            QueueSmsReply::FILE_LIMIT => __('sms.reply.file_limit', ['site' => $site], $locale),
+            QueueSmsReply::STATUS_REFUSED => $this->text('sms.reply.status_refused', [], $locale),
+            QueueSmsReply::STATUS_LOCKED => $this->text('sms.reply.status_locked', ['site' => $site], $locale),
+            QueueSmsReply::STATUS_MANY => $this->text('sms.reply.status_many', ['site' => $site], $locale),
+            QueueSmsReply::STOPPED => $this->text('sms.reply.stopped', ['site' => $site], $locale),
+            QueueSmsReply::FILE_MENU => $this->text('sms.reply.file_menu', ['languages' => self::menu()], $locale),
+            QueueSmsReply::FILE_ASK => $this->text('sms.reply.file_ask', ['site' => $site], $locale),
+            QueueSmsReply::FILE_LIMIT => $this->text('sms.reply.file_limit', ['site' => $site], $locale),
             QueueSmsReply::FILED => $this->filed($detail, $locale, $site),
-            QueueSmsReply::CALL_QUEUED => __('sms.reply.call_queued', ['site' => $site], $locale),
+            QueueSmsReply::CALL_QUEUED => $this->text('sms.reply.call_queued', ['site' => $site], $locale),
             default => throw new InvalidArgumentException("No SMS reply of kind {$kind}."),
         };
+    }
+
+    /**
+     * The text in force for the reply's template and language, filled in.
+     *
+     * @param  array<string, string>  $values
+     */
+    private function text(string $template, array $values, string $locale): string
+    {
+        return TemplateTexts::fill($this->texts->text($template, $locale), $values);
     }
 
     /**
@@ -75,7 +104,7 @@ final class SmsReplyRenderer
             throw new InvalidArgumentException('A filing reply needs its receipt and PIN.');
         }
 
-        return __(($detail['cut'] ?? false) === true ? 'sms.reply.filed_cut' : 'sms.reply.filed',
+        return $this->text(($detail['cut'] ?? false) === true ? 'sms.reply.filed_cut' : 'sms.reply.filed',
             ['receipt' => $receipt, 'pin' => $pin, 'site' => $site], $locale);
     }
 
@@ -95,12 +124,12 @@ final class SmsReplyRenderer
         $expected = is_string($detail['expected_by'] ?? null) ? $detail['expected_by'] : null;
 
         if ($expected === null) {
-            return __('sms.reply.status', ['stage' => $label, 'site' => $site], $locale);
+            return $this->text('sms.reply.status', ['stage' => $label, 'site' => $site], $locale);
         }
 
         $only = config('gms.calendar.primary') === EthiopianCalendar::GREGORIAN ? EthiopianCalendar::GREGORIAN : EthiopianCalendar::ETHIOPIAN;
 
-        return __('sms.reply.status_by', [
+        return $this->text('sms.reply.status_by', [
             'stage' => $label,
             'date' => $this->calendar->format(CarbonImmutable::parse($expected), $locale, only: $only),
             'site' => $site,

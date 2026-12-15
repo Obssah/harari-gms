@@ -3012,3 +3012,13 @@ Migration `2026_12_10_019100_translate_voice_notes.php` (screens C03, C05; ADR-0
 - `App\Actions\Cases\OpenVoiceForTranslation` decrypts the copy and checks its hash. `App\Filament\Pages\TranslationRequestsPage` plays it with the shared player (`filament.partials.sound-player`); the case page asks which language a voice note is spoken in and shows its translations under the item.
 
 `tests/Database/VoiceNoteTranslationTest.php` and `tests/Staff/VoiceNoteTranslationPageTest.php` cover it. `down()` puts back the functions of `2026_12_10_005300` and the check; it fails while any voice-note request exists, since translations are never deleted.
+
+## SMS replies as message templates (issue #1022)
+
+ADR-0036 part d1; Q294. `2026_12_10_019700_add_sms_reply_templates` gives the replies to texts on the short code their own D08 templates:
+
+- **`config.message_template_variables`** gains the `sms.reply.*` templates: `help` (`:hotline`, `:site`), `help_site`, `status_locked`, `status_many`, `stopped`, `file_ask`, `file_limit` and `call_queued` (`:site`), `status` (`:site`, `:stage`), `status_by` (`:date`, `:site`, `:stage`), `status_refused` (none), `file_menu` (`:languages`), `filed` (`:pin`, `:receipt`) and `filed_cut` (`:pin`, `:receipt`, `:site`). `TemplateLinter::VARIABLES` holds the same list.
+- `App\Support\Messaging\SmsReplyRenderer` takes each text from `TemplateTexts`: an approved template, else the language file key of the same name, down the fallback chain.
+- `gms:notices-lint` measures each reply with the longest values: the longest public stage label and the longest expected date in each language, a 10-digit hotline, a 6-digit PIN and the language menu. A Latin text that carries Ge'ez only through a variable is held to 67 code units. The status replies are not checked against the deny-list, since they go only after receipt + PIN. `sms.reply.filed_cut` may take 2 messages.
+
+`tests/Database/SmsInboundTest.php` covers it. `down()` deletes any `sms.reply.%` template and puts back the function of `2026_12_10_012700`.

@@ -14,9 +14,15 @@ use InvalidArgumentException;
  *
  * 1. Only the template's allow-listed variables.
  * 2. Ethiopic (am, har): one UCS-2 segment, 67 code units with the longest
- *    values. Latin (om, en): GSM-7 only, at most 153 septets.
+ *    values. Latin (om, en): GSM-7 only, at most 153 septets; but a Latin
+ *    text whose variables bring in other letters (the language menu of a
+ *    reply by text, in each language's own script) is sent in UCS-2, so it
+ *    is held to 67 code units instead (Q294).
  * 3. No word of the deny-list, case aside: as a whole word in Latin script,
  *    anywhere in Ethiopic script, where words take prefixes and suffixes.
+ *    Not for a status reply by text, given only for the right receipt and
+ *    PIN, which names the stage as the tracking page does (ADR-0036 point
+ *    5; Q294).
  * 4. The same placeholders as the English source.
  *
  * A letter template (issue #274) is content, not an outside text: it is
@@ -30,13 +36,33 @@ final class TemplateLinter
 
     public const ETHIOPIC_LOCALES = ['am', 'har'];
 
-    /** The variables each template may use (§5.1; the host name from #148; the receipt copy from #362; the OTP from #372; the letters from #274). */
+    /** The replies that may take more than one message: a filing by text cut at 1000 characters, which must give the receipt, the PIN and the website at once (ADR-0036 point 4; Q294). */
+    public const PARTS = ['sms.reply.filed_cut' => 2];
+
+    /** The replies by text given only for the right receipt and PIN, which may name the stage and the decision date (ADR-0036 point 5). */
+    public const AFTER_PROOF = ['sms.reply.status', 'sms.reply.status_by'];
+
+    /** The variables each template may use (§5.1; the host name from #148; the receipt copy from #362; the OTP from #372; the letters from #274; the replies of the short code from #1022). */
     public const VARIABLES = [
         'citizen.notice.generic' => ['tag', 'site'],
         'citizen.notice.discreet' => ['tag'],
         'citizen.receipt_copy' => ['receipt'],
         'citizen.otp' => ['code'],
         'staff.alert' => ['count'],
+        'sms.reply.help' => ['hotline', 'site'],
+        'sms.reply.help_site' => ['site'],
+        'sms.reply.status' => ['site', 'stage'],
+        'sms.reply.status_by' => ['date', 'site', 'stage'],
+        'sms.reply.status_refused' => [],
+        'sms.reply.status_locked' => ['site'],
+        'sms.reply.status_many' => ['site'],
+        'sms.reply.stopped' => ['site'],
+        'sms.reply.file_menu' => ['languages'],
+        'sms.reply.file_ask' => ['site'],
+        'sms.reply.file_limit' => ['site'],
+        'sms.reply.filed' => ['pin', 'receipt'],
+        'sms.reply.filed_cut' => ['pin', 'receipt', 'site'],
+        'sms.reply.call_queued' => ['site'],
     ] + LetterComposer::VARIABLES;
 
     /** The GSM 03.38 basic character set, one septet each. */
@@ -50,7 +76,7 @@ final class TemplateLinter
 
     /**
      * @param  list<string>  $deniedWords
-     * @param  array<string, string>  $longestValues  the longest value of each variable, by name
+     * @param  array<string, string|array<string, string>>  $longestValues  the longest value of each variable, by name, or by name and locale
      */
     public function __construct(array $deniedWords, private readonly array $longestValues)
     {
@@ -89,20 +115,26 @@ final class TemplateLinter
             return $problems;
         }
 
-        $rendered = $this->render($text, $allowed);
-        if (in_array($locale, self::ETHIOPIC_LOCALES, true)) {
+        $rendered = $this->render($text, $allowed, $locale);
+        $parts = self::PARTS[$template] ?? 1;
+        [, $foreignInText] = self::septets((string) preg_replace('/:[A-Za-z_]+/', '', $text));
+        [$septets, $foreign] = self::septets($rendered);
+        if (in_array($locale, self::ETHIOPIC_LOCALES, true) || ($foreignInText === [] && $foreign !== [])) {
             $units = intdiv(strlen((string) mb_convert_encoding($rendered, 'UTF-16LE', 'UTF-8')), 2);
-            if ($units > self::ETHIOPIC_LIMIT) {
-                $problems[] = ['problem' => TemplateProblem::TooLong, 'detail' => "{$units} > ".self::ETHIOPIC_LIMIT];
+            if ($units > $parts * self::ETHIOPIC_LIMIT) {
+                $problems[] = ['problem' => TemplateProblem::TooLong, 'detail' => "{$units} > ".($parts * self::ETHIOPIC_LIMIT)];
             }
         } else {
-            [$septets, $foreign] = self::septets($rendered);
             if ($foreign !== []) {
-                $problems[] = ['problem' => TemplateProblem::NotGsm, 'detail' => implode(' ', $foreign)];
+                $problems[] = ['problem' => TemplateProblem::NotGsm, 'detail' => implode(' ', $foreignInText)];
             }
-            if ($septets > self::LATIN_LIMIT) {
-                $problems[] = ['problem' => TemplateProblem::TooLong, 'detail' => "{$septets} > ".self::LATIN_LIMIT];
+            if ($septets > $parts * self::LATIN_LIMIT) {
+                $problems[] = ['problem' => TemplateProblem::TooLong, 'detail' => "{$septets} > ".($parts * self::LATIN_LIMIT)];
             }
+        }
+
+        if (in_array($template, self::AFTER_PROOF, true)) {
+            return $problems;
         }
 
         $bare = (string) preg_replace('/:[A-Za-z_]+/', ' ', $text);
@@ -131,11 +163,14 @@ final class TemplateLinter
     }
 
     /** @param list<string> $allowed */
-    private function render(string $text, array $allowed): string
+    private function render(string $text, array $allowed, string $locale): string
     {
         $values = [];
         foreach ($allowed as $name) {
-            $values[":{$name}"] = $this->longestValues[$name] ?? throw new InvalidArgumentException("No longest value for :{$name}.");
+            $value = $this->longestValues[$name] ?? throw new InvalidArgumentException("No longest value for :{$name}.");
+            $values[":{$name}"] = is_array($value)
+                ? ($value[$locale] ?? throw new InvalidArgumentException("No longest value for :{$name} in {$locale}."))
+                : $value;
         }
 
         return strtr($text, $values);

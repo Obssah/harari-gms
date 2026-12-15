@@ -3,6 +3,7 @@
 use App\Actions\Citizen\CitizenFlags;
 use App\Actions\Intake\OpenReceipt;
 use App\Actions\Intake\RegisterCase;
+use App\Actions\Messaging\LintNoticeTemplates;
 use App\Actions\Messaging\SendNotices;
 use App\Actions\Messaging\SendSmsReplies;
 use App\Actions\Sms\FileBySms;
@@ -23,6 +24,8 @@ use App\Support\Crypto\VaultCipher;
 use App\Support\Messaging\InboundSmsGateway;
 use App\Support\Messaging\NoticeGateways;
 use App\Support\Messaging\SmsReplyRenderer;
+use App\Support\Messaging\TemplateLinter;
+use App\Support\Messaging\TemplateTexts;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +41,8 @@ use Illuminate\Testing\TestResponse;
 | STATUS <receipt> <PIN>. Part b3 (issue #1016): STOP. Part c1 (issue
 | #1018): GMS, the language, then the complaint, filed as confidential
 | with the receipt and PIN sent back sealed. Part c2 (issue #1020): CALL
-| puts a call-back in the desk's queue with the number sealed. Synthetic
+| puts a call-back in the desk's queue with the number sealed. Part d1
+| (issue #1022): each reply is a D08 template. Synthetic
 | numbers, words, cases and receipts only.
 */
 
@@ -855,4 +859,63 @@ it('lets only the citizen site request a call-back, and only while the flag is o
     expect(test()->asRole('gms_citizen', null, $request))->toMatch('/^[0-9a-f-]{36}$/')
         ->and(fn () => test()->asRole('gms_citizen', null, fn () => DB::select('SELECT * FROM intake.call_backs')))
         ->toThrow(QueryException::class, 'permission denied');
+});
+
+/** Stores an approved D08 template version, as saving and approving leave it (part d1). */
+function smsTemplate(string $template, string $locale, string $text): void
+{
+    DB::insert(
+        "INSERT INTO config.message_templates (template, locale, version, text, status, saved_by, approved_by, approved_at)
+         VALUES (?, ?, 1, ?, 'approved', ?, ?, now())",
+        [$template, $locale, $text, test()->staff("Translator Sms {$template} {$locale}"), test()->staff("Reviewer Sms {$template} {$locale}")],
+    );
+}
+
+it('sends each reply from its approved D08 template, else the language file, down the fallback chain', function () {
+    smsOn();
+    smsGateway();
+    smsTemplate('sms.reply.stopped', 'en', 'Harari GMS: stopped. Your case goes on at :site');
+    smsTemplate('sms.reply.file_ask', 'am', 'ቅሬታዎን ይላኩ ወይም CALL። :site');
+
+    smsSend('STOP', 'd1-1', '+251900000061');
+    smsSend('GMS', 'd1-2', '+251900000062');
+    smsSend('1', 'd1-3', '+251900000062');
+
+    expect(smsSendReplies())->toBe([
+        'Harari GMS: stopped. Your case goes on at gms.example.et',
+        'Harari GMS, your language? '.SmsReplyRenderer::menu(),
+        'ቅሬታዎን ይላኩ ወይም CALL። gms.example.et',
+    ])->and(array_column(smsReplies(), 'locale'))->toBe(['en', 'en', 'har']);
+});
+
+it('knows every reply template and its variables in the database as the linter does, and refuses another variable', function () {
+    foreach (array_keys(SmsReplyRenderer::KEYS) as $template) {
+        $variables = DB::scalar('SELECT array_to_string(config.message_template_variables(?), \',\')', [$template]);
+        $expected = TemplateLinter::VARIABLES[$template];
+        sort($expected);
+        expect($variables)->toBe(implode(',', $expected), $template)
+            ->and(TemplateTexts::KEYS[$template])->toBe($template);
+    }
+
+    expect(fn () => smsTemplate('sms.reply.filed', 'en', 'Filed. Receipt :receipt PIN :pin at :site'))
+        ->toThrow(QueryException::class, 'message_templates_variables');
+});
+
+it('lints the replies: one message each, the language menu in UCS-2 in every language, the stage named only after the PIN', function () {
+    $linter = (new LintNoticeTemplates)->linter('gms.example.et');
+    $problems = fn (string $template, string $locale, string $text, string $english): array => array_map(
+        fn (array $p): string => $p['problem']->value.' '.$p['detail'], $linter->lint($template, $locale, $text, $english),
+    );
+
+    expect($problems('sms.reply.file_menu', 'en', 'Harari GMS, your language? :languages', 'Harari GMS, your language? :languages'))->toBe([])
+        ->and($problems('sms.reply.file_menu', 'en', 'Harari GMS: which language will you use for your complaint? Reply :languages', 'x :languages'))
+        ->toBe(['too_long 103 > 67'])
+        ->and($problems('sms.reply.file_menu', 'om', 'Afaan kam? € :languages', 'x :languages'))->toBe([])
+        ->and($problems('sms.reply.stopped', 'en', 'Harari GMS: stopped, see :site ✓', 'x :site'))->toBe(['not_gsm U+2713'])
+        ->and($problems('sms.reply.status_by', 'en', 'Harari GMS: :stage. Decision by :date. :site', 'x :stage :date :site'))->toBe([])
+        ->and($problems('sms.reply.stopped', 'en', 'Harari GMS: no decision by text. :site', 'x :site'))->toBe(['denied_word decision'])
+        ->and($problems('sms.reply.filed_cut', 'am', str_repeat('ቅ', 70).' :receipt :pin :site', 'x :receipt :pin :site'))->toBe([])
+        ->and($problems('sms.reply.filed', 'am', str_repeat('ቅ', 70).' :receipt :pin', 'x :receipt :pin'))->toBe(['too_long 99 > 67'])
+        ->and(LintNoticeTemplates::longestStage()['en'])->toBe('Being looked into')
+        ->and(TemplateLinter::PARTS)->toBe(['sms.reply.filed_cut' => 2]);
 });

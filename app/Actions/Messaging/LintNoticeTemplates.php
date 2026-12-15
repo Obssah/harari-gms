@@ -2,10 +2,14 @@
 
 namespace App\Actions\Messaging;
 
+use App\Domain\Cases\PublicStage;
 use App\Domain\Messaging\TemplateProblem;
+use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Locale\Locales;
+use App\Support\Messaging\SmsReplyRenderer;
 use App\Support\Messaging\TemplateLinter;
 use App\Support\Messaging\TemplateTexts;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use JsonException;
 
@@ -39,6 +43,18 @@ final class LintNoticeTemplates
 
     /** A phone OTP code is always 6 digits (notifications.md §9). */
     public const LONGEST_CODE = '999999';
+
+    /** A hotline number is at most 10 digits (config.hotlines). */
+    public const LONGEST_HOTLINE = '9999999999';
+
+    /** The PIN of a filing by text is always 6 digits (FileBySms::pin). */
+    public const LONGEST_PIN = '999999';
+
+    /** @var array<string, string>|null the longest public stage label by locale, worked out once (Q294) */
+    private static ?array $longestStage = null;
+
+    /** @var array<string, string>|null the longest expected date by locale, worked out once (Q294) */
+    private static ?array $longestDate = null;
 
     /**
      * @return list<array{template: string, locale: string, source: string, problem: TemplateProblem, detail: string}>
@@ -98,7 +114,65 @@ final class LintNoticeTemplates
             'count' => self::LONGEST_COUNT,
             'receipt' => self::LONGEST_RECEIPT,
             'code' => self::LONGEST_CODE,
+            'hotline' => self::LONGEST_HOTLINE,
+            'pin' => self::LONGEST_PIN,
+            'languages' => SmsReplyRenderer::menu(),
+            'stage' => self::longestStage(),
+            'date' => self::longestDate(),
         ]);
+    }
+
+    /**
+     * The longest label of a public stage in each language, down its
+     * fallback, as a status reply by text gives it.
+     *
+     * @return array<string, string>
+     */
+    public static function longestStage(): array
+    {
+        if (self::$longestStage === null) {
+            $longest = [];
+            foreach (Locales::all() as $locale) {
+                $longest[$locale] = '';
+                foreach (PublicStage::cases() as $stage) {
+                    $label = __("track.stage.{$stage->value}", [], $locale);
+                    if (mb_strlen($label) > mb_strlen($longest[$locale])) {
+                        $longest[$locale] = $label;
+                    }
+                }
+            }
+            self::$longestStage = $longest;
+        }
+
+        return self::$longestStage;
+    }
+
+    /**
+     * The longest expected date a status reply by text gives in each
+     * language: one year of days, in either calendar.
+     *
+     * @return array<string, string>
+     */
+    public static function longestDate(): array
+    {
+        if (self::$longestDate === null) {
+            $calendar = app(EthiopianCalendar::class);
+            $longest = array_fill_keys(Locales::all(), '');
+            $day = CarbonImmutable::parse('2026-09-11 12:00:00');
+            for ($i = 0; $i < 366; $i++, $day = $day->addDay()) {
+                foreach ([EthiopianCalendar::ETHIOPIAN, EthiopianCalendar::GREGORIAN] as $only) {
+                    foreach (Locales::all() as $locale) {
+                        $date = $calendar->format($day, $locale, only: $only);
+                        if (mb_strlen($date) > mb_strlen($longest[$locale])) {
+                            $longest[$locale] = $date;
+                        }
+                    }
+                }
+            }
+            self::$longestDate = $longest;
+        }
+
+        return self::$longestDate;
     }
 
     /** @return list<string> */
