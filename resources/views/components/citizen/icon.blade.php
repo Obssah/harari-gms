@@ -68,6 +68,9 @@
         @case('key')
             <circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3M16 7l2.5 2.5M14 9l2 2"/>
             @break
+        @case('chart')
+            <path d="M4 20h16"/><rect x="5.5" y="11" width="3.5" height="6.5" rx="1"/><rect x="10.25" y="6" width="3.5" height="11.5" rx="1"/><rect x="15" y="9" width="3.5" height="8.5" rx="1"/>
+            @break
         @case('download')
             <path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>
             @break

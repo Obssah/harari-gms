@@ -852,5 +852,10 @@
     "emergency.eyebrow": "Help now",
     "emergency.other": "Not an emergency?",
     "referrals.eyebrow": "Other bodies that can help",
-    "walk_in.eyebrow": "Talk to someone"
+    "walk_in.eyebrow": "Talk to someone",
+    "stats.eyebrow": "Open about our work",
+    "stats.glance": "Last month at a glance: :month",
+    "stats.blurb.statistics": "Grievances filed and closed, and how fast, month by month.",
+    "stats.blurb.stories": "What people raised and what changed because of it.",
+    "stats.blurb.open_data": "Each month's figures as files to download and reuse."
 }

@@ -852,5 +852,10 @@
     "emergency.eyebrow": "አስቸኳይ እርዳታ",
     "emergency.other": "አስቸኳይ ጉዳይ አይደለም?",
     "referrals.eyebrow": "ሊረዱ የሚችሉ ሌሎች አካላት",
-    "walk_in.eyebrow": "ከሰው ጋር ይነጋገሩ"
+    "walk_in.eyebrow": "ከሰው ጋር ይነጋገሩ",
+    "stats.eyebrow": "ስለ ሥራችን ግልጽ መረጃ",
+    "stats.glance": "ያለፈው ወር በአጭሩ፦ :month",
+    "stats.blurb.statistics": "በየወሩ የቀረቡና የተዘጉ አቤቱታዎች፣ እና በምን ያህል ፍጥነት።",
+    "stats.blurb.stories": "ሰዎች ያነሱት ጉዳይ እና በዚህ ምክንያት የተለወጠው።",
+    "stats.blurb.open_data": "የእያንዳንዱ ወር አሃዞች ለማውረድና እንደገና ለመጠቀም በፋይል።"
 }

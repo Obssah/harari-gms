@@ -106,3 +106,24 @@ The tested markup (the number cards, the search, the kind chips, the place cards
 
 ### New texts
 `emergency.eyebrow`, `emergency.other`, `referrals.eyebrow` and `walk_in.eyebrow` in English and Amharic; Afaan Oromoo and Harari empty for the translators.
+
+## Part 5: statistics, stories and open-data pages (issue #994)
+The three pages that show how the region handles grievances. What each page counts, hides below k and links to is unchanged.
+
+| Page | Change |
+|---|---|
+| Public statistics (A28) | A teal header band with an "Open about our work" label, as wide as the table. The "show by" chips and the month picker sit in a raised white card. On the whole-region view, "Last month at a glance" shows four tiles: filed, closed, typical days to close and average rating. A hidden number is a dash there too. The table sits in a raised card with banded rows. On a phone, the month column stays in place while the table scrolls sideways, and column headings no longer break in the middle of a word. |
+| You said, we did (A28b) | A header band with the same label. Each story is a card with the office and a building icon at the top. "You said" (gold) and "We did" (green) sit side by side on wide screens and one above the other on a phone, with when the change finished and how many grievances were behind it underneath. |
+| Open data (A28c) | A header band with the same label. Each released month is a card with its CSV button and JSON link, two columns on wide screens. "What each column holds" is a card, and the column names are teal chips. |
+
+On all three pages, "See also" is two tiles with an icon and one line on what each page holds. The tested markup (the chips, the month form, the table, its cells and dashes, the story facts, the release links and the column list) is unchanged. Print removes the shadows and the tiles and flattens the story panels.
+
+### Contrast of the new text colours
+| Text | On | Ratio |
+|---|---|---|
+| `#1B2629` ("You said" panel) | `#FDF1D2` | 13.78:1 |
+| `#1B2629` ("We did" panel) | `#E3F3E5` | 13.44:1 |
+| `#0B5E63` (column-name chip) | `#DCF1EF` | 6.39:1 |
+
+### New texts
+`stats.eyebrow`, `stats.glance`, `stats.blurb.statistics`, `stats.blurb.stories` and `stats.blurb.open_data` in English and Amharic; Afaan Oromoo and Harari empty for the translators. A new `chart` icon marks the statistics page.

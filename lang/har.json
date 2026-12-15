@@ -852,5 +852,10 @@
     "emergency.eyebrow": "",
     "emergency.other": "",
     "referrals.eyebrow": "",
-    "walk_in.eyebrow": ""
+    "walk_in.eyebrow": "",
+    "stats.eyebrow": "",
+    "stats.glance": "",
+    "stats.blurb.statistics": "",
+    "stats.blurb.stories": "",
+    "stats.blurb.open_data": ""
 }
