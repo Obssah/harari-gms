@@ -153,7 +153,8 @@ it('signs out: the sign-in ends in the database, and the cases it opened are for
     [$case] = wsiFile($token);
     $this->post('/en/account/cases/'.$case);
 
-    $this->post('/en/sign-out')->assertRedirect(route('citizen.sign-in'));
+    $this->post('/en/sign-out')->assertRedirect(route('citizen.sign-in'))
+        ->assertHeader('Clear-Site-Data', '"cache"');
 
     expect(session()->has(SignedInAccount::SESSION))->toBeFalse()
         ->and(session()->has('citizen_track'))->toBeFalse();

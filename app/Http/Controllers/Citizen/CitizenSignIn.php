@@ -125,7 +125,8 @@ final class CitizenSignIn
         $request->session()->forget([SignedInAccount::SESSION, self::CHALLENGE, OpenTrackedReceipt::SESSION]);
         $request->session()->regenerate();
 
-        return redirect()->route('citizen.sign-in')->with('status', self::text('account.signed_out'));
+        // The browser drops its cache too (ClearSiteCache; issue #1040).
+        return ClearSiteCache::on(redirect()->route('citizen.sign-in')->with('status', self::text('account.signed_out')));
     }
 
     private static function challenge(Request $request): ?string

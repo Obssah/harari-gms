@@ -166,8 +166,10 @@ it('sends the filer back to the form once the proofs end, or with none at all', 
 it('ends the session at once with "Leave now" and goes to the home page', function () {
     $filed = trpFile();
     $this->post('/en/track', ['receipt' => $filed['receipt'], 'pin' => TRP_PIN]);
+    expect($this->get('/en/track/case')->assertOk()->headers->has('Clear-Site-Data'))->toBeFalse();
 
-    $this->post('/en/track/leave')->assertRedirect('/en');
+    $this->post('/en/track/leave')->assertRedirect('/en')
+        ->assertHeader('Clear-Site-Data', '"cache"');
 
     expect(session(OpenTrackedReceipt::SESSION))->toBeNull();
     $this->get('/en/track/case')->assertRedirect('/en/track');
