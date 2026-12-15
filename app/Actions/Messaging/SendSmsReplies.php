@@ -23,7 +23,7 @@ use Throwable;
  *    then claims the due ones.
  * 3. For each: the number is opened here, the text is rendered and sent,
  *    and messaging.record_sms_reply records the try. Sent or given up, the
- *    sealed number is wiped.
+ *    sealed number, and a status reply's sealed detail, are wiped.
  *
  * Nothing here logs or keeps the number or the text.
  */
@@ -48,9 +48,9 @@ final class SendSmsReplies
         }
         $gateway = $this->gateways->for('sms');
 
-        /** @var list<object{id: string, kind: string, locale: string, wrapped_dek: string, contact_enc: string, hotline: ?string}> $rows */
+        /** @var list<object{id: string, kind: string, locale: string, wrapped_dek: string, contact_enc: string, detail_enc: ?string, hotline: ?string}> $rows */
         $rows = DB::transaction(fn (): array => DB::select(
-            'SELECT id, kind, locale, wrapped_dek, contact_enc, hotline FROM messaging.claim_sms_replies(?)',
+            'SELECT id, kind, locale, wrapped_dek, contact_enc, detail_enc, hotline FROM messaging.claim_sms_replies(?)',
             [$limit],
         ));
 
@@ -58,13 +58,17 @@ final class SendSmsReplies
 
         foreach ($rows as $row) {
             try {
-                $opened = $this->vault->open($row->wrapped_dek, ['contact_enc' => $row->contact_enc], VaultCipher::CONTACT_KEK, 'messaging.sms_replies');
-                $text = $this->renderer->render($row->kind, $row->locale, $row->hotline);
+                $opened = $this->vault->open($row->wrapped_dek, [
+                    'contact_enc' => $row->contact_enc,
+                    'detail_enc' => $row->detail_enc,
+                ], VaultCipher::CONTACT_KEK, 'messaging.sms_replies');
+                $detail = $opened['detail_enc'] === null ? null : json_decode($opened['detail_enc'], true, 4, JSON_THROW_ON_ERROR);
+                $text = $this->renderer->render($row->kind, $row->locale, $row->hotline, is_array($detail) ? $detail : null);
                 $answer = $gateway->send(new NoticeMessage((string) Str::uuid7(), (string) $opened['contact_enc'], $text, false));
             } catch (Throwable) {
                 $answer = DeliveryResult::failed('gateway_error');
             } finally {
-                unset($opened, $text);
+                unset($opened, $detail, $text);
             }
 
             $status = (string) DB::transaction(fn (): mixed => DB::scalar(

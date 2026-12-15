@@ -863,5 +863,10 @@
     "letters.check.code": "Code on the letter",
     "site.error.next": "What you can do now",
     "sms.reply.help": "Harari GMS: call :hotline, or file and follow a grievance at :site",
-    "sms.reply.help_site": "Harari GMS: file and follow a grievance at :site"
+    "sms.reply.help_site": "Harari GMS: file and follow a grievance at :site",
+    "sms.reply.status": "Harari GMS: your grievance: :stage. Details at :site",
+    "sms.reply.status_by": "Harari GMS: your grievance: :stage. Decision expected by :date. Details at :site",
+    "sms.reply.status_refused": "Harari GMS: that receipt and PIN do not match. Send STATUS, then the receipt, then the PIN.",
+    "sms.reply.status_locked": "Harari GMS: too many tries on this receipt. Try again later, or at :site",
+    "sms.reply.status_many": "Harari GMS: this receipt opens more than one grievance. Follow them at :site"
 }

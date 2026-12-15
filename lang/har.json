@@ -863,5 +863,10 @@
     "letters.check.code": "",
     "site.error.next": "",
     "sms.reply.help": "",
-    "sms.reply.help_site": ""
+    "sms.reply.help_site": "",
+    "sms.reply.status": "",
+    "sms.reply.status_by": "",
+    "sms.reply.status_refused": "",
+    "sms.reply.status_locked": "",
+    "sms.reply.status_many": ""
 }

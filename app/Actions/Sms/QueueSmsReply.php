@@ -12,19 +12,37 @@ use Illuminate\Support\Facades\DB;
  * citizen site can wrap with but not open; the sender opens it, sends the
  * reply and wipes it. The reply is in the deployment's default language
  * until the citizen chooses one in a filing (Q289).
+ *
+ * A status reply carries its detail (the public stage and the expected
+ * date), sealed under the same data key as the number and wiped with it
+ * (part b2).
  */
 final class QueueSmsReply
 {
     public const HELP = 'help';
 
+    public const STATUS = 'status';
+
+    public const STATUS_REFUSED = 'status_refused';
+
+    public const STATUS_LOCKED = 'status_locked';
+
+    public const STATUS_MANY = 'status_many';
+
     public function __construct(private readonly VaultCipher $vault) {}
 
-    public function handle(string $kind, #[\SensitiveParameter] string $number, ?string $locale = null): string
+    /**
+     * @param  array{stage: string, expected_by: ?string}|null  $detail
+     */
+    public function handle(string $kind, #[\SensitiveParameter] string $number, ?string $locale = null, #[\SensitiveParameter] ?array $detail = null): string
     {
-        $sealed = $this->vault->seal(['contact_enc' => $number], VaultCipher::CONTACT_KEK, 'messaging.sms_replies');
+        $sealed = $this->vault->seal([
+            'contact_enc' => $number,
+            'detail_enc' => $detail === null ? null : json_encode($detail, JSON_THROW_ON_ERROR),
+        ], VaultCipher::CONTACT_KEK, 'messaging.sms_replies');
 
-        return (string) DB::scalar('SELECT citizen.queue_sms_reply(?, ?, ?, ?)', [
-            $kind, $locale ?? self::defaultLocale(), $sealed['wrapped_dek'], $sealed['fields']['contact_enc'],
+        return (string) DB::scalar('SELECT citizen.queue_sms_reply(?, ?, ?, ?, ?)', [
+            $kind, $locale ?? self::defaultLocale(), $sealed['wrapped_dek'], $sealed['fields']['contact_enc'], $sealed['fields']['detail_enc'],
         ]);
     }
 

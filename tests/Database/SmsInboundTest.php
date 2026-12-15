@@ -1,11 +1,15 @@
 <?php
 
 use App\Actions\Citizen\CitizenFlags;
+use App\Actions\Intake\OpenReceipt;
 use App\Actions\Messaging\SendSmsReplies;
 use App\Actions\Sms\QueueSmsReply;
 use App\Actions\Sms\ReceiveSms;
 use App\Adapters\NoticeGateway\FakeNoticeGateway;
 use App\Adapters\SmsGateway\FakeSmsGateway;
+use App\Domain\Intake\ReceiptCode;
+use App\Domain\Intake\ReceiptOutcome;
+use App\Domain\Intake\ReceiptPin;
 use App\Domain\Messaging\ChannelPaused;
 use App\Domain\Sms\InboundSms;
 use App\Domain\Sms\SmsKeyword;
@@ -23,7 +27,10 @@ use Illuminate\Testing\TestResponse;
 | The SMS aggregator's webhook, part a (ADR-0036 point 2; issue #1010):
 | a 404 while channel.sms_inbound is off or no gateway is set up, the
 | aggregator's signature, the 24-hour replay record, and nothing of the
-| body kept or logged. Synthetic numbers and words only.
+| body kept or logged. Part b1 (issue #1012): HELP and other text answered
+| by a sealed reply that the sender sends. Part b2 (issue #1014):
+| STATUS <receipt> <PIN>. Synthetic numbers, words, cases and receipts
+| only.
 */
 
 const SMS_SECRET = 'synthetic-sms-signing-secret';
@@ -231,7 +238,7 @@ it('answers HELP with a sealed reply in the default language, and other text at 
 
     smsSend('HELP', 'b1-1');
     smsSend('hello there', 'b1-2');
-    smsSend('STATUS ABC 123', 'b1-3');
+    smsSend('CALL me', 'b1-3');
     smsSend('help', 'b1-4');
     smsSend('HELP', 'b1-4'); // a replay
     smsSend('hello', 'b1-5', '+251900000009');
@@ -265,7 +272,8 @@ it('queues no reply while the flag is off, and lets only the citizen site queue 
 
     $can = fn (string $role, string $function): bool => (bool) DB::scalar("SELECT has_function_privilege(?, ?, 'EXECUTE')", [$role, $function]);
     foreach (['gms_staff', 'gms_worker', 'gms_citizen', 'gms_report', 'gms_audit'] as $role) {
-        expect($can($role, 'citizen.queue_sms_reply(text, text, text, text)'))->toBe($role === 'gms_citizen', $role)
+        expect($can($role, 'citizen.queue_sms_reply(text, text, text, text, text)'))->toBe($role === 'gms_citizen', $role)
+            ->and($can($role, 'citizen.sms_case_discreet(uuid, text)'))->toBe($role === 'gms_citizen', $role)
             ->and($can($role, 'messaging.claim_sms_replies(integer)'))->toBe($role === 'gms_worker', $role)
             ->and($can($role, 'messaging.record_sms_reply(uuid, boolean)'))->toBe($role === 'gms_worker', $role)
             ->and((bool) DB::scalar("SELECT has_table_privilege(?, 'messaging.sms_replies', 'SELECT, INSERT, UPDATE, DELETE')", [$role]))->toBeFalse($role);
@@ -334,4 +342,139 @@ it('keeps each help reply within one text message', function () {
         expect(mb_strlen($text))->toBeLessThanOrEqual($limit, $locale)
             ->and($text)->toContain('gms.harari.gov.et');
     }
+});
+
+/** A receipt holding $caseIds, with PIN 492107; returns the receipt as printed. */
+function smsReceipt(string ...$caseIds): string
+{
+    $code = ReceiptCode::generate();
+    $receipt = (string) DB::scalar(
+        'INSERT INTO identity.receipts (lookup_hash, pin_hash) VALUES (?, ?) RETURNING id',
+        [app(KeyManager::class)->hmac('receipt-pepper', $code->normalised()), ReceiptPin::hash('492107')],
+    );
+    foreach ($caseIds as $caseId) {
+        DB::insert('INSERT INTO identity.receipt_cases (receipt_id, case_id) VALUES (?, ?)', [$receipt, $caseId]);
+    }
+
+    return $code->display();
+}
+
+/** @return list<string> the kinds of the queued replies */
+function smsKinds(): array
+{
+    return array_column(smsReplies(), 'kind');
+}
+
+it('answers STATUS with the public stage only, sealed with the number, and wipes both once sent', function () {
+    smsOn();
+    smsGateway();
+    $case = test()->case('HR-2026-SMS01', null);
+    $receipt = smsReceipt($case);
+
+    smsSend("status {$receipt} 492107", 'b2-1', '+251900000021');
+
+    $row = DB::selectOne('SELECT kind, contact_enc, detail_enc FROM messaging.sms_replies');
+    expect($row->kind)->toBe(QueueSmsReply::STATUS)
+        ->and($row->detail_enc)->toStartWith('v1.')->not->toContain('received');
+
+    smsAs('gms_worker', fn () => app(SendSmsReplies::class)->handle());
+    $sent = smsFakeGateway()->sent;
+    expect($sent)->toHaveCount(1)
+        ->and($sent[0]->to)->toBe('+251900000021')
+        ->and($sent[0]->text)->toStartWith('Harari GMS: your grievance: Received. Decision expected by ')
+        ->and($sent[0]->text)->toEndWith(' EC. Details at gms.example.et')
+        ->and($sent[0]->text)->not->toContain('HR-2026-SMS01')
+        ->and(DB::selectOne('SELECT contact_enc, detail_enc FROM messaging.sms_replies'))
+        ->toEqual((object) ['contact_enc' => null, 'detail_enc' => null]);
+});
+
+it('takes the receipt with spaces or dashes, and refuses a wrong PIN or a short message alike', function () {
+    smsOn();
+    smsGateway();
+    $receipt = smsReceipt(test()->case('HR-2026-SMS02', null));
+
+    smsSend('STATUS '.str_replace('-', ' ', $receipt).' 492107', 'b2-2a');
+    smsSend("STATUS {$receipt} 000000", 'b2-2b');
+    smsSend('STATUS 492107', 'b2-2c');
+    smsSend('STATUS', 'b2-2d');
+
+    expect(smsKinds())->toBe([QueueSmsReply::STATUS, QueueSmsReply::STATUS_REFUSED, QueueSmsReply::STATUS_REFUSED, QueueSmsReply::STATUS_REFUSED]);
+});
+
+it('counts each try against the receipt and shares its lockout with the website', function () {
+    smsOn();
+    smsGateway();
+    $receipt = smsReceipt(test()->case('HR-2026-SMS03', null));
+
+    foreach (range(1, 5) as $i) {
+        smsSend("STATUS {$receipt} 00000{$i}", "b2-3-{$i}");
+    }
+    smsSend("STATUS {$receipt} 492107", 'b2-3-right', '+251900000033');
+
+    expect(smsKinds())->toBe([
+        ...array_fill(0, 4, QueueSmsReply::STATUS_REFUSED),
+        QueueSmsReply::STATUS_LOCKED,
+        QueueSmsReply::STATUS_LOCKED,
+    ])->and(app(OpenReceipt::class)->handle($receipt, '492107')->outcome)->toBe(ReceiptOutcome::Locked);
+});
+
+it('gives a case in discreet mode the same reply as a wrong PIN', function () {
+    smsOn();
+    smsGateway();
+    $receipt = smsReceipt(test()->case('HR-2026-SMS04', null, 'sensitive'));
+
+    smsSend("STATUS {$receipt} 492107", 'b2-4');
+
+    expect(smsKinds())->toBe([QueueSmsReply::STATUS_REFUSED])
+        ->and(DB::scalar('SELECT detail_enc FROM messaging.sms_replies'))->toBeNull();
+});
+
+it('points a receipt that opens more than one case to the website', function () {
+    smsOn();
+    smsGateway();
+    $receipt = smsReceipt(test()->case('HR-2026-SMS05', null), test()->case('HR-2026-SMS06', null));
+
+    smsSend("STATUS {$receipt} 492107", 'b2-5');
+
+    expect(smsKinds())->toBe([QueueSmsReply::STATUS_MANY]);
+});
+
+it('does not try the receipt once the number has had its replies for the day', function () {
+    smsOn();
+    smsGateway();
+    $receipt = smsReceipt(test()->case('HR-2026-SMS07', null));
+
+    foreach (range(1, ReceiveSms::REPLIES_PER_DAY) as $i) {
+        smsSend('HELP', "b2-6-{$i}");
+    }
+    foreach (range(1, 6) as $i) {
+        smsSend("STATUS {$receipt} 00000{$i}", "b2-6-status-{$i}");
+    }
+
+    expect(smsKinds())->toBe(array_fill(0, ReceiveSms::REPLIES_PER_DAY, QueueSmsReply::HELP))
+        ->and(app(OpenReceipt::class)->handle($receipt, '492107')->outcome)->toBe(ReceiptOutcome::Opened);
+});
+
+it('keeps each status reply within one text message, with the expected date in the leading calendar', function () {
+    $renderer = app(SmsReplyRenderer::class);
+    config(['gms.citizen_host' => 'gms.harari.gov.et']);
+    $detail = ['stage' => 'being_looked_into', 'expected_by' => '2026-12-31'];
+
+    foreach (['en', 'am'] as $locale) {
+        $texts = [
+            $renderer->render(QueueSmsReply::STATUS, $locale, null, $detail),
+            $renderer->render(QueueSmsReply::STATUS, $locale, null, ['stage' => 'initial_review', 'expected_by' => null]),
+            $renderer->render(QueueSmsReply::STATUS_REFUSED, $locale, null),
+            $renderer->render(QueueSmsReply::STATUS_LOCKED, $locale, null),
+            $renderer->render(QueueSmsReply::STATUS_MANY, $locale, null),
+        ];
+        foreach ($texts as $text) {
+            $limit = preg_match('/\p{Ethiopic}/u', $text) === 1 ? 67 : 160;
+            expect(mb_strlen($text))->toBeLessThanOrEqual($limit, "{$locale}: {$text}");
+        }
+    }
+
+    expect($renderer->render(QueueSmsReply::STATUS, 'en', null, $detail))
+        ->toBe('Harari GMS: your grievance: Being looked into. Decision expected by Tahsas 22, 2019 EC. Details at gms.harari.gov.et')
+        ->and(fn () => $renderer->render(QueueSmsReply::STATUS, 'en', null, ['stage' => 'Bad stage']))->toThrow(InvalidArgumentException::class);
 });

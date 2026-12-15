@@ -2379,7 +2379,9 @@ paths:
       tags: [sms]
       summary: The SMS aggregator's webhook for messages to the short code (ADR-0036)
       description: |
-        ADR-0036 point 2; part a (#1010). Called by the in-country SMS
+        ADR-0036 point 2; part a (#1010), b1 (#1012) and b2 (#1014): the
+        first word is the keyword; `HELP` and `STATUS <receipt> <PIN>` are
+        answered by a reply the sender sends (Q288, Q290). Called by the in-country SMS
         aggregator, never by the app. The path answers 404, as a path that
         does not exist, while the D13 flag `channel.sms_inbound` is off or
         the deployment has no aggregator set up (`GMS_SMS_INBOUND_GATEWAY`).
