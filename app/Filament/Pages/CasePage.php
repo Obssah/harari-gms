@@ -2829,7 +2829,7 @@ final class CasePage extends Page
                 ) !== ''));
         }
 
-        return [
+        return self::quieter(count($simple), [
             ...$simple,
             Action::make('request_information')
                 ->label(__('Ask the citizen'))
@@ -3693,7 +3693,24 @@ final class CasePage extends Page
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): int => app(EscalateManually::class)->handle(
                     $this->user(), $this->case, self::reason($data), StaffAddress::current(),
                 ))),
-        ];
+        ]);
+    }
+
+    /**
+     * The case's simple state changes stay solid teal; every other header
+     * action is outlined, so the next step stands out from the toolbox
+     * (console design refresh, issue #1004). Visibility and order are unchanged.
+     *
+     * @param  array<int, Action>  $actions
+     * @return array<int, Action>
+     */
+    private static function quieter(int $solid, array $actions): array
+    {
+        foreach (array_slice($actions, $solid) as $action) {
+            $action->outlined();
+        }
+
+        return $actions;
     }
 
     /** A header action whose only field is the reason the database keeps (10 to 2000 characters). */

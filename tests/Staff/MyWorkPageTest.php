@@ -187,3 +187,15 @@ it('names the states, deadlines, health and queues in words', function () {
         ->and(array_keys(MyWorkPage::queues()))->toBe(array_map(fn ($q) => $q->value, CaseQueue::cases()))
         ->and(array_values(MyWorkPage::queues()))->toBe(['Triage', 'My cases', 'Not accepted', 'Awaiting citizen', 'On hold, review due', 'At risk or breached', 'Escalated to me', 'Approvals', 'Appeals', 'Independent queue', 'Suspected spam']);
 });
+
+it('shows each queue as a tile, marked busy when it holds cases and alert when they need action soon', function () {
+    $this->actingAs($this->officer);
+
+    Livewire::test(MyWorkPage::class)->assertSeeInOrder([
+        '<li class="console-stat console-stat-busy">', '>3<', 'My cases',
+        '<li class="console-stat console-stat-busy">', '>1<', 'Not accepted',
+        '<li class="console-stat">', '>0<', 'Awaiting citizen',
+        '<li class="console-stat">', '>0<', 'On hold, review due',
+        '<li class="console-stat console-stat-alert console-stat-busy">', '>3<', 'At risk or breached',
+    ], false);
+});

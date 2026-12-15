@@ -5,9 +5,18 @@
         @if ($work['queues'] === [])
             <p class="text-sm">{{ __('No queue tab is yours.') }}</p>
         @else
-            <ul class="text-sm">
+            {{-- Each queue as a tile (issue #1004): the number large, the name under it; a screen reader hears the sentence. --}}
+            <ul class="console-stats">
                 @foreach ($work['queues'] as $queue)
-                    <li>{{ __(':queue: :count', ['queue' => $queue['label'], 'count' => $queue['count']]) }}</li>
+                    <li @class([
+                        'console-stat',
+                        'console-stat-alert' => $queue['count'] > 0 && in_array($queue['key'], ['at_risk_or_breached', 'escalated_to_me', 'on_hold_review_due'], true),
+                        'console-stat-busy' => $queue['count'] > 0,
+                    ])>
+                        <span class="console-stat-count" aria-hidden="true">{{ $queue['count'] }}</span>
+                        <span class="console-stat-label" aria-hidden="true">{{ $queue['label'] }}</span>
+                        <span class="sr-only">{{ __(':queue: :count', ['queue' => $queue['label'], 'count' => $queue['count']]) }}</span>
+                    </li>
                 @endforeach
             </ul>
         @endif

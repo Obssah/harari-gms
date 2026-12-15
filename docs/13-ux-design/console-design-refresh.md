@@ -48,3 +48,33 @@ Checked by the WCAG formula.
 | Dark: page heading | `#EAF1EF` on `#0C1719` | 15.91 |
 
 Every 600 shade but warning keeps white text at 4.5:1 or better (red 7.48, green 6.52, sky 7.00, gray 6.78); warning buttons use gold-500 with dark text (9.35), as the citizen site's gold button.
+
+## Part 2: the custom pages (issue #1004)
+The consoles' 18 own page views (`resources/views/filament/pages`: My work, queues, search, the case page, the notification centre, the executive dashboard, office scorecards, desk filing and the others built on `<x-filament::section>`) are written in Blade with Tailwind class names: `grid`, `sm:grid-cols-2`, `text-sm`, `sr-only`, `border`, `space-y-4` and so on. Filament's prebuilt CSS ships none of these utilities, so until now those pages had no layout at all: the case page's facts ran down the page as one column of bare text, and tables had no rules.
+
+| Part | Change |
+|---|---|
+| Utility layer | `public/css/console.css` now carries the 50 or so utility classes those views use, each with the meaning Tailwind gives it (`sm:` from 40 rem), and their dark variants. The views did not change; the class names they already had now work. |
+| Facts | A definition list (`dl.grid`) inside a card becomes a grid of sand tiles: the term in small capitals over the value. The case page's "Where the case is", "What to see first", "Who has it" and "How it was filed" read at a glance. |
+| Plain tables | A table inside a card (not a Filament table) gets the same sand header in small capitals as the Filament tables, row rules and a sand row on hover. |
+| Links in cards | Teal-700, bold, underlined, so a case reference reads as a link. |
+| Item cards | The bordered list items (messages, tasks, notes, holds) sit on the card surface with a hairline shadow. |
+| My work queues | Each queue is a tile: the number large, the name under it. A queue that holds cases is teal with a teal top edge; "At risk or breached", "Escalated to me" and "On hold, review due" turn gold when they hold any. The sentence "Triage: 5" stays for screen readers (`sr-only`); the tile's number and name are hidden from them so it is read once. |
+| Case page actions | Up to twenty header actions used to be twenty solid teal buttons. Now only the simple state changes the case allows next (start triage, accept, resume and the like) stay solid; every other action is an outlined button (`CasePage::quieter()`), so the next step stands out. |
+
+Nothing changed in what any page shows or does; `tests/Staff/MyWorkPageTest.php` and `tests/Staff/CasePageTest.php` check the tiles and the outlined actions.
+
+### Contrast
+| Text | Colours | Ratio |
+|---|---|---|
+| Tile number | `#073F43` on `#FFFDF6` | 11.46 |
+| Tile number, busy | `#073F43` on `#DCF1EF` | 9.92 |
+| Tile number, alert | `#7A4E00` on `#FDF1D2` | 6.41 |
+| Tile name | `#4D5E63` on `#FFFDF6` / `#DCF1EF` / `#FDF1D2` | 6.66 / 5.77 / 6.04 |
+| Fact term | `#4D5E63` on `#FFFDF6` | 6.66 |
+| Fact value | `#1B2629` on `#FFFDF6` | 15.22 |
+| Link in a card | `#0B5E63` on `#FFFFFF` / `#FFFDF6` | 7.51 / 7.38 |
+| Dark: link | `#84CFCB` on `#15252A` | 8.85 |
+| Dark: tile name and fact term | `#A9BBB9` on `#1C2C30` | 7.23 |
+| Dark: tile number | `#EAF1EF` on `#1C2C30` / busy `#1D3A3D` | 12.62 / 10.63 |
+| Dark: alert number | `#F2B93B` on `#2B342C` | 7.22 |

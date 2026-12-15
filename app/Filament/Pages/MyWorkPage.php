@@ -36,7 +36,7 @@ final class MyWorkPage extends Page
     protected static ?int $navigationSort = -1;
 
     /**
-     * @var ?array{clocks: list<array<string, mixed>>, interim: list<array<string, mixed>>, queues: list<array{label: string, count: int}>, escalations: list<array<string, mixed>>}
+     * @var ?array{clocks: list<array<string, mixed>>, interim: list<array<string, mixed>>, queues: list<array{key: string, label: string, count: int}>, escalations: list<array<string, mixed>>}
      */
     private ?array $work = null;
 
@@ -60,7 +60,7 @@ final class MyWorkPage extends Page
     /**
      * The page's four parts, ready to show.
      *
-     * @return array{clocks: list<array<string, mixed>>, interim: list<array<string, mixed>>, queues: list<array{label: string, count: int}>, escalations: list<array<string, mixed>>}
+     * @return array{clocks: list<array<string, mixed>>, interim: list<array<string, mixed>>, queues: list<array{key: string, label: string, count: int}>, escalations: list<array<string, mixed>>}
      */
     public function work(): array
     {
@@ -83,7 +83,7 @@ final class MyWorkPage extends Page
 
         $queues = [];
         foreach ($work['queues'] as $queue => $count) {
-            $queues[] = ['label' => self::queues()[$queue] ?? $queue, 'count' => $count];
+            $queues[] = ['key' => (string) $queue, 'label' => self::queues()[$queue] ?? $queue, 'count' => $count];
         }
 
         return $this->work = [

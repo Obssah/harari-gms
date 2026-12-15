@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Cases\CaseAction;
 use App\Filament\Pages\CasePage;
 use App\Filament\Pages\MyWorkPage;
 use App\Filament\Pages\QueuesPage;
@@ -258,4 +259,13 @@ it('names whether a clock runs, is paused, or stopped on time or late', function
         CasePage::status(false, true, false),
         CasePage::status(true, true, null),
     ])->toBe(['Running', 'Paused', 'Stopped, on time', 'Stopped, late', 'Stopped']);
+});
+
+it('keeps the simple state changes solid and outlines every other header action', function () {
+    $this->actingAs($this->officer);
+
+    $page = Livewire::test(CasePage::class, ['case' => $this->case])->instance();
+
+    expect($page->getAction(CaseAction::AcceptCase->value)?->isOutlined())->toBeFalse()
+        ->and($page->getAction('request_information')?->isOutlined())->toBeTrue();
 });
