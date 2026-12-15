@@ -730,6 +730,63 @@ main.has-band::after { inset: 0 0 auto 0; height: 15rem; z-index: -1; }
   .way-tiles li { padding-left: var(--s4); min-height: 0; }
 }
 
+/* ------------------------------------------------------------------
+ * Rights and help pages (design refresh, issue #990): the list of the
+ * site's own pages as cards, the ways to get a hand as tiles, and each
+ * page as a reading card on the band with the other pages beside it.
+ * ------------------------------------------------------------------ */
+.page-cards .route p { margin-top: 2px; }
+.hand { margin: 0 0 var(--s6); }
+.hand h2 { font-size: var(--fs-xl); margin: 0 0 var(--s3); }
+.hand-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+@media (min-width: 48rem) { .hand-tiles { grid-template-columns: 1fr 1fr 1fr; } }
+.hand-tiles li { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+.hand-tiles li a { font-weight: 700; }
+.hand-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--teal-100); color: var(--primary); }
+.hand-tiles li[data-pages="file"] { background: var(--gold-100); border-color: var(--gold-500); }
+.hand-tiles li[data-pages="file"] .hand-icon { background: var(--gold-500); color: #2B1D00; }
+
+.doc { position: relative; padding-top: var(--s5); }
+.doc-back { margin: 0 0 var(--s4); }
+.doc-back a { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); color: #FFFFFF; font-weight: 600; text-decoration: none; }
+.doc-back a:hover, .doc-back a:focus-visible { text-decoration: underline; }
+.doc-back .icon { width: 20px; height: 20px; transform: scaleX(-1); }
+.doc-grid { display: grid; gap: var(--s5); align-items: start; }
+@media (min-width: 60rem) { .doc-grid { grid-template-columns: minmax(0, 1fr) 18rem; } }
+.doc-card { position: relative; padding: clamp(1.25rem, 3.5vw, 3rem); background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-3); }
+.doc-card .page-text h1 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.4rem); margin: 0 0 var(--s4); }
+.doc-card .page-text p { font-size: 1.0625rem; line-height: 1.75; max-width: 40em; }
+.doc-card .page-text h1 + p { font-size: var(--fs-lg); color: var(--ink); }
+.doc-card .display-help { margin: var(--s5) 0 0; padding: var(--s4) var(--s5); border: 0; border-left: 4px solid var(--gold-500); border-radius: var(--r-lg); background: var(--sand-100); }
+.doc-card .display-help h2 { font-size: var(--fs-lg); }
+.doc-approved { display: inline-flex; align-items: center; gap: var(--s2); margin: var(--s4) 0 0; padding: 4px 12px; border-radius: var(--r-pill); background: var(--green-100); color: var(--green-700); font-weight: 600; }
+.doc-approved .icon { width: 18px; height: 18px; }
+.doc-side.page-list { margin: 0; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-2); }
+@media (min-width: 60rem) { .doc-side.page-list { position: sticky; top: var(--s5); } }
+.doc-side h2 { margin: 0 0 var(--s3); font-size: var(--fs-sm); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.doc-side ul { list-style: none; padding: 0; gap: 2px; }
+.doc-side li { display: flex; align-items: center; gap: var(--s3); padding: 2px var(--s2); border-radius: var(--r-md); }
+.doc-side li:has(a:hover) { background: var(--teal-100); }
+.doc-side a { flex: 1; font-weight: 600; text-decoration: none; }
+.doc-side a:hover, .doc-side a:focus-visible { text-decoration: underline; }
+.doc-side-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--teal-100); color: var(--primary); }
+.doc-side-icon .icon { width: 18px; height: 18px; }
+@media (max-width: 40rem) {
+  .doc { padding-inline: var(--s3); }
+  .hand-tiles li { padding: var(--s3) var(--s4); }
+}
+@media (prefers-color-scheme: dark) {
+  .doc-card { box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / .4); }
+  .doc-card .display-help { background: var(--surface-2); }
+  .hand-tiles li[data-pages="file"] .hand-icon { color: #2B1D00; }
+}
+@media print {
+  .doc-back, .doc-side, .hand-icon, .doc-approved .icon { display: none; }
+  .doc { padding-top: 0; }
+  .doc-card { padding: 0; box-shadow: none; }
+  .doc-approved { padding: 0; background: none; color: #000000; }
+}
+
 @media (prefers-color-scheme: dark) {
   .task { box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .35); }
   .task[data-task="file"] .task-icon { color: #2B1D00; }

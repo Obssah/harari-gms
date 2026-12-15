@@ -50,6 +50,9 @@
         @case('help')
             <circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>
             @break
+        @case('access')
+            <circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="7.6" r="1.1"/><path d="M8 10.2l4 .8 4-.8M12 11v3.2M12 14.2l-2 3.6M12 14.2l2 3.6"/>
+            @break
         @case('laptop')
             <rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>
             @break

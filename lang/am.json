@@ -839,5 +839,14 @@
     "file.eyebrow": "ከመጀመርዎ በፊት",
     "file.here": "እዚህ ማቅረብ ይችላሉ",
     "track.eyebrow": "ቅሬታዎ",
-    "track.path": "ቅሬታዎ ያለበት ደረጃ"
+    "track.path": "ቅሬታዎ ያለበት ደረጃ",
+    "rights.eyebrow": "መብትዎን ይወቁ",
+    "rights.blurb.rights": "ከእኛ ምን እንደሚጠብቁ እና እንዴት እንደሚጠበቁ።",
+    "rights.blurb.what_counts": "የትኞቹን ችግሮች እንደምንቀበል እና ሌሎቹ ወዴት እንደሚሄዱ።",
+    "rights.blurb.whistleblower": "ጥፋትን ሲያጋልጡ ደህንነትዎን እንዴት እንደምንጠብቅ።",
+    "rights.blurb.privacy": "ምን መረጃ እንደምንይዝ እና እንዴት እንደምንጠቀምበት።",
+    "rights.blurb.help": "እንዴት ማቅረብ፣ ቅሬታዎን መከታተል እና እርዳታ ማግኘት እንደሚችሉ።",
+    "rights.blurb.accessibility": "ይህ ድረ ገጽ ለሁሉም እንዴት እንደሚሠራ እና ጽሑፍን እንዴት ማስፋት እንደሚቻል።",
+    "rights.hand": "እርዳታ ይፈልጋሉ?",
+    "rights.call": "መደወል ይመርጣሉ?"
 }

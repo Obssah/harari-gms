@@ -65,3 +65,24 @@ The stage path is a list with `aria-label` "Where your grievance is" and `aria-c
 
 ### New texts
 `file.eyebrow`, `file.here`, `track.eyebrow` and `track.path` in English and Amharic; Afaan Oromoo and Harari empty for the translators.
+
+## Part 3: rights and help pages (issue #990)
+The same look carried to "Your rights and policies" (A27) and the site's own pages (rights, what counts, whistleblower protection, privacy, help, accessibility; A27/A29). The page texts are still the ones approved in the admin console; only their setting changed.
+
+| Page | Change |
+|---|---|
+| Your rights and policies (A27) | A teal header band with a "Know your rights" label. Each approved page is a card with its own icon and a one-line summary of what it covers, two columns on wide screens. "Need a hand?" offers three tiles: a walk-in desk, the hotline numbers (new) and "Is this the right place?" in gold. |
+| Each page (A27/A29) | The page is a reading card over the teal band, with a back link to all pages above it. The text is larger with more line spacing, and the first paragraph is set as a lead. The approval date is a green pill with a tick. The other pages sit in a side card with their icons, beside the text on wide screens and below it on phones. On the accessibility page, "Larger text and stronger contrast" is a sand callout with a gold edge. |
+
+The page icons come from one component, `x-citizen.page-icon`, so the list and the side card always match. Print hides the back link, the side card and the icons.
+
+### Contrast of the new text colours
+| Text | On | Ratio |
+|---|---|---|
+| `#1B2629` (accessibility callout) | `#FBF4D8` | 14.04:1 |
+| White (back link on the band) | `#073F43` | 11.66:1 |
+| `#4D5E63` ("Other pages" heading) | `#FFFFFF` | 6.78:1 |
+| `#246B30` (approval pill) | `#E3F3E5` | 5.66:1 |
+
+### New texts
+`rights.eyebrow`, `rights.hand`, `rights.call` and `rights.blurb.<page>` for the six pages, in English and Amharic; Afaan Oromoo and Harari empty for the translators.

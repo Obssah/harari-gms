@@ -839,5 +839,14 @@
     "file.eyebrow": "Before you start",
     "file.here": "You can file here",
     "track.eyebrow": "Your grievance",
-    "track.path": "Where your grievance is"
+    "track.path": "Where your grievance is",
+    "rights.eyebrow": "Know your rights",
+    "rights.blurb.rights": "What you can expect from us, and how you are protected.",
+    "rights.blurb.what_counts": "Which problems we can take, and where the others go.",
+    "rights.blurb.whistleblower": "How we keep you safe when you report wrongdoing.",
+    "rights.blurb.privacy": "What data we keep and how we use it.",
+    "rights.blurb.help": "How to file, follow your grievance and get help.",
+    "rights.blurb.accessibility": "How this site works for everyone, and how to make text larger.",
+    "rights.hand": "Need a hand?",
+    "rights.call": "Would you rather call?"
 }
