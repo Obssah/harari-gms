@@ -1,43 +1,40 @@
 <!DOCTYPE html>
-{{-- A letter's PDF (C15, E04; ADR-0026; Q104). Colours from design-tokens.json (teal-700, ink, ink-2). Drawn by dompdf from the issued content; every fixed text goes through __() in the letter's language. --}}
+{{-- A letter's PDF (C15, E04; ADR-0026; Q104). The shared letterhead and print styles (pdf/letterhead, pdf/styles; design refresh, part 3). Drawn by dompdf from the issued content; every fixed text goes through __() in the letter's language. --}}
 <html lang="{{ $locale }}">
 <head>
     <meta charset="utf-8">
     <title>{{ $reference }}</title>
     <style>
-        @font-face { font-family: 'Noto Sans'; font-weight: normal; src: url('{{ $fonts }}/NotoSans-Regular.ttf') format('truetype'); }
-        @font-face { font-family: 'Noto Sans'; font-weight: bold; src: url('{{ $fonts }}/NotoSans-Bold.ttf') format('truetype'); }
-        @font-face { font-family: 'Noto Sans Ethiopic'; font-weight: normal; src: url('{{ $fonts }}/NotoSansEthiopic-Regular.ttf') format('truetype'); }
-        @font-face { font-family: 'Noto Sans Ethiopic'; font-weight: bold; src: url('{{ $fonts }}/NotoSansEthiopic-Bold.ttf') format('truetype'); }
-        @page { margin: 20mm 18mm 22mm 18mm; }
-        body { font-family: 'Noto Sans', 'Noto Sans Ethiopic'; font-size: 11pt; line-height: 1.55; color: #1B2629; }
-        .head { border-bottom: 2pt solid #0B5E63; padding-bottom: 6pt; margin-bottom: 14pt; }
-        .state { font-weight: bold; font-size: 13pt; color: #0B5E63; }
-        .system { font-size: 10pt; color: #4D5E63; }
-        .meta { font-size: 10pt; margin-bottom: 14pt; }
-        p { margin: 0 0 9pt 0; }
+        @include('pdf.styles')
+        @page { margin: 18mm 20mm 24mm 20mm; }
+        body { font-size: 11pt; line-height: 1.6; }
+        .body { margin-top: 6pt; }
+        p { margin: 0 0 10pt 0; }
         .note { font-size: 8.5pt; color: #4D5E63; }
-        .check { margin-top: 18pt; border-top: 0.75pt solid #9db3b6; padding-top: 8pt; font-size: 8.5pt; color: #4D5E63; }
-        .check td { vertical-align: top; }
-        .code { font-weight: bold; font-size: 10pt; color: #1B2629; letter-spacing: 1pt; }
-        .hash { font-size: 7pt; word-wrap: break-word; }
+        table.check { width: 100%; margin-top: 20pt; border-collapse: collapse; background-color: #F6F3EA; border-radius: 6pt; page-break-inside: avoid; }
+        .check td { vertical-align: middle; padding: 8pt 10pt; font-size: 8.5pt; line-height: 1.5; color: #4D5E63; }
+        .check td.qr { width: 30mm; padding-right: 0; }
+        .check img { width: 27mm; height: 27mm; background-color: #FFFFFF; }
+        .code { font-weight: bold; font-size: 12pt; color: #073F43; letter-spacing: 1.5pt; margin: 2pt 0 3pt 0; }
+        .hash { font-size: 6.5pt; word-wrap: break-word; color: #4D5E63; }
+        .foot { position: fixed; bottom: -14mm; left: 0; right: 0; border-top: 0.6pt solid #F2B93B; padding-top: 3pt; font-size: 7.5pt; color: #4D5E63; }
     </style>
 </head>
 <body>
-    <div class="head">
-        <div class="state">{{ __('letter.pdf.state', [], $locale) }}</div>
-        <div class="system">{{ __('brand.system', [], $locale) }}</div>
+    <div class="foot">{{ __('brand.system', [], $locale) }} · {{ $code }}</div>
+    @include('pdf.letterhead', [
+        'region' => __('letter.pdf.state', [], $locale),
+        'system' => __('brand.system', [], $locale),
+        'aside' => [__('letter.pdf.reference', ['reference' => $reference], $locale), __('letter.pdf.date', ['date' => $dateText], $locale)],
+    ])
+    <div class="body">
+        @foreach ($paragraphs as $paragraph)
+            <p lang="{{ $paragraph['lang'] }}">{{ $paragraph['text'] }}@if ($paragraph['note'] !== null) <span class="note">{{ $paragraph['note'] }}</span>@endif</p>
+        @endforeach
     </div>
-    <div class="meta">
-        <div>{{ __('letter.pdf.reference', ['reference' => $reference], $locale) }}</div>
-        <div>{{ __('letter.pdf.date', ['date' => $dateText], $locale) }}</div>
-    </div>
-    @foreach ($paragraphs as $paragraph)
-        <p lang="{{ $paragraph['lang'] }}">{{ $paragraph['text'] }}@if ($paragraph['note'] !== null) <span class="note">{{ $paragraph['note'] }}</span>@endif</p>
-    @endforeach
     <table class="check">
         <tr>
-            <td style="width: 32mm;"><img src="{{ $qr }}" style="width: 28mm; height: 28mm;" alt=""></td>
+            <td class="qr"><img src="{{ $qr }}" alt=""></td>
             <td>
                 <div>{{ __('letter.pdf.check', ['url' => $checkUrl], $locale) }}</div>
                 <div class="code">{{ $code }}</div>

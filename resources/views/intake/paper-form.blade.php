@@ -1,44 +1,38 @@
 <!DOCTYPE html>
-{{-- The printable paper intake form (E05; FM-004; Q130; issue #340). Colours from design-tokens.json (teal-700, ink, ink-2). Drawn by dompdf from PaperIntakeForm; every fixed text comes through __() in the form's language, and each field shows its POST /api/v1/cases key for the clerk who enters it. --}}
+{{-- The printable paper intake form (E05; FM-004; Q130; issue #340). The shared letterhead and print styles (pdf/letterhead, pdf/styles; design refresh, part 3). Drawn by dompdf from PaperIntakeForm; every fixed text comes through __() in the form's language, and each field shows its POST /api/v1/cases key for the clerk who enters it. --}}
 <html lang="{{ $layout['locale'] }}">
 <head>
     <meta charset="utf-8">
     <title>{{ $layout['texts']['title'] }}</title>
     <style>
-        @font-face { font-family: 'Noto Sans'; font-weight: normal; src: url('{{ $fonts }}/NotoSans-Regular.ttf') format('truetype'); }
-        @font-face { font-family: 'Noto Sans'; font-weight: bold; src: url('{{ $fonts }}/NotoSans-Bold.ttf') format('truetype'); }
-        @font-face { font-family: 'Noto Sans Ethiopic'; font-weight: normal; src: url('{{ $fonts }}/NotoSansEthiopic-Regular.ttf') format('truetype'); }
-        @font-face { font-family: 'Noto Sans Ethiopic'; font-weight: bold; src: url('{{ $fonts }}/NotoSansEthiopic-Bold.ttf') format('truetype'); }
-        @page { size: a4 portrait; margin: 14mm 14mm 14mm 14mm; }
-        body { font-family: 'Noto Sans', 'Noto Sans Ethiopic'; font-size: 10pt; line-height: 1.4; color: #1B2629; }
-        .head { border-bottom: 2pt solid #0B5E63; padding-bottom: 5pt; margin-bottom: 8pt; }
-        .title { font-weight: bold; font-size: 15pt; color: #0B5E63; }
-        .system { font-size: 9pt; color: #4D5E63; }
-        .free { font-weight: bold; margin: 0 0 4pt 0; }
+        @include('pdf.styles')
+        @page { size: a4 portrait; margin: 12mm 14mm 13mm 14mm; }
+        body { font-size: 10pt; line-height: 1.4; }
+        .free { font-weight: bold; color: #073F43; background-color: #DCF1EF; border-radius: 5pt; padding: 5pt 8pt; margin: 0 0 6pt 0; }
         .intro p { margin: 0 0 3pt 0; }
-        .section { margin-top: 9pt; page-break-inside: avoid; }
-        .question { font-weight: bold; color: #0B5E63; margin-bottom: 3pt; }
+        .section { margin-top: 10pt; page-break-inside: avoid; }
+        .question { font-weight: bold; color: #073F43; border-bottom: 0.6pt solid #E0DCCF; padding-bottom: 2pt; margin-bottom: 4pt; }
         .key { font-family: 'Noto Sans'; font-weight: normal; font-size: 7pt; color: #4D5E63; }
         .hint { font-size: 8pt; color: #4D5E63; }
-        .box { display: inline-block; width: 9pt; height: 9pt; border: 0.8pt solid #1B2629; margin-right: 4pt; vertical-align: middle; }
+        .box { display: inline-block; width: 9pt; height: 9pt; border: 0.9pt solid #073F43; border-radius: 1.5pt; margin-right: 4pt; vertical-align: middle; }
         .line { border-bottom: 0.6pt solid #4D5E63; height: 17pt; }
         table.fields { width: 100%; border-collapse: collapse; }
         .fields td { padding: 2pt 4pt 2pt 0; vertical-align: bottom; }
         .fields td.label { width: 38%; }
         .choices { width: 100%; border-collapse: collapse; }
-        .choices td { width: 50%; padding: 1pt 4pt 1pt 0; vertical-align: top; }
+        .choices td { width: 50%; padding: 1.5pt 4pt 1.5pt 0; vertical-align: top; }
+        .depth-1 { margin-top: 2pt; font-weight: bold; }
         .depth-2 { padding-left: 12pt; }
         .depth-3 { padding-left: 24pt; }
-        .office { margin-top: 12pt; border: 1pt solid #0B5E63; padding: 6pt; page-break-inside: avoid; }
-        .office .question { margin-bottom: 4pt; }
-        .note { font-size: 8pt; color: #4D5E63; margin-top: 6pt; }
+        .office { margin-top: 12pt; border: 1pt dashed #0B5E63; border-radius: 6pt; background-color: #F6F3EA; padding: 7pt 9pt; page-break-inside: avoid; }
+        .office .question { border-bottom-color: #C9C3B0; }
+        .office .line { border-bottom-color: #0B5E63; }
+        .note { font-size: 8pt; color: #4D5E63; margin-top: 8pt; }
     </style>
 </head>
 <body>
-    <div class="head">
-        <div class="title">{{ $layout['texts']['title'] }}</div>
-        <div class="system">{{ $layout['system'] }}</div>
-    </div>
+    @include('pdf.letterhead', ['region' => __('brand.region', [], $layout['locale']), 'system' => $layout['system']])
+    <h1 class="doc-title">{{ $layout['texts']['title'] }}</h1>
     <div class="intro">
         <p class="free">{{ $layout['texts']['free'] }}</p>
         <p>{{ $layout['texts']['how'] }}</p>

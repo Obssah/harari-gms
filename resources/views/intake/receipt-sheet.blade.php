@@ -1,45 +1,40 @@
 <!DOCTYPE html>
-{{-- The receipt sheet (screen A15; ADR-0017 control 6; threat model §6.1 control 6a; Q201; issue #723). Colours from design-tokens.json (teal-700, ink, ink-2). Drawn by dompdf from ReceiptSheet: the receipt, the notice tag when given, and fixed texts through __() in the sheet's language. Nothing about the case, and no PIN. --}}
+{{-- The receipt sheet (screen A15; ADR-0017 control 6; threat model §6.1 control 6a; Q201; issue #723). The shared letterhead and print styles (pdf/letterhead, pdf/styles; design refresh, part 3). Drawn by dompdf from ReceiptSheet: the receipt, the notice tag when given, and fixed texts through __() in the sheet's language. Nothing about the case, and no PIN. --}}
 <html lang="{{ $layout['locale'] }}">
 <head>
     <meta charset="utf-8">
     <title>{{ $layout['texts']['title'] }}</title>
     <style>
-        @font-face { font-family: 'Noto Sans'; font-weight: normal; src: url('{{ $fonts }}/NotoSans-Regular.ttf') format('truetype'); }
-        @font-face { font-family: 'Noto Sans'; font-weight: bold; src: url('{{ $fonts }}/NotoSans-Bold.ttf') format('truetype'); }
-        @font-face { font-family: 'Noto Sans Ethiopic'; font-weight: normal; src: url('{{ $fonts }}/NotoSansEthiopic-Regular.ttf') format('truetype'); }
-        @font-face { font-family: 'Noto Sans Ethiopic'; font-weight: bold; src: url('{{ $fonts }}/NotoSansEthiopic-Bold.ttf') format('truetype'); }
-        @page { size: a5 portrait; margin: 12mm 12mm 12mm 12mm; }
-        body { font-family: 'Noto Sans', 'Noto Sans Ethiopic'; font-size: 10pt; line-height: 1.45; color: #1B2629; }
-        .head { border-bottom: 2pt solid #0B5E63; padding-bottom: 5pt; margin-bottom: 10pt; }
-        .title { font-weight: bold; font-size: 15pt; color: #0B5E63; }
-        .system { font-size: 9pt; color: #4D5E63; }
-        .code { border: 1.2pt solid #0B5E63; padding: 8pt; margin-bottom: 8pt; text-align: center; }
-        .label { font-size: 9pt; color: #4D5E63; }
-        .receipt { font-family: 'Noto Sans'; font-weight: bold; font-size: 17pt; letter-spacing: 1pt; }
-        .tag { font-family: 'Noto Sans'; font-weight: bold; font-size: 13pt; letter-spacing: 1pt; }
-        .note { font-size: 8.5pt; color: #4D5E63; margin: 2pt 0 0 0; }
-        p { margin: 0 0 5pt 0; }
-        .strong { font-weight: bold; }
+        @include('pdf.styles')
+        @page { size: a5 portrait; margin: 11mm 12mm 12mm 12mm; }
+        body { font-size: 9.5pt; line-height: 1.3; }
+        .lh-rule-gold { margin-bottom: 9pt; }
+        .doc-title { font-size: 14pt; margin-bottom: 6pt; }
+        .code { border: 1.4pt solid #0B5E63; border-radius: 8pt; padding: 6pt 8pt 7pt 8pt; margin-bottom: 7pt; text-align: center; }
+        .code-tag { border-color: #F2B93B; background-color: #FDF1D2; }
+        .label { font-size: 7.5pt; font-weight: bold; letter-spacing: 1pt; text-transform: uppercase; color: #4D5E63; margin-bottom: 3pt; }
+        .receipt { font-family: 'Noto Sans'; font-weight: bold; font-size: 18pt; letter-spacing: 1.5pt; color: #073F43; }
+        .tag { font-family: 'Noto Sans'; font-weight: bold; font-size: 14pt; letter-spacing: 1.5pt; color: #073F43; }
+        .note { font-size: 8.5pt; color: #4D5E63; margin: 3pt 0 0 0; }
+        .keep { border-left: 2.5pt solid #F2B93B; padding: 1pt 0 1pt 7pt; margin: 8pt 0 6pt 0; font-weight: bold; }
+        p { margin: 0 0 4pt 0; }
     </style>
 </head>
 <body>
-    <div class="head">
-        <div class="title">{{ $layout['texts']['title'] }}</div>
-        <div class="system">{{ $layout['system'] }}</div>
-    </div>
+    @include('pdf.letterhead', ['region' => __('brand.region', [], $layout['locale']), 'system' => $layout['system']])
+    <h1 class="doc-title">{{ $layout['texts']['title'] }}</h1>
     <div class="code">
         <div class="label">{{ $layout['texts']['receipt'] }}</div>
         <div class="receipt">{{ $layout['receipt'] }}</div>
     </div>
     @if ($layout['tag'] !== null)
-        <div class="code">
+        <div class="code code-tag">
             <div class="label">{{ $layout['texts']['tag'] }}</div>
             <div class="tag">{{ $layout['tag'] }}</div>
             <p class="note">{{ $layout['texts']['tag_note'] }}</p>
         </div>
     @endif
-    <p class="strong">{{ $layout['texts']['keep'] }}</p>
+    <p class="keep">{{ $layout['texts']['keep'] }}</p>
     <p>{{ $layout['texts']['pin'] }}</p>
     <p>{{ $layout['texts']['never'] }}</p>
     <p>{{ $layout['texts']['open'] }}</p>

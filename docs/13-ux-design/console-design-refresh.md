@@ -78,3 +78,28 @@ Nothing changed in what any page shows or does; `tests/Staff/MyWorkPageTest.php`
 | Dark: tile name and fact term | `#A9BBB9` on `#1C2C30` | 7.23 |
 | Dark: tile number | `#EAF1EF` on `#1C2C30` / busy `#1D3A3D` | 12.62 / 10.63 |
 | Dark: alert number | `#F2B93B` on `#2B342C` | 7.22 |
+
+## Part 3: the printed documents (issue #1006)
+The four PDFs that dompdf draws now share one letterhead (`resources/views/pdf/letterhead.blade.php`) and one set of print styles (`resources/views/pdf/styles.blade.php`). The documents are the official letter (C15), the desk receipt sheet (A15), the paper intake form (E05) and the monthly report (C19). What each one says, its languages, its fonts and its paper size do not change.
+
+| Part | Change |
+|---|---|
+| Letterhead | The site's own mark (gold tile, teal arch), drawn as an inline SVG image so dompdf reads no file; the region in small capitals (gold-800) over the system's name (teal-900); a 1.6 pt teal rule over a 0.8 pt gold one. On the letter, the region line is the State's full name, and the reference and date sit on the right. It is **not** the regional emblem, which waits for permission (Q02). |
+| Paper | White, with colour only in thin rules, the mark and small panels, so a kebele office printing forms in bulk spends little toner. Every text stays readable when printed in grey. |
+| Letter | More air between paragraphs; the check panel (QR code, check code, content fingerprint) is a sand panel that never breaks across pages; a gold-ruled footer on every page names the system and the check code. |
+| Receipt sheet | The receipt in a rounded teal box, the notice tag in a gold box, "keep this paper safe" behind a gold bar; still one A5 page in English and Amharic. |
+| Paper form | A teal "free of charge" banner, section headings with a hairline, rounded tick boxes, top-level categories in bold and the "for office use" box as a dashed sand panel. The field keys for the clerk stay as they were. |
+| Monthly report | Sand table header in small capitals with a teal rule, office names in bold teal, alternate rows on sand-50, notes under a gold hairline. |
+
+`tests/Database/PrintLetterheadTest.php` checks the letterhead and that all four documents use it; the documents' own tests are unchanged except that the letter's test now finds the QR code by its cell, since the mark is the page's other SVG image.
+
+### Contrast (on paper)
+| Text | Colours | Ratio |
+|---|---|---|
+| Region line | `#7A4E00` on `#FFFFFF` | 7.20 |
+| System name, titles | `#073F43` on `#FFFFFF` | 11.66 |
+| Body text | `#1B2629` on `#FFFFFF` | 15.49 |
+| Notes, labels | `#4D5E63` on `#FFFFFF` | 6.78 |
+| Check panel, table header, office box | `#4D5E63` / `#073F43` on `#F6F3EA` | 6.11 / 10.51 |
+| "Free of charge" banner | `#073F43` on `#DCF1EF` | 9.92 |
+| Notice tag box | `#073F43` / `#4D5E63` on `#FDF1D2` | 10.38 / 6.04 |
