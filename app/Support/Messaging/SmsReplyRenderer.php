@@ -71,7 +71,7 @@ final class SmsReplyRenderer
     {
         $receipt = is_string($detail['receipt'] ?? null) ? $detail['receipt'] : '';
         $pin = is_string($detail['pin'] ?? null) ? $detail['pin'] : '';
-        if (preg_match('/^[A-Z0-9-]{5,40}$/', $receipt) !== 1 || preg_match('/^[0-9]{6}$/', $pin) !== 1) {
+        if (preg_match('/^[0-9A-Z*~$=-]{5,40}$/', $receipt) !== 1 || preg_match('/^[0-9]{6}$/', $pin) !== 1) {
             throw new InvalidArgumentException('A filing reply needs its receipt and PIN.');
         }
 

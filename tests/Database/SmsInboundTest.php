@@ -766,6 +766,12 @@ it('keeps the filing replies within one text message, but a cut complaint in Ge\
 
     expect(fn () => $renderer->render(QueueSmsReply::FILED, 'en', null, ['receipt' => 'ABCD', 'pin' => '1']))->toThrow(InvalidArgumentException::class)
         ->and($renderer->render(QueueSmsReply::FILED, 'en', null, $filed))->toContain('ABCD-EFGH-JKLM-NPQR-S')->toContain('482913');
+
+    // The check character of a receipt may be one of * ~ $ = U (ReceiptCode::CHECK_ALPHABET).
+    foreach (['*', '~', '$', '=', 'U'] as $check) {
+        expect($renderer->render(QueueSmsReply::FILED, 'en', null, ['receipt' => "ABCD-EFGH-JKMN-PQRS-{$check}"] + $filed))
+            ->toContain("ABCD-EFGH-JKMN-PQRS-{$check}");
+    }
 });
 
 it('queues a call-back for CALL with the number sealed under callback-kek, and says so', function () {
