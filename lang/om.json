@@ -869,5 +869,10 @@
     "sms.reply.status_refused": "",
     "sms.reply.status_locked": "",
     "sms.reply.status_many": "",
-    "sms.reply.stopped": ""
+    "sms.reply.stopped": "",
+    "sms.reply.file_menu": "",
+    "sms.reply.file_ask": "",
+    "sms.reply.file_limit": "",
+    "sms.reply.filed": "",
+    "sms.reply.filed_cut": ""
 }

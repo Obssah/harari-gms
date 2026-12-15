@@ -41,6 +41,8 @@ const CDR_INVENTORY = [
     'app/Actions/Intake/OpenReceipt.php' => ['KeyManager', 'random_bytes'],
     'app/Actions/Intake/RegisterAssistedCase.php' => ['KeyManager'],
     'app/Actions/Intake/RegisterCase.php' => ['KeyManager'],
+    // The six-digit PIN the system makes for a filing by text (ADR-0036 part c1; Q292).
+    'app/Actions/Sms/FileBySms.php' => ['random_int'],
     // The keyed hash of an SMS message id in the 24-hour replay record (ADR-0036 part a).
     'app/Actions/Sms/ReceiveSms.php' => ['KeyManager'],
     'app/Support/Messaging/SmsStopList.php' => ['KeyManager'],

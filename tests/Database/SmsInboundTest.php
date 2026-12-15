@@ -5,6 +5,7 @@ use App\Actions\Intake\OpenReceipt;
 use App\Actions\Intake\RegisterCase;
 use App\Actions\Messaging\SendNotices;
 use App\Actions\Messaging\SendSmsReplies;
+use App\Actions\Sms\FileBySms;
 use App\Actions\Sms\QueueSmsReply;
 use App\Actions\Sms\ReceiveSms;
 use App\Adapters\NoticeGateway\FakeNoticeGateway;
@@ -33,7 +34,9 @@ use Illuminate\Testing\TestResponse;
 | aggregator's signature, the 24-hour replay record, and nothing of the
 | body kept or logged. Part b1 (issue #1012): HELP and other text answered
 | by a sealed reply that the sender sends. Part b2 (issue #1014):
-| STATUS <receipt> <PIN>. Part b3 (issue #1016): STOP. Synthetic
+| STATUS <receipt> <PIN>. Part b3 (issue #1016): STOP. Part c1 (issue
+| #1018): GMS, the language, then the complaint, filed as confidential
+| with the receipt and PIN sent back sealed. Synthetic
 | numbers, words, cases and receipts only.
 */
 
@@ -583,4 +586,180 @@ it('keeps the STOP confirmation within one text message', function () {
         expect(mb_strlen($text))->toBeLessThanOrEqual($limit, $locale)
             ->and($text)->toContain('gms.harari.gov.et');
     }
+});
+
+/** The HMAC of a number, as the counters and the filing are keyed. */
+function smsNumberKey(string $number): string
+{
+    return app(KeyManager::class)->hmac('sms-inbound', "number\n".$number);
+}
+
+/** Sends the queued replies as the sender; returns the texts sent. */
+function smsSendReplies(): array
+{
+    smsAs('gms_worker', fn () => app(SendSmsReplies::class)->handle());
+
+    return array_map(fn (object $m): string => $m->text, smsFakeGateway()->sent);
+}
+
+it('files a complaint by text in the language chosen, confidential on channel sms with the number sealed', function () {
+    smsOn();
+    smsGateway();
+    smsSend('gms', 'c1-1', '+251900000031');
+    smsSend(' 3 ', 'c1-2', '+251900000031');
+    smsSend('The water point in kebele 01 has been dry for a month.', 'c1-3', '+251900000031');
+
+    expect(smsKinds())->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK, QueueSmsReply::FILED])
+        ->and(array_column(smsReplies(), 'locale'))->toBe(['en', 'am', 'am']);
+
+    $case = DB::selectOne('SELECT id, channel, identity_mode, filed_by, locale, description, description_language, category_id, woreda_id FROM cases.cases');
+    expect($case)->toMatchArray([
+        'channel' => 'sms', 'identity_mode' => 'confidential', 'filed_by' => 'self', 'locale' => 'am',
+        'description' => 'The water point in kebele 01 has been dry for a month.', 'description_language' => 'am',
+        'category_id' => null, 'woreda_id' => null,
+    ]);
+    $contact = DB::selectOne('SELECT channel, contact_enc FROM identity.vault_contacts WHERE case_id = ?', [$case->id]);
+    expect($contact->channel)->toBe('sms')
+        ->and($contact->contact_enc)->toStartWith('v1.')->not->toContain('900000031')
+        ->and(DB::scalar("SELECT count(*) FROM messaging.sms_replies WHERE detail_enc LIKE '%-%-%-%'"))->toBe(0);
+
+    $texts = smsSendReplies();
+    expect($texts)->toHaveCount(3)
+        ->and($texts[0])->toBe('Harari GMS, your language? '.SmsReplyRenderer::menu())
+        ->and(smsFakeGateway()->sent[2]->to)->toBe('+251900000031')
+        ->and(preg_match('/ደረሰኝ ([A-Z0-9-]+) ፒን ([0-9]{6})/u', $texts[2], $m))->toBe(1)
+        ->and(DB::selectOne('SELECT contact_enc, detail_enc FROM messaging.sms_replies WHERE kind = ?', [QueueSmsReply::FILED]))
+        ->toEqual((object) ['contact_enc' => null, 'detail_enc' => null]);
+
+    $opened = test()->asRole('gms_citizen', null, fn () => app(OpenReceipt::class)->handle($m[1], $m[2]));
+    expect($opened->outcome)->toBe(ReceiptOutcome::Opened)
+        ->and(array_keys($opened->proofs))->toBe([$case->id]);
+});
+
+it('keeps only the step and the language of a filing, for 30 minutes between steps', function () {
+    smsOn();
+    smsGateway();
+    $key = 'sms-inbound:filing:'.smsNumberKey('+251900000032');
+
+    smsSend('GMS', 'c1-open-1', '+251900000032');
+    expect(Cache::get($key))->toBe(['step' => ReceiveSms::LANGUAGE]);
+    smsSend('4', 'c1-open-2', '+251900000032');
+    expect(Cache::get($key))->toBe(['step' => ReceiveSms::COMPLAINT, 'locale' => 'en'])
+        ->and(ReceiveSms::FILING_SECONDS)->toBe(1800);
+
+    $this->travel(ReceiveSms::FILING_SECONDS + 1)->seconds();
+    smsSend('My complaint, too late.', 'c1-open-3', '+251900000032');
+
+    expect(smsKinds())->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK, QueueSmsReply::HELP])
+        ->and(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(0);
+
+    // A menu reply that is not a language's number is other text.
+    smsSend('GMS', 'c1-open-4', '+251900000033');
+    smsSend('7', 'c1-open-5', '+251900000033');
+    expect(array_slice(smsKinds(), 3))->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::HELP])
+        ->and(Cache::get('sms-inbound:filing:'.smsNumberKey('+251900000033')))->toBe(['step' => ReceiveSms::LANGUAGE]);
+});
+
+it('takes a keyword alone during a filing, and any other message as the complaint', function () {
+    smsOn();
+    smsGateway();
+    smsSend('GMS', 'c1-kw-1', '+251900000034');
+    smsSend('4', 'c1-kw-2', '+251900000034');
+    smsSend('help', 'c1-kw-3', '+251900000034');
+    smsSend('Help: the clinic in kebele 02 turns people away.', 'c1-kw-4', '+251900000034');
+
+    expect(smsKinds())->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK, QueueSmsReply::HELP, QueueSmsReply::FILED])
+        ->and(DB::scalar('SELECT description FROM cases.cases'))->toBe('Help: the clinic in kebele 02 turns people away.');
+
+    // CALL ends the filing until part c2 takes it; it counts as other text.
+    smsSend('GMS', 'c1-kw-5', '+251900000035');
+    smsSend('1', 'c1-kw-6', '+251900000035');
+    smsSend('CALL', 'c1-kw-7', '+251900000035');
+    smsSend('Another message.', 'c1-kw-8', '+251900000035');
+    expect(array_slice(smsKinds(), 4))->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK, QueueSmsReply::HELP])
+        ->and(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(1);
+});
+
+it('cuts a complaint over 1000 characters there, and the reply says so', function () {
+    smsOn();
+    smsGateway();
+    smsSend('GMS', 'c1-cut-1', '+251900000036');
+    smsSend('4', 'c1-cut-2', '+251900000036');
+    smsSend(str_repeat('The road is broken. ', 60), 'c1-cut-3', '+251900000036');
+
+    expect(mb_strlen((string) DB::scalar('SELECT description FROM cases.cases')))->toBeLessThanOrEqual(FileBySms::COMPLAINT_MAX)
+        ->and(FileBySms::COMPLAINT_MAX)->toBe(1000)
+        ->and(smsSendReplies()[2])->toStartWith('Harari GMS: filed, cut at 1000 characters; add the rest at gms.example.et.');
+});
+
+it('files at most 3 a day from one number, and answers only the first refusal', function () {
+    smsOn();
+    smsGateway();
+    $number = '+251900000037';
+    Cache::put('sms-inbound:filings:'.smsNumberKey($number), ReceiveSms::FILINGS_PER_DAY, ReceiveSms::REPLAY_SECONDS);
+
+    foreach ([1, 2] as $i) {
+        smsSend('GMS', "c1-lim-{$i}a", $number);
+        smsSend('4', "c1-lim-{$i}b", $number);
+        smsSend("Complaint number {$i}.", "c1-lim-{$i}c", $number);
+    }
+
+    expect(smsKinds())->toBe([
+        QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK, QueueSmsReply::FILE_LIMIT,
+        QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK,
+    ])->and(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(0)
+        ->and(ReceiveSms::FILINGS_PER_DAY)->toBe(3);
+});
+
+it('files nothing when the number has had its replies for the day, since the reply carries the receipt', function () {
+    smsOn();
+    smsGateway();
+    $number = '+251900000038';
+    smsSend('GMS', 'c1-rep-1', $number);
+    smsSend('4', 'c1-rep-2', $number);
+    Cache::put('sms-inbound:replies:'.smsNumberKey($number), ReceiveSms::REPLIES_PER_DAY, ReceiveSms::REPLAY_SECONDS);
+    smsSend('A complaint with no reply left.', 'c1-rep-3', $number);
+
+    expect(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(0)
+        ->and(smsKinds())->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::FILE_ASK]);
+});
+
+it('files nothing and queues no receipt when the filing fails, in one transaction', function () {
+    smsOn();
+    smsGateway();
+    DB::statement("UPDATE config.feature_flags SET enabled = false WHERE key = 'channel.sms_inbound'");
+
+    expect(fn () => smsAs('gms_citizen', fn () => app(FileBySms::class)->handle('+251900000039', 'A complaint.', 'en')))
+        ->toThrow(QueryException::class)
+        ->and(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(0)
+        ->and(smsReplies())->toBe([])
+        ->and(app(FileBySms::class)->handle('+251900000039', "  \n ", 'en'))->toBeNull();
+});
+
+it('makes a six-digit PIN within the PIN rules', function () {
+    foreach (range(1, 200) as $_) {
+        $pin = FileBySms::pin();
+        expect($pin)->toMatch('/^[0-9]{6}$/')
+            ->and(ReceiptPin::isAcceptable($pin))->toBeTrue();
+    }
+});
+
+it('keeps the filing replies within one text message, but a cut complaint in Ge\'ez', function () {
+    $renderer = app(SmsReplyRenderer::class);
+    config(['gms.citizen_host' => 'gms.harari.gov.et']);
+    $filed = ['receipt' => 'ABCD-EFGH-JKLM-NPQR-S', 'pin' => '482913', 'cut' => false];
+
+    foreach (['en', 'am'] as $locale) {
+        foreach ([
+            [QueueSmsReply::FILE_MENU, null, 1], [QueueSmsReply::FILE_ASK, null, 1], [QueueSmsReply::FILE_LIMIT, null, 1],
+            [QueueSmsReply::FILED, $filed, 1], [QueueSmsReply::FILED, ['cut' => true] + $filed, $locale === 'am' ? 2 : 1],
+        ] as [$kind, $detail, $segments]) {
+            $text = $renderer->render($kind, $locale, null, $detail);
+            $limit = preg_match('/\p{Ethiopic}/u', $text) === 1 ? 67 : 160;
+            expect(mb_strlen($text))->toBeLessThanOrEqual($limit * $segments, "{$locale} {$kind}");
+        }
+    }
+
+    expect(fn () => $renderer->render(QueueSmsReply::FILED, 'en', null, ['receipt' => 'ABCD', 'pin' => '1']))->toThrow(InvalidArgumentException::class)
+        ->and($renderer->render(QueueSmsReply::FILED, 'en', null, $filed))->toContain('ABCD-EFGH-JKLM-NPQR-S')->toContain('482913');
 });

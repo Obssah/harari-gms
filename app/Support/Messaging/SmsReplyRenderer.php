@@ -4,6 +4,7 @@ namespace App\Support\Messaging;
 
 use App\Actions\Sms\QueueSmsReply;
 use App\Support\Calendar\EthiopianCalendar;
+use App\Support\Locale\Locales;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
@@ -12,7 +13,10 @@ use InvalidArgumentException;
  * the reply's language down the usual fallback. The help reply gives only
  * the GMS hotline, when one is shown, and the website. A status reply
  * (part b2) gives only the public stage and the expected date; the
- * refusals say nothing about the receipt. The D08 templates and each language's keyword aliases
+ * refusals say nothing about the receipt. The replies of a filing by text
+ * (part c1) number the languages by their own names, ask for the
+ * complaint, and give back the receipt and the PIN; no reply says what the
+ * complaint said. The D08 templates and each language's keyword aliases
  * follow; Harari and Afaan Oromoo texts come from the human translators.
  */
 final class SmsReplyRenderer
@@ -20,7 +24,7 @@ final class SmsReplyRenderer
     public function __construct(private readonly EthiopianCalendar $calendar) {}
 
     /**
-     * @param  array{stage?: mixed, expected_by?: mixed}|null  $detail  a status reply's public stage and expected date
+     * @param  array<string, mixed>|null  $detail  a status reply's public stage and expected date, or a filing's receipt and PIN
      */
     public function render(string $kind, string $locale, ?string $hotline, ?array $detail = null): string
     {
@@ -35,15 +39,50 @@ final class SmsReplyRenderer
             QueueSmsReply::STATUS_LOCKED => __('sms.reply.status_locked', ['site' => $site], $locale),
             QueueSmsReply::STATUS_MANY => __('sms.reply.status_many', ['site' => $site], $locale),
             QueueSmsReply::STOPPED => __('sms.reply.stopped', ['site' => $site], $locale),
+            QueueSmsReply::FILE_MENU => __('sms.reply.file_menu', ['languages' => self::menu()], $locale),
+            QueueSmsReply::FILE_ASK => __('sms.reply.file_ask', ['site' => $site], $locale),
+            QueueSmsReply::FILE_LIMIT => __('sms.reply.file_limit', ['site' => $site], $locale),
+            QueueSmsReply::FILED => $this->filed($detail, $locale, $site),
             default => throw new InvalidArgumentException("No SMS reply of kind {$kind}."),
         };
+    }
+
+    /**
+     * The languages by their own names, numbered in the order a reply
+     * chooses them: "1 ሐረሪ 2 Afaan Oromoo 3 አማርኛ 4 English".
+     */
+    public static function menu(): string
+    {
+        $items = [];
+        foreach (Locales::all() as $i => $locale) {
+            $items[] = ($i + 1).' '.Locales::nativeName($locale);
+        }
+
+        return implode(' ', $items);
+    }
+
+    /**
+     * The receipt and the PIN of a filing by text; a cut complaint says so.
+     *
+     * @param  array<string, mixed>|null  $detail
+     */
+    private function filed(?array $detail, string $locale, string $site): string
+    {
+        $receipt = is_string($detail['receipt'] ?? null) ? $detail['receipt'] : '';
+        $pin = is_string($detail['pin'] ?? null) ? $detail['pin'] : '';
+        if (preg_match('/^[A-Z0-9-]{5,40}$/', $receipt) !== 1 || preg_match('/^[0-9]{6}$/', $pin) !== 1) {
+            throw new InvalidArgumentException('A filing reply needs its receipt and PIN.');
+        }
+
+        return __(($detail['cut'] ?? false) === true ? 'sms.reply.filed_cut' : 'sms.reply.filed',
+            ['receipt' => $receipt, 'pin' => $pin, 'site' => $site], $locale);
     }
 
     /**
      * The public stage, by its label on the tracking page, and the expected
      * date in the leading calendar only, so the reply stays short.
      *
-     * @param  array{stage?: mixed, expected_by?: mixed}|null  $detail
+     * @param  array<string, mixed>|null  $detail
      */
     private function status(?array $detail, string $locale, string $site): string
     {

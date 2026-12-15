@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
  *
  * A status reply carries its detail (the public stage and the expected
  * date), sealed under the same data key as the number and wiped with it
- * (part b2).
+ * (part b2). The reply to a filing by text carries the receipt and the
+ * PIN the same way (part c1).
  */
 final class QueueSmsReply
 {
@@ -31,10 +32,18 @@ final class QueueSmsReply
 
     public const STOPPED = 'stopped';
 
+    public const FILE_MENU = 'file_menu';
+
+    public const FILE_ASK = 'file_ask';
+
+    public const FILE_LIMIT = 'file_limit';
+
+    public const FILED = 'filed';
+
     public function __construct(private readonly VaultCipher $vault) {}
 
     /**
-     * @param  array{stage: string, expected_by: ?string}|null  $detail
+     * @param  array<string, string|bool|null>|null  $detail  a status reply's stage and expected date, or a filing's receipt, PIN and whether the complaint was cut
      */
     public function handle(string $kind, #[\SensitiveParameter] string $number, ?string $locale = null, #[\SensitiveParameter] ?array $detail = null): string
     {
