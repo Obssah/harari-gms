@@ -29,5 +29,50 @@
         @case('phone')
             <path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.7 20 4 13.3 3.5 5.6A1.5 1.5 0 0 1 5 4z"/>
             @break
+        @case('building')
+            <path d="M4 21h16M6 21V8l6-4 6 4v13"/><path d="M10 21v-4h4v4M9.5 11h.01M14.5 11h.01M9.5 14h.01M14.5 14h.01"/>
+            @break
+        @case('coin')
+            <circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.6-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.9-2.8 2.1 0 2.8 5.8 1.4 5.8 4.2 0 1.2-1.3 2.1-3 2.1-1.3 0-2.4-.6-3-1.5M12 6v1.8M12 16.2V18"/>
+            @break
+        @case('alert')
+            <path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/>
+            @break
+        @case('scale')
+            <path d="M12 4v16M7 20h10M5 7h14"/><path d="m5 7-2.5 6a3 3 0 0 0 5 0zM19 7l-2.5 6a3 3 0 0 0 5 0z"/>
+            @break
+        @case('flag')
+            <path d="M5 21V4M5 4h11l-2 4 2 4H5"/>
+            @break
+        @case('people')
+            <circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.3 3-5.5 6-5.5s5.4 2.2 6 5.5"/><path d="M15.5 4.9a3.2 3.2 0 0 1 0 6.2M17.5 14.8c1.8.7 3 2.6 3.5 5.2"/>
+            @break
+        @case('help')
+            <circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7M12 17h.01"/>
+            @break
+        @case('laptop')
+            <rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>
+            @break
+        @case('desk')
+            <path d="M3 10h18M5 10v10M19 10v10M3 20h18"/><circle cx="12" cy="5.5" r="2.2"/>
+            @break
+        @case('print')
+            <path d="M7 9V3h10v6"/><rect x="3.5" y="9" width="17" height="8" rx="1.5"/><path d="M7 14h10v7H7z"/>
+            @break
+        @case('lock')
+            <rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>
+            @break
+        @case('key')
+            <circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3M16 7l2.5 2.5M14 9l2 2"/>
+            @break
+        @case('download')
+            <path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>
+            @break
+        @case('chat')
+            <path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>
+            @break
+        @case('leave')
+            <path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>
+            @break
     @endswitch
 </svg>

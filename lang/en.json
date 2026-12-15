@@ -835,5 +835,9 @@
     "home.how.2_text": "You get a receipt code and a PIN. They are your way back to your case.",
     "home.how.3": "Follow it to the end",
     "home.how.3_text": "See each step, answer the office's questions and rate the decision.",
-    "home.sample_code": "HR7K · 4QXM · 92PD · TB6W"
+    "home.sample_code": "HR7K · 4QXM · 92PD · TB6W",
+    "file.eyebrow": "Before you start",
+    "file.here": "You can file here",
+    "track.eyebrow": "Your grievance",
+    "track.path": "Where your grievance is"
 }

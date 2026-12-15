@@ -3,7 +3,7 @@
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
             @csrf
-            <button class="button button-quiet" type="submit">{{ __('track.leave') }}</button>
+            <button class="button button-quiet" type="submit"><x-citizen.icon name="leave" /> {{ __('track.leave') }}</button>
             <span class="hint">{{ __('track.leave_text') }}</span>
         </form>
         @if ($warning)
@@ -11,11 +11,22 @@
         @endif
         @foreach ($cases as $case)
             <section class="case" id="case-{{ $case['id'] }}" data-stage="{{ $case['stage'] }}">
-                <h1>{{ __('track.reference', ['reference' => $case['reference']]) }}</h1>
-                <div class="stage">
-                    <p class="stage-name">{{ __('track.stage.'.$case['stage']) }}</p>
-                    <p>{{ __('track.stage.'.$case['stage'].'_text') }}</p>
-                    <p class="hint">{{ __('track.stage_since', ['date' => $case['since']]) }}</p>
+                {{-- The case's header card with the path of public stages (design refresh, issue #988); an appeal sits between the decision and the close. --}}
+                @php($path = $case['stage'] === 'appeal' ? ['received', 'initial_review', 'being_looked_into', 'decision_made', 'appeal', 'closed'] : ['received', 'initial_review', 'being_looked_into', 'decision_made', 'closed'])
+                @php($reached = array_search($case['stage'], $path, true))
+                <div class="case-head">
+                    <p class="eyebrow">{{ __('track.eyebrow') }}</p>
+                    <h1>{{ __('track.reference', ['reference' => $case['reference']]) }}</h1>
+                    <div class="stage">
+                        <p class="stage-name">{{ __('track.stage.'.$case['stage']) }}</p>
+                        <p>{{ __('track.stage.'.$case['stage'].'_text') }}</p>
+                        <p class="hint">{{ __('track.stage_since', ['date' => $case['since']]) }}</p>
+                    </div>
+                    <ol class="stage-path" aria-label="{{ __('track.path') }}">
+                        @foreach ($path as $index => $step)
+                            <li aria-current="{{ $step === $case['stage'] ? 'step' : 'false' }}" @class(['done' => $reached !== false && $index < $reached, 'now' => $step === $case['stage']])><span class="stage-dot" aria-hidden="true"></span>{{ __('track.stage.'.$step) }}</li>
+                        @endforeach
+                    </ol>
                 </div>
                 @if ($case['expected_by'] !== null)
                     <p data-case="expected-by">{{ __('track.expected_by', ['date' => $case['expected_by']]) }}</p>

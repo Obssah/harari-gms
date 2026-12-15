@@ -1,5 +1,5 @@
 {{-- Screen A09: which official at the chosen office, or "I don't know the name" with an optional hint (ADR-0035; issue #950). Officials are only those an administrator listed for filers. --}}
-<x-citizen.layout :title="__('filing.official.title')">
+<x-citizen.layout :title="__('filing.official.title')" :band="true">
     <div class="wrap narrow">
         <x-citizen.steps current="where" />
         <h1>{{ __('filing.official.title') }}</h1>

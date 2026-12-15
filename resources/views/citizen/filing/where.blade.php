@@ -1,5 +1,5 @@
 {{-- Screen A10: where and when, both optional (issue #864; Q247). The day is picked by the Ethiopian calendar. The office it is about, optional, opens the official step (A09; ADR-0035; issue #950). --}}
-<x-citizen.layout :title="__('filing.where.title')">
+<x-citizen.layout :title="__('filing.where.title')" :band="true">
     <div class="wrap narrow">
         <x-citizen.steps current="where" />
         <h1>{{ __('filing.where.title') }}</h1>

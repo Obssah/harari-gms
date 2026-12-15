@@ -1,4 +1,4 @@
-@props(['title' => null, 'hero' => false, 'offline' => true])
+@props(['title' => null, 'hero' => false, 'band' => false, 'offline' => true])
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>
@@ -34,11 +34,11 @@
             <x-language-switcher />
         </div>
     </header>
-    <main id="main" data-site="citizen" @class(['has-hero' => $hero])>
+    <main id="main" data-site="citizen" @class(['has-hero' => $hero, 'has-band' => $band])>
         {{-- The words a form held when the citizen's time ran out (issue #902; Q266), shown once. --}}
         @php($keptWords = \App\Http\Support\KeptWords::shown(request()))
         @if ($keptWords !== [])
-            <div class="wrap narrow"><x-citizen.kept-words :texts="$keptWords" /></div>
+            <div class="wrap narrow kept-wrap"><x-citizen.kept-words :texts="$keptWords" /></div>
         @endif
         {{ $slot }}
     </main>

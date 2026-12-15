@@ -1,5 +1,5 @@
 {{-- Screens A13 and A14: check, agree, choose a PIN and send (issues #862, #864, #866; Q246-Q248). The PIN is never put back into the form. --}}
-<x-citizen.layout :title="__('filing.review.title')">
+<x-citizen.layout :title="__('filing.review.title')" :band="true">
     <div class="wrap narrow">
         <x-citizen.steps current="review" />
         <h1>{{ __('filing.review.title') }}</h1>

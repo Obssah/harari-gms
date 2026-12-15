@@ -1,5 +1,5 @@
 {{-- Screens A04 and A06: how to be known, and for whom (issue #862; Q246); under the account's name when signed in (issue #886; Q258). Nothing here is sent until the review. --}}
-<x-citizen.layout :title="__('filing.how.title')">
+<x-citizen.layout :title="__('filing.how.title')" :band="true">
     <div class="wrap narrow">
         <x-citizen.steps current="how" />
         <h1>{{ __('filing.how.title') }}</h1>

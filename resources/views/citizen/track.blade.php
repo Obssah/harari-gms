@@ -1,6 +1,7 @@
 {{-- Screens A16 and A16b: open a grievance with its receipt code and PIN (issue #846; Q238), with a link to sign in for a grievance filed with a phone number (A05; issue #884). Neither is ever put back into the form. --}}
-<x-citizen.layout :title="__('track.title')">
+<x-citizen.layout :title="__('track.title')" :band="true">
     <div class="wrap narrow">
+        <span class="card-icon"><x-citizen.icon name="lock" /></span>
         <h1>{{ __('track.title') }}</h1>
         <p>{{ __('track.lead') }}</p>
         <p class="hint" data-track="sign-in">{{ __('track.sign_in_hint') }} <a href="{{ route('citizen.sign-in') }}">{{ __('track.sign_in_link') }}</a></p>
@@ -30,7 +31,12 @@
         @if ($checkNeeded)
             <script src="{{ asset('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
         @endif
-        <h2>{{ __('track.lost') }}</h2>
-        <p>{{ __('track.lost_text') }}</p>
+        <div class="track-lost">
+            <span class="track-lost-icon"><x-citizen.icon name="key" /></span>
+            <div>
+                <h2>{{ __('track.lost') }}</h2>
+                <p>{{ __('track.lost_text') }}</p>
+            </div>
+        </div>
     </div>
 </x-citizen.layout>

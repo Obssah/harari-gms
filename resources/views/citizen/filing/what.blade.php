@@ -1,5 +1,5 @@
 {{-- Screen A11: what happened, in which language, and whether it is urgent (issue #862; Q246). --}}
-<x-citizen.layout :title="__('filing.what.title')">
+<x-citizen.layout :title="__('filing.what.title')" :band="true">
     <div class="wrap narrow">
         <x-citizen.steps current="what" />
         <h1>{{ __('filing.what.title') }}</h1>

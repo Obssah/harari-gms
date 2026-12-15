@@ -1,5 +1,5 @@
 {{-- Screen A08: the questions the category asks (issue #866; Q248). With no script, a question that waits for an earlier answer says which. --}}
-<x-citizen.layout :title="__('filing.questions.title')">
+<x-citizen.layout :title="__('filing.questions.title')" :band="true">
     <div class="wrap narrow">
         <x-citizen.steps current="kind" />
         <h1>{{ __('filing.questions.title') }}</h1>

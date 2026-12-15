@@ -39,3 +39,29 @@ Checked by the WCAG formula against the darkest and lightest backgrounds each te
 
 ## New texts
 `home.eyebrow`, `home.trust.*`, `home.how*` and `home.sample_code` were added in English and Amharic; Afaan Oromoo and Harari are empty and fall back until the translators fill them.
+
+## Part 2: file and track pages (issue #988)
+The same look carried to the pages a citizen spends most time on. What each page asks and does is unchanged.
+
+| Page | Change |
+|---|---|
+| Is this the right place? (A02) | A teal header band with a "before you start" label. The choices are cards with an icon tile, two columns on wide screens; the two that can be filed here carry a green "You can file here" badge and a gold tile, and "Someone is in danger now" is a red card. The ways to file are four tiles, filing online first and in gold. |
+| Filing steps (A04–A13) | The page is a raised white card over the teal band. The steps are a progress line: numbered dots, ticks on the steps done, the current step in gold. On phones only the current step's name shows; screen readers still hear every step as "Step n: name". |
+| Receipt (A15) | A green tick above the heading; the receipt code, notice tag and grievance number on a sand "ticket" with the code large and in one line on phones; the PDF download as the gold main button. |
+| Track (A16) | The form in the raised card with a lock tile; "Lost your receipt or PIN?" as a soft panel with a key tile. |
+| The case (A17–A26) | A teal header card with the grievance number, the current stage and a path of the public stages (received, initial review, being looked into, decision made, appeal when there is one, closed). The expected decision date is a gold strip; files, adding your name, notices, data rights, messages and the other parts are each a white card. "Leave now" sits in its own bar at the top. |
+
+The stage path is a list with `aria-label` "Where your grievance is" and `aria-current="step"` on the current stage.
+
+### Contrast of the new text colours
+| Text | On | Ratio |
+|---|---|---|
+| White at 85 % (stage path, stage date) | `#0B5E63` | 5.93:1 |
+| `#246B30` (file-here badge) | `#E3F3E5` | 5.66:1 |
+| `#A61B28` (danger card title) | `#FBE6E7` | 6.26:1 |
+| `#7A4E00` (receipt labels) | `#FBF4D8` | 6.52:1 |
+| `#073F43` (receipt values) | `#FBF4D8` | 10.57:1 |
+| Dark mode, `#F5CE6E` (receipt labels) | `#172A2D` | 9.92:1 |
+
+### New texts
+`file.eyebrow`, `file.here`, `track.eyebrow` and `track.path` in English and Amharic; Afaan Oromoo and Harari empty for the translators.

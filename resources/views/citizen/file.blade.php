@@ -1,8 +1,16 @@
-{{-- Screen A02: "Is this the right place?" Every choice leads somewhere (brief §3.1; Q241). --}}
+{{-- Screen A02: "Is this the right place?" Every choice leads somewhere (brief §3.1; Q241). Header band, choice cards and the ways to file as tiles (design refresh, issue #988). --}}
+@php
+    $choiceIcons = ['office' => 'building', 'corruption' => 'coin', 'danger' => 'alert', 'court' => 'scale', 'federal' => 'flag', 'rights' => 'people', 'unsure' => 'help'];
+@endphp
 <x-citizen.layout :title="__('file.title')">
-    <div class="wrap narrow">
-        <h1>{{ __('file.title') }}</h1>
-        <p>{{ __('file.lead') }}</p>
+    <div class="page-head">
+        <div class="wrap">
+            <p class="eyebrow">{{ __('file.eyebrow') }}</p>
+            <h1>{{ __('file.title') }}</h1>
+            <p class="page-lead">{{ __('file.lead') }}</p>
+        </div>
+    </div>
+    <div class="wrap page-body">
         <p class="notice notice-danger" data-file="danger">{{ __('file.danger') }} <a href="{{ route('citizen.emergency') }}">{{ __('site.emergency_link') }}</a></p>
         <ul class="routes">
             @foreach ($choices as [$code, $to, $kind])
@@ -14,6 +22,10 @@
                     };
                 @endphp
                 <li class="route" data-choice="{{ $code }}">
+                    <span class="route-icon"><x-citizen.icon :name="$choiceIcons[$code] ?? 'help'" /></span>
+                    @if ($to === 'file')
+                        <span class="route-badge">{{ __('file.here') }}</span>
+                    @endif
                     <a href="{{ $href }}">{{ __('file.choice.'.$code) }}</a>
                     <p>{{ __('file.choice.'.$code.'.text') }}</p>
                     @if ($to === 'file' && $kind !== null)
@@ -25,9 +37,9 @@
         <section id="ways" class="ways" data-file="ways">
             <h2>{{ __('file.ways.title') }}</h2>
             <p>{{ __('file.ways.lead') }}</p>
-            <ul>
-                <li data-way="online"><a href="{{ route('citizen.filing.how') }}">{{ __('file.ways.online') }}</a> {{ __('file.ways.online_text') }}</li>
-                <li data-way="hotline">
+            <ul class="way-tiles">
+                <li data-way="online"><a href="{{ route('citizen.filing.how') }}">{{ __('file.ways.online') }}</a> {{ __('file.ways.online_text') }}<span class="way-icon"><x-citizen.icon name="laptop" /></span></li>
+                <li data-way="hotline"><span class="way-icon"><x-citizen.icon name="phone" /></span>
                     @if ($hotlines === [])
                         {{ __('file.ways.hotline_none') }} <a href="{{ route('citizen.emergency') }}">{{ __('file.ways.numbers') }}</a>
                     @else
@@ -37,8 +49,8 @@
                         @endforeach
                     @endif
                 </li>
-                <li data-way="walk-in">{{ __('file.ways.walk_in') }} <a href="{{ route('citizen.walk-in') }}">{{ __('walk_in.title') }}</a></li>
-                <li data-way="paper">{{ __('file.ways.paper') }} <a href="{{ $paperForm }}">{{ __('file.ways.paper_link') }}</a></li>
+                <li data-way="walk-in">{{ __('file.ways.walk_in') }} <a href="{{ route('citizen.walk-in') }}">{{ __('walk_in.title') }}</a><span class="way-icon"><x-citizen.icon name="desk" /></span></li>
+                <li data-way="paper">{{ __('file.ways.paper') }} <a href="{{ $paperForm }}">{{ __('file.ways.paper_link') }}</a><span class="way-icon"><x-citizen.icon name="print" /></span></li>
             </ul>
             <p class="hint">{{ __('file.ways.receipt') }}</p>
         </section>

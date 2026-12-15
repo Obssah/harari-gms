@@ -1,5 +1,5 @@
 {{-- Screen A07: what kind of grievance, optional (issue #866; Q248). Only a category with nothing under it can be picked. --}}
-<x-citizen.layout :title="__('filing.kind.title')">
+<x-citizen.layout :title="__('filing.kind.title')" :band="true">
     <div class="wrap narrow">
         <x-citizen.steps current="kind" />
         <h1>{{ __('filing.kind.title') }}</h1>
