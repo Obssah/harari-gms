@@ -4,6 +4,7 @@ namespace App\Actions\Messaging;
 
 use App\Domain\Cases\PublicStage;
 use App\Domain\Messaging\TemplateProblem;
+use App\Domain\Sms\SmsKeyword;
 use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Locale\Locales;
 use App\Support\Messaging\SmsReplyRenderer;
@@ -119,7 +120,27 @@ final class LintNoticeTemplates
             'languages' => SmsReplyRenderer::menu(),
             'stage' => self::longestStage(),
             'date' => self::longestDate(),
-        ]);
+        ], $this->aliasesInUse());
+    }
+
+    /**
+     * The approved keyword aliases of every language, normalised, and the
+     * templates that hold each (part d2; Q295).
+     *
+     * @return array<string, list<string>>
+     */
+    private function aliasesInUse(): array
+    {
+        /** @var list<object{template: string, text: string}> $rows */
+        $rows = DB::select("SELECT template, text FROM config.message_templates WHERE status = 'approved' AND template LIKE 'sms.keyword.%'");
+        $aliases = [];
+        foreach ($rows as $row) {
+            foreach (SmsKeyword::aliasesIn($row->text) as $alias) {
+                $aliases[$alias][$row->template] = true;
+            }
+        }
+
+        return array_map(fn (array $templates): array => array_map(strval(...), array_keys($templates)), $aliases);
     }
 
     /**

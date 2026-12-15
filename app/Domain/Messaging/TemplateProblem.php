@@ -19,4 +19,10 @@ enum TemplateProblem: string
 
     /** Not the same placeholders as the English source (rule 4). */
     case PlaceholdersDiffer = 'placeholders_differ';
+
+    /** A keyword alias that is not one word of 2 to 20 letters (part d2; Q295). */
+    case BadAlias = 'bad_alias';
+
+    /** A keyword alias that is a Latin keyword, or another keyword's alias in some language (part d2; Q295). */
+    case AliasTaken = 'alias_taken';
 }

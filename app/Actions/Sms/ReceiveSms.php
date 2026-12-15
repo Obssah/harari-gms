@@ -33,6 +33,11 @@ use Illuminate\Support\Facades\Cache;
  * - `CALL`, alone or in place of the complaint, puts a call-back in the
  *   desk's queue, in the filing's language if one was chosen (part c2;
  *   RequestCallBack), and gets one reply.
+ * - Each language may add aliases for the keywords, approved in D08 (part
+ *   d2; Q295; MatchSmsKeyword). An alias of one language only also sets
+ *   the language of the reply: `HELP`, `STATUS`, `STOP` and `CALL` answer
+ *   in it, and `GMS` skips the language menu and asks for the complaint
+ *   in it at once.
  * - A number gets at most 10 replies a day and 3 filings or call-backs a
  *   day. A filing
  *   over the limit is not filed, and only the first of the day gets a
@@ -63,6 +68,7 @@ final class ReceiveSms
         private readonly SmsStopList $stops,
         private readonly FileBySms $file,
         private readonly RequestCallBack $callBacks,
+        private readonly MatchSmsKeyword $keywords,
     ) {}
 
     /**
@@ -77,7 +83,7 @@ final class ReceiveSms
         }
 
         $number = $this->keys->hmac('sms-inbound', "number\n".$message->sender);
-        $keyword = SmsKeyword::of($message->text);
+        ['keyword' => $keyword, 'locale' => $aliasLocale] = $this->keywords->handle($message->text);
         $filing = 'sms-inbound:filing:'.$number;
         $step = Cache::get($filing);
 
@@ -101,16 +107,18 @@ final class ReceiveSms
         }
 
         if ($keyword === SmsKeyword::Gms) {
-            Cache::put($filing, ['step' => self::LANGUAGE], self::FILING_SECONDS);
+            Cache::put($filing, $aliasLocale !== null ? ['step' => self::COMPLAINT, 'locale' => $aliasLocale] : ['step' => self::LANGUAGE], self::FILING_SECONDS);
             if ($this->replyAllowed($number)) {
-                $this->replies->handle(QueueSmsReply::FILE_MENU, $message->sender);
+                $aliasLocale !== null
+                    ? $this->replies->handle(QueueSmsReply::FILE_ASK, $message->sender, $aliasLocale)
+                    : $this->replies->handle(QueueSmsReply::FILE_MENU, $message->sender);
             }
 
             return true;
         }
 
         if ($keyword === SmsKeyword::Call) {
-            $locale = is_array($step) && is_string($step['locale'] ?? null) ? $step['locale'] : QueueSmsReply::defaultLocale();
+            $locale = is_array($step) && is_string($step['locale'] ?? null) ? $step['locale'] : ($aliasLocale ?? QueueSmsReply::defaultLocale());
             Cache::forget($filing);
             $this->callBack($number, $message->sender, $locale);
 
@@ -120,7 +128,7 @@ final class ReceiveSms
         if ($keyword === SmsKeyword::Status) {
             if ($this->replyAllowed($number)) {
                 [$kind, $detail] = $this->status->handle($message->text);
-                $this->replies->handle($kind, $message->sender, detail: $detail);
+                $this->replies->handle($kind, $message->sender, $aliasLocale, $detail);
             }
 
             return true;
@@ -129,7 +137,7 @@ final class ReceiveSms
         if ($keyword === SmsKeyword::Stop) {
             $this->stops->stop($message->sender);
             if ($this->replyAllowed($number)) {
-                $this->replies->handle(QueueSmsReply::STOPPED, $message->sender);
+                $this->replies->handle(QueueSmsReply::STOPPED, $message->sender, $aliasLocale);
             }
 
             return true;
@@ -140,7 +148,7 @@ final class ReceiveSms
         }
 
         if ($this->replyAllowed($number)) {
-            $this->replies->handle(QueueSmsReply::HELP, $message->sender);
+            $this->replies->handle(QueueSmsReply::HELP, $message->sender, $aliasLocale);
         }
 
         return true;

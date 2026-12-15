@@ -43,8 +43,9 @@ final class TemplateDesk
             $rows = [];
             foreach ($templates as $template) {
                 foreach (self::LOCALES as $locale) {
-                    $inForce = array_key_exists($template, TemplateTexts::KEYS) ? $this->texts->entry($template, $locale) : ['text' => '', 'locale' => $locale];
                     $approved = $current[$template][$locale]['approved'] ?? null;
+                    // A keyword template has no language file text: only its approved aliases are in force (part d2).
+                    $inForce = array_key_exists($template, TemplateTexts::KEYS) ? $this->texts->entry($template, $locale) : ['text' => $approved->text ?? '', 'locale' => $locale];
                     $draft = $current[$template][$locale]['draft'] ?? null;
                     $rows[] = [
                         'template' => $template,

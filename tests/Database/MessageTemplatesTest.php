@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Messaging\ManageMessageTemplates;
+use App\Actions\Messaging\TemplateDesk;
 use App\Domain\Messaging\NoTemplateDraft;
 use App\Domain\Messaging\TemplateChangeRefused;
 use App\Domain\Messaging\TemplateProblem;
@@ -332,4 +333,20 @@ it('keeps the roles, versions and approvals of each locale apart', function () {
         ->and(mtpRows('citizen.notice.discreet', 'har'))->toBe([[1, 'approved', 'Harari synthetic stand-in :tag']])
         ->and(array_column(mtpRows('citizen.notice.discreet', 'am'), 1))->toBe(['retired', 'retired', 'approved'])
         ->and(DB::scalar("SELECT has_function_privilege('gms_citizen', 'config.message_template_text_fits(text, text)', 'EXECUTE')"))->toBeFalse();
+});
+
+it('saves and approves a language\'s keyword aliases, and refuses an alias another keyword has (ADR-0036 part d2)', function () {
+    $refusal = fn (Closure $call): string => ($e = mtpThrown($call)) instanceof TemplateRefused ? $e->getMessage() : mtpRefusal($e);
+
+    mtp()->save($this->translator, 'sms.keyword.help', 'am', 'እርዳታ፣ እገዛ');
+    mtp()->approve($this->reviewer, 'sms.keyword.help', 'am');
+
+    expect($refusal(fn () => mtp()->save($this->translator, 'sms.keyword.stop', 'am', 'አቁም እገዛ')))
+        ->toBe('The template breaks the linter: alias_taken እገዛ sms.keyword.help')
+        ->and($refusal(fn () => mtp()->save($this->omTranslator, 'sms.keyword.gms', 'om', 'Komii 1')))
+        ->toBe('The template breaks the linter: bad_alias 1')
+        ->and($refusal(fn () => mtp()->save($this->omTranslator, 'sms.keyword.gms', 'om', 'Komii')))->toBe('')
+        ->and(mtpRows('sms.keyword.help', 'am'))->toBe([[1, 'approved', 'እርዳታ፣ እገዛ']])
+        ->and(collect(app(TemplateDesk::class)->rows($this->translator))->firstWhere(fn (array $r): bool => $r['template'] === 'sms.keyword.help' && $r['locale'] === 'am')['in_force'])
+        ->toBe('እርዳታ፣ እገዛ');
 });

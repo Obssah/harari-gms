@@ -3022,3 +3022,13 @@ ADR-0036 part d1; Q294. `2026_12_10_019700_add_sms_reply_templates` gives the re
 - `gms:notices-lint` measures each reply with the longest values: the longest public stage label and the longest expected date in each language, a 10-digit hotline, a 6-digit PIN and the language menu. A Latin text that carries Ge'ez only through a variable is held to 67 code units. The status replies are not checked against the deny-list, since they go only after receipt + PIN. `sms.reply.filed_cut` may take 2 messages.
 
 `tests/Database/SmsInboundTest.php` covers it. `down()` deletes any `sms.reply.%` template and puts back the function of `2026_12_10_012700`.
+
+## Keyword aliases for the short code (issue #1024)
+
+ADR-0036 part d2; Q280, Q295. `2026_12_10_019800_add_sms_keyword_aliases`:
+
+- **`config.message_template_variables`** gains `sms.keyword.gms`, `.status`, `.call`, `.help` and `.stop`, with no variables. Each holds one language's aliases for that keyword, saved and approved in D08 like any template. They have no language file text, so a language has only the Latin keywords until one is approved.
+- **`citizen.sms_keyword_aliases()`**, for `gms_citizen`: the approved alias texts (template, locale, text). The citizen site reads nothing else of `config.message_templates`.
+- `App\Actions\Sms\MatchSmsKeyword` matches the first word of a text (NFC, capitals, punctuation trimmed) against the Latin keywords, then the aliases. An alias of one language only sets the language of the reply. `TemplateLinter` refuses an alias that is not 2 to 20 letters, is another Latin keyword, or is another keyword's approved alias in any language.
+
+`tests/Database/SmsInboundTest.php` and `tests/Database/MessageTemplatesTest.php` cover it. `down()` drops the function, deletes any `sms.keyword.%` template and puts back the function of `2026_12_10_019700`.

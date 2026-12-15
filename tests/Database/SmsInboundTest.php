@@ -42,7 +42,8 @@ use Illuminate\Testing\TestResponse;
 | #1018): GMS, the language, then the complaint, filed as confidential
 | with the receipt and PIN sent back sealed. Part c2 (issue #1020): CALL
 | puts a call-back in the desk's queue with the number sealed. Part d1
-| (issue #1022): each reply is a D08 template. Synthetic
+| (issue #1022): each reply is a D08 template. Part d2 (issue #1024):
+| each language's keyword aliases. Synthetic
 | numbers, words, cases and receipts only.
 */
 
@@ -918,4 +919,73 @@ it('lints the replies: one message each, the language menu in UCS-2 in every lan
         ->and($problems('sms.reply.filed', 'am', str_repeat('ቅ', 70).' :receipt :pin', 'x :receipt :pin'))->toBe(['too_long 99 > 67'])
         ->and(LintNoticeTemplates::longestStage()['en'])->toBe('Being looked into')
         ->and(TemplateLinter::PARTS)->toBe(['sms.reply.filed_cut' => 2]);
+});
+
+/*
+| Part d2 (issue #1024; Q280, Q295): each language's keyword aliases,
+| approved in D08. Synthetic words only; no Harari text.
+*/
+
+it('takes the aliases approved for a language as keywords, and answers in that language', function () {
+    smsOn();
+    smsGateway();
+    smsTemplate('sms.keyword.help', 'am', 'እርዳታ፣ እገዛ');
+    smsTemplate('sms.keyword.gms', 'om', 'Komii, GALMEE');
+
+    smsSend('እገዛ!', 'd2-1', '+251900000071');
+    smsSend('komii', 'd2-2', '+251900000072');
+    smsSend('Synthetic complaint words', 'd2-3', '+251900000072');
+
+    expect(smsKinds())->toBe([QueueSmsReply::HELP, QueueSmsReply::FILE_ASK, QueueSmsReply::FILED])
+        ->and(array_column(smsReplies(), 'locale'))->toBe(['am', 'om', 'om'])
+        ->and(DB::scalar("SELECT locale FROM cases.cases WHERE channel = 'sms'"))->toBe('om');
+});
+
+it('gives the language menu for an alias of two languages, and takes no word that two keywords share', function () {
+    smsOn();
+    smsGateway();
+    smsTemplate('sms.keyword.gms', 'am', 'SHIKAYA');
+    smsTemplate('sms.keyword.gms', 'om', 'shikaya');
+    smsTemplate('sms.keyword.help', 'am', 'DUBBII');
+    smsTemplate('sms.keyword.stop', 'om', 'DUBBII');
+
+    smsSend('Shikaya', 'd2-4', '+251900000073');
+    smsSend('dubbii', 'd2-5', '+251900000074');
+
+    expect(smsKinds())->toBe([QueueSmsReply::FILE_MENU, QueueSmsReply::HELP])
+        ->and(array_column(smsReplies(), 'locale'))->toBe(['en', 'en'])
+        ->and(DB::scalar('SELECT count(*) FROM messaging.sms_stops'))->toBe(0);
+});
+
+it('lints the aliases: words of letters only, no other keyword, and no alias of another keyword in any language', function () {
+    smsTemplate('sms.keyword.help', 'am', 'እርዳታ');
+    $linter = (new LintNoticeTemplates)->linter('gms.example.et');
+    $problems = fn (string $template, string $locale, string $text): array => array_map(
+        fn (array $p): string => $p['problem']->value.' '.$p['detail'], $linter->lint($template, $locale, $text, ''),
+    );
+
+    expect($problems('sms.keyword.gms', 'om', 'Komii, GALMEE'))->toBe([])
+        ->and($problems('sms.keyword.gms', 'om', 'Komii 12 x'))->toBe(['bad_alias 12', 'bad_alias X'])
+        ->and($problems('sms.keyword.gms', 'om', 'GMS'))->toBe([])
+        ->and($problems('sms.keyword.gms', 'om', 'help'))->toBe(['alias_taken HELP HELP'])
+        ->and($problems('sms.keyword.stop', 'om', 'እርዳታ'))->toBe(['alias_taken እርዳታ sms.keyword.help'])
+        ->and($problems('sms.keyword.help', 'om', 'እርዳታ'))->toBe([]);
+});
+
+it('knows the keyword templates in the database with no variables and no language file text, and lets the citizen site read only the approved aliases', function () {
+    foreach (SmsKeyword::cases() as $keyword) {
+        expect(DB::scalar('SELECT array_length(config.message_template_variables(?), 1)', [$keyword->template()]))->toBeNull()
+            ->and(DB::scalar('SELECT config.message_template_variables(?) IS NOT NULL', [$keyword->template()]))->toBeTrue()
+            ->and(TemplateLinter::VARIABLES[$keyword->template()])->toBe([])
+            ->and(array_key_exists($keyword->template(), TemplateTexts::KEYS))->toBeFalse()
+            ->and(SmsKeyword::ofTemplate($keyword->template()))->toBe($keyword);
+    }
+    smsTemplate('sms.keyword.call', 'am', 'ደውሉ');
+
+    expect(smsAs('gms_citizen', fn () => DB::select('SELECT template, locale, text FROM citizen.sms_keyword_aliases()')))
+        ->toEqual([(object) ['template' => 'sms.keyword.call', 'locale' => 'am', 'text' => 'ደውሉ']])
+        ->and(fn () => test()->asRole('gms_citizen', null, fn () => DB::select('SELECT * FROM config.message_templates')))
+        ->toThrow(QueryException::class, 'permission denied')
+        ->and(SmsKeyword::aliasesIn(' Komii,komii ፣ ደውሉ። '))->toBe(['KOMII', 'ደውሉ'])
+        ->and(SmsKeyword::of('ደውሉ', ['ደውሉ' => SmsKeyword::Call]))->toBe(SmsKeyword::Call);
 });

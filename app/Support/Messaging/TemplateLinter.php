@@ -3,6 +3,7 @@
 namespace App\Support\Messaging;
 
 use App\Domain\Messaging\TemplateProblem;
+use App\Domain\Sms\SmsKeyword;
 use App\Support\Letters\LetterComposer;
 use InvalidArgumentException;
 
@@ -27,6 +28,11 @@ use InvalidArgumentException;
  *
  * A letter template (issue #274) is content, not an outside text: it is
  * read after receipt + PIN, never sent by SMS, so only rules 1 and 4 apply.
+ *
+ * A keyword template (sms.keyword.*; part d2; Q295) is never sent: it
+ * lists the words that mean a keyword in its language. Each must be one
+ * word of 2 to 20 letters, not a Latin keyword other than its own, and not
+ * an alias of another keyword in any language.
  */
 final class TemplateLinter
 {
@@ -63,6 +69,11 @@ final class TemplateLinter
         'sms.reply.filed' => ['pin', 'receipt'],
         'sms.reply.filed_cut' => ['pin', 'receipt', 'site'],
         'sms.reply.call_queued' => ['site'],
+        'sms.keyword.gms' => [],
+        'sms.keyword.status' => [],
+        'sms.keyword.call' => [],
+        'sms.keyword.help' => [],
+        'sms.keyword.stop' => [],
     ] + LetterComposer::VARIABLES;
 
     /** The GSM 03.38 basic character set, one septet each. */
@@ -77,8 +88,9 @@ final class TemplateLinter
     /**
      * @param  list<string>  $deniedWords
      * @param  array<string, string|array<string, string>>  $longestValues  the longest value of each variable, by name, or by name and locale
+     * @param  array<string, list<string>>  $aliasesInUse  the approved keyword aliases, normalised, and the templates that hold each
      */
-    public function __construct(array $deniedWords, private readonly array $longestValues)
+    public function __construct(array $deniedWords, private readonly array $longestValues, private readonly array $aliasesInUse = [])
     {
         $words = [];
         foreach ($deniedWords as $word) {
@@ -115,6 +127,11 @@ final class TemplateLinter
             return $problems;
         }
 
+        $keyword = SmsKeyword::ofTemplate($template);
+        if ($keyword !== null) {
+            return [...$problems, ...$this->aliasProblems($keyword, $text)];
+        }
+
         $rendered = $this->render($text, $allowed, $locale);
         $parts = self::PARTS[$template] ?? 1;
         [, $foreignInText] = self::septets((string) preg_replace('/:[A-Za-z_]+/', '', $text));
@@ -141,6 +158,34 @@ final class TemplateLinter
         foreach ($this->deniedWords as $word) {
             if (self::contains($bare, $word)) {
                 $problems[] = ['problem' => TemplateProblem::DeniedWord, 'detail' => $word];
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @return list<array{problem: TemplateProblem, detail: string}>
+     */
+    private function aliasProblems(SmsKeyword $keyword, string $text): array
+    {
+        $problems = [];
+        foreach (SmsKeyword::aliasesIn($text) as $alias) {
+            if (preg_match('/^[\pL\pM]{2,20}$/u', $alias) !== 1) {
+                $problems[] = ['problem' => TemplateProblem::BadAlias, 'detail' => $alias];
+
+                continue;
+            }
+            $latin = SmsKeyword::tryFrom($alias);
+            if ($latin !== null && $latin !== $keyword) {
+                $problems[] = ['problem' => TemplateProblem::AliasTaken, 'detail' => "{$alias} {$latin->value}"];
+
+                continue;
+            }
+            foreach ($this->aliasesInUse[$alias] ?? [] as $other) {
+                if ($other !== $keyword->template()) {
+                    $problems[] = ['problem' => TemplateProblem::AliasTaken, 'detail' => "{$alias} {$other}"];
+                }
             }
         }
 
