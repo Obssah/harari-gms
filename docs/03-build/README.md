@@ -227,3 +227,22 @@ Figures from `main` at `319bbfa` (CI run 49662302111):
   - part d3 (#1027): the DPIA rows for filing by text, and the OpenAPI note.
 - **Before ADR-0036 is turned on:** the short code (Q13, Q13a), the aggregator's agreement and the legal check (Q281), and the om and har texts of the replies and the keyword words from the human translators.
 - **Still waiting,** as in §11: staging (Q30), the client's walk-through, the Harari and Afaan Oromoo texts, #47 and the tags.
+
+## 13. Since §12 (2026-12-15)
+Figures from `main` at `9d1e005` (CI run 49668844235):
+
+| Measure | Figure |
+|---|---|
+| Tests (local count) | 4,870: Database 3,339, Staff 768, Feature 303, Unit and Architecture 460 |
+| Migrations | 198 |
+
+- **Merged (#1029 to #1041),** each closing a row of the threat model, the domain model, i18n or ASVS that a test can cover today:
+  - §12 itself (#1029), and the TM-1.4 result for the signed SMS webhook (#1031).
+  - *Case page (A17):* the stage's sub-note (information needed, paused) and the closure reason, in four languages, with a snapshot (#1033; domain model §1.5 rule 6; Q296).
+  - *Receipt and track form:* "we never ask for your PIN" on both, tied to the receipt sheet's text (#1035; TM-1.6).
+  - *Four languages:* every citizen screen, filing step and the case page answers in `en`, `am`, `om` and `har` with `<html lang>` of the language and no raw key (#1037; i18n §8, which said the check was to follow the Laravel site).
+  - *Browser storage:* a Chromium check in the `prototype` job runs the real `citizen.js` and `sw.js` and finds no receipt, PIN or words in web storage, IndexedDB, cookies, the Cache Storage or the profile on disk; three planted leaks were each caught (#1039; TM-9.2).
+  - *Leaving:* citizen sign-out and "Leave now" send `Clear-Site-Data: "cache"` (#1041; ASVS V14.3, citizen part; Q297).
+- **Corrected:** asvs-verification.md said resumable uploads (tus) were not built; they were, in #926 (#1042).
+- **Not buildable here yet:** TM-7.1 (the AI sidecar), TM-8.4's push payload (no push channel until the app, ADR-0031) and TM-9.1 (the app itself) wait for what they protect.
+- **Still waiting,** as in §12: staging (Q30), the short code and aggregator (Q13, Q13a, Q281), the client's walk-through, the Harari and Afaan Oromoo texts, #47 and the tags. New questions: Q296 (a hold's reason on the case page) and Q297 (what `Clear-Site-Data` clears on the citizen site).

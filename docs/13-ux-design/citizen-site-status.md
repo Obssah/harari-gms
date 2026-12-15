@@ -48,3 +48,12 @@ Across all screens: the speed budget of ADR-0021 is checked by a test (#910); ev
 - **Harari and Afaan Oromoo texts** from human translators: new keys are added with empty `har` and `om` values and fall back until then.
 - **Screen-reader and usability sessions** with native speakers and at kebele offices (accessibility notes, "Still to do").
 - **Lighthouse in CI**, once staging exists (Q30).
+
+## Since 15 December 2026
+Changes to screens already marked Built above; the rows stand as written.
+
+- **A17:** under the stage, the sub-note while the office waits for the citizen or the case is paused, and the reason a closed case was closed (#1032; Q296).
+- **A15, A16:** "we never ask for your PIN" on the receipt screen and under the PIN on the track form (#1034; TM-1.6).
+- **All screens:** a test opens every public screen, the filing steps and the case page in the four languages and finds no raw translation key (#1036).
+- **A30:** a browser test finds no receipt, PIN or held form in any of the browser's storage, its cache or its profile on disk (#1038; TM-9.2).
+- **A17, A25:** "Leave now" and signing out tell the browser to drop its cache, so the back button shows no case page (#1040; Q297).
