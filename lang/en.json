@@ -875,5 +875,13 @@
     "sms.reply.file_limit": "Harari GMS: this number has filed 3 grievances today. File more at :site",
     "sms.reply.filed": "Harari GMS: filed. Receipt :receipt PIN :pin. Write both down: staff cannot read them back. Then delete this text.",
     "sms.reply.filed_cut": "Harari GMS: filed, cut at 1000 characters; add the rest at :site. Receipt :receipt PIN :pin. Write both down, then delete this text.",
-    "sms.reply.call_queued": "Harari GMS: a desk officer will call this number back. You can also file at :site"
+    "sms.reply.call_queued": "Harari GMS: a desk officer will call this number back. You can also file at :site",
+    "track.note.information_needed": "We need information from you. Please answer the request below.",
+    "track.note.paused": "Paused: another process must end first, such as a court case on the same matter. The time limit stops while it lasts.",
+    "track.closure.resolved": "Closed after the decision.",
+    "track.closure.appeal_dismissed": "Closed after the appeal was decided.",
+    "track.closure.redirected": "Closed: another body deals with this kind of grievance.",
+    "track.closure.not_accepted": "Closed: the grievance could not be accepted.",
+    "track.closure.withdrawn": "Closed: you withdrew the grievance.",
+    "track.closure.no_response": "Closed: we did not hear back from you in time."
 }

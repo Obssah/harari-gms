@@ -86,6 +86,12 @@ use Illuminate\Support\Facades\Lang;
  */
 final class TrackedCasePage
 {
+    /** The sub-notes of the public stage (domain model §1.5), as citizen.case_view gives them. */
+    public const NOTES = ['information_needed', 'paused'];
+
+    /** The closure reasons a closed case shows; a merged case shows its primary case instead. */
+    public const CLOSURES = ['resolved', 'appeal_dismissed', 'redirected', 'not_accepted', 'withdrawn', 'no_response'];
+
     public function __invoke(Request $request, ViewCase $view, CaseMessages $messages, CaseChoices $choices, CaseFiles $files, RetaliationCheckins $checkins, NoticeChoices $notices, DataRightsRequests $rights, SealCaseIdentity $seals, CitizenHearings $hearings, CitizenShutdowns $shutdowns, CitizenLetters $letters, EthiopianCalendar $calendar, LetterComposer $composer, AccountSessions $sessions, NamedOffice $named, CitizenFlags $flags): Response|RedirectResponse
     {
         $locale = app()->getLocale();
@@ -298,8 +304,8 @@ final class TrackedCasePage
     /**
      * The case as the page shows it, its days in the citizen's calendar.
      *
-     * @param  array{reference: string, public_stage: string, stage_since: string, expected_by: ?string, interim_reply: array{reason: string, explanation: string, language: string, new_date: string}|null, appeal_decision: array{decision: string, reasons: ?string, language: ?string, decided_on: string}|null, resolution: array{outcome: string, explanation: ?string, language: ?string, corrective_action: ?string, resolved_on: string}|null, early_closure: array{reason_code: string, explanation: ?string, language: ?string, referral: array{code: string, kind: string, name: string, name_lang: ?string, contact: string, hours: ?string, hours_lang: ?string}|null}|null}  $case
-     * @return array{id: string, reference: string, stage: string, since: string, expected_by: ?string, interim: array{explanation: string, language: string, new_date: string}|null, resolution: array{explanation: ?string, language: ?string, corrective_action: ?string, on: string}|null, appeal: array{upheld: bool, reasons: ?string, language: ?string, on: string}|null, early: array{redirected: bool, explanation: ?string, language: ?string, referral: ?string, contact: ?string, hours: ?string}|null}
+     * @param  array{reference: string, public_stage: string, public_note: ?string, closure_reason: ?string, stage_since: string, expected_by: ?string, interim_reply: array{reason: string, explanation: string, language: string, new_date: string}|null, appeal_decision: array{decision: string, reasons: ?string, language: ?string, decided_on: string}|null, resolution: array{outcome: string, explanation: ?string, language: ?string, corrective_action: ?string, resolved_on: string}|null, early_closure: array{reason_code: string, explanation: ?string, language: ?string, referral: array{code: string, kind: string, name: string, name_lang: ?string, contact: string, hours: ?string, hours_lang: ?string}|null}|null}  $case
+     * @return array{id: string, reference: string, stage: string, note: ?string, closure: ?string, since: string, expected_by: ?string, interim: array{explanation: string, language: string, new_date: string}|null, resolution: array{explanation: ?string, language: ?string, corrective_action: ?string, on: string}|null, appeal: array{upheld: bool, reasons: ?string, language: ?string, on: string}|null, early: array{redirected: bool, explanation: ?string, language: ?string, referral: ?string, contact: ?string, hours: ?string}|null}
      */
     private static function shown(string $id, array $case, LetterComposer $composer, string $locale): array
     {
@@ -312,6 +318,10 @@ final class TrackedCasePage
             'id' => $id,
             'reference' => $case['reference'],
             'stage' => $case['public_stage'],
+            // The sub-note of §1.5 and, once closed, the closure reason's label;
+            // a merged case already shows its primary case's (domain model §1.4).
+            'note' => in_array($case['public_note'], self::NOTES, true) ? $case['public_note'] : null,
+            'closure' => $case['public_stage'] === 'closed' && in_array($case['closure_reason'], self::CLOSURES, true) ? $case['closure_reason'] : null,
             'since' => $day($since),
             'expected_by' => $case['expected_by'] === null ? null : $day($case['expected_by']),
             'interim' => $case['interim_reply'] === null ? null : [

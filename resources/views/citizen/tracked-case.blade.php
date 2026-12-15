@@ -20,6 +20,12 @@
                     <div class="stage">
                         <p class="stage-name">{{ __('track.stage.'.$case['stage']) }}</p>
                         <p>{{ __('track.stage.'.$case['stage'].'_text') }}</p>
+                        @if ($case['note'] !== null)
+                            <p class="stage-note" data-case="note">{{ __('track.note.'.$case['note']) }}</p>
+                        @endif
+                        @if ($case['closure'] !== null)
+                            <p class="stage-note" data-case="closure">{{ __('track.closure.'.$case['closure']) }}</p>
+                        @endif
                         <p class="hint">{{ __('track.stage_since', ['date' => $case['since']]) }}</p>
                     </div>
                     <ol class="stage-path" aria-label="{{ __('track.path') }}">
