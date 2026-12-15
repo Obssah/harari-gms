@@ -178,3 +178,25 @@ Print hides the icons and the "Try again" button.
 
 ### New texts
 `letters.check.code` and `site.error.next` in English and Amharic; Afaan Oromoo and Harari empty for the translators.
+
+## Part 8: desk display (issue #1000)
+This is the screen a walk-in desk turns toward the citizen (C14; ADR-0030; issue #623). Until now it had its own inline style and waited to be "styled with the citizen pages in Phase 2". It now uses the citizen stylesheet and has no inline style. What it does is unchanged: the script, the data attributes, the texts, the key it keeps and the three minutes before the receipt clears.
+
+| State | Change |
+|---|---|
+| Header | A slim teal bar with the site's mark and name, and this screen's name as a pill on the right. The bar holds no links and no language choice, so the screen cannot be led away from the page. The page title is kept for screen readers. |
+| Set up | A raised card on the band with a key tile. The set-up code is typed in a large field; the "no longer set up" and "that code did not work" lines are a gold and a red notice. |
+| Ready | A centred card with a large desk icon in a ring and "Ready. Your receipt will show here." |
+| Receipt | A green tick above "Your receipt". The code is a ticket in large monospaced letters (the same sand ticket as the online receipt), sized so a 19-character receipt fits on one line on a tablet. "I have it" is a large button. |
+| Failed, unsupported | The card with a gold warning tile. |
+
+The body text is 1.25 rem and the card text 1.375 rem, read from a step away.
+
+### Contrast of the new text colours
+| Text | On | Ratio |
+|---|---|---|
+| `#073F43` (receipt code) | `#FBF4D8` (darkest point of the ticket) | 10.57:1 |
+| `#FFFFFF` (screen name pill) | `#205256` (pill on the header) | 8.74:1 |
+
+### New texts
+None.

@@ -983,6 +983,44 @@ main.has-band::after { inset: 0 0 auto 0; height: 15rem; z-index: -1; }
   .offline-icon, .offline-again, .offline-calls .hand-icon, .error-next .hand-icon { display: none; }
 }
 
+/* ------------------------------------------------------------------
+ * Desk display (C14; design refresh, issue #1000): the screen facing
+ * the citizen at a walk-in desk. The site's mark in a slim header, the
+ * band behind, and each state as one large card; the receipt as a
+ * ticket in large letters, read from a step away.
+ * ------------------------------------------------------------------ */
+.desk-screen { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; font-size: 1.25rem; }
+.desk-header .wrap { justify-content: space-between; }
+.desk-name { margin: 0; padding: 4px 14px; border-radius: var(--r-pill); background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .18); color: #FFFFFF; font-size: var(--fs-sm); font-weight: 600; }
+.desk-main {
+  position: relative; flex: 1; display: grid; place-items: start center; padding: var(--s7) var(--s4);
+  background:
+    linear-gradient(160deg, var(--teal-900) 0%, #0A4F54 60%, var(--teal-700) 100%) top / 100% 16rem no-repeat,
+    var(--bg);
+}
+.desk-view:not([hidden]) { display: grid; justify-items: start; width: 100%; max-width: 52rem; padding: clamp(1.5rem, 4vw, 3rem); background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-3); }
+.desk-view > p { margin: 0 0 var(--s4); font-size: 1.375rem; line-height: 1.5; }
+.desk-view > p:last-child { margin-bottom: 0; }
+.desk-enrol { width: 100%; }
+.desk-enrol .field .code-input { max-width: none; letter-spacing: .15em; text-transform: uppercase; }
+.desk-enrol .button, .desk-receipt .button { font-size: var(--fs-lg); min-height: 56px; padding-inline: var(--s6); }
+.desk-ready:not([hidden]) { justify-items: center; text-align: center; padding-block: clamp(2.5rem, 8vw, 5rem); }
+.desk-ready-icon { display: grid; place-items: center; width: 96px; height: 96px; margin-bottom: var(--s5); border-radius: 50%; background: var(--teal-100); color: var(--primary); box-shadow: 0 0 0 14px rgb(11 94 99 / .08); }
+.desk-ready-icon .icon { width: 48px; height: 48px; }
+.desk-receipt h2 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem); margin: 0 0 var(--s3); }
+.desk-view > p.desk-code {
+  justify-self: stretch; margin: var(--s2) 0 var(--s4); padding: var(--s5); border-radius: var(--r-lg); text-align: center;
+  font-family: ui-monospace, monospace; font-size: clamp(1.5rem, 0.9rem + 2.6vw, 2.6rem); font-weight: 700; letter-spacing: .1em; overflow-wrap: anywhere;
+  color: var(--teal-900); background: linear-gradient(150deg, #FFFDF6 0%, var(--sand-100) 100%); border: 2px dashed #EADFB8;
+}
+.desk-receipt .hint { font-size: 1.125rem; }
+
+@media (prefers-color-scheme: dark) {
+  .desk-main { background: linear-gradient(160deg, #071315 0%, var(--teal-900) 100%) top / 100% 16rem no-repeat, var(--bg); }
+  .desk-view > p.desk-code { color: var(--ink); background: var(--surface-2); border-color: var(--line); }
+  .desk-view:not([hidden]) { box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / .4); }
+}
+
 @media (prefers-color-scheme: dark) {
   .task { box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .35); }
   .task[data-task="file"] .task-icon { color: #2B1D00; }
