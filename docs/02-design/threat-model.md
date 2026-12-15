@@ -102,6 +102,7 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
   - *Size and logs:* "refuses a body over the limit unread with 413" and "writes nothing of the body to the log and repeats none of it in an answer".
   - *No content in a reply:* "answers STATUS with the public stage only, sealed with the number, and wipes both once sent", "gives a case in discreet mode the same reply as a wrong PIN" and "counts each try against the receipt and shares its lockout with the website"; the reply texts are linted as D08 templates, the stage named only after the PIN (#1023).
   - *Not yet:* the edge allow-list of the aggregator's addresses waits for the aggregator (Q13, Q13a, Q281) and staging (Q30).
+- **Result (2026-12-15, #1034): TM-1.6, "we never ask for your PIN".** The sentence (`receipt_sheet.never`) was printed only on the receipt sheet. It now also stands under the PIN on the track form (A16), tied to the field with `aria-describedby`, and on the receipt screen (A15) after the line that keeps the PIN apart. `tests/Database/PinGuidanceTest.php` checks both pages in en, am, om and har (om and har show their fallback until the translators write it) and that the sheet still prints it. The SMS filing reply already says staff cannot read the receipt and PIN back (#1019). The `.gov.et` domain with DNSSEC (ADR-0013) and the app in official stores wait for hosting (Q15, Q22) and the app (ADR-0031).
 
 ### 5.2 TB2: `citizen-web` → database
 
