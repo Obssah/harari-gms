@@ -2386,7 +2386,10 @@ paths:
         starts a filing: the language, then the complaint, filed as
         confidential with the receipt and PIN sent back (Q292). `CALL` (c2,
         #1020) puts a call-back in the queue of the regional intake desk,
-        with the number sealed (Q293). Called by the in-country SMS
+        with the number sealed (Q293). Each reply is a D08 template (d1,
+        #1022; Q294), and each language may add aliases for the keywords,
+        approved in D08; an alias of one language only also sets the
+        language of the reply (d2, #1024; Q295). Called by the in-country SMS
         aggregator, never by the app. The path answers 404, as a path that
         does not exist, while the D13 flag `channel.sms_inbound` is off or
         the deployment has no aggregator set up (`GMS_SMS_INBOUND_GATEWAY`).
