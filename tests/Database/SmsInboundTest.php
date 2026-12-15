@@ -633,7 +633,7 @@ it('files a complaint by text in the language chosen, confidential on channel sm
     expect($texts)->toHaveCount(3)
         ->and($texts[0])->toBe('Harari GMS, your language? '.SmsReplyRenderer::menu())
         ->and(smsFakeGateway()->sent[2]->to)->toBe('+251900000031')
-        ->and(preg_match('/ደረሰኝ ([A-Z0-9-]+) ፒን ([0-9]{6})/u', $texts[2], $m))->toBe(1)
+        ->and(preg_match('/ደረሰኝ ([0-9A-Z*~$=-]+) ፒን ([0-9]{6})/u', $texts[2], $m))->toBe(1)
         ->and(DB::selectOne('SELECT contact_enc, detail_enc FROM messaging.sms_replies WHERE kind = ?', [QueueSmsReply::FILED]))
         ->toEqual((object) ['contact_enc' => null, 'detail_enc' => null]);
 
