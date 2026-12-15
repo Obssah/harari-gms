@@ -32,9 +32,17 @@ concurrency:
 jobs:
   deploy:
     name: Release, smoke test, roll back on failure
+    # Only main of this repository is deployed (threat model TM-10.2; issue #1044).
+    # The workflow_run filter "branches: [main]" matches a branch name, which a
+    # fork's pull request can also use: such a run is pull_request, from another
+    # repository, and is never deployed. A manual run deploys main only.
     if: >-
       vars.STAGING_HOST != '' &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 30
