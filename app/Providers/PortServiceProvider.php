@@ -17,6 +17,7 @@ use App\Ports\FaydaClient;
 use App\Ports\KeyManager;
 use App\Ports\MalwareScanner;
 use App\Ports\MetadataStripper;
+use App\Support\Messaging\InboundSmsGateway;
 use App\Support\Messaging\NoticeGateways;
 use App\Support\Messaging\NoticeRenderer;
 use App\Support\Messaging\TemplateTexts;
@@ -90,6 +91,13 @@ final class PortServiceProvider extends ServiceProvider
 
             return new NoticeGateways($config, $this->app->isProduction(), $this->app->make(Mailer::class), (string) config('mail.from.address'));
         });
+
+        // The SMS aggregator's webhook (ADR-0036 part a): none unless configured.
+        $this->app->singleton(InboundSmsGateway::class, fn (): InboundSmsGateway => new InboundSmsGateway(
+            ($adapter = config('gms.sms_inbound.gateway')) === null ? null : (string) $adapter,
+            (string) config('gms.sms_inbound.secret'),
+            $this->app->isProduction(),
+        ));
 
         $this->app->singleton(NoticeRenderer::class, fn (): NoticeRenderer => new NoticeRenderer(
             $this->app->make(TemplateTexts::class),

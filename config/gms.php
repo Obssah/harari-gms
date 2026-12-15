@@ -164,6 +164,8 @@ return [
         'staff_search_per_minute' => (int) env('GMS_RATE_STAFF_SEARCH_PER_MINUTE', 60),
         // CSP violation reports, per site (issue #838).
         'csp_reports_per_minute' => (int) env('GMS_RATE_CSP_REPORTS_PER_MINUTE', 120),
+        // The SMS aggregator's webhook (ADR-0036 part a), for all its calls together.
+        'sms_inbound_per_minute' => (int) env('GMS_RATE_SMS_INBOUND_PER_MINUTE', 600),
     ],
 
     /*
@@ -200,6 +202,22 @@ return [
     'notice_gateways' => [
         'sms' => env('GMS_SMS_GATEWAY'),
         'email' => env('GMS_EMAIL_GATEWAY'),
+    ],
+
+    /*
+    | Text messages coming in to the short code (ADR-0036 part a): the
+    | aggregator's webhook at /api/v1/sms/inbound. The gateway is none by
+    | default, and the webhook then answers 404 whatever the D13 flag
+    | channel.sms_inbound says; "fake" is for tests and staging only. The
+    | secret is the fake aggregator's signing secret; a real adapter will
+    | name its own. No real gateway until the aggregator is chosen (Q13).
+    */
+
+    'sms_inbound' => [
+        'gateway' => env('GMS_SMS_INBOUND_GATEWAY'),
+        'secret' => (string) env('GMS_SMS_INBOUND_SECRET', ''),
+        // The largest webhook body taken, in bytes; a larger one is refused unread.
+        'max_body_bytes' => (int) env('GMS_SMS_INBOUND_MAX_BODY_BYTES', 16384),
     ],
 
     'citizen_host' => (string) env('GMS_CITIZEN_HOST', ''),

@@ -149,3 +149,9 @@ it('lets the deploy account restart exactly the processes that keep their releas
         ->and($restarted)->toBe(['gms-scheduler.service', 'gms-sender.service'])
         ->and(dsfRead('scripts/deploy/README.md'))->toContain('restart '.implode(' ', $restarted)."'");
 });
+
+it('closes the SMS webhook at the citizen edge until the aggregators are known (ADR-0036; issue #1010)', function () {
+    $text = implode("\n", dsfLines(DSF_DIR.'/nginx/gms-citizen.conf'));
+
+    expect($text)->toContain("location = /api/v1/sms/inbound {\ndeny all;\n}");
+});

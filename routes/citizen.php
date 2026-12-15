@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\PaperFormController;
 use App\Http\Controllers\Api\V1\ReceiptSheetController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\SignInController;
+use App\Http\Controllers\Api\V1\SmsInboundController;
 use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Api\V1\WalkInController;
@@ -224,6 +225,11 @@ Route::prefix('api/v1')
     ->group(function (): void {
         // The language is in the path, so ?lang= and Accept-Language play no part.
         Route::get('i18n/{locale}', AppStringsController::class)->name('api.v1.app-strings');
+
+        // The SMS aggregator's webhook (ADR-0036 part a; issue #1010): signed, no
+        // proof-of-work, and a 404 while channel.sms_inbound is off. Closed at the edge
+        // until the aggregators' addresses are known.
+        Route::post('sms/inbound', SmsInboundController::class)->middleware('throttle:sms-inbound')->name('api.v1.sms.inbound');
 
         Route::middleware(SetApiLanguage::class)->group(function (): void {
             Route::get('geography', GeographyController::class)->name('api.v1.geography');

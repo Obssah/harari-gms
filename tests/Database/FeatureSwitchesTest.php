@@ -74,7 +74,7 @@ it('starts with every flag and every kill switch off, and the foreign channels l
         ->and(array_column(DB::select('SELECT key FROM config.feature_flags WHERE locked ORDER BY key'), 'key'))
         ->toBe(['channel.foreign_email', 'channel.foreign_sms', 'channel.push', 'channel.telegram'])
         ->and(array_column(DB::select('SELECT key FROM config.feature_flags WHERE NOT locked ORDER BY key'), 'key'))
-        ->toBe(['citizen.fayda_sign_in', 'intake.voice_notes', 'locale.so', 'public.statistics'])
+        ->toBe(['channel.sms_inbound', 'citizen.fayda_sign_in', 'intake.voice_notes', 'locale.so', 'public.statistics'])
         ->and(DB::scalar('SELECT count(*) FROM ai.capability_switches'))->toBe(32)
         ->and(DB::scalar('SELECT count(*) FROM ai.capability_switches WHERE enabled'))->toBe(0)
         ->and(DB::scalar('SELECT count(DISTINCT locale) FROM ai.capability_switches'))->toBe(4);
@@ -253,11 +253,11 @@ it('lists the flags and switches to any staff member, and the change history to 
         (int) DB::scalar('SELECT count(*) FROM ai.capability_switch_changes'),
     ]);
 
-    expect(array_column($list['flags'], 'key'))->toBe(['citizen.fayda_sign_in', 'intake.voice_notes', 'locale.so', 'public.statistics',
+    expect(array_column($list['flags'], 'key'))->toBe(['channel.sms_inbound', 'citizen.fayda_sign_in', 'intake.voice_notes', 'locale.so', 'public.statistics',
         'channel.foreign_email', 'channel.foreign_sms', 'channel.push', 'channel.telegram'])
-        ->and($list['flags'][1])->toMatchArray(['enabled' => true, 'locked' => false, 'changed_by_name' => 'Admin Fsw'])
-        ->and($list['flags'][1]['changed_at'])->toBeString()
-        ->and($list['flags'][7])->toMatchArray(['enabled' => false, 'locked' => true, 'changed_by_name' => null, 'changed_at' => null])
+        ->and($list['flags'][2])->toMatchArray(['enabled' => true, 'locked' => false, 'changed_by_name' => 'Admin Fsw'])
+        ->and($list['flags'][2]['changed_at'])->toBeString()
+        ->and($list['flags'][8])->toMatchArray(['enabled' => false, 'locked' => true, 'changed_by_name' => null, 'changed_at' => null])
         ->and(count($list['switches']))->toBe(32)
         ->and(array_slice(array_column($list['switches'], 'locale'), 0, 4))->toBe(['har', 'om', 'am', 'en'])
         ->and($list['switches'][0])->toMatchArray(['capability' => 'category', 'enabled' => false])
@@ -274,10 +274,13 @@ it('tells the citizen site only about its own flags', function () {
     $seen = test()->asRole('gms_citizen', null, fn () => DB::selectOne(
         "SELECT citizen.feature_enabled('locale.so') AS so, citizen.feature_enabled('public.statistics') AS stats,
                 citizen.feature_enabled('intake.voice_notes') AS voice, citizen.feature_enabled('channel.push') AS push,
-                citizen.feature_enabled('no.such') AS unknown",
+                citizen.feature_enabled('no.such') AS unknown, citizen.feature_enabled('channel.sms_inbound') AS sms",
     ));
+    DB::update("UPDATE config.feature_flags SET enabled = true WHERE key = 'channel.sms_inbound'");
+    $sms = test()->asRole('gms_citizen', null, fn () => DB::scalar("SELECT citizen.feature_enabled('channel.sms_inbound')"));
 
-    expect($seen)->toEqual((object) ['so' => true, 'stats' => true, 'voice' => false, 'push' => false, 'unknown' => false]);
+    expect($seen)->toEqual((object) ['so' => true, 'stats' => true, 'voice' => false, 'push' => false, 'unknown' => false, 'sms' => false])
+        ->and($sms)->toBeTrue();
 });
 
 it('lets staff change flags and switches only through the functions', function () {

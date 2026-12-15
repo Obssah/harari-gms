@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\DB;
  * - intake.voice_notes: citizen.add_evidence itself refuses a voice note
  *   while it is off (#963); the case page shows the recorder only while it
  *   is on (screen A16; ADR-0038; issue #971).
+ * - channel.sms_inbound: the SMS aggregator's webhook, POST
+ *   /api/v1/sms/inbound, which is a 404 while it is off (ADR-0036 part a;
+ *   issue #1010).
  */
 final class CitizenFlags
 {
@@ -25,6 +28,8 @@ final class CitizenFlags
     public const FAYDA_SIGN_IN = 'citizen.fayda_sign_in';
 
     public const VOICE_NOTES = 'intake.voice_notes';
+
+    public const SMS_INBOUND = 'channel.sms_inbound';
 
     public function on(string $key): bool
     {

@@ -59,6 +59,8 @@ tags:
     description: Phone OTP sign-in for identified filers (threat model §5.3; Q145, Q147).
   - name: account
     description: The signed-in citizen's own sign-ins (ASVS V7.5).
+  - name: sms
+    description: Text messages coming in from the SMS aggregator (ADR-0036). Not for the app.
 
 paths:
   /i18n/{locale}:
@@ -2368,6 +2370,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /sms/inbound:
+    post:
+      operationId: receiveSms
+      tags: [sms]
+      summary: The SMS aggregator's webhook for messages to the short code (ADR-0036)
+      description: |
+        ADR-0036 point 2; part a (#1010). Called by the in-country SMS
+        aggregator, never by the app. The path answers 404, as a path that
+        does not exist, while the D13 flag `channel.sms_inbound` is off or
+        the deployment has no aggregator set up (`GMS_SMS_INBOUND_GATEWAY`).
+        The edge lets only the aggregators' published addresses reach it.
+
+        The body is the aggregator's own shape, and the signature its own
+        header over the raw body; the `SmsGateway` adapter reads both, so
+        the aggregator can change without code changes. The test and
+        staging adapter `fake` takes JSON `{id, from, text}` signed with
+        `X-Gms-Signature: sha256=<HMAC-SHA256 of the body>`.
+
+        A message is handled once: its id is kept as a keyed hash for
+        24 hours, and a message seen again is acknowledged with 204 and not
+        handled again. The raw body is never logged or kept, the sender's
+        number is not stored, and no answer repeats any of the body. No
+        session, cookie, CSRF token or proof-of-work. Part a only takes the
+        message; the keywords (part b) and filing by text (part c) follow.
+      x-status: live
+      x-action: App\Actions\Sms\ReceiveSms::handle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: The aggregator's message, in its own shape (the `fake` adapter's is shown).
+              properties:
+                id:
+                  type: string
+                  maxLength: 100
+                  description: The aggregator's message id.
+                from:
+                  type: string
+                  pattern: '^\+?[0-9]{6,15}$'
+                  description: The sender's number. Never stored by this operation.
+                text:
+                  type: string
+                  description: The message's words, joined from its parts by the aggregator.
+      responses:
+        '204':
+          description: Taken, or seen before and acknowledged.
+        '400':
+          description: Signed, but not one message in the aggregator's shape.
+        '401':
+          description: No valid signature from the aggregator.
+        '404':
+          description: The flag `channel.sms_inbound` is off, or no aggregator is set up.
+        '413':
+          description: The body is larger than the deployment takes (16 KB by default).
         '429':
           $ref: '#/components/responses/TooManyRequests'
 

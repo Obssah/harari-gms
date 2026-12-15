@@ -126,6 +126,7 @@ final class FeatureFlagsPage extends Page implements HasTable
             'channel.push' => [__('Push notices to the mobile app through foreign servers.'), $locked],
             'channel.foreign_email' => [__('Email through a provider outside Ethiopia.'), $locked],
             'channel.foreign_sms' => [__('Text messages through a provider outside Ethiopia.'), $locked],
+            'channel.sms_inbound' => [__('Citizens text the short code to file a grievance or check a case (the aggregator\'s webhook).'), __('Later release: needs the short code, the aggregator and its processing agreement (Q13, Q281).')],
             default => [__('No description yet.'), '—'],
         };
     }

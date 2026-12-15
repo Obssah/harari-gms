@@ -93,6 +93,12 @@ class AppServiceProvider extends ServiceProvider
             ->by('csp-reports')
             ->response(fn (Request $request, array $headers) => response()->noContent(429, $headers)));
 
+        // The SMS aggregator's webhook (ADR-0036 part a): one count for all its
+        // calls. A flood is dropped with 429, which the aggregator retries.
+        RateLimiter::for('sms-inbound', fn (): Limit => Limit::perMinute((int) config('gms.rate_limits.sms_inbound_per_minute'))
+            ->by('sms-inbound')
+            ->response(fn (Request $request, array $headers) => response()->noContent(429, $headers)));
+
         // The first refusal of each limiter in a minute goes in the audit
         // chain (ASVS V16.3.3; Q233).
         Event::listen(RateLimitReached::class, RecordRateLimitReached::class);

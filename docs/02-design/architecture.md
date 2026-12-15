@@ -354,6 +354,7 @@ Keys live in **OpenBao's Transit engine** (or the host HSM, if the threat model 
 | `evidence-kek` | Evidence objects (ADR-0006) | wrap (quarantine) | unwrap (safe copies; originals audited) | — | — | unwrap quarantine, wrap evidence |
 | `audit-anchor` (signing) | Signing the daily anchor (data model §8) | — | — | **sign** | — | — |
 | `backup` (age recipient) | Encrypting backups before they leave the database host | The public key is on the database host. **The private key is offline**, in two sealed copies held by different people | | | | |
+| `sms-inbound` (HMAC) | The 24-hour replay record of SMS message ids from the aggregator's webhook (ADR-0036 part a) | **hmac** | — | — | — | — |
 | TLS keys | Edges, internal mTLS | On the edge and service hosts only | | | | |
 | `proof` secret | Citizen `proof` tokens (data model §5.3) | **Not held**: it lives in a table readable only by the `citizen.*` function owner. It is rotated from OpenBao by the deploy step | | | | |
 

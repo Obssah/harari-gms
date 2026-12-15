@@ -102,7 +102,7 @@ it('opens both pages to administrators only', function () {
     $this->actingAs($this->admin);
 
     expect(array_keys((new FeatureFlagsPage)->rows()))->toBe([
-        'citizen.fayda_sign_in', 'intake.voice_notes', 'locale.so', 'public.statistics',
+        'channel.sms_inbound', 'citizen.fayda_sign_in', 'intake.voice_notes', 'locale.so', 'public.statistics',
         'channel.foreign_email', 'channel.foreign_sms', 'channel.push', 'channel.telegram',
     ])
         ->and((new AiSwitchesPage)->rows())->toHaveCount(32)

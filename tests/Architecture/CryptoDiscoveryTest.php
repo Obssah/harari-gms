@@ -41,6 +41,8 @@ const CDR_INVENTORY = [
     'app/Actions/Intake/OpenReceipt.php' => ['KeyManager', 'random_bytes'],
     'app/Actions/Intake/RegisterAssistedCase.php' => ['KeyManager'],
     'app/Actions/Intake/RegisterCase.php' => ['KeyManager'],
+    // The keyed hash of an SMS message id in the 24-hour replay record (ADR-0036 part a).
+    'app/Actions/Sms/ReceiveSms.php' => ['KeyManager'],
     // A unique file name for the exported kit, not a secret.
     'app/Actions/Translation/ExportTranslationKit.php' => ['random_bytes'],
     // A unique temporary file name, not a secret.
@@ -60,6 +62,8 @@ const CDR_INVENTORY = [
     'app/Adapters/MetadataStripper/QpdfMetadataStripper.php' => ['random_bytes'],
     // Unique scratch file names for the cleaned sound copy, not a secret (ADR-0038).
     'app/Adapters/MetadataStripper/FfmpegAudioStripper.php' => ['random_bytes'],
+    // Tests and staging only: the fake SMS aggregator's signature over the webhook body (ADR-0036 part a).
+    'app/Adapters/SmsGateway/FakeSmsGateway.php' => ['hash_hmac'],
     // Receipt codes: a CSPRNG with a check character (DEV-1 control 1).
     'app/Domain/Intake/ReceiptCode.php' => ['random_int'],
     // The key that lets a form be sent twice and take effect once (A14; Q270).
