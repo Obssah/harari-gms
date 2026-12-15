@@ -1,8 +1,14 @@
-{{-- Screen A29: where to file in person, by woreda, with the days the desks are shut (Q135, Q137, Q243). --}}
+{{-- Screen A29: where to file in person, by woreda, with the days the desks are shut (Q135, Q137, Q243). Header band, each woreda with a pin and its desks as cards, the free-of-charge promise as a strip (design refresh, issue #992). --}}
 <x-citizen.layout :title="__('walk_in.title')">
-    <div class="wrap narrow">
-        <h1>{{ __('walk_in.title') }}</h1>
-        <p>{{ __('walk_in.lead') }}</p>
+    <div class="page-head">
+        <div class="wrap">
+            <p class="eyebrow">{{ __('walk_in.eyebrow') }}</p>
+            <h1>{{ __('walk_in.title') }}</h1>
+            <p class="page-lead">{{ __('walk_in.lead') }}</p>
+        </div>
+    </div>
+    <div class="wrap page-body">
+        <p class="hint free-strip" data-walk-in="free"><x-citizen.icon name="check" />{{ __('walk_in.free') }}</p>
         @if ($closed !== [])
             <div class="notice notice-warn" data-walk-in="closed">
                 <p>{{ __('walk_in.closed') }}</p>
@@ -18,11 +24,14 @@
         @endif
         @foreach ($groups as $group)
             <section class="referral-kind" data-walk-in="woreda">
-                @if ($group['woreda'] === null)
-                    <h2>{{ __('walk_in.regional') }}</h2>
-                @else
-                    <h2 lang="{{ $group['woreda_lang'] }}">{{ $group['woreda'] }}</h2>
-                @endif
+                <div class="kind-head">
+                    <span class="kind-icon"><x-citizen.icon name="pin" /></span>
+                    @if ($group['woreda'] === null)
+                        <h2>{{ __('walk_in.regional') }}</h2>
+                    @else
+                        <h2 lang="{{ $group['woreda_lang'] }}">{{ $group['woreda'] }}</h2>
+                    @endif
+                </div>
                 <ul class="referrals">
                     @foreach ($group['points'] as $point)
                         <li class="referral" data-walk-in="point">
@@ -42,8 +51,9 @@
                 </ul>
             </section>
         @endforeach
-        <p class="hint" data-walk-in="free">{{ __('walk_in.free') }}</p>
-        <p data-walk-in="paper">{{ __('walk_in.paper') }} <a href="{{ $paperForm }}">{{ __('file.ways.paper_link') }}</a></p>
-        <p><a href="{{ route('citizen.file') }}">{{ __('rights.file_link') }}</a></p>
+        <ul class="hand-tiles hand-tiles-two">
+            <li data-walk-in="paper"><span class="hand-icon"><x-citizen.icon name="print" /></span><span>{{ __('walk_in.paper') }} <a href="{{ $paperForm }}">{{ __('file.ways.paper_link') }}</a></span></li>
+            <li data-pages="file"><span class="hand-icon"><x-citizen.icon name="file" /></span><span>{{ __('rights.file') }} <a href="{{ route('citizen.file') }}">{{ __('rights.file_link') }}</a></span></li>
+        </ul>
     </div>
 </x-citizen.layout>

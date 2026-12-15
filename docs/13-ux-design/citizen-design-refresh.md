@@ -86,3 +86,23 @@ The page icons come from one component, `x-citizen.page-icon`, so the list and t
 
 ### New texts
 `rights.eyebrow`, `rights.hand`, `rights.call` and `rights.blurb.<page>` for the six pages, in English and Amharic; Afaan Oromoo and Harari empty for the translators.
+
+## Part 4: emergency, where else and walk-in pages (issue #992)
+The pages a citizen reaches when this site is not the place, or when they would rather call or go in person. What each page lists is unchanged.
+
+| Page | Change |
+|---|---|
+| Emergency and hotline numbers (A02b) | A teal header band with a "Help now" label and a red dot. The numbers stay as the large red one-tap cards, now over the edge of the band. "Not an emergency?" offers three tiles: "Is this the right place?" in gold, "Where else can I go?" and "File in person". |
+| Where else can I go? (A03) | A header band with an "Other bodies that can help" label. The search and the kind chips sit in a raised white card. Each kind has a heading with its icon and one line on what it handles, and its places are cards, two columns on wide screens. "File it with us" is a gold tile at the end. |
+| File in person (A29) | A header band with a "Talk to someone" label. "Filing is free of charge" is a green strip with a tick at the top. Each woreda has a heading with a pin, and its desks are cards, two columns on wide screens. The paper form and "Is this the right place?" are two tiles at the end. |
+
+The tested markup (the number cards, the search, the kind chips, the place cards and their facts) is unchanged. Print hides the icons and flattens the strip, the tiles and the search card.
+
+### Contrast of the new text colours
+| Text | On | Ratio |
+|---|---|---|
+| `#246B30` (free-of-charge strip) | `#E3F3E5` | 5.66:1 |
+| `#1B2629` ("File it with us" tile) | `#FDF1D2` | 13.78:1 |
+
+### New texts
+`emergency.eyebrow`, `emergency.other`, `referrals.eyebrow` and `walk_in.eyebrow` in English and Amharic; Afaan Oromoo and Harari empty for the translators.

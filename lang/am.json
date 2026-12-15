@@ -848,5 +848,9 @@
     "rights.blurb.help": "እንዴት ማቅረብ፣ ቅሬታዎን መከታተል እና እርዳታ ማግኘት እንደሚችሉ።",
     "rights.blurb.accessibility": "ይህ ድረ ገጽ ለሁሉም እንዴት እንደሚሠራ እና ጽሑፍን እንዴት ማስፋት እንደሚቻል።",
     "rights.hand": "እርዳታ ይፈልጋሉ?",
-    "rights.call": "መደወል ይመርጣሉ?"
+    "rights.call": "መደወል ይመርጣሉ?",
+    "emergency.eyebrow": "አስቸኳይ እርዳታ",
+    "emergency.other": "አስቸኳይ ጉዳይ አይደለም?",
+    "referrals.eyebrow": "ሊረዱ የሚችሉ ሌሎች አካላት",
+    "walk_in.eyebrow": "ከሰው ጋር ይነጋገሩ"
 }

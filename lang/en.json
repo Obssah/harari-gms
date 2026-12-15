@@ -848,5 +848,9 @@
     "rights.blurb.help": "How to file, follow your grievance and get help.",
     "rights.blurb.accessibility": "How this site works for everyone, and how to make text larger.",
     "rights.hand": "Need a hand?",
-    "rights.call": "Would you rather call?"
+    "rights.call": "Would you rather call?",
+    "emergency.eyebrow": "Help now",
+    "emergency.other": "Not an emergency?",
+    "referrals.eyebrow": "Other bodies that can help",
+    "walk_in.eyebrow": "Talk to someone"
 }

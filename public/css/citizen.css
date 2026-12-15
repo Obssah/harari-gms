@@ -787,6 +787,44 @@ main.has-band::after { inset: 0 0 auto 0; height: 15rem; z-index: -1; }
   .doc-approved { padding: 0; background: none; color: #000000; }
 }
 
+/* ------------------------------------------------------------------
+ * Emergency, where else and walk-in pages (design refresh, issue #992):
+ * header bands, the search in a raised card, a heading with an icon for
+ * each kind or woreda, places as cards, and the next steps as tiles.
+ * ------------------------------------------------------------------ */
+.eyebrow-danger::before { background: #FF8A93; }
+.page-body .lines { margin-bottom: var(--s6); }
+.hand-tiles li[data-walk-in="paper"] .hand-icon { background: var(--teal-100); }
+@media (min-width: 48rem) { .hand-tiles.hand-tiles-two { grid-template-columns: 1fr 1fr; } }
+.finder { margin: 0 0 var(--s6); padding: var(--s5); background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-3); }
+.finder .kinds ul { margin-bottom: 0; }
+.kind-head { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s3); }
+.kind-head h2 { margin: 0; }
+.kind-head .hint { margin: 2px 0 0; }
+.kind-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--teal-100); color: var(--primary); }
+.page-body .referral-kind { margin-bottom: var(--s6); }
+.page-body .referral { padding: var(--s5); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
+@media (min-width: 48rem) { .page-body .referrals { grid-template-columns: 1fr 1fr; } }
+.here-tile { display: flex; align-items: center; gap: var(--s3); padding: var(--s4); background: var(--gold-100); border: 1px solid var(--gold-500); border-radius: var(--r-lg); color: var(--ink); }
+.here-tile .hand-icon { background: var(--gold-500); color: #2B1D00; }
+.here-tile a { font-weight: 700; }
+.free-strip { display: flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s5); padding: var(--s3) var(--s4); background: var(--green-100); color: var(--green-700); border-radius: var(--r-lg); font-weight: 600; box-shadow: var(--shadow-1); }
+.free-strip .icon { flex: none; width: 20px; height: 20px; }
+@media (max-width: 40rem) {
+  .finder { padding: var(--s4); }
+  .page-body .referral { padding: var(--s4); }
+}
+@media (prefers-color-scheme: dark) {
+  .eyebrow-danger::before { background: #FF8A93; }
+  .here-tile .hand-icon { color: #2B1D00; }
+  .finder { box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / .4); }
+}
+@media print {
+  .kind-icon, .free-strip .icon, .here-tile .hand-icon { display: none; }
+  .finder { padding: 0; box-shadow: none; }
+  .free-strip, .here-tile { padding: 0; background: none; border: 0; box-shadow: none; color: #000000; }
+}
+
 @media (prefers-color-scheme: dark) {
   .task { box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .35); }
   .task[data-task="file"] .task-icon { color: #2B1D00; }

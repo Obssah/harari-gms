@@ -848,5 +848,9 @@
     "rights.blurb.help": "",
     "rights.blurb.accessibility": "",
     "rights.hand": "",
-    "rights.call": ""
+    "rights.call": "",
+    "emergency.eyebrow": "",
+    "emergency.other": "",
+    "referrals.eyebrow": "",
+    "walk_in.eyebrow": ""
 }

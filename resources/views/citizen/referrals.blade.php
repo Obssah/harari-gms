@@ -1,8 +1,17 @@
-{{-- Screen A03: where else to go, from the referral directory (D09; Q241). --}}
+{{-- Screen A03: where else to go, from the referral directory (D09; Q241). Header band, the search and kinds in a raised card, each kind with its icon and its places as cards (design refresh, issue #992). --}}
+@php
+    $kindIcons = ['anti_corruption' => 'coin', 'ombudsman' => 'flag', 'human_rights' => 'people', 'police' => 'alert', 'court' => 'scale'];
+@endphp
 <x-citizen.layout :title="__('referrals.title')">
-    <div class="wrap narrow">
-        <h1>{{ __('referrals.title') }}</h1>
-        <p>{{ __('referrals.lead') }}</p>
+    <div class="page-head">
+        <div class="wrap">
+            <p class="eyebrow">{{ __('referrals.eyebrow') }}</p>
+            <h1>{{ __('referrals.title') }}</h1>
+            <p class="page-lead">{{ __('referrals.lead') }}</p>
+        </div>
+    </div>
+    <div class="wrap page-body">
+        <div class="finder">
         <form class="search" method="get" action="{{ route('citizen.referrals') }}" role="search" data-referrals="search">
             @if ($kind !== null)
                 <input type="hidden" name="kind" value="{{ $kind }}">
@@ -21,13 +30,19 @@
                 @endforeach
             </ul>
         </nav>
+        </div>
         @if ($groups === [])
             <p class="notice notice-info" data-referrals="none">{{ __('referrals.none') }}</p>
         @endif
         @foreach ($groups as $code => $places)
             <section class="referral-kind" data-kind="{{ $code }}">
-                <h2>{{ __('referrals.kind.'.$code) }}</h2>
-                <p class="hint">{{ __('referrals.kind.'.$code.'.text') }}</p>
+                <div class="kind-head">
+                    <span class="kind-icon"><x-citizen.icon :name="$kindIcons[$code] ?? 'building'" /></span>
+                    <div>
+                        <h2>{{ __('referrals.kind.'.$code) }}</h2>
+                        <p class="hint">{{ __('referrals.kind.'.$code.'.text') }}</p>
+                    </div>
+                </div>
                 <ul class="referrals">
                     @foreach ($places as $place)
                         <li class="referral" data-code="{{ $place['code'] }}">
@@ -45,6 +60,6 @@
                 </ul>
             </section>
         @endforeach
-        <p class="notice notice-info" data-referrals="here">{{ __('referrals.here') }} <a href="{{ route('citizen.file') }}">{{ __('referrals.here_link') }}</a></p>
+        <p class="notice here-tile" data-referrals="here"><span class="hand-icon"><x-citizen.icon name="file" /></span>{{ __('referrals.here') }} <a href="{{ route('citizen.file') }}">{{ __('referrals.here_link') }}</a></p>
     </div>
 </x-citizen.layout>
