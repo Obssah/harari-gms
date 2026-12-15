@@ -95,6 +95,13 @@ Legal points are marked "⚠ needs legal confirmation". Phase 1B turns every **T
   - *Mass assignment:* see TM-5.6, `tests/Staff/ModelMassAssignmentTest.php`.
   - *Input checks:* `/api/v1` input goes through Form Requests or validation, refused with 422 (`tests/Database/CitizenFilingApiTest.php`, "refuses a place the directory does not have" and others).
   - *Not yet in CI:* Semgrep, Coraza CRS and the ZAP baseline scan wait for staging (Q30).
+- **Result (2026-12-15, #1030): TM-1.4, the signed SMS webhook.** ADR-0036 part a (#1011) built the aggregator's webhook behind the D13 flag `channel.sms_inbound`, which is off. `tests/Database/SmsInboundTest.php`:
+  - *Signature:* "refuses a missing or wrong signature with 401, and a signed body that is not a message with 400": no signature, another secret's signature, and one extra byte after signing are all refused; the body is parsed only once its signature holds.
+  - *Off by default:* "answers 404 while the flag is off, and while no gateway is set up".
+  - *Replays:* "takes a signed message once, with no proof-of-work, session or cookie, and acknowledges a replay" and "keeps only a keyed hash of the message id, for 24 hours".
+  - *Size and logs:* "refuses a body over the limit unread with 413" and "writes nothing of the body to the log and repeats none of it in an answer".
+  - *No content in a reply:* "answers STATUS with the public stage only, sealed with the number, and wipes both once sent", "gives a case in discreet mode the same reply as a wrong PIN" and "counts each try against the receipt and shares its lockout with the website"; the reply texts are linted as D08 templates, the stage named only after the PIN (#1023).
+  - *Not yet:* the edge allow-list of the aggregator's addresses waits for the aggregator (Q13, Q13a, Q281) and staging (Q30).
 
 ### 5.2 TB2: `citizen-web` → database
 
