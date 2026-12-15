@@ -7,11 +7,14 @@ use App\Domain\Translation\TranslationNotFound;
 use App\Filament\Admin\Pages\TranslationsPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Notifications\NotificationMailbox;
+use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
@@ -396,4 +399,97 @@ it('keeps to the person\'s own languages, whatever the filter is sent', function
         ->assertCanSeeTableRecords(['common.yes'])
         ->assertSee('[am] synthetic yes')
         ->assertTableActionVisible('translate', 'common.yes');
+});
+
+describe('the translator kit (issue #1008)', function () {
+    /** The kit files left on the server after a download. */
+    $leftOver = fn (): array => glob(storage_path('app/private/translator-kits/*')) ?: [];
+
+    it('downloads the kit of the person\'s language, and keeps nothing of it on the server', function () use ($leftOver) {
+        $this->actingAs($this->translator);
+        $page = Livewire::test(TranslationsPage::class)
+            ->callAction('download_kit', data: ['locale' => 'am', 'format' => 'csv'])
+            ->assertHasNoActionErrors()
+            ->assertFileDownloaded('gms-am-translator-kit-'.now('UTC')->format('Ymd').'.csv', contentType: 'text/csv; charset=UTF-8');
+
+        $csv = base64_decode((string) data_get($page->effects, 'download.content'));
+        $rows = array_map(fn (string $line): array => str_getcsv($line, escape: ''), explode("\n", trim(substr($csv, 3))));
+
+        expect(substr($csv, 0, 3))->toBe("\u{FEFF}")
+            ->and($rows[0])->toBe(['key', 'en', 'reference_am', 'am', 'state', 'note'])
+            ->and(array_column(array_slice($rows, 1), 3, 0))->toMatchArray([
+                'common.yes' => '[am] synthetic yes',
+                'citizen.file_title' => '[am] synthetic file title',
+            ])
+            ->and($leftOver())->toBe([]);
+    });
+
+    it('offers only the languages the person works in, and refuses another one sent by hand', function () use ($leftOver) {
+        $this->actingAs($this->omTranslator);
+        expect(Livewire::test(TranslationsPage::class)->instance()->kitLocales())->toBe(['om']);
+
+        Livewire::test(TranslationsPage::class)
+            ->callAction('download_kit', data: ['locale' => 'am', 'format' => 'csv'])
+            ->assertHasActionErrors(['locale'])
+            ->assertNoFileDownloaded();
+        Livewire::test(TranslationsPage::class)
+            ->callAction('import_kit', data: ['locale' => 'am', 'file' => UploadedFile::fake()->createWithContent('kit.csv', "key,en,reference_am,am,state,note\napi.case_missing,No such case.,,ናሙና,new,\n")])
+            ->assertHasActionErrors(['locale']);
+
+        $page = Livewire::test(TranslationsPage::class)->instance();
+        $action = Action::make('probe');
+        expect(tspThrown(fn () => $page->downloadKit($action, ['locale' => 'am', 'format' => 'csv'])))->toBeInstanceOf(Halt::class)
+            ->and(tspNotices())->toBe(['Not downloaded Choose one of your languages and a file type.'])
+            ->and(tspStored('api.case_missing'))->toBe('draft [am] synthetic no such case')
+            ->and($leftOver())->toBe([]);
+    });
+
+    it('imports a filled-in kit as drafts, and reports what it did not save', function () {
+        $this->actingAs($this->secondReviewer);
+        $csv = "\u{FEFF}key,en,reference_am,am,state,note\n"
+            ."common.yes,Yes,,[am] synthetic yes,final,\n"
+            ."api.case_missing,No such case.,,ናሙና ጉዳይ የለም,new,\n"
+            ."letter.greeting,\"Dear :name,\",,ናሙና ውድ,new,\n"
+            ."staff.queue_title,Your queue,,,new,\n"
+            ."no.such_key,Nothing,,ናሙና,new,\n";
+
+        Livewire::test(TranslationsPage::class)
+            ->callAction('import_kit', data: ['locale' => 'am', 'file' => UploadedFile::fake()->createWithContent('kit.csv', $csv)])
+            ->assertHasNoActionErrors();
+
+        expect(tspStored('api.case_missing'))->toBe('draft ናሙና ጉዳይ የለም')
+            ->and(tspStored('common.yes'))->toBe('approved [am] synthetic yes')
+            ->and(tspStored('letter.greeting'))->toBe('none')
+            ->and(tspStored('staff.queue_title'))->toBe('draft [am] synthetic queue title')
+            ->and(tspNotices())->toBe(["Translator kit imported 1 saved as drafts, waiting for a reviewer.\n1 unchanged.\n1 not saved: letter.greeting (placeholders differ from the English)\n1 rows with a key the system does not know were ignored."])
+            ->and(tspOwner(fn (): int => (int) DB::scalar("SELECT count(*) FROM config.translation_imports WHERE locale = 'am'")))->toBe(1);
+    });
+
+    it('needs a second person to approve what an import saved', function () {
+        $this->actingAs($this->reviewer);
+        Livewire::test(TranslationsPage::class)
+            ->callAction('import_kit', data: ['locale' => 'am', 'file' => UploadedFile::fake()->createWithContent('kit.csv', "key,en,reference_am,am,state,note\napi.case_missing,No such case.,,ናሙና ጉዳይ የለም,new,\n")]);
+
+        $page = Livewire::test(TranslationsPage::class)->filterTable('state', 'draft')->searchTable('api.case_missing');
+        $page->assertTableActionHidden('approve', 'api.case_missing');
+
+        $this->actingAs($this->secondReviewer);
+        Livewire::test(TranslationsPage::class)->filterTable('state', 'draft')->searchTable('api.case_missing')
+            ->callTableAction('approve', 'api.case_missing');
+        expect(tspStored('api.case_missing'))->toBe('approved ናሙና ጉዳይ የለም');
+    });
+
+    it('refuses a file that is not a kit, with nothing saved', function (string $name, string $content, string $locale, string $message) {
+        $this->actingAs($this->translator);
+        Livewire::test(TranslationsPage::class)
+            ->callAction('import_kit', data: ['locale' => $locale, 'file' => UploadedFile::fake()->createWithContent($name, $content)]);
+
+        expect(tspNotices())->toBe(['Not imported '.$message])
+            ->and(tspStored('api.case_missing'))->toBe('draft [am] synthetic no such case')
+            ->and(tspOwner(fn (): int => (int) DB::scalar('SELECT count(*) FROM config.translation_imports')))->toBe(0);
+    })->with([
+        'a PDF' => ['kit.pdf', '%PDF-1.4', 'am', 'That file type is not a translator kit. Use Excel, CSV, XLIFF or JSON.'],
+        'wrong columns' => ['kit.csv', "id,text\napi.case_missing,ናሙና\n", 'am', "The file's columns are not those of the kit. Keep the key column and the language's column as they were downloaded."],
+        'not UTF-8' => ['kit.csv', "key,en,reference_am,am,state,note\napi.case_missing,No such case.,,\xff\xfe,new,\n", 'am', 'The file is not saved as UTF-8. Save it again as UTF-8 and import it.'],
+    ]);
 });
