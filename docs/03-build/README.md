@@ -246,3 +246,24 @@ Figures from `main` at `9d1e005` (CI run 49668844235):
 - **Corrected:** asvs-verification.md said resumable uploads (tus) were not built; they were, in #926 (#1042).
 - **Not buildable here yet:** TM-7.1 (the AI sidecar), TM-8.4's push payload (no push channel until the app, ADR-0031) and TM-9.1 (the app itself) wait for what they protect.
 - **Still waiting,** as in §12: staging (Q30), the short code and aggregator (Q13, Q13a, Q281), the client's walk-through, the Harari and Afaan Oromoo texts, #47 and the tags. New questions: Q296 (a hold's reason on the case page) and Q297 (what `Clear-Site-Data` clears on the citizen site).
+
+## 14. Since §13 (2026-12-16)
+Figures from the local full run on Filament 5.12.6 (#1065):
+
+| Measure | Figure |
+|---|---|
+| Tests (local count) | 4,908 |
+| Migrations | 198 |
+
+- **Merged (#1043 to #1063): an input and supply-chain security pass.**
+  - *Pipeline (TM-10.2):* staging deploys only `main` of this repository, checked by a CI supply-chain test (#1045). Every outside action is pinned to a full commit with its version in a comment (#1047).
+  - *Text at the door (Q298):* every text input is put into one form before the app reads it: invalid UTF-8 refused, control, invisible and bidi characters taken out, NFC. Secret fields and the Livewire snapshot are left alone (#1049).
+  - *Livewire state:* the properties a page sets itself are locked, so the browser cannot change them, and every text field of both panels has a length bound (#1051).
+  - *Links and stored payloads (Q299):* an outside notice's text may carry no web address or e-mail of its own (rule 5 of the template linter). A sweep stores script, handler and `javascript:` payloads in every free-text field and checks that the citizen pages and the staff case page show them as text (#1054).
+  - *Cookies:* the citizen session, language and XSRF cookies are Secure everywhere but `local` and `testing`, and the deploy smoke test fails a cookie without Secure (#1055).
+  - *Dependencies:* the Symfony and `nette/php-generator` advisories published on 16 December made `composer audit` fail on every branch; patched to Symfony 8.2.2 and nette 4.2.5 (#1063).
+- **Open pull requests:**
+  - Filament 5.12.6 and Livewire 4.4.13, after the §6.3 review (#1065).
+  - The pinned actions moved to their current majors, stacked on #1065 (#1067).
+  - These replace Dependabot's #1056 to #1061: #1060's lock also moved unrelated packages, and the action pins were checked with `git ls-remote` and applied in one change authored here.
+- **Still waiting,** as in §13: staging (Q30), the short code and aggregator (Q13, Q13a, Q281), the client's walk-through, the Harari and Afaan Oromoo texts, #47 and the tags. New questions: Q298 and Q299, each with a working assumption.
