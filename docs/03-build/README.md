@@ -262,8 +262,8 @@ Figures from the local full run on Filament 5.12.6 (#1065):
   - *Links and stored payloads (Q299):* an outside notice's text may carry no web address or e-mail of its own (rule 5 of the template linter). A sweep stores script, handler and `javascript:` payloads in every free-text field and checks that the citizen pages and the staff case page show them as text (#1054).
   - *Cookies:* the citizen session, language and XSRF cookies are Secure everywhere but `local` and `testing`, and the deploy smoke test fails a cookie without Secure (#1055).
   - *Dependencies:* the Symfony and `nette/php-generator` advisories published on 16 December made `composer audit` fail on every branch; patched to Symfony 8.2.2 and nette 4.2.5 (#1063).
-- **Open pull requests:**
+- **Then merged (#1065, #1067): the dependency updates Dependabot opened on 16 December.**
   - Filament 5.12.6 and Livewire 4.4.13, after the §6.3 review (#1065).
-  - The pinned actions moved to their current majors, stacked on #1065 (#1067).
-  - These replace Dependabot's #1056 to #1061: #1060's lock also moved unrelated packages, and the action pins were checked with `git ls-remote` and applied in one change authored here.
+  - The pinned actions moved to their current majors (#1067).
+  - These replace Dependabot's #1056 to #1061, which are closed. #1060's lock also moved unrelated packages, which are left to their own updates. The action pins were checked against their tags with `git ls-remote` and taken in one change authored here.
 - **Still waiting,** as in §13: staging (Q30), the short code and aggregator (Q13, Q13a, Q281), the client's walk-through, the Harari and Afaan Oromoo texts, #47 and the tags. New questions: Q298 and Q299, each with a working assumption.
