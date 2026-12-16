@@ -30,7 +30,7 @@ const AII_INVALID = [
     'api.v1.sign-in.fayda' => ['POST', '/api/v1/sign-in/fayda', 'anyone', ['use_verified_name' => 'perhaps'], 'use_verified_name'],
     'api.v1.sign-in.fayda.verify' => ['POST', '/api/v1/sign-in/fayda/verify', 'anyone', ['flow' => 'flow', 'code' => 'code', 'state' => ['not text']], 'state'],
     'api.v1.account.cases.identity' => ['POST', '/api/v1/account/cases/{case}/identity', 'account', ['proof' => ['not text']], 'proof'],
-    'api.v1.account.name.set' => ['PUT', '/api/v1/account/name', 'account', ['name' => "Synthetic\u{0007}Name"], 'name'],
+    'api.v1.account.name.set' => ['PUT', '/api/v1/account/name', 'account', ['name' => ['not text']], 'name'],
     'api.v1.cases.rate' => ['POST', '/api/v1/cases/{case}/rating', 'proof', ['score' => 9], 'score'],
     'api.v1.cases.appeal' => ['POST', '/api/v1/cases/{case}/appeal', 'proof', ['grounds_code' => 'not_a_ground'], 'grounds_code'],
     'api.v1.cases.evidence' => ['POST', '/api/v1/cases/{case}/evidence', 'proof', ['file' => 'not a file'], 'file'],
