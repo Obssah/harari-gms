@@ -21,6 +21,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use InvalidArgumentException;
+use Livewire\Attributes\Locked;
 use LogicException;
 
 /**
@@ -52,9 +53,11 @@ final class ExecutiveDashboardPage extends Page implements HasTable
     protected static ?int $navigationSort = 8;
 
     /** When the figures were last rebuilt, Addis Ababa time; null before the first build. */
+    #[Locked]
     public ?string $builtAt = null;
 
     /** Why the dashboard shows nothing, when the choice cannot be used. */
+    #[Locked]
     public ?string $problem = null;
 
     public static function canAccess(): bool

@@ -21,6 +21,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Livewire\Attributes\Locked;
 use LogicException;
 
 /**
@@ -51,6 +52,7 @@ final class CallBacksPage extends Page implements HasTable
     protected static ?int $navigationSort = 7;
 
     /** The number last shown, for the clerk to call; it is not kept past the page. */
+    #[Locked]
     public ?string $shownNumber = null;
 
     public static function canAccess(): bool

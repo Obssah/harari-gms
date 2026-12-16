@@ -26,6 +26,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use JsonException;
+use Livewire\Attributes\Locked;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -52,12 +53,15 @@ final class AuditLogPage extends Page implements HasTable
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-queue-list';
 
     /** The id the page reads before ("Older events"); null for the newest. */
+    #[Locked]
     public ?int $before = null;
 
     /** The filters $before was taken under: other filters start from the newest again. */
+    #[Locked]
     public ?string $beforeFilters = null;
 
     /** Why the filters found nothing, when they cannot be used as given. */
+    #[Locked]
     public ?string $problem = null;
 
     public static function getNavigationLabel(): string

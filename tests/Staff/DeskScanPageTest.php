@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -212,12 +213,8 @@ it('never adds to a case the browser names, nor takes a path for a file', functi
     $this->actingAs($this->otherClerk);
     dsuNotices();
 
-    // a case id the browser sets on the page, for a case another clerk filed
-    Livewire::test(DeskFilingPage::class)->set('filedCaseId', $theirs)
-        ->callAction('add_scan', data: ['kind' => 'paper_scan', 'file' => UploadedFile::fake()->createWithContent('theirs.pdf', DSU_PDF)])
-        ->assertActionMounted('add_scan');
-    expect(dsuNotices())->toBe(['Not added Only the clerk who filed the case adds its scan, within 30 minutes.'])
-        ->and(dsuWaiting())->toBe([])
+    // a case id the browser sets on the page is refused at the door: the property is locked (issue #1050)
+    expect(fn () => Livewire::test(DeskFilingPage::class)->set('filedCaseId', $theirs))->toThrow(CannotUpdateLockedPropertyException::class)
         ->and(dsuEvidence())->toBe([]);
 
     $page = new DeskFilingPage;
@@ -228,7 +225,12 @@ it('never adds to a case the browser names, nor takes a path for a file', functi
         ->and(dsuNotices())->toBe(['Not added File the case first.'])
         ->and(dsuWaiting())->toBe([]);
 
+    // and were it set on the server, the database still adds only to the filing clerk's own case
     $page->filedCaseId = $theirs;
+    expect(fn () => $add(dsuTemporary('theirs.pdf')))->toThrow(Halt::class)
+        ->and(dsuNotices())->toBe(['Not added Only the clerk who filed the case adds its scan, within 30 minutes.'])
+        ->and(dsuEvidence())->toBe([]);
+
     $waiting = FileUploadConfiguration::storage()->putFile(FileUploadConfiguration::directory(), UploadedFile::fake()->createWithContent('kept.pdf', DSU_PDF));
     $gone = dsuTemporary('gone.pdf');
     $gone->delete();

@@ -28,6 +28,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Livewire\Attributes\Locked;
 use LogicException;
 
 /**
@@ -69,6 +70,7 @@ final class UnsealPage extends Page implements HasTable
     public const REPORT_MONTHS = 24;
 
     /** The month of the DPO's report, YYYY-MM in Addis Ababa, or null for every request. */
+    #[Locked]
     public ?string $month = null;
 
     /** What one read revealed, for this response only. */

@@ -39,6 +39,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use InvalidArgumentException;
 use JsonException;
+use Livewire\Attributes\Locked;
 use LogicException;
 use RuntimeException;
 
@@ -82,16 +83,21 @@ final class DeskFilingPage extends Page
     protected static ?int $navigationSort = 3;
 
     /** The case last filed on this page, for its receipt text's state; never the receipt. */
+    #[Locked]
     public ?string $filedCaseId = null;
 
+    #[Locked]
     public ?string $filedReference = null;
 
+    #[Locked]
     public bool $filedWithPhone = false;
 
     /** The citizen display the last filing's receipt was sent to, by name; never the receipt. */
+    #[Locked]
     public ?string $filedDisplay = null;
 
     /** True when a display was chosen but the receipt could not be sealed to it. */
+    #[Locked]
     public bool $displayFailed = false;
 
     /** @var ?array<string, array{name: string, version_id: ?string, fields: list<array<string, mixed>>}> */

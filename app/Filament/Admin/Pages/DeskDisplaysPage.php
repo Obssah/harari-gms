@@ -20,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Livewire\Attributes\Locked;
 
 /**
  * The citizen displays of the walk-in desks (C14; ADR-0030, proposed;
@@ -40,9 +41,11 @@ final class DeskDisplaysPage extends Page implements HasTable
     public const REFUSALS = [DeskDisplayNotFound::class, DeskDisplayRefused::class];
 
     /** The enrolment code just made, shown once on this page. */
+    #[Locked]
     public ?string $enrolmentCode = null;
 
     /** The name of the display the code is for. */
+    #[Locked]
     public ?string $enrolmentFor = null;
 
     protected string $view = 'filament.admin.pages.desk-displays';

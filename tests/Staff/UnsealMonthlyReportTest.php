@@ -5,6 +5,7 @@ use App\Models\StaffUser;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
@@ -146,18 +147,20 @@ it('refuses a month that is not offered, and keeps the list whole', function () 
     Livewire::test(UnsealPage::class)->callAction('month_report', data: ['month' => null])->assertHasActionErrors(['month' => 'required']);
     expect(umrListed($page))->toHaveCount(6);
 
-    // A month put into the page's state by hand is ignored as well.
-    $page->set('month', '2001-01')->assertDontSee('Monthly report,');
-    expect(umrListed($page))->toHaveCount(6)
-        ->and($page->instance()->reportMonth())->toBeNull();
+    // A month the browser puts into the page's state is refused at the door (issue #1050) ...
+    expect(fn () => $page->set('month', '2001-01'))->toThrow(CannotUpdateLockedPropertyException::class);
+    expect(umrListed($page))->toHaveCount(6);
+    // ... and one not offered is ignored by the page all the same.
+    $page->instance()->month = '2001-01';
+    expect($page->instance()->reportMonth())->toBeNull();
 });
 
 it('gives the report to the DPO alone', function () {
     $this->actingAs($this->supervisor);
 
-    $page = Livewire::test(UnsealPage::class)->assertActionHidden('month_report')
-        ->set('month', $this->lastMonth->format('Y-m'))
-        ->assertDontSee('Monthly report,');
+    $page = Livewire::test(UnsealPage::class)->assertActionHidden('month_report');
+    expect(fn () => $page->set('month', $this->lastMonth->format('Y-m')))->toThrow(CannotUpdateLockedPropertyException::class);
+    $page->instance()->month = $this->lastMonth->format('Y-m');
     expect(umrListed($page))->toHaveCount(6)
         ->and($page->instance()->reportMonth())->toBeNull()
         ->and($page->instance()->monthCounts())->toBe([]);

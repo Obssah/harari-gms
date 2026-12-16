@@ -127,3 +127,121 @@ it('names a page that would put an array, a model or an untyped value in its sta
     expect(array_map(fn (string $p): string => substr($p, strpos($p, '::') + 2), lwsProblems($bad::class)))
         ->toBe(['$rows is array', '$who is App\Models\StaffUser', '$loose has no single named type']);
 });
+
+/*
+| A public property can be changed by the browser on any request unless it
+| carries #[Locked] (issue #1050). A page keeps an id, a filter or a result
+| it set itself; a changed one would point an action at another case or show
+| another figure. The database refuses what the staff member may not do, but
+| the page should not take the change at all. Only properties a form binds,
+| listed with why, may be written by the browser; they are validated by the
+| form before use.
+*/
+
+/** Public properties a form writes, with why: Class::$name => reason. */
+const LWS_BROWSER_WRITTEN = [
+    'App\Filament\Auth\AcceptInvitation::$password' => 'the joiner types it; the form checks it and the page clears it after each try',
+    'App\Filament\Auth\AcceptInvitation::$passwordConfirmation' => 'the same, typed again',
+    'App\Filament\Admin\Pages\HolidayCalendarPage::$year' => 'which Ethiopian year to show; the person steps to any year, and the holidays read are those their roles may see',
+];
+
+/** @return list<string> */
+function lwsUnlocked(string $class): array
+{
+    $unlocked = [];
+    $reflection = new ReflectionClass($class);
+    $vendor = lwsVendorTraitProperties($reflection);
+    foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+        $file = $property->getDeclaringClass()->getFileName();
+        if ($property->isStatic() || $file === false || str_starts_with($file, lwsRoot('vendor/')) || in_array($property->getName(), $vendor, true)) {
+            continue;
+        }
+        if ($property->getAttributes(Livewire\Attributes\Locked::class) === []) {
+            $unlocked[] = $property->getDeclaringClass()->getName().'::$'.$property->getName();
+        }
+    }
+
+    return $unlocked;
+}
+
+it('locks every public property a GMS page sets itself, so the browser cannot change it (issue #1050)', function () {
+    $unlocked = [];
+    foreach (lwsComponents() as $class) {
+        array_push($unlocked, ...lwsUnlocked($class));
+    }
+
+    expect(array_values(array_diff(array_unique($unlocked), array_keys(LWS_BROWSER_WRITTEN))))->toBe([])
+        ->and(array_values(array_diff(array_keys(LWS_BROWSER_WRITTEN), $unlocked)))->toBe([]);
+});
+
+it('names a page property the browser could change', function () {
+    $bad = new class extends Component
+    {
+        #[Livewire\Attributes\Locked]
+        public string $case = '';
+
+        public ?string $filedCaseId = null;
+
+        public function render(): string
+        {
+            return '<div></div>';
+        }
+    };
+
+    expect(array_map(fn (string $p): string => substr($p, strpos($p, '::') + 2), lwsUnlocked($bad::class)))->toBe(['$filedCaseId']);
+});
+
+/**
+ * Each TextInput and Textarea in app/Filament, with the chain of calls that
+ * makes it, read from the source up to the comma, bracket or semicolon that
+ * ends it.
+ *
+ * @return list<array{string, string, string}> [file, field, chain]
+ */
+function lwsTextFields(): array
+{
+    $fields = [];
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(lwsRoot('app/Filament'), FilesystemIterator::SKIP_DOTS));
+    foreach ($files as $file) {
+        if ($file->getExtension() !== 'php') {
+            continue;
+        }
+        $source = (string) file_get_contents($file->getPathname());
+        preg_match_all('/\b(TextInput|Textarea)::make\(/', $source, $matches, PREG_OFFSET_CAPTURE);
+        foreach ($matches[0] as [$match, $offset]) {
+            $start = $offset + strlen($match);
+            $depth = 1;
+            $i = $start;
+            for ($n = strlen($source); $i < $n; $i++) {
+                $c = $source[$i];
+                if ($c === '(' || $c === '[' || $c === '{') {
+                    $depth++;
+                } elseif ($c === ')' || $c === ']' || $c === '}') {
+                    $depth--;
+                    if ($depth < 0) {
+                        break;
+                    }
+                } elseif (($c === ',' || $c === ';') && $depth === 0) {
+                    break;
+                }
+            }
+            $chain = substr($source, $start, $i - $start);
+            $fields[] = [substr($file->getPathname(), strlen(lwsRoot(''))), substr($chain, 0, (int) strpos($chain, ')')), $chain];
+        }
+    }
+
+    return $fields;
+}
+
+it('bounds every text field of both panels: a length, a pattern, a number or the same as a bounded field', function () {
+    $fields = lwsTextFields();
+    $unbounded = [];
+    foreach ($fields as [$file, $field, $chain]) {
+        if (preg_match('/->(maxLength|length|regex|numeric|integer|same)\(/', $chain) !== 1) {
+            $unbounded[] = $file.': '.$field;
+        }
+    }
+
+    expect(count($fields))->toBeGreaterThan(100)
+        ->and($unbounded)->toBe([]);
+});
