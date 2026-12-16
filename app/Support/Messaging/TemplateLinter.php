@@ -25,6 +25,11 @@ use InvalidArgumentException;
  *    PIN, which names the stage as the tracking page does (ADR-0036 point
  *    5; Q294).
  * 4. The same placeholders as the English source.
+ * 5. No web or email address of its own (issue #1052; Q299): a phone
+ *    turns one in a text into a link, so the only address a notice may
+ *    carry is the GMS site's, through :site. A text that names another
+ *    address, or this one written out, could send a citizen to a copy
+ *    of the site.
  *
  * A letter template (issue #274) is content, not an outside text: it is
  * read after receipt + PIN, never sent by SMS, so only rules 1 and 4 apply.
@@ -75,6 +80,9 @@ final class TemplateLinter
         'sms.keyword.help' => [],
         'sms.keyword.stop' => [],
     ] + LetterComposer::VARIABLES;
+
+    /** A web address: a scheme, "//" or "www.", an email address, or a host name ending in a top-level domain (rule 5). */
+    private const WEB_ADDRESS = '~(?<![A-Za-z0-9@/.-])(?:(?:https?|ftps?|sftp|file|data|javascript|vbscript|mailto|tel|sms|intent|blob|wss?):\S+|//\S+|www\.\S+|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+|(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[a-z]{2,24}(?![A-Za-z0-9-])(?:/\S*)?)~';
 
     /** The GSM 03.38 basic character set, one septet each. */
     private const GSM_BASIC = "@£\$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
@@ -150,6 +158,10 @@ final class TemplateLinter
             }
         }
 
+        foreach (self::webAddresses($text) as $address) {
+            $problems[] = ['problem' => TemplateProblem::WebAddress, 'detail' => $address];
+        }
+
         if (in_array($template, self::AFTER_PROOF, true)) {
             return $problems;
         }
@@ -190,6 +202,26 @@ final class TemplateLinter
         }
 
         return $problems;
+    }
+
+    /**
+     * The web addresses written in a text, outside its placeholders: a
+     * known scheme (http, https, ftp, file, data, javascript and the
+     * like), "//", "www.", an email address, or a host name of
+     * dot-separated Latin labels that ends in a top-level domain of two or
+     * more small Latin letters, such as "gms.example.et" ("xn--" names
+     * included). A word glued in front in another script, as an Ethiopic
+     * prefix is, is not part of the address.
+     *
+     * @return list<string>
+     */
+    public static function webAddresses(string $text): array
+    {
+        // Both as written and without the placeholders: ":alert" in "javascript:alert(1)" reads as one.
+        preg_match_all(self::WEB_ADDRESS, $text, $written);
+        preg_match_all(self::WEB_ADDRESS, (string) preg_replace('/:[A-Za-z_]+/', ' ', $text), $bare);
+
+        return array_values(array_unique(array_map(fn (string $m): string => rtrim($m, '.,;:!?)'), [...$written[0], ...$bare[0]])));
     }
 
     public static function isLetter(string $template): bool

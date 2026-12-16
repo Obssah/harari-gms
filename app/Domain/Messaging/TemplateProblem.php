@@ -25,4 +25,7 @@ enum TemplateProblem: string
 
     /** A keyword alias that is a Latin keyword, or another keyword's alias in some language (part d2; Q295). */
     case AliasTaken = 'alias_taken';
+
+    /** A web address of its own, where only :site may give one (rule 5; issue #1052; Q299). */
+    case WebAddress = 'web_address';
 }

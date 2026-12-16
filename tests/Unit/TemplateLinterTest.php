@@ -79,3 +79,17 @@ it('refuses a word of the deny-list, case aside (rule 3)', function () {
         // Ethiopic words take prefixes and suffixes, so they count anywhere
         ->and(tlLint('am', 'ሐረሪ GMS፦ ጉዳይዎ :tag በውሳኔው። :site ይክፈቱ።', $denied))->toBe(['denied_word ውሳኔ']);
 });
+
+it('refuses a web or email address of its own, the site coming only through :site (rule 5; issue #1052)', function () {
+    expect(tlLint('en', 'Harari GMS: case :tag. Pay at https://evil.example/pay :site.'))->toBe(['web_address https://evil.example/pay'])
+        ->and(tlLint('en', 'Harari GMS: case :tag. See www.evil.example or :site.'))->toBe(['web_address www.evil.example'])
+        // the site's own address written out, not through :site
+        ->and(tlLint('en', 'Harari GMS: case :tag. See gms.example.gov.et :site.'))->toBe(['web_address gms.example.gov.et'])
+        ->and(tlLint('en', 'Harari GMS: case :tag. Write to help@evil.example :site.'))->toBe(['web_address help@evil.example'])
+        // ":alert" reads as a placeholder, so the address is looked for as written too
+        ->and(tlLint('en', 'Harari GMS: case :tag. javascript:alert(1) :site.'))->toContain('web_address javascript:alert(1')
+        ->and(tlLint('am', 'ሐረሪ GMS፦ ጉዳይዎ :tag በevil.example ። :site'))->toBe(['web_address evil.example'])
+        // a stop with no space after it, a version and "e.g." are not addresses
+        ->and(tlLint('en', 'Harari GMS: case :tag e.g. v1.2 is ready.Open :site.'))->toBe([])
+        ->and(TemplateLinter::webAddresses('Open :site. Call :hotline.'))->toBe([]);
+});
