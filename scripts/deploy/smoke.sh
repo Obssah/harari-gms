@@ -50,6 +50,17 @@ cookies_known() {
     done < <(grep -i '^set-cookie:' "$headers" | sed -E 's/^[Ss]et-[Cc]ookie: *([^=]+)=.*/\1/' | tr -d '\r')
 }
 
+# Every cookie is Secure, so it never goes over plain HTTP (issue #1053).
+cookies_secure() {
+    local line
+    while read -r line; do
+        case "$(printf '%s' "$line" | tr 'A-Z' 'a-z')" in
+            *"; secure"*) ;;
+            *) fail "$1 sets a cookie without Secure: ${line%%=*}";;
+        esac
+    done < <(grep -i '^set-cookie:' "$headers" | sed -E 's/^[Ss]et-[Cc]ookie: *//' | tr -d '\r')
+}
+
 wait_up() {
     local base="$1" code attempt
     for attempt in $(seq 1 10); do
@@ -80,8 +91,9 @@ for locale in har om am en; do
     grep -q 'hreflang="x-default"' "$body" || fail "/$locale has no hreflang links"
     if grep -qE '>(brand|common|calendar|api|app|push|citizen)\.[a-z0-9_.]+<' "$body"; then fail "/$locale shows raw translation keys"; fi
     cookies_known "/$locale"
+    cookies_secure "/$locale"
 done
-pass "/har /om /am /en render in their language, with hreflang, no raw keys and only known cookies"
+pass "/har /om /am /en render in their language, with hreflang, no raw keys and only known, Secure cookies"
 
 csp="$(header content-security-policy)"
 case "$csp" in

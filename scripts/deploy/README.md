@@ -21,6 +21,7 @@ scripts/deploy/smoke.sh https://gms.staging.example https://staff.gms.staging.ex
   2. the staff site's URL, or `-` where the runner is outside the staff network (architecture.md §6)
   3. `yes` (default) to require `X-Robots-Tag: noindex`, as on staging; `no` for production
 - **`SESSION_COOKIE`:** set it when the session cookie's name does not end in `-session`.
+- **`SESSION_SECURE_COOKIE`:** leave it unset. Cookies are Secure wherever `APP_ENV` is not `local` or `testing` (issue #1053), and the smoke test fails a cookie without Secure. Set it to `false` only on a server that has no HTTPS, which the GMS never runs on.
 
 ### What it checks
 

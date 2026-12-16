@@ -169,7 +169,11 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Secure unless the app runs on a developer's machine or in tests: the
+    // citizen session, the language choice and the XSRF token take it from
+    // here, so a server that forgets SESSION_SECURE_COOKIE still sends them
+    // over HTTPS only (issue #1053; ASVS 5.0 V3.3.1).
+    'secure' => env('SESSION_SECURE_COOKIE', ! in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
 
     /*
     |--------------------------------------------------------------------------
