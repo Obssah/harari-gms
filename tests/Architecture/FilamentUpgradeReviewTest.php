@@ -19,19 +19,19 @@
 |    model saying what was checked.
 */
 
-/** The versions last reviewed against §6.3 (2026-12-13, #715). */
+/** The versions last reviewed against §6.3 (2026-12-16, #1064; first review 2026-12-13, #715). */
 const FUR_REVIEWED = [
-    'filament/actions' => 'v5.12.5',
-    'filament/filament' => 'v5.12.5',
-    'filament/forms' => 'v5.12.5',
-    'filament/infolists' => 'v5.12.5',
-    'filament/notifications' => 'v5.12.5',
-    'filament/query-builder' => 'v5.12.5',
-    'filament/schemas' => 'v5.12.5',
-    'filament/support' => 'v5.12.5',
-    'filament/tables' => 'v5.12.5',
-    'filament/widgets' => 'v5.12.5',
-    'livewire/livewire' => 'v4.4.12',
+    'filament/actions' => 'v5.12.6',
+    'filament/filament' => 'v5.12.6',
+    'filament/forms' => 'v5.12.6',
+    'filament/infolists' => 'v5.12.6',
+    'filament/notifications' => 'v5.12.6',
+    'filament/query-builder' => 'v5.12.6',
+    'filament/schemas' => 'v5.12.6',
+    'filament/support' => 'v5.12.6',
+    'filament/tables' => 'v5.12.6',
+    'filament/widgets' => 'v5.12.6',
+    'livewire/livewire' => 'v4.4.13',
 ];
 
 /**
