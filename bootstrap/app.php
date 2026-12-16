@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CleanTextInput;
 use App\Http\Middleware\GuardStaffSite;
 use App\Http\Middleware\IdempotentCaseWrites;
 use App\Http\Middleware\NormalizeLineBreaks;
@@ -67,6 +68,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // A line break counts as one character, as in the browser (issue #916).
         $middleware->append(NormalizeLineBreaks::class);
+
+        // Every text input in one canonical form before any action reads it:
+        // not UTF-8 is a 400; control, bidirectional and invisible characters
+        // are removed; NFC (issue #1048; Q298).
+        $middleware->append(CleanTextInput::class);
 
         // A form sent again, because its answer was lost, takes effect once
         // (screens A18-A24, A27b, A30; issue #934; Q272).

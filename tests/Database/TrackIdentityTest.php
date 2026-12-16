@@ -114,8 +114,14 @@ it('asks for what is missing and puts back what was written, sealing nothing', f
     'no name' => [['name' => '  ', 'understood' => '1'], 'track.identity.name_needed'],
     'not confirmed' => [['name' => TID_NAME], 'track.identity.confirm_needed'],
     'a contact that is not a phone number' => [['name' => TID_NAME, 'contact_channel' => 'sms', 'contact' => 'not a phone', 'understood' => '1'], 'api.filing.identity'],
-    'a name with a control character' => [['name' => "Synthetic\u{0007}Name", 'understood' => '1'], 'api.filing.identity'],
+    'a name too long' => [['name' => str_repeat('a', 201), 'understood' => '1'], 'api.filing.identity'],
 ]);
+
+it('takes a control character out of the name at the door and seals the rest (issue #1048)', function () {
+    tidSeal(['name' => "Synthetic\u{0007}Name", 'understood' => '1']);
+
+    expect(tidStored())->identity_mode->toBe('confidential')->entries->toBe(1);
+});
 
 it('needs the represented person on a representative\'s case, and seals it too', function () {
     tidAsOwner(fn () => DB::update("UPDATE cases.cases SET filed_by = 'representative' WHERE id = ?", [$this->case]));

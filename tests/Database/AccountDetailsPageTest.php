@@ -81,7 +81,7 @@ it('shows no name at first, then sets, changes and removes it, as the API sees i
     $this->withToken($token)->getJson('/api/v1/account/name')->assertExactJson(['name' => null]);
 });
 
-it('refuses a name too long or with control characters, keeping the old one', function (string $name) {
+it('refuses a name too long, keeping the old one', function (string $name) {
     $token = acdSignIn();
     $this->post('/en/account/name', ['name' => 'Synthetic Kept']);
 
@@ -91,8 +91,15 @@ it('refuses a name too long or with control characters, keeping the old one', fu
     $this->withToken($token)->getJson('/api/v1/account/name')->assertExactJson(['name' => 'Synthetic Kept']);
 })->with([
     'too long' => [str_repeat('a', 101)],
-    'a control character' => ["Synthetic\u{0007}Name"],
 ]);
+
+it('takes a control character out at the door and keeps the rest of the name (issue #1048)', function () {
+    $token = acdSignIn();
+
+    $this->post('/en/account/name', ['name' => "Synthetic\u{0007}Name"])->assertRedirect(route('citizen.account.details').'#name');
+
+    $this->withToken($token)->getJson('/api/v1/account/name')->assertExactJson(['name' => 'SyntheticName']);
+});
 
 it('lists the sign-ins, this browser marked, and ends another one', function () {
     $web = acdSignIn();
