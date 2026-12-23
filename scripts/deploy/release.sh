@@ -101,7 +101,8 @@ reload_processes "$release"
 # 8. Old releases. Never current, never the one a rollback would go back to.
 keep_previous="$(cat "$GMS_DEPLOY_BASE/previous-release" 2> /dev/null || true)"
 count=0
-while IFS= read -r old; do
+# A pipe, not process substitution: the cPanel staging host has no /dev/fd (ADR-0039).
+find "$GMS_DEPLOY_BASE/releases" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r | while IFS= read -r old; do
     count=$((count + 1))
     if [ "$count" -le "$GMS_KEEP_RELEASES" ] || [ "$old" = "$name" ] || [ "$old" = "$keep_previous" ]; then
         continue
@@ -109,6 +110,6 @@ while IFS= read -r old; do
     if valid_release_name "$old"; then
         rm -rf "${GMS_DEPLOY_BASE:?}/releases/$old"
     fi
-done < <(find "$GMS_DEPLOY_BASE/releases" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r)
+done
 
 echo "release OK: $name ($(cat "$release/REVISION"))"

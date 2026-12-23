@@ -73,8 +73,10 @@ ADR-0039 lists them:
 - no rate limit by address in front of the citizen site;
 - the shared limits are 2 GB of memory and 100 processes for the whole account.
 
+**The host has no `/dev/fd`,** so a script that runs there never uses process substitution (`<(…)`); `release.sh` removes old releases through a pipe.
+
 **Tested by:** `tests/Unit/DeployCpanelTest.php`:
-- the scripts parse;
+- the scripts parse, and none that runs on the server uses process substitution;
 - the citizen site loses every address header, and the staff site keeps them;
 - cron runs only these commands, each tagged `gms`;
 - `after-switch.sh`, run twice for real in a temporary folder, writes both document roots, keeps cPanel's handler, links the public files and removes stale links.

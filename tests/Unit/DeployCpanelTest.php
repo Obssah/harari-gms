@@ -20,6 +20,12 @@ it('has cPanel scripts that bash can parse', function (string $script) {
         ->and(is_executable($path))->toBeTrue("{$script} is executable");
 })->with(['stack.sh', 'run.sh', 'after-switch.sh']);
 
+it('uses no process substitution in the scripts that run on the server, which has no /dev/fd', function (string $script) {
+    $text = (string) file_get_contents(dirname(__DIR__, 2)."/scripts/deploy/{$script}");
+
+    expect($text)->not->toMatch('/<\(|>\(/');
+})->with(['pre-release.sh', 'release.sh', 'rollback.sh', 'lib.sh', 'cpanel/stack.sh', 'cpanel/run.sh', 'cpanel/after-switch.sh']);
+
 it('gives the citizen site no address, user agent or forwarded address', function () {
     $server = gms_cpanel_server_vars([
         'REMOTE_ADDR' => '192.0.2.10',
