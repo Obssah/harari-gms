@@ -102,7 +102,10 @@
             "php": "8.4.1"
         },
         "audit": {
-            "abandoned": "fail"
+            "abandoned": "fail",
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "openspout/openspout GHSA-84qc-g7hh-cwgg has no 4.x fix, and Filament 5.12 requires openspout ^4.23. Only the D14 translation import reads xlsx with it: administrators only, 5 MB, 50 MB unpacked. Remove when Filament allows openspout 5 (issue #1079)."
+            }
         }
     },
     "minimum-stability": "stable",
