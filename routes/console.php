@@ -115,6 +115,10 @@ Schedule::command('gms:sms-replies-send')->everyMinute()->withoutOverlapping()->
 // older than 14 days are closed and their numbers wiped, daily on the worker.
 Schedule::command('gms:call-backs-expire')->dailyAt('03:10')->onOneServer();
 
+// Background jobs that gave up (issue #1081; Q300): kept 7 days, then
+// removed nightly on the scheduler, which runs as gms_worker.
+Schedule::command('queue:prune-failed', ['--hours' => 168])->dailyAt('03:25')->onOneServer();
+
 // The sender and the scheduler each run `schedule:work` over this one list.
 // Only the sender holds the notice channels and reads the contact key, so
 // the four senders run only where GMS_SITE=sender, and everything else only
