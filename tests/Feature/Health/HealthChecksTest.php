@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Spatie\Health\Checks\Checks\OptimizedAppCheck;
 use Spatie\Health\Facades\Health;
 use Spatie\Health\ResultStores\CacheHealthResultStore;
 use Spatie\Health\ResultStores\ResultStore;
@@ -67,6 +68,15 @@ it('runs the checks and keeps the latest results in the cache', function () {
         ->and($status('audio_tool'))->toBe('skipped')
         ->and($status('valkey'))->toBe('skipped')
         ->and($status('optimized'))->toBe('skipped');
+});
+
+it('checks only the config cache, which every process has; routes are cached for the sites alone (#1085)', function () {
+    Health::clearChecks();
+    HealthChecks::register();
+    $check = Health::registeredChecks()->first(fn ($c): bool => $c->getName() === 'optimized');
+
+    expect($check)->toBeInstanceOf(OptimizedAppCheck::class)
+        ->and($check->checks)->toBe([OptimizedAppCheck::CONFIG]);
 });
 
 it('runs the ClamAV check only where clamd is configured', function () {

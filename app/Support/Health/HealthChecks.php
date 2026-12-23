@@ -60,7 +60,9 @@ final class HealthChecks
             UsedDiskSpaceCheck::new()->name('disk')->warnWhenUsedSpaceIsAbovePercentage(85)->failWhenUsedSpaceIsAbovePercentage(95),
             ErrorLogCheck::new()->name('errors'),
             DebugModeCheck::new()->name('debug_mode'),
-            OptimizedAppCheck::new()->name('optimized')->unless(app()->environment('local', 'testing')),
+            // The config cache only: the checks run on the scheduler, which release.sh
+            // gives a config cache but no routes, and no process caches events (#1085).
+            OptimizedAppCheck::new()->name('optimized')->checkConfig()->unless(app()->environment('local', 'testing')),
         ]);
     }
 }
