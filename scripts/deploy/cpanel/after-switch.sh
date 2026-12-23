@@ -42,11 +42,19 @@ gms_htaccess_block() {
         echo 'AuthName "Staging"'
         echo "AuthUserFile \"$BASE/shared/htpasswd\""
         echo 'Require valid-user'
+        # cPanel's AutoSSL checks the names over plain HTTP, without the password.
+        echo 'SetEnvIf Request_URI "^/\.well-known/(acme-challenge|pki-validation)/" GMS_DCV=1'
+        echo 'Order Allow,Deny'
+        echo 'Allow from env=GMS_DCV'
+        echo 'Satisfy Any'
     fi
     echo 'RewriteEngine On'
+    echo 'RewriteCond %{REQUEST_URI} !^/\.well-known/(acme-challenge|pki-validation)/'
     echo 'RewriteCond %{HTTPS} !=on'
     echo 'RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]'
     echo 'RewriteRule (^|/)\.(?!well-known/) - [F]'
+    # The ini files cPanel writes into the document root are never served.
+    echo 'RewriteRule ^(php\.ini|cgi-bin(/|$)) - [F]'
     if [ "$site" = citizen ]; then
         # Closed until the aggregators' addresses are known (Q13), as in nginx/gms-citizen.conf.
         echo 'RewriteRule ^api/v1/sms/inbound$ - [F]'
@@ -66,7 +74,12 @@ write_site() {
         "$site" "$BASE" >"$root/index.php.new"
     replace_if_changed "$root/index.php" "$root/index.php.new"
 
-    printf '; Written by scripts/deploy/cpanel/after-switch.sh: the PHP-FPM pool limits (../server/php-fpm).\nupload_max_filesize = 6M\npost_max_size = 8M\n' >"$root/.user.ini.new"
+    {
+        printf '; BEGIN GMS (scripts/deploy/cpanel/after-switch.sh): the PHP-FPM pool limits (../server/php-fpm).\nupload_max_filesize = 6M\npost_max_size = 8M\n; END GMS\n'
+        if [ -f "$root/.user.ini" ]; then
+            sed '/^; BEGIN GMS /,/^; END GMS$/d' "$root/.user.ini"
+        fi
+    } >"$root/.user.ini.new"
     replace_if_changed "$root/.user.ini" "$root/.user.ini.new"
 
     {

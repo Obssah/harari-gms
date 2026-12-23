@@ -88,6 +88,8 @@ it('writes each site root and keeps the handler cPanel wrote', function () {
     file_put_contents("{$home}/gms/shared/htpasswd", 'tester:x');
     $handler = "# php -- BEGIN cPanel-generated handler, do not edit\nAddHandler application/x-httpd-alt-php84 .php\n# php -- END cPanel-generated handler, do not edit\n";
     file_put_contents("{$home}/gms-sites/staff/.htaccess", $handler);
+    $ini = "; cPanel-generated php ini directives, do not edit\nlog_errors = On\n";
+    file_put_contents("{$home}/gms-sites/staff/.user.ini", $ini);
     symlink("{$home}/gms/current/public/gone.js", "{$home}/gms-sites/staff/gone.js");
 
     $run = function () use ($home): void {
@@ -107,14 +109,18 @@ it('writes each site root and keeps the handler cPanel wrote', function () {
         ->and(substr_count($staff, '# BEGIN GMS '))->toBe(1)
         ->and($staff)->toContain($handler)
         ->and($staff)->toContain('Require valid-user')
+        ->and($staff)->toContain('Satisfy Any')
         ->and($staff)->not->toContain('sms/inbound')
         ->and($citizen)->toContain('RewriteRule ^api/v1/sms/inbound$ - [F]')
         ->and($citizen)->toContain('RewriteRule \.php$ - [R=404,L]')
+        ->and($citizen)->toContain('RewriteRule ^(php\.ini|cgi-bin(/|$)) - [F]')
         ->and($citizen)->not->toContain('release rules')
         ->and(readlink("{$home}/gms-sites/citizen/robots.txt"))->toBe("{$home}/gms/current/public/robots.txt")
         ->and(readlink("{$home}/gms-sites/citizen/css"))->toBe("{$home}/gms/current/public/css")
         ->and(is_link("{$home}/gms-sites/staff/gone.js"))->toBeFalse()
         ->and((string) file_get_contents("{$home}/gms-sites/staff/.user.ini"))->toContain('upload_max_filesize = 6M')
+        ->and((string) file_get_contents("{$home}/gms-sites/staff/.user.ini"))->toContain($ini)
+        ->and(substr_count((string) file_get_contents("{$home}/gms-sites/staff/.user.ini"), '; BEGIN GMS '))->toBe(1)
         ->and(is_file("{$home}/gms-stack/bin/stack.sh"))->toBeTrue();
 
     exec('rm -rf '.escapeshellarg($home));
