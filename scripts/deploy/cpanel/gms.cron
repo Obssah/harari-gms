@@ -1,0 +1,10 @@
+# Harari GMS staging on the shared cPanel account (ADR-0039): what the systemd
+# units in ../server/systemd do on a VM. Copied to ~/crontab.d/gms.cron and
+# installed with ~/bin/crontab-sync, which changes only the lines tagged gms
+# (README.md, "First time"). Never install it with `crontab -`.
+* * * * * /bin/bash $HOME/gms-stack/bin/stack.sh ensure >/dev/null 2>&1 # gms
+* * * * * /bin/bash $HOME/gms/current/scripts/deploy/cpanel/run.sh worker queue:work --queue=evidence-scan,default --sleep=3 --max-time=55 >/dev/null 2>&1 # gms-worker
+* * * * * /bin/bash $HOME/gms/current/scripts/deploy/cpanel/run.sh sender schedule:run >/dev/null 2>&1 # gms-sender
+* * * * * /bin/bash $HOME/gms/current/scripts/deploy/cpanel/run.sh scheduler schedule:run >/dev/null 2>&1 # gms-scheduler
+* * * * * /bin/bash $HOME/gms/current/scripts/deploy/cpanel/run.sh staff gms:upload-temp-sweep >/dev/null 2>&1 # gms-upload-sweep
+17 3 * * * /bin/bash $HOME/gms-stack/bin/stack.sh backup >/dev/null 2>&1 # gms-backup

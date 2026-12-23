@@ -1,6 +1,8 @@
 # ADR-0024: Staging environment: one small dedicated server, synthetic data only, SSH deploy with rollback
 
-- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09). Location to be decided (Q30).
+> **Superseded in part by ADR-0039.** Until a staging VM is paid for, staging runs on the portals' shared cPanel account, with its own PostgreSQL 18 and Valkey. The rest of this decision stands. This record is kept unchanged below for history.
+
+- **Status:** Accepted at Gate 0 (Obssa, 2026-12-09). Location to be decided (Q30). Location superseded in part by [ADR-0039](0039-staging-on-shared-cpanel.md) (2026-12-23).
 - **Date:** 2026-12-09
 - **Deciders:** Obssa
 - **Related:** ADR-0013, ADR-0018, ADR-0019, ADR-0020; Q30

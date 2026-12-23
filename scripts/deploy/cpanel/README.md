@@ -1,0 +1,80 @@
+# Staging on the shared cPanel account (ADR-0039)
+
+Until a staging VM exists (Q30), staging runs on the shared cPanel account that the Harari portals' staging sites use. The release folders, `pre-release.sh`, `release.sh`, `rollback.sh`, `smoke.sh` and the deploy workflow are the same as on a VM (`../README.md`). This folder holds what differs.
+
+| File | On a VM | Here |
+|---|---|---|
+| `stack.sh` | PostgreSQL 18 and Valkey as system services | The account's own PostgreSQL 18 and Valkey in `~/gms-stack`, on Unix sockets only, started by cron (`ensure`). It also makes the backup before migrations (`backup`). |
+| `after-switch.sh` | `GMS_RELOAD_CMD` reloads PHP-FPM | `GMS_RELOAD_CMD`: writes each site's document root in `~/gms-sites/<site>` and installs `stack.sh` where cron runs it |
+| `front.php`, `server-vars.php` | The PHP-FPM pool's settings and nginx's `fastcgi_param` lines | Run before Laravel: the site's own cached config, and **no address, user agent or forwarded address on the citizen site** |
+| `run.sh`, `gms.cron` | systemd units | cron, one copy of each command at a time |
+
+## The account's layout
+| Path | What |
+|---|---|
+| `~/gms/` | `GMS_DEPLOY_BASE`: `releases/`, `current`, `shared/` as on a VM (`../README.md`), plus `shared/htpasswd` (basic auth) and `shared/locks/` |
+| `~/gms-sites/citizen/`, `~/gms-sites/staff/` | The two subdomains' document roots, written by `after-switch.sh`. Never edited by hand. |
+| `~/gms-stack/env/` | PostgreSQL 18, Valkey, ffmpeg and qpdf from conda-forge |
+| `~/gms-stack/pgdata/`, `valkey/`, `run/`, `logs/`, `backups/` | The cluster, Valkey's data, the sockets (mode 700), the logs, the backups |
+| `~/gms-stack/secrets/` | The database roles' and Valkey's passwords, mode 600 |
+| `~/gms-stack/bin/php` | PHP 8.4 for the scripts (`PHP_BIN`) |
+
+## First time
+Each step runs once, over SSH, as the account.
+
+1. **The stack** (about 2 GB of disk):
+
+   ```bash
+   mkdir -p ~/gms-stack/mamba && cd ~/gms-stack/mamba
+   curl -fsSL https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xj bin/micromamba
+   MAMBA_ROOT_PREFIX=~/gms-stack/mamba/root ./bin/micromamba create -y -p ~/gms-stack/env -c conda-forge --override-channels postgresql=18.1 valkey-server ffmpeg qpdf
+   ```
+
+2. **PHP 8.4 with `redis`**, for this account only: `selectorctl --enable-user-extensions=redis --version=8.4`. Then `~/gms-stack/bin/php`, mode 700:
+
+   ```bash
+   #!/bin/sh
+   exec /opt/alt/php84/usr/bin/php "$@"
+   ```
+
+3. **The cluster, the roles and their passwords:** copy `database/sql/roles.sql` and `stack.sh` from the release to be deployed, then `bash stack.sh init roles.sql`.
+4. **The layout:** `mkdir -p ~/gms/releases ~/gms/shared/storage ~/gms/shared/env` (`shared/env` mode 700), and the env files of `../README.md`, mode 600. Each uses the socket folder as its host:
+
+   ```
+   APP_ENV=staging
+   DB_HOST=/home/<account>/gms-stack/run
+   DB_PORT=5433
+   DB_USERNAME=gms_citizen          # the process's own role
+   DB_PASSWORD=<~/gms-stack/secrets/gms_citizen.pass>
+   REDIS_HOST=/home/<account>/gms-stack/run/valkey.sock
+   REDIS_PORT=0
+   REDIS_PASSWORD=<~/gms-stack/secrets/valkey.pass>
+   GMS_KEY_MANAGER=local
+   ```
+
+   Every process shares one `APP_KEY`. The worker's file also has `GMS_QPDF` and `GMS_FFMPEG` in `~/gms-stack/env/bin`, and no `GMS_CLAMD`. `deploy.env`:
+
+   ```
+   PHP_BIN=/home/<account>/gms-stack/bin/php
+   GMS_BACKUP_CMD=/bin/bash /home/<account>/gms-stack/bin/stack.sh backup
+   GMS_RELOAD_CMD=/bin/bash /home/<account>/gms/current/scripts/deploy/cpanel/after-switch.sh
+   ```
+
+5. **Basic auth:** `~/gms/shared/htpasswd` (bcrypt, `htpasswd -B`); the same `user:password` goes into the GitHub secret `STAGING_BASIC_AUTH`.
+6. **The two subdomains**, with their document roots in `~/gms-sites/citizen` and `~/gms-sites/staff`, PHP `alt-php84` for those two only (`uapi LangPHP php_set_vhost_versions`), and AutoSSL. Their DNS records are **DNS-only**: never proxied (ADR-0039).
+7. **cron:** copy `gms.cron` to `~/crontab.d/gms.cron` and run `~/bin/crontab-sync`. Never `crontab -`: the account's crontab is shared, and `crontab-sync` changes only the lines tagged `gms`.
+8. **The deploy:** a deploy key for the account in the `staging` environment's `STAGING_SSH_KEY`, with `STAGING_KNOWN_HOSTS`; the variables `STAGING_HOST`, `STAGING_SSH_USER` (the account), `STAGING_DEPLOY_BASE` (`/home/<account>/gms`), `STAGING_CITIZEN_URL` and `STAGING_STAFF_URL`. The next green CI on `main` deploys.
+9. **The first administrator**, by the person who will be it (ADR-0032; `../README.md`, "The first administrator"), with `PHP_BIN` and `GMS_DEPLOY_BASE` set as above.
+
+## What staging here cannot do
+ADR-0039 lists them:
+- no ClamAV, so evidence stays in quarantine;
+- the host's web server logs every request's address and user agent;
+- no rate limit by address in front of the citizen site;
+- the shared limits are 2 GB of memory and 100 processes for the whole account.
+
+**Tested by:** `tests/Unit/DeployCpanelTest.php`:
+- the scripts parse;
+- the citizen site loses every address header, and the staff site keeps them;
+- cron runs only these commands, each tagged `gms`;
+- `after-switch.sh`, run twice for real in a temporary folder, writes both document roots, keeps cPanel's handler, links the public files and removes stale links.

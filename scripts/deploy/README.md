@@ -9,6 +9,7 @@ Port list part 8; ADR-0018 (CI/CD), ADR-0024 (staging).
 | `pre-release.sh`, `release.sh`, `rollback.sh`, `lib.sh` | Rewritten (#607): see "Releases" below. The deploy workflow that calls them comes with the staging server | Written and tested; not yet run on a server |
 | `.github/workflows/deploy-staging.yml` | Runs the scripts after CI is green on `main` (#609) | Waits for the server: does nothing until `STAGING_HOST` is set |
 | `server/` | The staging server's own files: PHP-FPM pools, nginx sites, systemd units and the deploy account's sudo rule (#615): see "The server's own files" below | Written, checked with nginx 1.24, PHP-FPM 8.3 and systemd-analyze; not yet on a server |
+| `cpanel/` | Staging on the portals' shared cPanel account until a staging VM exists (ADR-0039): the account's own PostgreSQL 18 and Valkey, each site's document root, and cron in place of the systemd units. See [`cpanel/README.md`](cpanel/README.md) | Written and tested; set up on the account 2026-12-23 |
 
 ## `smoke.sh`
 

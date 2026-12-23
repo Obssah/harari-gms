@@ -53,7 +53,7 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0021](0021-citizen-web.md) | Citizen web: server-rendered Blade + progressive enhancement + JSON API | Accepted |
 | [0022](0022-staff-admin-console.md) | Staff + admin console: Filament 5 panels | Accepted |
 | [0023](0023-staff-identity.md) | Staff identity: Laravel + Filament built-in MFA, step-up, passkeys later | Accepted; superseded by 0029 for the privileged roles' second factor |
-| [0024](0024-staging-environment.md) | Staging: one small server, synthetic data only, SSH deploy with rollback | Accepted |
+| [0024](0024-staging-environment.md) | Staging: one small server, synthetic data only, SSH deploy with rollback | Accepted; location superseded in part by 0039 |
 | [0025](0025-database-backups.md) | Database backups on the database host: pgBackRest for recovery, age-encrypted dumps offline | Accepted |
 | [0026](0026-letter-pdf.md) | Letter PDFs: dompdf with embedded Noto fonts, QR codes with chillerlan/php-qrcode | Accepted |
 | [0027](0027-desk-receipt-sms.md) | A desk filing's receipt reaches the citizen by SMS only, through the sealed receipt copy | Accepted |
@@ -69,6 +69,7 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0036](0036-sms-filing-and-status.md) | A citizen can file a short complaint and check a case's stage by text message, on a short code reached from both networks; every reply carries no case content | Accepted |
 | [0037](0037-telegram-in-v11.md) | No Telegram bot in v1.1; ADR-0016's limited mode waits for counsel and the client's written approval, and starts as an information-only bot | Accepted |
 | [0038](0038-voice-notes.md) | A citizen can record a voice note on the website or send one from their phone's recorder; it is kept as evidence, with a cleaned copy for staff, and transcribed by people | Accepted |
+| [0039](0039-staging-on-shared-cpanel.md) | Staging runs on the portals' shared cPanel account, with its own PostgreSQL 18 and Valkey, until a staging VM is paid for (supersedes ADR-0024's location) | Accepted |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 

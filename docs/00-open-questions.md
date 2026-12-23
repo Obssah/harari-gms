@@ -416,3 +416,9 @@ All are **⚠ needs legal confirmation**. Each one is set out in full, with its 
 - **Staff security keys are for the far future.** ADR-0029 and issue #47 wait for a far-later release; Q38 and Q182 stay open and do not block the first release. Every staff account signs in with an authenticator code (TOTP), as built.
 
 **Still open after this: 47 questions** (the 48 listed above, less Q264).
+
+## Decisions of 2026-12-23 (obssa)
+
+`obssa` decided where staging runs for now. The rows above are not edited; this section records the change.
+
+- **Q30, for now: staging runs on the portals' shared cPanel account** (ADR-0039), with the account's own PostgreSQL 18 and Valkey, synthetic data only, behind basic auth, on two DNS-only names. It costs nothing more and is there today. Q30 itself **stays open**: a staging VM (where, and who pays) is still the target, and ADR-0039 is superseded when it exists. What staging there cannot do: ClamAV (evidence stays in quarantine), and the host's web server logs the address and user agent of every visitor (synthetic data and testers only).
