@@ -27,6 +27,8 @@
  * 7. Closes the language menu in the header (A01; ADR-0044) on Escape or
  *    on a press outside it. The menu is a details element, so it opens
  *    and closes without this script too.
+ * 8. Offers to install the site as an app (issue #1110), in its own block
+ *    at the end of this file.
  */
 (function () {
     'use strict';
@@ -509,4 +511,108 @@
             }
         }
     }
+})();
+
+/*
+ * 8. Installs the site as an app (issue #1110; ADR-0021). The header's
+ *    install button stays hidden unless the browser can install the site:
+ *    Chrome, Edge and Samsung Internet on a phone or a computer offer it
+ *    themselves (beforeinstallprompt), and the panel's Install button asks
+ *    them; Safari on an iPhone, an iPad or a Mac has no such offer, so the
+ *    panel says where its own menu item is. Never shown inside the
+ *    installed app. The panel first says that the icon can be seen by
+ *    anyone who uses the device.
+ */
+(function () {
+    'use strict';
+
+    // The header's button on a wide screen, the strip under the header on a phone; the stylesheet shows one.
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-install]'));
+    var panel = document.querySelector('[data-install-panel]');
+    if (buttons.length === 0 || !panel) {
+        return;
+    }
+    var installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (installed) {
+        return;
+    }
+
+    var go = panel.querySelector('[data-install-go]');
+    var ios = panel.querySelector('[data-install-ios]');
+    var mac = panel.querySelector('[data-install-mac]');
+    var close = panel.querySelector('[data-install-close]');
+    var offer = null;
+    var agent = window.navigator.userAgent;
+    var appleMobile = /iPhone|iPad|iPod/.test(agent) || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    var macSafari = !appleMobile && /Macintosh/.test(agent) && /Version\/(1[7-9]|[2-9]\d)/.test(agent) && /Safari/.test(agent) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/.test(agent);
+
+    var opener = buttons[0];
+
+    function show() {
+        buttons.forEach(function (button) {
+            button.hidden = false;
+        });
+    }
+
+    function toggle(open) {
+        panel.hidden = !open;
+        buttons.forEach(function (button) {
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        if (open) {
+            panel.querySelector('h2').focus();
+        }
+    }
+
+    function hideAll() {
+        toggle(false);
+        buttons.forEach(function (button) {
+            button.hidden = true;
+        });
+    }
+
+    window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        offer = event;
+        go.hidden = false;
+        ios.hidden = true;
+        mac.hidden = true;
+        show();
+    });
+
+    if (appleMobile && 'serviceWorker' in window.navigator) {
+        ios.hidden = false;
+        show();
+    } else if (macSafari) {
+        mac.hidden = false;
+        show();
+    }
+
+    buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            opener = button;
+            toggle(panel.hidden);
+        });
+    });
+    close.addEventListener('click', function () {
+        toggle(false);
+        opener.focus();
+    });
+    go.addEventListener('click', function () {
+        if (!offer) {
+            return;
+        }
+        var asked = offer;
+        offer = null;
+        asked.prompt();
+        // Either way the offer is used up; the browser makes a new one on a later visit.
+        asked.userChoice.then(hideAll, hideAll);
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !panel.hidden) {
+            toggle(false);
+            opener.focus();
+        }
+    });
+    window.addEventListener('appinstalled', hideAll);
 })();

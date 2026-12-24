@@ -1378,6 +1378,39 @@ body { background: linear-gradient(180deg, #F6F1E7 0%, #EEF5F1 100%); }
 @media print { .case-head-art { display: none; } }
 
 /*
+ * Install as an app (issue #1110; ADR-0021): a pill in the header beside
+ * the language button, shown only where the browser can install the
+ * site, and a card under the header that says what installing means.
+ */
+.install-button {
+  display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 14px; margin-inline-start: auto; cursor: pointer; white-space: nowrap;
+  color: var(--gold-800); background: var(--gold-100); border: 1px solid var(--gold-500); border-radius: var(--r-pill); font: inherit; font-size: var(--fs-sm); font-weight: 700;
+}
+.install-button:hover { border-color: var(--gold-800); }
+.install-button .icon { width: 18px; height: 18px; }
+.install-button[hidden], .install-panel[hidden], .install-panel [hidden] { display: none; }
+@media (min-width: 56rem) { .install-button { margin-inline-start: 0; } }
+.install-strip {
+  display: flex; align-items: center; justify-content: center; gap: var(--s2); width: 100%; min-height: 44px; margin-top: var(--s2); padding: 0 var(--s4); cursor: pointer;
+  color: var(--gold-800); background: var(--gold-100); border: 1px solid var(--gold-500); border-radius: var(--r-pill); font: inherit; font-size: var(--fs-sm); font-weight: 700;
+}
+.install-strip .icon { width: 18px; height: 18px; flex: none; }
+.install-strip[hidden] { display: none; }
+@media (max-width: 39.99rem) { .install-button { display: none; } }
+@media (min-width: 40rem) { .install-strip { display: none; } }
+.install-panel {
+  position: relative; z-index: 2; max-width: 34rem; margin: var(--s3) 0 0 auto; padding: var(--s4) var(--s5);
+  color: var(--ink); background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-3);
+}
+.install-panel h2 { margin: 0 0 var(--s2); font-size: var(--fs-lg); }
+.install-panel p { margin: 0 0 var(--s3); }
+.install-privacy { display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s3); background: var(--bg); border-radius: var(--r-md); font-size: var(--fs-sm); }
+.install-privacy .icon { flex: none; width: 20px; height: 20px; color: var(--primary); }
+.install-steps { font-weight: 700; }
+.install-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; }
+@media print { .install-button, .install-strip, .install-panel { display: none; } }
+
+/*
  * A29 (issue #900; Q265): larger text and stronger contrast come from the
  * device, not from a setting kept by the site. Browser zoom and text size
  * reflow (rem sizes, no fixed widths); "more contrast" darkens text and

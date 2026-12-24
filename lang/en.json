@@ -887,5 +887,14 @@
     "site.test_banner": "Test site. Do not enter real information: what you send here goes to no office.",
     "home.rights_go": "Read your rights",
     "account.sign_in.sms_off": "Sign-in with a code by SMS is off for now.",
-    "api.sms_off": "Text messages are off for now. Try again later."
+    "api.sms_off": "Text messages are off for now. Try again later.",
+    "site.app_short": "Grievances",
+    "site.install": "Install app",
+    "site.install_title": "Install this site as an app",
+    "site.install_lead": "It opens from your home screen or desktop like an app, in its own window. No app store is needed, and it keeps nothing more about you than this site does.",
+    "site.install_privacy": "Anyone who uses this device can see the icon. If you share the device, or want to keep this private, you may prefer not to install it.",
+    "site.install_ios": "On an iPhone or iPad: tap the Share button, then “Add to Home Screen”.",
+    "site.install_mac": "In Safari on a Mac: open the File menu, then choose “Add to Dock”.",
+    "site.install_go": "Install",
+    "site.install_close": "Close"
 }

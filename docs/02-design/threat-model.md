@@ -605,3 +605,11 @@ Every **Test** column above, plus the [ASVS mapping](asvs-mapping.md) "Verificat
   - **Q40:** key custodians
 
   These are added in a separate shared-file PR.
+
+## 13. Installing the citizen site as an app (issue #1110)
+
+Added 2026-12-24. ADR-0021 asked for an installable citizen site; obssa asked for an install button on phones and computers.
+
+- **What is added:** a web app manifest per language at `/{locale}/manifest.webmanifest` (served without a session, so it sets no cookie), icons drawn from the site's own mark (`tools/make_app_icons.py`; never the regional emblem, Q02), and an install button in the header (a strip under the header on a phone). The installed app is the same site in its own window; the service worker is unchanged (offline page only), so the installed app keeps nothing more on the device than the site does, and the storage check of §TM-9.2 still holds.
+- **Where it shows:** only where the browser can install: Chrome, Edge and Samsung Internet offer it themselves (`beforeinstallprompt`); Safari on iPhone, iPad and Mac gets the steps for its own menu. Firefox offers no install, so no button. Never inside the installed app.
+- **New risk, and the answer:** an icon on a shared phone's home screen tells anyone who picks the phone up that its owner uses the grievance portal (the same people discreet mode and "Leave now" protect). The install panel says so before anything is installed: "Anyone who uses this device can see the icon. If you share the device, or want to keep this private, you may prefer not to install it." The button opens that panel; it never installs at once. The app's name is the portal's own name, with no case detail.

@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Api\V1\WalkInController;
 use App\Http\Controllers\Citizen\AccountDetailsPage;
+use App\Http\Controllers\Citizen\AppManifest;
 use App\Http\Controllers\Citizen\CitizenFaydaSignIn;
 use App\Http\Controllers\Citizen\CitizenSignIn;
 use App\Http\Controllers\Citizen\DeskDisplayEnrol;
@@ -125,6 +126,10 @@ Route::prefix('{locale}')
         Route::get('emergency', EmergencyPage::class)->name('citizen.emergency');
         // The page the service worker shows with no connection (screen A30; issue #904; Q267).
         Route::get('offline', OfflinePage::class)->name('citizen.offline');
+        // What a phone or computer needs to install the site as an app (issue #1110; ADR-0021). No session, so no cookie.
+        Route::get('manifest.webmanifest', AppManifest::class)
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+            ->name('citizen.manifest');
         // "Is this the right place?" and where else to go (screens A02, A03; issue #852; Q241).
         Route::get('file', FilePage::class)->name('citizen.file');
         Route::get('where-else', ReferralsPage::class)->name('citizen.referrals');

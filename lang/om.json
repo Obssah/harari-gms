@@ -887,5 +887,14 @@
     "site.test_banner": "",
     "home.rights_go": "",
     "account.sign_in.sms_off": "",
-    "api.sms_off": ""
+    "api.sms_off": "",
+    "site.app_short": "",
+    "site.install": "",
+    "site.install_title": "",
+    "site.install_lead": "",
+    "site.install_privacy": "",
+    "site.install_ios": "",
+    "site.install_mac": "",
+    "site.install_go": "",
+    "site.install_close": ""
 }
