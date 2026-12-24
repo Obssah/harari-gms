@@ -9,6 +9,11 @@
     {{-- The page language's regular font, fetched with the stylesheet rather than after it (ADR-0021 speed budget; issue #910). --}}
     <link rel="preload" href="{{ asset(in_array(app()->getLocale(), ['am', 'har'], true) ? 'fonts/noto-sans-ethiopic-ethiopic-400-normal.woff2' : 'fonts/noto-sans-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     <x-locale-meta />
+    {{-- Installable as an app (issue #1110; ADR-0021): the manifest in the page's language, the icons and the window colour. --}}
+    <link rel="manifest" href="{{ route('citizen.manifest') }}">
+    <meta name="theme-color" content="{{ \App\Http\Controllers\Citizen\AppManifest::THEME }}">
+    <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
+    <meta name="apple-mobile-web-app-title" content="{{ __('site.app_short') }}">
     @if ($offline)
         {{-- Offline support (A30; issues #904, #906; Q267): the service worker that shows the offline page, a form sent with no connection held in the page until it returns, and a form being sent not sent twice (#908). Not on the offline page itself. --}}
         <script src="{{ \App\Support\Assets::url('js/citizen.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer data-sw="{{ asset('sw.js') }}?{{ http_build_query(['locales' => implode(',', \App\Support\Locale\Locales::all()), 'default' => \App\Support\Locale\Locales::default()]) }}" data-waiting="{{ __('site.outbox.waiting') }}" data-sending="{{ __('site.outbox.sending') }}" data-busy="{{ __('site.outbox.busy') }}" data-left="{{ __('site.counter.left') }}"></script>
@@ -41,8 +46,31 @@
                     <li><a href="{{ route('citizen.track') }}">{{ __('home.track') }}</a></li>
                     <li><a href="{{ route('citizen.rights') }}">{{ __('rights.title') }}</a></li>
                 </ul>
+                @if ($offline)
+                    {{-- Shown by citizen.js only where the browser can install the site, and never inside the installed app (issue #1110). --}}
+                    <button class="install-button" type="button" hidden aria-expanded="false" aria-controls="install-panel" data-install>
+                        <x-citizen.icon name="download" /> <span>{{ __('site.install') }}</span>
+                    </button>
+                @endif
                 <x-language-switcher />
             </div>
+            @if ($offline)
+                {{-- The same offer as a strip under the bar on a phone, where the bar has no room for words (issue #1110). --}}
+                <button class="install-strip" type="button" hidden aria-expanded="false" aria-controls="install-panel" data-install>
+                    <x-citizen.icon name="download" /> <span>{{ __('site.install_title') }}</span>
+                </button>
+                <section class="install-panel" id="install-panel" hidden aria-labelledby="install-title" data-install-panel>
+                    <h2 id="install-title" tabindex="-1">{{ __('site.install_title') }}</h2>
+                    <p>{{ __('site.install_lead') }}</p>
+                    <p class="install-privacy"><x-citizen.icon name="eye-off" /> <span>{{ __('site.install_privacy') }}</span></p>
+                    <p class="install-steps" hidden data-install-ios>{{ __('site.install_ios') }}</p>
+                    <p class="install-steps" hidden data-install-mac>{{ __('site.install_mac') }}</p>
+                    <p class="install-actions">
+                        <button class="button button-cta" type="button" hidden data-install-go>{{ __('site.install_go') }}</button>
+                        <button class="button button-quiet" type="button" data-install-close>{{ __('site.install_close') }}</button>
+                    </p>
+                </section>
+            @endif
         </div>
     </header>
     <main id="main" data-site="citizen" @class(['has-hero' => $hero, 'has-band' => $band])>
