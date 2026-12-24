@@ -129,6 +129,7 @@ operations:
       - $ref: '#/channels/outsideNotice/messages/notice'
     x-port: App\Ports\NoticeGateway
     x-senders:
+      - App\Actions\Messaging\SendAccountMails
       - App\Actions\Messaging\SendNotices
       - App\Actions\Messaging\SendOtpCodes
       - App\Actions\Messaging\SendReceiptCopies
