@@ -51,8 +51,8 @@ it('registers the worker only where the browser allows it, for the whole site', 
     expect($script)->toContain("'serviceWorker' in navigator")
         ->and($script)->toContain('window.isSecureContext')
         ->and($script)->toContain("{ scope: '/' }")
-        // Uncompressed; ADR-0021's 50 KB budget is checked compressed in CitizenBudgetTest (#910). Raised from 16 KB for the upload in parts (#926).
-        ->and(strlen($script) + strlen(oswPublic('sw.js')))->toBeLessThan(24 * 1024);
+        // Uncompressed; ADR-0021's 50 KB budget is checked compressed in CitizenBudgetTest (#910). Raised from 16 KB for the upload in parts (#926), and from 24 KB for the install offer (#1110).
+        ->and(strlen($script) + strlen(oswPublic('sw.js')))->toBeLessThan(28 * 1024);
 });
 
 it('names every language and the default for the worker on the home page', function () {
