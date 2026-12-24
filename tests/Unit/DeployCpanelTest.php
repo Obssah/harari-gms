@@ -97,6 +97,7 @@ it('writes each site root and keeps the handler cPanel wrote', function () {
     $ini = "; cPanel-generated php ini directives, do not edit\nlog_errors = On\n";
     file_put_contents("{$home}/gms-sites/staff/.user.ini", $ini);
     symlink("{$home}/gms/current/public/gone.js", "{$home}/gms-sites/staff/gone.js");
+    chmod("{$home}/gms/releases", 0700);
 
     $run = function () use ($home): void {
         $env = 'HOME='.escapeshellarg($home).' GMS_DEPLOY_BASE='.escapeshellarg("{$home}/gms");
@@ -128,7 +129,8 @@ it('writes each site root and keeps the handler cPanel wrote', function () {
         ->and((string) file_get_contents("{$home}/gms-sites/staff/.user.ini"))->toContain('upload_max_filesize = 6M')
         ->and((string) file_get_contents("{$home}/gms-sites/staff/.user.ini"))->toContain($ini)
         ->and(substr_count((string) file_get_contents("{$home}/gms-sites/staff/.user.ini"), '; BEGIN GMS '))->toBe(1)
-        ->and(is_file("{$home}/gms-stack/bin/stack.sh"))->toBeTrue();
+        ->and(is_file("{$home}/gms-stack/bin/stack.sh"))->toBeTrue()
+        ->and(fileperms("{$home}/gms/releases") & 0777)->toBe(0711);
 
     exec('rm -rf '.escapeshellarg($home));
 });

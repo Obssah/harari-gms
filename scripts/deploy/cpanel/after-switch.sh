@@ -9,6 +9,10 @@
 #   PHP-FPM pools, and a link to each other file in current/public.
 #   What cPanel writes into .htaccess outside the GMS block (its PHP handler)
 #   is kept.
+# - Lets the web server pass through $GMS_DEPLOY_BASE/releases (mode 711), so
+#   LiteSpeed serves the CSS, scripts and fonts itself. PHP runs as the account
+#   user, but static files are read as the server's own user: with 700, every
+#   one of them fell through to index.php and answered 404 (issue #1088).
 # - Installs this release's stack.sh where cron runs it ($GMS_STACK/bin).
 #
 # LiteSpeed reads each new index.php at once: no reload is needed.
@@ -110,6 +114,9 @@ write_site() {
         fi
     done
 }
+
+# Pass through, not list: the server needs x on each folder down to public/.
+chmod 711 "$BASE/releases"
 
 write_site citizen
 write_site staff

@@ -72,6 +72,27 @@ wait_up() {
     fail "$base/up never returned 200"
 }
 
+# assets_served BASE PAGE: every stylesheet and script of BASE that the page
+# just fetched links to answers 200 with its own type, not the app's 404 page
+# (issue #1088: a release folder the web server could not pass through).
+# It replaces $body and $headers, so it runs last in each site's checks.
+assets_served() {
+    local base="$1" page="$2" path type code count=0
+    cp "$body" "$work/page"
+    while read -r path; do
+        code="$(fetch "$base" "$path")"
+        [ "$code" = "200" ] || fail "$page links $path, which returned $code"
+        type="$(header content-type)"
+        case "$path:$type" in
+            *.css:text/css*|*.js:*javascript*) ;;
+            *) fail "$page links $path, served as '$type'";;
+        esac
+        count=$((count + 1))
+    done < <(grep -oE "(href|src)=\"$base/[^\"?#]+\.(css|js)" "$work/page" | sed -E "s#^(href|src)=\"$base##" | sort -u)
+    [ "$count" -gt 0 ] || fail "$page links no stylesheet or script of its own"
+    pass "$page: its $count stylesheets and scripts are served as files"
+}
+
 # --- Citizen site ---------------------------------------------------------
 
 wait_up "$CITIZEN"
@@ -141,6 +162,10 @@ code="$(fetch "$CITIZEN" /login)"
 [ "$code" = "404" ] || fail "the citizen host answers the staff sign-in page ($code)"
 pass "the staff panel is not on the citizen host"
 
+code="$(fetch "$CITIZEN" /en)"
+[ "$code" = "200" ] || fail "/en returned $code"
+assets_served "$CITIZEN" /en
+
 # --- Staff site (only where the runner is inside the staff network) -------
 
 if [ "$STAFF" != "-" ]; then
@@ -158,6 +183,10 @@ if [ "$STAFF" != "-" ]; then
     code="$(fetch "$STAFF" /api/v1/geography)"
     [ "$code" = "404" ] || fail "the staff host answers the citizen API ($code)"
     pass "citizen pages and the citizen API are not on the staff host"
+
+    code="$(fetch "$STAFF" /login)"
+    [ "$code" = "200" ] || fail "staff /login returned $code"
+    assets_served "$STAFF" /login
 fi
 
 echo "All smoke checks passed."
