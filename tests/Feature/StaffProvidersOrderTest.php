@@ -1,9 +1,16 @@
 <?php
 
+use App\Filament\Auth\Login;
 use App\Providers\Filament\AdminPanelProvider;
 use App\Providers\Filament\StaffPanelProvider;
 use App\Providers\StaffSiteServiceProvider;
+use Filament\Facades\Filament;
+use Filament\Support\Livewire\Partials\PartialsComponentHook;
+use Livewire\Component;
+use Livewire\ComponentHookRegistry;
 use Livewire\LivewireServiceProvider;
+
+use function Livewire\on;
 
 /*
 | The staff site registers Filament and Livewire itself, not through package
@@ -17,7 +24,7 @@ use Livewire\LivewireServiceProvider;
 | A test that opens a dialog does not see this: the hooks are kept between
 | tests in one process, so only the first application booted in it is
 | without them. A PHP worker on a server always is. So the order itself is
-| pinned here.
+| pinned here, and the second test starts as a worker does: with no hooks.
 */
 
 it('registers every Filament package before Livewire, so Filament\'s Livewire hooks are wired', function () {
@@ -29,4 +36,20 @@ it('registers every Filament package before Livewire, so Filament\'s Livewire ho
         ->and(count($filament))->toBe(10)
         ->and(max($filament))->toBeLessThan((int) $livewire)
         ->and(array_slice($order, -2))->toBe([StaffPanelProvider::class, AdminPanelProvider::class]);
+});
+
+it('wires Filament\'s dialog hook in a worker that starts with no hooks', function () {
+    // The test process keeps Livewire's hook list between tests; a PHP worker starts with none.
+    (new ReflectionProperty(ComponentHookRegistry::class, 'componentHooks'))->setValue(null, []);
+    $this->bootAsSite('staff');
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+    $seen = null;
+    on('mount', function (Component $component) use (&$seen): void {
+        $seen ??= $component;
+    });
+    app('livewire')->mount(Login::class);
+
+    expect($seen)->toBeInstanceOf(Login::class)
+        ->and(ComponentHookRegistry::getHook($seen, PartialsComponentHook::class))->toBeInstanceOf(PartialsComponentHook::class);
 });
