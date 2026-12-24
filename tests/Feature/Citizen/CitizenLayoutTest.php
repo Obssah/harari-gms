@@ -72,15 +72,39 @@ it('lists a hidden language only while the visitor is reading it', function () {
         ->assertSee('<a href="'.url('/har').'" lang="har" hreflang="har" aria-current="true">'.e(Locales::nativeName('har')).'</a>', escape: false);
 });
 
-it('shows the three tasks, each a link to its screens', function () {
+it('offers the three tasks: file and track from the hero, the rights pages from their banner', function () {
     $html = (string) $this->get('/en')->assertOk()->getContent();
 
     foreach (['file' => '/en/file', 'track' => '/en/track', 'rights' => '/en/rights'] as $task => $path) {
-        expect($html)->toContain('data-task="'.$task.'"')
-            ->and($html)->toContain('<a href="'.url($path).'">'.e(__('home.'.$task, [], 'en')).'</a>')
-            ->and($html)->toContain(e(__('home.'.$task.'_text', [], 'en')));
+        expect($html)->toMatch('#<a class="button[a-z -]*" data-task="'.$task.'" href="'.preg_quote(url($path), '#').'">#')
+            ->and($html)->toContain(e(__('home.'.$task, [], 'en')));
     }
-    expect($html)->not->toContain(e(__('home.soon', [], 'en')));
+    expect($html)->toContain(e(__('home.rights_text', [], 'en')))
+        ->and($html)->toContain(e(__('home.rights_go', [], 'en')));
+});
+
+it('keeps the way to track and to the rights pages in the header of every page', function () {
+    $html = (string) $this->get('/am')->assertOk()->getContent();
+
+    expect($html)->toContain('<li><a href="'.url('/am/track').'">'.e(__('home.track', [], 'am')).'</a></li>')
+        ->and($html)->toContain('<li><a href="'.url('/am/rights').'">'.e(__('rights.title', [], 'am')).'</a></li>');
+});
+
+it('opens the language list from the current language\'s name, with no script', function () {
+    $html = (string) $this->get('/am')->assertOk()->getContent();
+
+    expect($html)->toMatch('#<nav class="languages" aria-label="'.preg_quote(e(__('site.languages', [], 'am')), '#').'">\s*<details>\s*<summary>#')
+        ->and($html)->toContain('<span class="languages-current">'.e(Locales::nativeName('am')).'</span>');
+});
+
+it('draws the home page\'s pictures in the page, hidden from screen readers, with sample values only', function () {
+    $html = (string) $this->get('/en')->assertOk()->getContent();
+
+    expect($html)->toContain('<div class="hero-art" aria-hidden="true">')
+        ->and($html)->toContain('<svg class="scene hero-scene" viewBox="0 0 480 340" aria-hidden="true" focusable="false">')
+        ->and(substr_count($html, '<svg class="spot"'))->toBe(4)
+        ->and($html)->toContain(e(__('track.reference', ['reference' => 'GMS-2019-000123'], 'en')))
+        ->and($html)->not->toContain('<img');
 });
 
 it('states the four promises of the Gate D home page', function () {

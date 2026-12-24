@@ -74,6 +74,7 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0041](0041-staging-test-banner-switch.md) | The staging test-site banner is a setting, off on the cPanel staging (supersedes ADR-0040's banner) | Accepted |
 | [0042](0042-one-flat-design-system.md) | One flat design system for both sites, on the existing tokens | Superseded by 0043 |
 | [0043](0043-flat-design-withdrawn.md) | The flat design system is withdrawn; the next look is chosen from mockups (supersedes ADR-0042) | Accepted |
+| [0044](0044-warm-app-look.md) | The citizen site takes the warm app look chosen from the mockups: option A mixed with option C | Accepted |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 

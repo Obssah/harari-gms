@@ -60,6 +60,13 @@ it('offers seven choices, each leading somewhere, in the page language', functio
         ->and($html)->toContain('<a href="'.url("/{$locale}/where-else?kind=anti_corruption").'">'.e(__('file.choice.corruption.also', [], $locale)).'</a>');
 })->with(['en', 'am', 'har']);
 
+it('leads from the public-office choice straight to filing on the site', function () {
+    $html = (string) ptrGet('/en/file')->assertOk()->getContent();
+
+    expect($html)->toMatch('#<li class="route" data-choice="office">.*?<p class="route-go"><a class="button button-cta" href="'.preg_quote(route('citizen.filing.how'), '#').'">'.preg_quote(e(__('file.ways.online', [], 'en')), '#').' <svg#s')
+        ->and(substr_count($html, 'class="route-go"'))->toBe(1);
+});
+
 it('says how to file now: the grievance hotline once shown, and the paper form in the page language', function () {
     $html = (string) ptrGet('/am/file')->assertOk()->getContent();
 

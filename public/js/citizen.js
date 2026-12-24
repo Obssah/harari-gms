@@ -24,6 +24,9 @@
  *    a lost connection then loses one part, and the page carries on from
  *    where the server says once the connection is back. The form follows
  *    with the upload's id in place of the file.
+ * 7. Closes the language menu in the header (A01; ADR-0044) on Escape or
+ *    on a press outside it. The menu is a details element, so it opens
+ *    and closes without this script too.
  */
 (function () {
     'use strict';
@@ -51,6 +54,21 @@
     var HEARD_AFTER = 1000;
     var PART = 256 * 1024;
     var RETRY_AFTER = 5000;
+
+    var menu = document.querySelector('.languages details');
+    if (menu) {
+        document.addEventListener('click', function (event) {
+            if (menu.open && !menu.contains(event.target)) {
+                menu.open = false;
+            }
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && menu.open) {
+                menu.open = false;
+                menu.querySelector('summary').focus();
+            }
+        });
+    }
 
     if (left.indexOf(':count') !== -1) {
         Array.prototype.forEach.call(document.querySelectorAll('textarea[maxlength]'), counter);

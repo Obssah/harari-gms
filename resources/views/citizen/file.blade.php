@@ -1,18 +1,18 @@
-{{-- Screen A02: "Is this the right place?" Every choice leads somewhere (brief §3.1; Q241). Header band, choice cards and the ways to file as tiles (design refresh, issue #988). --}}
+{{-- Screen A02: "Is this the right place?" Every choice leads somewhere (brief §3.1; Q241). Header band, the public-office choice as the featured card with its picture and the way straight to filing, the other choices as a card grid, and the ways to file as tiles (ADR-0044; issue #1100). --}}
 @php
     $choiceIcons = ['office' => 'building', 'corruption' => 'coin', 'danger' => 'alert', 'court' => 'scale', 'federal' => 'flag', 'rights' => 'people', 'unsure' => 'help'];
 @endphp
 <x-citizen.layout :title="__('file.title')">
-    <div class="page-head">
+    <div class="page-head page-head-wide">
         <div class="wrap">
             <p class="eyebrow">{{ __('file.eyebrow') }}</p>
             <h1>{{ __('file.title') }}</h1>
             <p class="page-lead">{{ __('file.lead') }}</p>
         </div>
     </div>
-    <div class="wrap page-body">
+    <div class="wrap page-body page-body-wide">
         <p class="notice notice-danger" data-file="danger">{{ __('file.danger') }} <a href="{{ route('citizen.emergency') }}">{{ __('site.emergency_link') }}</a></p>
-        <ul class="routes">
+        <ul class="routes routes-gate">
             @foreach ($choices as [$code, $to, $kind])
                 @php
                     $href = match ($to) {
@@ -22,12 +22,19 @@
                     };
                 @endphp
                 <li class="route" data-choice="{{ $code }}">
-                    <span class="route-icon"><x-citizen.icon :name="$choiceIcons[$code] ?? 'help'" /></span>
+                    @if ($code === 'office')
+                        <span class="route-art"><x-citizen.spot name="write" /></span>
+                    @else
+                        <span class="route-icon"><x-citizen.icon :name="$choiceIcons[$code] ?? 'help'" /></span>
+                    @endif
                     @if ($to === 'file')
                         <span class="route-badge">{{ __('file.here') }}</span>
                     @endif
                     <a href="{{ $href }}">{{ __('file.choice.'.$code) }}</a>
                     <p>{{ __('file.choice.'.$code.'.text') }}</p>
+                    @if ($code === 'office')
+                        <p class="route-go"><a class="button button-cta" href="{{ route('citizen.filing.how') }}">{{ __('file.ways.online') }} <x-citizen.icon name="arrow" /></a></p>
+                    @endif
                     @if ($to === 'file' && $kind !== null)
                         <p class="route-also"><a href="{{ route('citizen.referrals', ['kind' => $kind]) }}">{{ __('file.choice.'.$code.'.also') }}</a></p>
                     @endif

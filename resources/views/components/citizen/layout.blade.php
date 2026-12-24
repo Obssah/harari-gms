@@ -28,14 +28,21 @@
     </aside>
     <header class="site-header">
         <div class="wrap">
-            <a class="wordmark" href="{{ route('citizen.home') }}">
-                <x-citizen.mark />
-                <span class="wordmark-text">
-                    <span class="wordmark-region">{{ __('brand.region') }}</span>
-                    <span class="wordmark-name">{{ __('brand.system') }}</span>
-                </span>
-            </a>
-            <x-language-switcher />
+            {{-- The header as one raised bar (ADR-0044; issue #1100): the wordmark, the two places a returning visitor wants, and the language menu. --}}
+            <div class="header-bar">
+                <a class="wordmark" href="{{ route('citizen.home') }}">
+                    <x-citizen.mark />
+                    <span class="wordmark-text">
+                        <span class="wordmark-region">{{ __('brand.region') }}</span>
+                        <span class="wordmark-name">{{ __('brand.system') }}</span>
+                    </span>
+                </a>
+                <ul class="header-nav">
+                    <li><a href="{{ route('citizen.track') }}">{{ __('home.track') }}</a></li>
+                    <li><a href="{{ route('citizen.rights') }}">{{ __('rights.title') }}</a></li>
+                </ul>
+                <x-language-switcher />
+            </div>
         </div>
     </header>
     <main id="main" data-site="citizen" @class(['has-hero' => $hero, 'has-band' => $band])>
