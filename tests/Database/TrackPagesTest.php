@@ -193,7 +193,7 @@ it('asks for the proof-of-work check while it is on, then opens with a solved on
 
 it('links the home page task to the track form', function () {
     $this->get('/en')->assertOk()
-        ->assertSee('<a href="'.url('/en/track').'">'.e(__('home.track', [], 'en')).'</a>', escape: false);
+        ->assertSee('<a class="button button-secondary" href="'.url('/en/track').'">'.e(__('home.track', [], 'en')).'</a>', escape: false);
 });
 
 it('shows each public stage with its sub-note and closure reason in all four languages (domain model 1.5, rule 6)', function () {

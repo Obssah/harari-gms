@@ -1,58 +1,22 @@
-{{-- Screen A01 (Home): the three tasks File · Track · Rights, and what the site promises. A task links only once its screens are built (Q237). Design refresh: issue #986. --}}
+{{-- Screen A01 (Home), redesigned (ADR-0042; audit F1, F2): what the service is, the one main action (file) and the second (track), each offered once; then how it works and the promises. --}}
 <x-citizen.layout :hero="true">
-    <section class="hero">
-        <div class="wrap hero-grid">
-            <div class="hero-text">
-                <p class="eyebrow">{{ __('home.eyebrow') }}</p>
-                <h1>{{ __('home.title') }}</h1>
-                <p class="hero-lead">{{ __('home.lead') }}</p>
-                @if (Route::has('citizen.file') || Route::has('citizen.track'))
-                    <p class="hero-actions">
-                        @if (Route::has('citizen.file'))
-                            <a class="button button-cta" href="{{ route('citizen.file') }}">{{ __('home.file') }} <x-citizen.icon name="arrow" /></a>
-                        @endif
-                        @if (Route::has('citizen.track'))
-                            <a class="button button-ghost" href="{{ route('citizen.track') }}">{{ __('home.track') }}</a>
-                        @endif
-                    </p>
-                @endif
-                <ul class="trust">
-                    <li><x-citizen.icon name="eye-off" /> {{ __('home.trust.no_trackers') }}</li>
-                    <li><x-citizen.icon name="pin" /> {{ __('home.trust.ethiopia') }}</li>
-                    <li><x-citizen.icon name="mask" /> {{ __('home.trust.anonymous') }}</li>
-                </ul>
-            </div>
-            <div class="hero-art" aria-hidden="true">
-                <div class="hero-card">
-                    <span class="hero-card-label">{{ __('home.how.2') }}</span>
-                    <span class="hero-card-code">{{ __('home.sample_code') }}</span>
-                    <span class="hero-card-steps"><i class="done"></i><i class="done"></i><i class="now"></i><i></i></span>
-                </div>
-            </div>
+    <section class="home-top">
+        <div class="wrap">
+            <p class="home-label">{{ __('home.eyebrow') }}</p>
+            <h1>{{ __('home.title') }}</h1>
+            <p class="home-lead">{{ __('home.lead') }}</p>
+            <ul class="home-actions">
+                <li data-task="file"><a class="button" href="{{ route('citizen.file') }}">{{ __('home.file') }}</a></li>
+                <li data-task="track"><a class="button button-secondary" href="{{ route('citizen.track') }}">{{ __('home.track') }}</a></li>
+            </ul>
+            <ul class="home-trust">
+                @foreach (['no_trackers', 'ethiopia', 'anonymous'] as $trust)
+                    <li><x-citizen.icon name="check" /> {{ __('home.trust.'.$trust) }}</li>
+                @endforeach
+            </ul>
         </div>
     </section>
     <div class="wrap">
-        <ul class="tasks">
-            @foreach ([['file', 'citizen.file'], ['track', 'citizen.track'], ['rights', 'citizen.rights']] as [$task, $route])
-                <li class="task" data-task="{{ $task }}">
-                    <span class="task-icon"><x-citizen.icon :name="$task" /></span>
-                    <h2>
-                        @if (Route::has($route))
-                            <a href="{{ route($route) }}">{{ __('home.'.$task) }}</a>
-                        @else
-                            {{ __('home.'.$task) }}
-                        @endif
-                    </h2>
-                    <p>{{ __('home.'.$task.'_text') }}</p>
-                    @if (Route::has($route))
-                        <span class="task-go"><x-citizen.icon name="arrow" /></span>
-                    @else
-                        <p class="task-soon">{{ __('home.soon') }}</p>
-                    @endif
-                </li>
-            @endforeach
-        </ul>
-
         <section class="how" aria-labelledby="how-title">
             <h2 id="how-title">{{ __('home.how') }}</h2>
             <ol class="how-steps">
@@ -70,9 +34,10 @@
             <h2 id="promises-title">{{ __('home.promises') }}</h2>
             <ul class="promises">
                 @foreach (['anonymous', 'blocked', 'on_time', 'appeal'] as $promise)
-                    <li><span class="promise-tick"><x-citizen.icon name="check" /></span><b>{{ __('home.promise.'.$promise) }}</b> <span>{{ __('home.promise.'.$promise.'_text') }}</span></li>
+                    <li><b>{{ __('home.promise.'.$promise) }}</b> <span>{{ __('home.promise.'.$promise.'_text') }}</span></li>
                 @endforeach
             </ul>
+            <p class="home-more" data-task="rights"><a href="{{ route('citizen.rights') }}">{{ __('home.rights') }}</a> <span>{{ __('home.rights_text') }}</span></p>
         </section>
     </div>
 </x-citizen.layout>
