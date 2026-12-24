@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Assets;
+
 /*
 | Screen A30 part b, a form sent with no connection (issue #906; Q267;
 | ADR-0021). public/js/citizen.js holds the form on the page and sends it
@@ -48,7 +50,7 @@ it('gives the waiting and sending words in the page language', function () {
 
 it('loads on an error page too, so a form on any page is held', function () {
     expect((string) $this->get('/en/no-such-page')->assertNotFound()->getContent())
-        ->toContain('<script src="'.asset('js/citizen.js').'" nonce="');
+        ->toContain('<script src="'.Assets::url('js/citizen.js').'" nonce="');
 });
 
 it('says a held form in its own words when it has them, as a file form does (#928)', function () {

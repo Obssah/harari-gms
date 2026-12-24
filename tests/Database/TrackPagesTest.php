@@ -5,6 +5,7 @@ use App\Domain\Cases\CaseState;
 use App\Domain\Cases\PublicStage;
 use App\Domain\Intake\ReceiptCode;
 use App\Http\Controllers\Citizen\OpenTrackedReceipt;
+use App\Support\Assets;
 use App\Support\Calendar\EthiopianCalendar;
 use App\Support\Letters\LetterComposer;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +66,7 @@ it('asks for the receipt code and PIN, with no script and nothing cached', funct
         ->and($html)->toContain('name="_token"')
         ->and($html)->toContain('<input id="receipt" name="receipt" type="text"')
         ->and($html)->toContain('<input id="pin" name="pin" type="password"')
-        ->and($html)->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#')
+        ->and($html)->not->toMatch('#<script(?! src="'.preg_quote(Assets::url('js/citizen.js'), '#').'")#')
         ->and($html)->not->toContain('name="altcha"');
 });
 
@@ -185,7 +186,7 @@ it('asks for the proof-of-work check while it is on, then opens with a solved on
         ->getContent();
     expect($html)->toContain('data-proof-of-work="'.url('api/v1/challenge').'"')
         ->and($html)->toContain('<input type="hidden" name="altcha" value="">')
-        ->and($html)->toMatch('#<script src="'.preg_quote(asset('js/proof-of-work.js'), '#').'" nonce="[A-Za-z0-9]+" defer></script>#');
+        ->and($html)->toMatch('#<script src="'.preg_quote(Assets::url('js/proof-of-work.js'), '#').'" nonce="[A-Za-z0-9]+" defer></script>#');
 
     $this->post('/en/track', ['receipt' => $filed['receipt'], 'pin' => TRP_PIN, 'altcha' => 'not-a-solution'])->assertRedirect('/en/track');
     $this->post('/en/track', ['receipt' => $filed['receipt'], 'pin' => TRP_PIN, 'altcha' => trpSolved()])->assertRedirect('/en/track/case');

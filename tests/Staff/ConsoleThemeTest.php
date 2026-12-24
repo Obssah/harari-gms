@@ -1,6 +1,7 @@
 <?php
 
 use App\Filament\Support\ConsoleTheme;
+use App\Support\Assets;
 use Filament\Facades\Filament;
 use Filament\Support\Colors\Color;
 
@@ -41,7 +42,7 @@ it('puts the stylesheet, the mark and the staff-only note on the sign-in page', 
     $html = (string) $this->get('/login')->assertOk()->getContent();
 
     expect($html)
-        ->toContain('<link rel="stylesheet" href="'.asset('css/console.css').'">')
+        ->toContain('<link rel="stylesheet" href="'.Assets::url('css/console.css').'">')
         ->toContain('class="console-brand" data-console="staff"')
         ->toContain('class="mark console-mark"')
         ->toContain('For authorised staff only. Every sign-in is recorded in the audit log.');

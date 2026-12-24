@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Support\Assets;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Panel;
 use Filament\View\PanelsRenderHook;
@@ -87,7 +88,7 @@ final class ConsoleTheme
             ->brandLogoHeight('2.5rem')
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): HtmlString => new HtmlString('<link rel="stylesheet" href="'.e(asset('css/console.css')).'">'),
+                fn (): HtmlString => new HtmlString('<link rel="stylesheet" href="'.e(Assets::url('css/console.css')).'">'),
             )
             // ADR-0040: staging is open to anyone with the address, so every page says it is a test;
             // GMS_TEST_BANNER=false turns it off (ADR-0041).

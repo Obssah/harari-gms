@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Assets;
 use App\Support\Locale\Locales;
 
 /*
@@ -59,5 +60,5 @@ it('names every language and the default for the worker on the home page', funct
 
     $query = http_build_query(['locales' => implode(',', Locales::all()), 'default' => Locales::default()]);
     expect($html)->toContain('data-sw="'.e(asset('sw.js').'?'.$query).'"')
-        ->and($html)->toMatch('#<script src="'.preg_quote(asset('js/citizen.js'), '#').'" nonce="[^"]+" defer data-sw="#');
+        ->and($html)->toMatch('#<script src="'.preg_quote(Assets::url('js/citizen.js'), '#').'" nonce="[^"]+" defer data-sw="#');
 });
