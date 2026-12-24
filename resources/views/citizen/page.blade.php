@@ -1,4 +1,4 @@
-{{-- Screens A27 and A29: one of the site's own pages, plain text in paragraphs (Q131, Q242), and on the accessibility page how to make text larger and contrast stronger (issue #900; Q265). A reading card on the band, with the other pages beside it (design refresh, issue #990). --}}
+{{-- Screens A27 and A29: one of the site's own pages, plain text in paragraphs, headings and lists (Q131, Q242; issue #1112), and on the accessibility page how to make text larger and contrast stronger (issue #900; Q265). A reading card on the band, with the other pages beside it (design refresh, issue #990). --}}
 <x-citizen.layout :title="$page === null ? __('rights.title') : $page['title']" :band="true">
     <div class="wrap doc">
         <p class="doc-back"><a href="{{ route('citizen.rights') }}"><x-citizen.icon name="arrow" />{{ __('rights.all') }}</a></p>
@@ -11,8 +11,18 @@
                     <span class="card-icon"><x-citizen.page-icon :page="$page['page']" /></span>
                     <article class="page-text" lang="{{ $page['lang'] }}" data-page="{{ $page['page'] }}">
                         <h1>{{ $page['title'] }}</h1>
-                        @foreach ($page['paragraphs'] as $paragraph)
-                            <p>{{ $paragraph }}</p>
+                        @foreach ($page['blocks'] as $block)
+                            @if ($block['kind'] === 'h2')
+                                <h2>{{ $block['text'] }}</h2>
+                            @elseif ($block['kind'] === 'ul')
+                                <ul>
+                                    @foreach ($block['items'] as $item)
+                                        <li>{{ $item }}</li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <p>{{ $block['text'] }}</p>
+                            @endif
                         @endforeach
                     </article>
                     @if ($page['page'] === 'accessibility')

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Config\CitizenPages;
 use App\Support\Letters\LetterComposer;
+use App\Support\Text\PageBlocks;
 use Illuminate\Http\Response;
 
 /**
@@ -11,7 +12,8 @@ use Illuminate\Http\Response;
  * at /{locale}/rights and each page at /{locale}/pages/{page}. A page is
  * shown in the page's language where an approved translation of the
  * current English exists, else in English with its own language (Q131).
- * The body is plain text; a blank line starts a new paragraph. A page
+ * The body is plain text; a blank line starts a new block, and a block
+ * may be a heading or a list (PageBlocks; issue #1112). A page
  * with no approved English yet is a 404 that lists the pages there are.
  */
 final class RightsPages
@@ -31,14 +33,10 @@ final class RightsPages
             return response()->view('citizen.page', ['page' => null, 'pages' => $list], 404);
         }
 
-        $paragraphs = array_values(array_filter(
-            array_map(trim(...), preg_split('/\n\s*\n/', $found['body']) ?: []),
-            fn (string $paragraph): bool => $paragraph !== '',
-        ));
 
         return response()->view('citizen.page', [
             'page' => $found + [
-                'paragraphs' => $paragraphs,
+                'blocks' => PageBlocks::parse($found['body']),
                 'approved' => $composer->day($found['approved_on'], $locale),
             ],
             'pages' => array_values(array_filter($list, fn (array $other): bool => $other['page'] !== $page)),

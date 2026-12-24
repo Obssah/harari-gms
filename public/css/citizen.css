@@ -761,6 +761,10 @@ main.has-band::after { inset: 0 0 auto 0; height: 15rem; z-index: -1; }
 .doc-card .page-text h1 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.4rem); margin: 0 0 var(--s4); }
 .doc-card .page-text p { font-size: 1.0625rem; line-height: 1.75; max-width: 40em; }
 .doc-card .page-text h1 + p { font-size: var(--fs-lg); color: var(--ink); }
+.doc-card .page-text h2 { font-size: var(--fs-lg); margin: var(--s6) 0 var(--s2); }
+.doc-card .page-text ul { margin: 0 0 var(--s4); padding-inline-start: 1.4rem; max-width: 40em; font-size: 1.0625rem; line-height: 1.7; }
+.doc-card .page-text li + li { margin-top: var(--s2); }
+.doc-card .page-text li::marker { color: var(--gold-800); }
 .doc-card .display-help { margin: var(--s5) 0 0; padding: var(--s4) var(--s5); border: 0; border-left: 4px solid var(--gold-500); border-radius: var(--r-lg); background: var(--sand-100); }
 .doc-card .display-help h2 { font-size: var(--fs-lg); }
 .doc-approved { display: inline-flex; align-items: center; gap: var(--s2); margin: var(--s4) 0 0; padding: 4px 12px; border-radius: var(--r-pill); background: var(--green-100); color: var(--green-700); font-weight: 600; }

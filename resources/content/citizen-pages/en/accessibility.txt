@@ -1,0 +1,24 @@
+Accessibility
+
+We want everyone to be able to use this service: people who use a screen reader, magnification, voice control or only a keyboard, and people with old phones or slow connections.
+
+## What we do
+
+- We build this site to the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, and test our screen designs with automatic checks for common barriers.
+- You can file and follow a grievance with a keyboard alone, and with JavaScript turned off.
+- The site is in Harari, Afaan Oromoo, Amharic and English, and carries its own fonts for Ethiopic script.
+- Pages are kept small for slow connections. If the connection drops, the site shows a page with the emergency and hotline numbers, as a call needs no internet.
+- Text can be made twice as large with nothing cut off, and the site follows your device's dark mode, high contrast and reduced motion settings.
+
+## Known limits
+
+- Some pages are not yet translated into every language. They are shown in the language they were approved in, and say so.
+- Harari and Afaan Oromoo text comes only from human translators, and some of it is still being written.
+
+## Other ways to file
+
+If this site does not work for you, staff at a walk-in desk can file your grievance with you, you can call the grievance hotline, or you can hand in the paper form at a kebele or woreda office.
+
+## Tell us about a barrier
+
+If something on this site is hard to use, tell the staff at a walk-in desk or on the hotline, or file a grievance about it. We will fix it, or help you another way.
