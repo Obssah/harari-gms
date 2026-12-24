@@ -5,6 +5,7 @@
             <p class="eyebrow">{{ __('stats.eyebrow') }}</p>
             <h1>{{ __('stats.title') }}</h1>
             <p class="page-lead">{{ __('stats.lead') }}</p>
+            <span class="page-head-art"><x-citizen.spot name="chart" /></span>
         </div>
     </div>
     <div class="wrap page-body page-body-wide">

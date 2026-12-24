@@ -5,6 +5,7 @@
             <p class="eyebrow eyebrow-danger">{{ __('emergency.eyebrow') }}</p>
             <h1>{{ __('emergency.title') }}</h1>
             <p class="page-lead">{{ __('emergency.lead') }}</p>
+            <span class="page-head-art"><x-citizen.spot name="call" /></span>
         </div>
     </div>
     <div class="wrap page-body">

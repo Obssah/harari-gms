@@ -1304,6 +1304,58 @@ body { background: linear-gradient(180deg, #F6F1E7 0%, #EEF5F1 100%); }
 }
 
 /*
+ * The warm app look on the information and account pages (ADR-0044;
+ * issue #1104): a picture drawn for the site in each page's header band,
+ * on a cream disc; icon tiles in the mockup's colours, so the cards are
+ * told apart at a glance; rounder cards; the page's main action in gold.
+ */
+:root { --r-lg: 20px; }
+.page-head-art { display: none; }
+@media (min-width: 48rem) {
+  .page-head .wrap:has(.page-head-art) { padding-inline-end: calc(var(--s4) + 12rem); }
+  .page-head-art {
+    position: absolute; inset-inline-end: var(--s4); top: 50%; display: grid; place-items: center; width: 9.5rem; height: 9.5rem;
+    border-radius: 50%; background: #FDF0CF; transform: translateY(-50%) rotate(-4deg);
+    box-shadow: 0 0 0 10px rgb(255 255 255 / .07), 0 20px 44px rgb(0 0 0 / .28);
+  }
+  .page-head-art .spot { width: 7rem; height: auto; }
+}
+
+/* Icon tiles in colour: teal, gold, coral and green, as in the mockup. */
+.route[data-choice="federal"] .route-icon, .route[data-page="whistleblower"] .route-icon, .referral-kind[data-kind="ombudsman"] .kind-icon, .referral-kind[data-kind="police"] .kind-icon, .hand-tiles li[data-pages="call"] .hand-icon { color: var(--coral-700); background: var(--coral-100); }
+.route[data-choice="rights"] .route-icon, .route[data-page="privacy"] .route-icon, .referral-kind[data-kind="human_rights"] .kind-icon, .hand-tiles li[data-pages="where-else"] .hand-icon { color: var(--green-700); background: var(--green-100); }
+.route[data-page="what_counts"] .route-icon, .route[data-page="accessibility"] .route-icon, .referral-kind[data-kind="anti_corruption"] .kind-icon { color: var(--gold-800); background: var(--gold-100); }
+.more-tiles li:nth-child(2) .hand-icon, .account-tiles li:nth-child(2) .hand-icon { color: var(--coral-700); background: var(--coral-100); }
+.route-icon, .hand-icon, .kind-icon { border-radius: 15px; }
+.kind-icon { width: 48px; height: 48px; }
+.hand-tiles li { border-color: transparent; box-shadow: var(--shadow-2); }
+.page-body .referral, .story, .release, .glance-tile { border-color: transparent; box-shadow: var(--shadow-2); }
+.glance-tile { border-top: 4px solid var(--primary); }
+.finder { border-radius: 28px; }
+
+/* The main action of a page in gold: the search, the statistics' month, the account's name. */
+.finder .button, .account-name .form .button {
+  min-height: 54px; color: #2B1D00; background: var(--gold-500); border-color: var(--gold-500); box-shadow: 0 6px 20px rgb(242 185 59 / .35);
+}
+.finder .button:hover, .account-name .form .button:hover { background: #F6C85E; border-color: #F6C85E; }
+
+/* Home page, wide screens: the picture starts at its own column, so the Track button never touches it. */
+@media (min-width: 56rem) {
+  .hero-scene { inset-inline-start: 0; width: 22rem; }
+  .hero-phone { inset-inline-end: -10px; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .hand-tiles li, .page-body .referral, .story, .release, .glance-tile { box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgb(0 0 0 / .35); }
+  .finder .button, .account-name .form .button { color: #2B1D00; }
+}
+@media print {
+  .page-head-art { display: none; }
+  .page-head .wrap:has(.page-head-art) { padding-inline-end: var(--s4); }
+  .hand-tiles li, .page-body .referral, .story, .release, .glance-tile { box-shadow: none; }
+}
+
+/*
  * A29 (issue #900; Q265): larger text and stronger contrast come from the
  * device, not from a setting kept by the site. Browser zoom and text size
  * reflow (rem sizes, no fixed widths); "more contrast" darkens text and

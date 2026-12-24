@@ -8,6 +8,7 @@
             <p class="eyebrow">{{ __('referrals.eyebrow') }}</p>
             <h1>{{ __('referrals.title') }}</h1>
             <p class="page-lead">{{ __('referrals.lead') }}</p>
+            <span class="page-head-art"><x-citizen.spot name="where" /></span>
         </div>
     </div>
     <div class="wrap page-body">

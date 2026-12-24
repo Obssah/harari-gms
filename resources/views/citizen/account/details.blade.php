@@ -5,6 +5,7 @@
             <p class="eyebrow">{{ __('account.eyebrow') }}</p>
             <h1>{{ __('account.details.title') }}</h1>
             <p class="page-lead">{{ __('account.details.lead') }}</p>
+            <span class="page-head-art"><x-citizen.spot name="account" /></span>
         </div>
     </div>
     <div class="wrap page-body">

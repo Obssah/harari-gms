@@ -73,3 +73,19 @@ it('frames the letter check page in the citizen layout too', function () {
         ->assertSee('<a href="'.url('/en/letters/ABCDEF0123456789ABCD').'" lang="en"', escape: false)
         ->assertSee(__('api.letter.not_found', [], 'am'));
 });
+
+it('draws a picture in the header band of each information page, hidden from screen readers (ADR-0044)', function (string $path, string $picture) {
+    $html = (string) empGet($path)->assertOk()->getContent();
+
+    expect($html)->toContain('<span class="page-head-art"><svg class="spot" viewBox="0 0 120 96" width="120" height="96" aria-hidden="true" focusable="false">')
+        ->and(substr_count($html, 'class="page-head-art"'))->toBe(1)
+        ->and($html)->not->toMatch('/\sstyle="/');
+    expect((string) file_get_contents(resource_path('views/components/citizen/spot.blade.php')))->toContain("@case('{$picture}')");
+})->with([
+    'emergency' => ['/en/emergency', 'call'],
+    'where else' => ['/am/where-else', 'where'],
+    'walk-in' => ['/en/walk-in', 'desk'],
+    'rights' => ['/en/rights', 'rights'],
+    'stories' => ['/en/stories', 'talk'],
+    'open data' => ['/en/open-data', 'data'],
+]);

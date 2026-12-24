@@ -5,6 +5,7 @@
             <p class="eyebrow">{{ __('walk_in.eyebrow') }}</p>
             <h1>{{ __('walk_in.title') }}</h1>
             <p class="page-lead">{{ __('walk_in.lead') }}</p>
+            <span class="page-head-art"><x-citizen.spot name="desk" /></span>
         </div>
     </div>
     <div class="wrap page-body">

@@ -11,6 +11,7 @@ The look of the citizen site from 24 December 2026 (ADR-0044; issue #1100). Obss
 | Gold main button | A | every page |
 | A card for each step, with its picture | A | home page, "How it works" (`x-citizen.spot`) |
 | Gold rights banner | A | home page |
+| A picture in the header band, on a cream disc | A | rights, emergency, where else, walk-in, statistics, stories, open data, account (`x-citizen.spot`) |
 | Header as one raised bar, with a language menu | C | every page |
 | Phone showing a grievance being followed | C | home page hero, wide screens |
 | Floating cards: receipt code, "anonymous if you wish", stage | C | home page hero |
@@ -44,7 +45,7 @@ The other colours are the Gate D tokens, unchanged.
 | Home (A01) | done (#1100) |
 | "Is this the right place?" (A02) | done (#1100): the public-office choice is the featured card with a button straight to filing; the other six choices and the ways to file are unchanged |
 | Filing steps, track, receipt, sign in | done (#1102): the page's one main action in gold; a picture at the top of the track and receipt cards; the ways to be known as cards with an icon tile. No step is moved |
-| Rights, help, emergency, where else, walk-in, statistics, account | after that; they already share the header, radii and shadows |
+| Rights, emergency, where else, walk-in, statistics, stories, open data, account | done (#1104): a picture in the header band on a cream disc, from 48rem up; icon tiles in teal, gold, coral and green; rounder cards (20 px); the search, the statistics' month and the account's name in gold |
 
 ## What changed for the visitor
 

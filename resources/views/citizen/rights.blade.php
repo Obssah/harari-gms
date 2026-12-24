@@ -5,6 +5,7 @@
             <p class="eyebrow">{{ __('rights.eyebrow') }}</p>
             <h1>{{ __('rights.title') }}</h1>
             <p class="page-lead">{{ __('rights.lead') }}</p>
+            <span class="page-head-art"><x-citizen.spot name="rights" /></span>
         </div>
     </div>
     <div class="wrap page-body">
