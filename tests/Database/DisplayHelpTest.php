@@ -71,7 +71,7 @@ it('lets the card grids and the date row reflow when the text is made larger', f
 
     // A grid column's least width never passes the screen's width, so
     // text at 200% on a 320 px screen does not scroll sideways.
-    expect(substr_count($css, 'minmax(min('))->toBe(1)
+    expect(substr_count($css, 'minmax(min('))->toBe(3)
         ->and($css)->not->toMatch('/minmax\(\d+(\.\d+)?rem,/')
         ->and($css)->toContain('.date-row { display: flex; flex-wrap: wrap;')
         ->and($css)->toContain('.field { display: grid; grid-template-columns: minmax(0, 1fr);');

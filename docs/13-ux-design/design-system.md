@@ -1,5 +1,7 @@
 # Design system: one flat system for both sites (ADR-0042)
 
+> **Withdrawn on 2026-12-24 (ADR-0043).** This document is kept as the record of ADR-0042 and is not followed.
+
 The rules every citizen page and staff panel follows from December 2026. It keeps the "Jugol" tokens in [`design-tokens.json`](design-tokens.json): no colour, font or size is new. What changes is how they are used: fewer surfaces, no decoration, one main action on a page. The reasons are in the audit, [`ux-audit-2026-12-24.md`](ux-audit-2026-12-24.md).
 
 ## 1. Principles

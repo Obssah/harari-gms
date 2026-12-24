@@ -89,11 +89,5 @@
         @case('offline')
             <path d="M2.5 8.5a14 14 0 0 1 6-3.2M12 5c3.6 0 6.9 1.3 9.5 3.5M5.5 12a9.5 9.5 0 0 1 4.3-2.2M15.5 10.4a9.5 9.5 0 0 1 3 1.6M8.7 15.3a4.6 4.6 0 0 1 6.6 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/><path d="m3 3 18 18"/>
             @break
-        @case('globe')
-            <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>
-            @break
-        @case('chevron')
-            <path d="m6 9 6 6 6-6"/>
-            @break
     @endswitch
 </svg>

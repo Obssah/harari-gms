@@ -72,7 +72,8 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0039](0039-staging-on-shared-cpanel.md) | Staging runs on the portals' shared cPanel account, with its own PostgreSQL 18 and Valkey, until a staging VM is paid for (supersedes ADR-0024's location) | Accepted; basic auth superseded by 0040 |
 | [0040](0040-staging-open-without-basic-auth.md) | Staging is open without basic auth, never indexed, and says on every page that it is a test site (supersedes ADR-0024's access rule) | Accepted; banner superseded by 0041 |
 | [0041](0041-staging-test-banner-switch.md) | The staging test-site banner is a setting, off on the cPanel staging (supersedes ADR-0040's banner) | Accepted |
-| [0042](0042-one-flat-design-system.md) | One flat design system for both sites, on the existing tokens | Accepted |
+| [0042](0042-one-flat-design-system.md) | One flat design system for both sites, on the existing tokens | Superseded by 0043 |
+| [0043](0043-flat-design-withdrawn.md) | The flat design system is withdrawn; the next look is chosen from mockups (supersedes ADR-0042) | Accepted |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 

@@ -72,35 +72,15 @@ it('lists a hidden language only while the visitor is reading it', function () {
         ->assertSee('<a href="'.url('/har').'" lang="har" hreflang="har" aria-current="true">'.e(Locales::nativeName('har')).'</a>', escape: false);
 });
 
-it('offers filing and tracking once each on the home page, filing as the one main action (ADR-0042; audit F1)', function () {
-    $html = (string) $this->get('/en')->assertOk()->getContent();
-    $main = substr($html, (int) strpos($html, '<main'), (int) strpos($html, '</main>') - (int) strpos($html, '<main'));
-
-    expect($main)->toContain('<li data-task="file"><a class="button" href="'.url('/en/file').'">'.e(__('home.file', [], 'en')).'</a></li>')
-        ->and($main)->toContain('<li data-task="track"><a class="button button-secondary" href="'.url('/en/track').'">'.e(__('home.track', [], 'en')).'</a></li>')
-        ->and(substr_count($main, 'href="'.url('/en/file').'"'))->toBe(1)
-        ->and(substr_count($main, 'href="'.url('/en/track').'"'))->toBe(1)
-        ->and(substr_count($main, 'class="button"'))->toBe(1)
-        ->and($main)->toContain('data-task="rights"')
-        ->and($main)->toContain('<a href="'.url('/en/rights').'">'.e(__('home.rights', [], 'en')).'</a>')
-        ->and($main)->toContain(e(__('home.rights_text', [], 'en')))
-        ->and($html)->not->toContain(e(__('home.soon', [], 'en')));
-});
-
-it('keeps the home page flat: no picture, no card grid (ADR-0042; audit F2, F11)', function () {
+it('shows the three tasks, each a link to its screens', function () {
     $html = (string) $this->get('/en')->assertOk()->getContent();
 
-    expect($html)->not->toContain('hero-art')
-        ->and($html)->not->toContain('class="task')
-        ->and($html)->not->toContain('<img');
-});
-
-it('puts the languages in one menu that opens without script and names the language being read (ADR-0042; audit F8)', function () {
-    $html = (string) $this->get('/am')->assertOk()->getContent();
-
-    expect(substr_count($html, '<nav class="languages"'))->toBe(1)
-        ->and($html)->toMatch('#<nav class="languages" aria-label="[^"]+">\s*<details>\s*<summary>#')
-        ->and($html)->toContain('<span lang="am">'.e(Locales::nativeName('am')).'</span>');
+    foreach (['file' => '/en/file', 'track' => '/en/track', 'rights' => '/en/rights'] as $task => $path) {
+        expect($html)->toContain('data-task="'.$task.'"')
+            ->and($html)->toContain('<a href="'.url($path).'">'.e(__('home.'.$task, [], 'en')).'</a>')
+            ->and($html)->toContain(e(__('home.'.$task.'_text', [], 'en')));
+    }
+    expect($html)->not->toContain(e(__('home.soon', [], 'en')));
 });
 
 it('states the four promises of the Gate D home page', function () {

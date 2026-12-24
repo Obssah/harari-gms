@@ -27,7 +27,7 @@ Open `design/prototype/index.html` in any modern browser, straight from the fold
 | `accessibility-notes.md` | WCAG 2.2 AA decisions, contrast table, automated results |
 | `content-style-guide.md` | Plain-language rules and the 4-language glossary |
 | `ux-audit-2026-12-24.md` | The audit of both sites of 24 December 2026: findings, the proposed filing flow, the order of work |
-| `design-system.md` | The one flat design system both sites follow from December 2026 (ADR-0042) |
+| `design-system.md` | The one flat design system both sites follow from December 2026 (ADR-0042). Withdrawn by ADR-0043; kept as the record |
 | `translations/` | **Harari translator kit**: JSON and XLIFF, with English source and Amharic reference |
 
 ## Re-run the checks

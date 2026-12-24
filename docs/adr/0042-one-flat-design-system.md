@@ -1,6 +1,6 @@
 # ADR-0042: One flat design system for both sites, on the existing tokens
 
-- **Status:** Accepted (obssa, 2026-12-24).
+- **Status:** Superseded by ADR-0043 (obssa, 2026-12-24). Accepted earlier the same day.
 - **Date:** 2026-12-24
 - **Deciders:** Obssa
 - **Related:** ADR-0020, ADR-0021, ADR-0022; issues #986, #988; docs/13-ux-design/design-system.md, ux-audit-2026-12-24.md, design-tokens.json, content-style-guide.md

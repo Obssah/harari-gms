@@ -884,13 +884,5 @@
     "track.closure.not_accepted": "",
     "track.closure.withdrawn": "",
     "track.closure.no_response": "",
-    "site.test_banner": "",
-    "file.lead.short": "",
-    "file.start.title": "",
-    "file.start.text": "",
-    "file.start.button": "",
-    "file.else.title": "",
-    "file.else.lead": "",
-    "file.choice.corruption.else": "",
-    "file.ways.other": ""
+    "site.test_banner": ""
 }
