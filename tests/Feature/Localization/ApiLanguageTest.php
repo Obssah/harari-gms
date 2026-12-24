@@ -28,7 +28,7 @@ it('falls back to Accept-Language, then to the default language', function () {
 });
 
 it('serves a hidden language to an app that asks for it, with the fallback text', function () {
-    $this->getJson('/api/v1/test-language?lang=har')->assertJson(['locale' => 'har', 'text' => 'የሕዝብ ቅሬታ ማቅረቢያ መድረክ']);
+    $this->getJson('/api/v1/test-language?lang=har')->assertJson(['locale' => 'har', 'text' => 'የቅሬታ አስተዳደር ሥርዓት']);
 });
 
 it('refuses an unknown language with 422, listing the languages', function () {

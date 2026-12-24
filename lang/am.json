@@ -36,7 +36,7 @@
     "api.sign_in.phone": "በ09 ወይም በ07 የሚጀምር የኢትዮጵያ የሞባይል ቁጥር ያስገቡ።",
     "api.sign_in.wrong_code": "ይህ ኮድ ትክክል አይደለም። አረጋግጠው እንደገና ይሞክሩ።",
     "api.statistics.invalid": "እነዚህ ስታቲስቲክሶች ከ1 እስከ 24 የተጠናቀቁ ወራትን ይሸፍናሉ። ወራቱን እንደገና ይምረጡ።",
-    "brand.system": "የሕዝብ ቅሬታ ማቅረቢያ መድረክ",
+    "brand.system": "የቅሬታ አስተዳደር ሥርዓት",
     "calendar.datetime": ":date፣ :time",
     "calendar.dual": ":primary (:secondary)",
     "calendar.ethiopian.date": ":month :day, :year ዓ.ም.",
@@ -168,7 +168,7 @@
     "receipt_sheet.never": "ፒንዎን በስልክ፣ በጽሑፍ መልዕክት ወይም በኢሜይል በፍጹም አንጠይቅም።",
     "receipt_sheet.open": "ቅሬታዎን ለመከታተል የቅሬታ ድረ-ገጹን ወይም መተግበሪያውን ከፍተው ደረሰኙን እና ፒንዎን ያስገቡ።",
     "receipt_sheet.lost": "ደረሰኙ ከጠፋብዎ ማንም ሊፈልግልዎ አይችልም። ስምዎን ሳይገልጹ ካቀረቡ፣ ወደ ቅሬታዎ የሚመልስዎ ብቸኛው መንገድ እሱ ነው።",
-    "brand.region": "ሐረሪ ክልል",
+    "brand.region": "የሐረሪ ሕዝብ ክልላዊ መንግሥት",
     "site.skip": "ወደ ይዘቱ ይዝለሉ",
     "site.danger": "አሁን አደጋ ላይ ነዎት?",
     "site.emergency_link": "የአደጋ ጊዜ እና የስልክ መስመሮች",
@@ -926,5 +926,6 @@
     "account.sign_in.no_account": "መለያ የለዎትም?",
     "account.sign_in.sms_way": "በምትኩ በአጭር መልእክት ኮድ ይግቡ",
     "site.sign_in": "ይግቡ",
-    "site.create_account": "መለያ ይፍጠሩ"
+    "site.create_account": "መለያ ይፍጠሩ",
+    "brand.office": "የፕሬዚዳንት ጽሕፈት ቤት"
 }

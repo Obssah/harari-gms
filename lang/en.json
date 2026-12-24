@@ -36,7 +36,7 @@
     "api.sign_in.phone": "Enter an Ethiopian mobile number, starting 09 or 07.",
     "api.sign_in.wrong_code": "This code is not right. Check it and try again.",
     "api.statistics.invalid": "These statistics cover 1 to 24 complete months. Choose the months again.",
-    "brand.system": "Public Grievance Portal",
+    "brand.system": "Grievance Management System",
     "calendar.datetime": ":date, :time",
     "calendar.dual": ":primary (:secondary)",
     "calendar.ethiopian.date": ":month :day, :year EC",
@@ -168,7 +168,7 @@
     "receipt_sheet.never": "We never ask for your PIN by phone, text message or email.",
     "receipt_sheet.open": "To follow your grievance, open the grievance site or app and enter the receipt and your PIN.",
     "receipt_sheet.lost": "Nobody can look the receipt up for you if you lose it. If you filed anonymously, it is your only way back to your grievance.",
-    "brand.region": "Harari Region",
+    "brand.region": "Harari People's Regional State",
     "site.skip": "Skip to the content",
     "site.danger": "In danger right now?",
     "site.emergency_link": "Emergency and hotline numbers",
@@ -926,5 +926,6 @@
     "account.sign_in.no_account": "No account yet?",
     "account.sign_in.sms_way": "Sign in with a code by SMS instead",
     "site.sign_in": "Sign in",
-    "site.create_account": "Create account"
+    "site.create_account": "Create account",
+    "brand.office": "President's Office"
 }

@@ -93,7 +93,7 @@
     </main>
     <footer class="site-footer">
         <div class="wrap">
-            <p class="footer-brand"><x-citizen.mark /> <span><b>{{ __('brand.system') }}</b> {{ __('brand.region') }}</span></p>
+            <p class="footer-brand"><x-citizen.mark /> <span><b>{{ __('brand.system') }}</b> {{ __('brand.region') }} · {{ __('brand.office') }}</span></p>
             <p class="footer-privacy"><x-citizen.icon name="rights" /> <span>{{ __('site.privacy') }}</span></p>
             <ul class="footer-links">
                 <li><a href="{{ route('citizen.rights') }}">{{ __('rights.title') }}</a></li>
