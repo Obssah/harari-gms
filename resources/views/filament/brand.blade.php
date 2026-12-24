@@ -1,4 +1,4 @@
-{{-- The consoles' brand (console design refresh): the site's own mark, not the regional emblem, which waits for permission (Q02). --}}
+{{-- The consoles' brand (console design refresh): the regional emblem (ADR-0045) beside the name. --}}
 <span class="console-brand" data-console="{{ $console }}">
     <x-citizen.mark class="console-mark" />
     <span class="console-brand-text">

@@ -18,8 +18,8 @@ use Illuminate\Support\HtmlString;
  *   sand neutrals of the citizen site, and each 600 shade keeps white
  *   text at 4.5:1 or better (warning falls back to dark text on gold).
  * - Noto Sans and Noto Sans Ethiopic from public/fonts, no web font CDN.
- * - The site's own mark (the gold-gate arch), never the regional emblem
- *   until permission is given (Q02).
+ * - The regional emblem beside the name (ADR-0045), served from this
+ *   site as public/img/emblem.svg.
  * - public/css/console.css, a plain stylesheet: no build step, served from
  *   'self' under the staff CSP.
  */

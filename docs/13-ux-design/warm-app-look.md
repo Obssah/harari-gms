@@ -56,3 +56,9 @@ The other colours are the Gate D tokens, unchanged.
 - **"Is this the right place?"** has a gold *File on this site* button on the public-office card. The card's title still leads to "How to file now", as before.
 
 The mockups are on the design canvas (page "Chosen: A + C"); the generator that drew them is not part of the repository.
+
+## Change on 2026-12-24: the regional emblem (ADR-0045)
+
+- The rule above, "no regional emblem until Q02 is answered", is superseded by ADR-0045. The header, the footer and both consoles show the emblem (`public/img/emblem.svg`) where the gate mark stood; on the teal bar it sits on a white disc.
+- "No stock photographs" is superseded too: free-licence photographs of Harar, credited, may be used. None is on the site yet.
+- Everything else on this page stands.

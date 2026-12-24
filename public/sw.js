@@ -5,8 +5,8 @@
  * connection, it shows the site's offline page in the page's language,
  * with the emergency and hotline numbers (a phone call needs no internet).
  *
- * It keeps only the offline pages, the stylesheet, the fonts and its own
- * scripts, fetched without cookies, so nothing about a citizen is ever in
+ * It keeps only the offline pages, the stylesheet, the fonts, the emblem
+ * and its own scripts, fetched without cookies, so nothing about a citizen is ever in
  * its cache. It never answers a form post or any other request, and never
  * keeps a page the citizen opened: a case page, a draft or a receipt stays
  * on the server, as before. Drafts and an outbox are not built (Q267).
@@ -16,7 +16,7 @@
  */
 'use strict';
 
-const VERSION = 'gms-offline-2';
+const VERSION = 'gms-offline-3';
 const params = new URL(self.location.href).searchParams;
 const LOCALES = (params.get('locales') || '').split(',').filter((locale) => /^[a-z]{2,3}$/.test(locale));
 const DEFAULT_LOCALE = LOCALES.includes(params.get('default')) ? params.get('default') : LOCALES[0];
@@ -26,6 +26,7 @@ const ASSETS = [
     '/fonts/noto-sans-ethiopic-ethiopic-700-normal.woff2',
     '/fonts/noto-sans-latin-400-normal.woff2',
     '/fonts/noto-sans-latin-700-normal.woff2',
+    '/img/emblem.svg',
     '/js/citizen.js',
 ];
 const PAGES = LOCALES.map((locale) => '/' + locale + '/offline');

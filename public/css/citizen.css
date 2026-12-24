@@ -411,11 +411,7 @@ h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem); }
 .site-header { position: relative; z-index: 2; background: var(--teal-900); border-bottom: 1px solid rgb(255 255 255 / .08); }
 .wordmark { flex-direction: row; align-items: center; gap: var(--s3); }
 .wordmark-text { display: flex; flex-direction: column; }
-.mark { width: 40px; height: 40px; flex: none; }
-.mark-tile { fill: var(--gold-500); }
-.mark-arch { fill: none; stroke: var(--teal-900); stroke-width: 3.2; stroke-linecap: round; }
-.mark-door { fill: var(--teal-900); }
-.mark-star { fill: var(--teal-900); }
+.mark { width: 40px; height: 40px; flex: none; padding: 1px; background: #FFFFFF; border-radius: 50%; }
 .languages ul { background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .12); border-radius: var(--r-pill); padding: 3px; gap: 2px; }
 .languages a { min-height: 42px; }
 .languages a:hover { background: rgb(255 255 255 / .1); border-color: transparent; }

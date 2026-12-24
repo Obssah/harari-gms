@@ -636,3 +636,10 @@ Added 2026-12-24. §5.3 named four ways in and no others. obssa asked for a fift
 - **Logs** (§9). New audit actions: `citizen_account.created` now also says `by: password` and whether an address was given; `citizen_password.wrong` (the account, the count, whether it paused); `citizen_account.taken_back`. None holds a number, an address, a name or a password.
 - **Not yet built, and said on the form:** a forgotten password cannot be reset. Part 2 adds the reset by a code sent to a confirmed email address, with a notice to the account and the end of its other sign-ins (ASVS V6.3.7, V6.4.3).
 - **Open for the owner** (Q302): whether sign-up must ask for an SMS code once SMS is connected (which closes TM-14.4 and TM-14.5), and whether the shortest password should be 15 characters, as ASVS V6.2.1 strongly recommends where a password is the only factor.
+
+## 15. The regional emblem as an image file (issue #1122; ADR-0045)
+
+- **TM-15.1, an SVG file can carry script.** The emblem is served from this site and shown with `<img>`, where a browser runs no script and loads nothing the file refers to. The file itself is six `<path>` elements and nothing else; `tests/Feature/Citizen/EmblemTest.php` fails if anything but those paths is in it, or if it grows past 40 KB.
+- **TM-15.2, the policy is unchanged.** `img-src 'self' data: blob:` already allowed an image from this site. No new origin, no inline style or script.
+- **TM-15.3, a look-alike site.** The emblem is public and anyone can copy it, as they could copy the gate mark. What tells the real site apart is its address, which the citizen texts and printed letters give; the emblem proves nothing and no text says it does.
+- **TM-15.4, downloaded material.** The supplied picture and the tracing library (potrace 2.1.8, used on a developer's machine only) are not part of what is deployed. Photographs, when they come, are read and re-encoded before they are stored, so no metadata or embedded content travels with them.

@@ -13,7 +13,7 @@ it('puts the first 12 characters of the file\'s SHA-256 hash in the address', fu
 
     expect($hash)->toMatch('/^[0-9a-f]{12}$/')
         ->and(Assets::url($path))->toBe(asset($path).'?v='.$hash);
-})->with(['css/citizen.css', 'js/citizen.js', 'js/proof-of-work.js', 'css/console.css']);
+})->with(['css/citizen.css', 'js/citizen.js', 'js/proof-of-work.js', 'css/console.css', 'img/emblem.svg']);
 
 it('gives a file that is not there its plain address', function () {
     expect(Assets::url('css/none.css'))->toBe(asset('css/none.css'));

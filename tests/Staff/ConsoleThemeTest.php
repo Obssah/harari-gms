@@ -7,7 +7,7 @@ use Filament\Support\Colors\Color;
 
 /*
 | The consoles' Jugol look (console design refresh): one palette, local
-| Noto fonts, the site's own mark and console.css, on both panels.
+| Noto fonts, the regional emblem (ADR-0045) and console.css, on both panels.
 */
 
 function cthCss(): string
@@ -44,7 +44,7 @@ it('puts the stylesheet, the mark and the staff-only note on the sign-in page', 
     expect($html)
         ->toContain('<link rel="stylesheet" href="'.Assets::url('css/console.css').'">')
         ->toContain('class="console-brand" data-console="staff"')
-        ->toContain('class="mark console-mark"')
+        ->toContain('<img class="mark console-mark" src="'.Assets::url('img/emblem.svg').'" width="40" height="40" alt="">')
         ->toContain('For authorised staff only. Every sign-in is recorded in the audit log.');
 
     // Fonts and stylesheets are local: every <link href> is on this site.

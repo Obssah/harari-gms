@@ -43,10 +43,7 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 /* ---- The site's mark and the console brand ---------------------------- */
 
 .console-brand { display: inline-flex; align-items: center; gap: .75rem; height: 100%; white-space: nowrap; color: var(--jg-teal-900); }
-.console-mark { width: 2.5rem; height: 2.5rem; flex: none; }
-.console-mark .mark-tile { fill: var(--jg-gold-500); }
-.console-mark .mark-arch { fill: none; stroke: var(--jg-teal-900); stroke-width: 3.2; stroke-linecap: round; }
-.console-mark .mark-door, .console-mark .mark-star { fill: var(--jg-teal-900); }
+.console-mark { width: 2.5rem; height: 2.5rem; flex: none; padding: 1px; background: #FFFFFF; border-radius: 50%; }
 .console-brand-text { display: flex; flex-direction: column; line-height: 1.2; }
 .console-brand-region { font-size: .6875rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--jg-gold-800); }
 .console-brand-name { display: inline-flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 700; }

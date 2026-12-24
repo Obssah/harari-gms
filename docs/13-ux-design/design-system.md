@@ -72,3 +72,8 @@ A gold fill (`--gold-500`) with a 3 px `--ink` line: under a link, around a butt
 - The danger strip and the skip link on every citizen page; the staff sign-in notice.
 - The site's own mark (the gold tile with the gate arch). The regional emblem still waits for Q02.
 - The prototype in `design/prototype/`: it stays as the Gate D record.
+
+## Change on 2026-12-24: the mark is the regional emblem (ADR-0045)
+
+- `<x-citizen.mark>` now renders the regional emblem as an image (`public/img/emblem.svg`, 40 by 40, empty `alt`), not the gold tile with the gate arch. The `.mark-tile`, `.mark-arch`, `.mark-door` and `.mark-star` rules are gone.
+- The printed letter's letterhead still draws the gate mark (see ADR-0045).

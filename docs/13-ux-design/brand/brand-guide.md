@@ -54,3 +54,9 @@ Use letter-spaced capitals for Latin-script text ("HARARI REGION", "NAANNOO HARA
 A decorative **pattern band** (gold · sand · teal) echoes the gate plinths and basket weaving of Harar. Use it once per page, above the footer. Hero sections carry a faint silhouette of the Jugol wall and gate.
 
 Every text pair meets WCAG 2.2 AA; see `../accessibility-notes.md`.
+
+## The emblem on the sites (ADR-0045, 2026-12-24)
+
+- The sites now carry the emblem as a vector **traced from the supplied picture**: `public/img/emblem.svg`. How it is made, its colours and its rules of use are in [emblem-redraw.md](emblem-redraw.md).
+- `emblem-full.svg`, `emblem-mono.svg`, `mark-compact.svg` and `lockups.svg` above are the earlier modernised drawings. They are kept for the record and are not used on the sites.
+- Q02 stays open: the official vector and usage rules from the client replace the traced file before go-live.
