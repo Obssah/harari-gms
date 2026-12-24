@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Assets;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -43,5 +44,5 @@ it('says so when no number can be shown', function () {
 
 it('registers the worker from the emergency page as well as the home page', function () {
     expect((string) oflGet('/en/emergency')->assertOk()->getContent())
-        ->toMatch('#<script src="'.preg_quote(asset('js/citizen.js'), '#').'" nonce="[^"]+" defer data-sw="#');
+        ->toMatch('#<script src="'.preg_quote(Assets::url('js/citizen.js'), '#').'" nonce="[^"]+" defer data-sw="#');
 });

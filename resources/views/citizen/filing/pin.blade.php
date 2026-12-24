@@ -33,7 +33,7 @@
             <button class="button" type="submit" data-checking="{{ __('track.checking') }}">{{ __('filing.review.send') }}</button>
         </form>
         @if ($checkNeeded)
-            <script src="{{ asset('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
+            <script src="{{ \App\Support\Assets::url('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
         @endif
         <p><a href="{{ route('citizen.filing.review') }}">{{ __('filing.back') }}</a></p>
     </div>

@@ -3,6 +3,7 @@
 use App\Actions\Citizen\ProofOfWork;
 use App\Domain\Intake\ReceiptCode;
 use App\Http\Controllers\Citizen\FilingWizard;
+use App\Support\Assets;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -77,7 +78,7 @@ it('starts with what happened, and sends a filer with nothing written back to it
         ->and($html)->toContain('<li data-step="what" aria-current="step">')
         ->toContain('<li data-step="how" aria-current="false">')
         ->toContain('<p class="step-now" aria-hidden="true">'.e(__('filing.step_of', ['n' => 1, 'total' => 6], 'en')).'</p>')
-        ->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#');
+        ->not->toMatch('#<script(?! src="'.preg_quote(Assets::url('js/citizen.js'), '#').'")#');
 
     // Every later step sends the filer back to the first one they have not done.
     $this->get('/en/file/online')->assertRedirect('/en/file/online/what');
@@ -107,7 +108,8 @@ it('asks how to be known after the story: two choices, the name fields under "Co
         ->toContain('<p class="hint" data-mode="identified">')
         ->toContain('<li data-step="how" aria-current="step">')
         ->toContain('<li data-step="what" aria-current="false" class="done">')
-        ->toMatch('#<label class="mode" data-mode="confidential">.*?</label>\s*<fieldset class="field confidential" data-filing="confidential">#s');
+        ->toMatch('#<label class="mode" data-mode="confidential">.*?</label>\s*<fieldset class="field confidential" data-filing="confidential">#s')
+        ->not->toMatch('#<script(?! src="'.preg_quote(Assets::url('js/citizen.js'), '#').'")#');
 
     $this->get('/en/file/online/review')->assertRedirect('/en/file/online');
     $this->post('/en/file/online', ['mode' => 'anonymous'])->assertRedirect('/en/file/online/review');
@@ -237,7 +239,7 @@ it('asks for the proof-of-work check while it is on, then files with a solved on
     expect(fwzCases())->toBe($before)
         ->and($html)->toContain('data-proof-of-work="'.url('api/v1/challenge').'"')
         ->toContain('<input type="hidden" name="altcha" value="">')
-        ->toMatch('#<script src="'.preg_quote(asset('js/proof-of-work.js'), '#').'" nonce="[A-Za-z0-9]+" defer></script>#');
+        ->toMatch('#<script src="'.preg_quote(Assets::url('js/proof-of-work.js'), '#').'" nonce="[A-Za-z0-9]+" defer></script>#');
 
     $challenge = app(ProofOfWork::class)->challenge();
     $solved = null;

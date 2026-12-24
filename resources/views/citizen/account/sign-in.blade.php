@@ -29,7 +29,7 @@
                 <button class="button" type="submit" data-checking="{{ __('track.checking') }}">{{ __('account.sign_in.send_code') }}</button>
             </form>
             @if ($checkNeeded)
-                <script src="{{ asset('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
+                <script src="{{ \App\Support\Assets::url('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
             @endif
             @if ($faydaOffered)
                 <div class="fayda" data-account="fayda">

@@ -39,7 +39,7 @@ it('starts filing from one button, then lists six matters for elsewhere, each le
 
     // The common case first: one primary button, the only one on the page.
     expect($html)->toContain('<section class="start" data-file="start" aria-labelledby="start-title">')
-        ->and($html)->toContain('<a class="button" href="'.route('citizen.filing.how', ['locale' => $locale]).'" data-way="online">'.e(__('file.start.button', [], $locale)).'</a>')
+        ->and($html)->toContain('<a class="button" href="'.route('citizen.filing.what', ['locale' => $locale]).'" data-way="online">'.e(__('file.start.button', [], $locale)).'</a>')
         ->and(substr_count($html, 'class="button"'))->toBe(1)
         ->and(strpos($html, 'data-file="start"'))->toBeLessThan((int) strpos($html, 'data-file="elsewhere"'));
 
