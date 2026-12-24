@@ -1,6 +1,6 @@
 # ADR-0040: Staging is open without basic auth, never indexed, and says on every page that it is a test site
 
-- **Status:** Accepted (obssa, 2026-12-24). It supersedes the **access** rule of ADR-0024 ("basic auth or an IP allow-list on both hosts") and the "basic auth on both sites" of ADR-0039. The rest of both stands: synthetic data only, the location, the deploy, the smoke test and the rollback.
+- **Status:** Accepted (obssa, 2026-12-24). It supersedes the **access** rule of ADR-0024 ("basic auth or an IP allow-list on both hosts") and the "basic auth on both sites" of ADR-0039. The rest of both stands: synthetic data only, the location, the deploy, the smoke test and the rollback. Banner superseded by [ADR-0041](0041-staging-test-banner-switch.md) (2026-12-24): a setting, off on the cPanel staging.
 - **Date:** 2026-12-24
 - **Deciders:** Obssa
 - **Related:** ADR-0024, ADR-0039; Q30; data-model.md §10; threat model TM-1.1; scripts/deploy/cpanel

@@ -89,10 +89,11 @@ final class ConsoleTheme
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString('<link rel="stylesheet" href="'.e(asset('css/console.css')).'">'),
             )
-            // ADR-0040: staging is open to anyone with the address, so every page says it is a test.
+            // ADR-0040: staging is open to anyone with the address, so every page says it is a test;
+            // GMS_TEST_BANNER=false turns it off (ADR-0041).
             ->renderHook(
                 PanelsRenderHook::BODY_START,
-                fn (): HtmlString => new HtmlString(app()->environment('staging')
+                fn (): HtmlString => new HtmlString(app()->environment('staging') && config('gms.test_banner')
                     ? '<p class="test-banner" role="note">'.e(__('site.test_banner')).'</p>'
                     : ''),
             )

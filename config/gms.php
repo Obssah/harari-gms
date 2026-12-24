@@ -260,4 +260,12 @@ return [
 
     'sent_once_wait_seconds' => (int) env('GMS_SENT_ONCE_WAIT_SECONDS', 20),
 
+    /*
+    | Staging only: the "Test site" banner on every citizen and staff page
+    | (ADR-0040). On unless set to false; obssa turned it off on the cPanel
+    | staging (ADR-0041). Production never shows it, whatever this says.
+    */
+
+    'test_banner' => (bool) env('GMS_TEST_BANNER', true),
+
 ];

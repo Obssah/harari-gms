@@ -17,8 +17,8 @@
 <body>
     {{-- The citizen pages' frame (screens A01–A30; ADR-0021): the site's own mark and a text wordmark; the regional emblem waits for permission (Q02). --}}
     <a class="skip" href="#main">{{ __('site.skip') }}</a>
-    @if (app()->environment('staging'))
-        {{-- ADR-0040: staging is open to anyone with the address, so every page says it is a test. --}}
+    @if (app()->environment('staging') && config('gms.test_banner'))
+        {{-- ADR-0040: staging is open to anyone with the address, so every page says it is a test; GMS_TEST_BANNER=false turns it off (ADR-0041). --}}
         <p class="test-banner" role="note">{{ __('site.test_banner') }}</p>
     @endif
     <aside class="danger-strip" aria-label="{{ __('site.danger_region') }}">

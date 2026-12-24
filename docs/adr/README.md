@@ -70,7 +70,8 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0037](0037-telegram-in-v11.md) | No Telegram bot in v1.1; ADR-0016's limited mode waits for counsel and the client's written approval, and starts as an information-only bot | Accepted |
 | [0038](0038-voice-notes.md) | A citizen can record a voice note on the website or send one from their phone's recorder; it is kept as evidence, with a cleaned copy for staff, and transcribed by people | Accepted |
 | [0039](0039-staging-on-shared-cpanel.md) | Staging runs on the portals' shared cPanel account, with its own PostgreSQL 18 and Valkey, until a staging VM is paid for (supersedes ADR-0024's location) | Accepted; basic auth superseded by 0040 |
-| [0040](0040-staging-open-without-basic-auth.md) | Staging is open without basic auth, never indexed, and says on every page that it is a test site (supersedes ADR-0024's access rule) | Accepted |
+| [0040](0040-staging-open-without-basic-auth.md) | Staging is open without basic auth, never indexed, and says on every page that it is a test site (supersedes ADR-0024's access rule) | Accepted; banner superseded by 0041 |
+| [0041](0041-staging-test-banner-switch.md) | The staging test-site banner is a setting, off on the cPanel staging (supersedes ADR-0040's banner) | Accepted |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 

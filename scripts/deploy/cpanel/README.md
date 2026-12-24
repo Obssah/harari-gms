@@ -60,7 +60,7 @@ Each step runs once, over SSH, as the account.
    GMS_RELOAD_CMD=/bin/bash /home/<account>/gms/current/scripts/deploy/cpanel/after-switch.sh
    ```
 
-5. **Basic auth:** off since ADR-0040; the sites are open, never indexed, and show a test-site banner. To turn it back on, put `~/gms/shared/htpasswd` (bcrypt, `htpasswd -B`) in place, run `after-switch.sh`, and put the same `user:password` in the GitHub secret `STAGING_BASIC_AUTH`.
+5. **Basic auth:** off since ADR-0040; the sites are open and never indexed. The test-site banner is off (`GMS_TEST_BANNER=false` in `citizen.env` and `staff.env`, ADR-0041). To turn it back on, put `~/gms/shared/htpasswd` (bcrypt, `htpasswd -B`) in place, run `after-switch.sh`, and put the same `user:password` in the GitHub secret `STAGING_BASIC_AUTH`.
 6. **The two subdomains**, with their document roots in `~/gms-sites/citizen` and `~/gms-sites/staff`, PHP `alt-php84` for those two only (`uapi LangPHP php_set_vhost_versions`), and AutoSSL. Their DNS records are **DNS-only**: never proxied (ADR-0039).
 7. **cron:** copy `gms.cron` to `~/crontab.d/gms.cron` and run `~/bin/crontab-sync`. Never `crontab -`: the account's crontab is shared, and `crontab-sync` changes only the lines tagged `gms`.
 8. **The deploy:** a deploy key for the account in the `staging` environment's `STAGING_SSH_KEY`, with `STAGING_KNOWN_HOSTS`; the variables `STAGING_HOST`, `STAGING_SSH_USER` (the account), `STAGING_DEPLOY_BASE` (`/home/<account>/gms`), `STAGING_CITIZEN_URL` and `STAGING_STAFF_URL`. The next green CI on `main` deploys.

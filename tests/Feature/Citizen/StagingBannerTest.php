@@ -25,6 +25,13 @@ it('shows no test banner outside staging', function (string $env): void {
     $this->get('/en')->assertOk()->assertDontSee('test-banner', escape: false);
 })->with(['production', 'testing']);
 
+it('shows no test banner on staging when GMS_TEST_BANNER is false (ADR-0041)', function (): void {
+    app()['env'] = 'staging';
+    config(['gms.test_banner' => false]);
+
+    $this->get('/en')->assertOk()->assertDontSee('test-banner', escape: false);
+});
+
 it('has the banner text in English and Amharic; Afaan Oromoo and Harari fall back until translated', function (): void {
     expect(__('site.test_banner', [], 'en'))->toStartWith('Test site.')
         ->and(__('site.test_banner', [], 'am'))->not->toBe('site.test_banner')
