@@ -10,7 +10,7 @@
         <section class="start" data-file="start" aria-labelledby="start-title">
             <h2 id="start-title">{{ __('file.start.title') }}</h2>
             <p>{{ __('file.start.text') }}</p>
-            <p class="start-action"><a class="button" href="{{ route('citizen.filing.how') }}" data-way="online">{{ __('file.start.button') }}</a></p>
+            <p class="start-action"><a class="button" href="{{ route('citizen.filing.what') }}" data-way="online">{{ __('file.start.button') }}</a></p>
             <p class="hint">{{ __('file.ways.online_text') }}</p>
         </section>
         <section class="elsewhere" data-file="elsewhere" aria-labelledby="elsewhere-title">

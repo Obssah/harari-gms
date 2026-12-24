@@ -892,5 +892,12 @@
     "file.else.title": "ሌላ ጉዳይ ነው?",
     "file.else.lead": "ትክክለኛው ሌላ አካል ሊሆን ይችላል። አንዱን ይምረጡ፤ የት መሄድ እንዳለብዎ እናሳይዎታለን።",
     "file.choice.corruption.else": "እዚህ ማቅረብ ወይም ራስዎ ወደ ፀረ ሙስና ኮሚሽን መሄድ ይችላሉ።",
-    "file.ways.other": "ሌሎች የማቅረቢያ መንገዶች"
+    "file.ways.other": "ሌሎች የማቅረቢያ መንገዶች",
+    "filing.step.who": "በስም ወይም ያለ ስም",
+    "filing.step.check": "መልሶችዎን ያረጋግጡ",
+    "filing.step.send": "ፒን እና መላክ",
+    "filing.step_of": "ደረጃ :n ከ:total",
+    "filing.send.title": "ፒን ይምረጡና ይላኩ",
+    "filing.check.continue": "ወደ መጨረሻው ደረጃ ይቀጥሉ",
+    "filing.where.careful": "ቀበሌ ወይም ትክክለኛ ቀን ማንነትዎን ሊያሳይ ይችላል። ማንነትዎን ሳይገልጹ ማቅረብ ከፈለጉ ወረዳውን ብቻ ይምረጡ፣ ወይም ሁለቱንም ይተዉ።"
 }

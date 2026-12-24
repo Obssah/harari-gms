@@ -38,30 +38,31 @@ function kpwMessages(string $case): int
     return $count;
 }
 
-it('gives back the description when the filing draft ended with the session', function () {
-    // No "how" in the session: the draft is gone.
+it('starts a new draft with the description when the old one ended with the session: what happened is the first step (ADR-0042)', function () {
+    // Nothing in the session: the draft is gone. The first step needs none, so the words are kept where they belong.
     $this->post('/en/file/online/what', ['description' => KPW_WORDS, 'description_language' => 'en'])
-        ->assertRedirect('/en/file/online');
-    expect(session(FilingWizard::DRAFT))->toBeNull();
+        ->assertRedirect('/en/file/online/kind');
 
-    $page = $this->get('/en/file/online')->assertOk();
-    $page->assertSee('data-kept="words"', escape: false)
-        ->assertSee(__('site.error.kept.title', [], 'en'))
-        ->assertSee('<textarea id="kept-1" rows="6" readonly>'.e(KPW_WORDS).'</textarea>', escape: false);
-
-    // Shown once: gone on the next page, and never in the draft.
-    $this->get('/en/file/online')->assertOk()->assertDontSee('data-kept="words"', escape: false);
-    expect(session(KeptWords::SESSION))->toBeNull()
-        ->and(session(FilingWizard::DRAFT))->toBeNull();
+    expect(session(FilingWizard::DRAFT))->toMatchArray(['description' => KPW_WORDS, 'description_language' => 'en'])
+        ->and(session(KeptWords::SESSION))->toBeNull();
+    $this->get('/en/file/online/kind')->assertOk()->assertDontSee('data-kept="words"', escape: false);
 });
 
 it('gives back typed answers, not choices, when the draft ended before the questions were sent', function () {
     $this->post('/en/file/online/questions', ['answers' => ['service' => 'tap', 'who' => 'Synthetic: three households.']])
-        ->assertRedirect('/en/file/online');
+        ->assertRedirect('/en/file/online/what');
+    expect(session(FilingWizard::DRAFT))->toBeNull();
 
-    $this->get('/en/file/online')->assertOk()
-        ->assertSee('Synthetic: three households.')
+    $this->get('/en/file/online/what')->assertOk()
+        ->assertSee('data-kept="words"', escape: false)
+        ->assertSee(__('site.error.kept.title', [], 'en'))
+        ->assertSee('<textarea id="kept-1" rows="6" readonly>Synthetic: three households.</textarea>', escape: false)
         ->assertDontSee('>tap</textarea>', escape: false);
+
+    // Shown once: gone on the next page, and never in the draft.
+    $this->get('/en/file/online/what')->assertOk()->assertDontSee('data-kept="words"', escape: false);
+    expect(session(KeptWords::SESSION))->toBeNull()
+        ->and(session(FilingWizard::DRAFT))->toBeNull();
 });
 
 it('gives nothing back on a step whose draft is there', function () {

@@ -8,8 +8,9 @@ use Illuminate\Testing\TestResponse;
 
 /*
 | Filing a grievance on the citizen site (screens A04, A06, A11, A13-A15;
-| issue #862; Q246): the steps, the draft in the session, the review, the
-| PIN and the receipt. Every request runs as gms_citizen; the case rows are
+| issue #862; Q246): the steps in the redesign's order (ADR-0042: the story
+| first, who the filer is after it), the draft in the session, the check,
+| the PIN on the last step and the receipt. Every request runs as gms_citizen; the case rows are
 | read back as the owner. Synthetic texts, names and contacts only.
 */
 
@@ -40,7 +41,7 @@ function fwzAsOwner(Closure $callback): mixed
     }
 }
 
-/** Fills the first two steps. @param array<string, string> $how */
+/** Fills every step before the check. How to be known is sent first here; a step takes its answer in any order. @param array<string, string> $how */
 function fwzDraft(array $how = ['mode' => 'anonymous'], string $text = FWZ_TEXT, bool $urgent = false): void
 {
     test()->post('/en/file/online', $how)->assertRedirect('/en/file/online/what');
@@ -55,7 +56,7 @@ function fwzSend(array $extra = []): TestResponse
     return test()->post('/en/file/online/send', ['pin' => FWZ_PIN, 'pin_confirmation' => FWZ_PIN, 'consent' => '1', 'send_key' => fwzKey()] + $extra);
 }
 
-/** The key the review page gives its send form (A14; Q270). */
+/** The key the last step gives its send form (A14; Q270). */
 function fwzKey(): string
 {
     test()->get('/en/file/online/review');
@@ -68,7 +69,33 @@ function fwzCases(): int
     return (int) fwzAsOwner(fn (): mixed => DB::scalar('SELECT count(*) FROM cases.cases'));
 }
 
-it('starts with how to be known: two choices, signing in said to come later, nothing cached', function () {
+it('starts with what happened, and sends a filer with nothing written back to it (ADR-0042; audit F4)', function () {
+    $page = $this->get('/en/file/online/what')->assertOk();
+    $html = (string) $page->getContent();
+
+    expect($page->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($html)->toContain('<li data-step="what" aria-current="step">')
+        ->toContain('<li data-step="how" aria-current="false">')
+        ->toContain('<p class="step-now" aria-hidden="true">'.e(__('filing.step_of', ['n' => 1, 'total' => 6], 'en')).'</p>')
+        ->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#');
+
+    // Every later step sends the filer back to the first one they have not done.
+    $this->get('/en/file/online')->assertRedirect('/en/file/online/what');
+    $this->get('/en/file/online/review')->assertRedirect('/en/file/online/what');
+    $this->get('/en/file/online/pin')->assertRedirect('/en/file/online/what');
+    $this->post('/en/file/online/send', ['pin' => FWZ_PIN, 'pin_confirmation' => FWZ_PIN, 'consent' => '1'])->assertRedirect('/en/file/online/what');
+    $this->get('/en/file/online/receipt')->assertRedirect('/en/file/online/what');
+
+    // The file page leads here.
+    expect((string) $this->get('/en/file')->getContent())->toContain('<a class="button" href="'.route('citizen.filing.what').'" data-way="online">');
+});
+
+it('asks how to be known after the story: two choices, the name fields under "Confidential", signing in as a quiet link', function () {
+    $this->post('/en/file/online/what', ['description' => FWZ_TEXT, 'description_language' => 'om'])->assertRedirect('/en/file/online/kind');
+    $this->get('/en/file/online')->assertRedirect('/en/file/online/kind');
+    $this->post('/en/file/online/kind', ['category' => ''])->assertRedirect('/en/file/online/where');
+    $this->post('/en/file/online/where', [])->assertRedirect('/en/file/online');
+
     $page = $this->get('/en/file/online')->assertOk();
     $html = (string) $page->getContent();
 
@@ -76,19 +103,14 @@ it('starts with how to be known: two choices, signing in said to come later, not
         ->and($html)->toContain('<input type="radio" name="mode" value="anonymous" required')
         ->toContain('<input type="radio" name="mode" value="confidential" required')
         ->not->toContain('value="identified"')
-        ->toContain('data-mode="identified"')
+        ->not->toContain('mode-later')
+        ->toContain('<p class="hint" data-mode="identified">')
         ->toContain('<li data-step="how" aria-current="step">')
-        ->toContain('<li data-step="what" aria-current="false">')
-        ->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#');
+        ->toContain('<li data-step="what" aria-current="false" class="done">')
+        ->toMatch('#<label class="mode" data-mode="confidential">.*?</label>\s*<fieldset class="field confidential" data-filing="confidential">#s');
 
-    // The later steps send the filer back to the first one they have not done.
-    $this->get('/en/file/online/what')->assertRedirect('/en/file/online');
     $this->get('/en/file/online/review')->assertRedirect('/en/file/online');
-    $this->post('/en/file/online/send', ['pin' => FWZ_PIN, 'pin_confirmation' => FWZ_PIN, 'consent' => '1'])->assertRedirect('/en/file/online');
-    $this->get('/en/file/online/receipt')->assertRedirect('/en/file/online');
-
-    // The file page leads here.
-    expect((string) $this->get('/en/file')->getContent())->toContain('<a class="button" href="'.route('citizen.filing.how').'" data-way="online">');
+    $this->post('/en/file/online', ['mode' => 'anonymous'])->assertRedirect('/en/file/online/review');
 });
 
 it('files an anonymous grievance on the web and gives the receipt once, never the PIN', function () {
@@ -100,8 +122,18 @@ it('files an anonymous grievance on the web and gives the receipt once, never th
         ->toContain('<dd>Anonymous</dd>')
         ->toContain('<dd>Afaan Oromoo</dd>')
         ->toContain('<dd>Yes</dd>')
+        ->toContain('<li data-step="review" aria-current="step">')
+        ->toContain('<a class="button" href="'.route('citizen.filing.pin').'" data-filing="continue">')
+        ->not->toContain('name="pin"')
+        ->not->toContain('name="consent"');
+
+    // The last step: the PIN, the agreement and the one button that sends.
+    $last = (string) $this->get('/en/file/online/pin')->assertOk()->getContent();
+    expect($last)->toContain('<li data-step="send" aria-current="step">')
+        ->toContain('<input id="pin" name="pin" type="password" required')
+        ->toContain('<input type="hidden" name="send_key" value="'.session(FilingWizard::DRAFT)['send_key'].'">')
         ->toContain('href="'.route('citizen.page', ['page' => 'privacy']).'"')
-        ->toContain('<li data-step="review" aria-current="step">');
+        ->not->toContain(e(FWZ_TEXT));
 
     fwzSend()->assertRedirect('/en/file/online/receipt');
     expect(fwzCases())->toBe($before + 1)
@@ -134,6 +166,7 @@ it('files an anonymous grievance on the web and gives the receipt once, never th
 });
 
 it('files a confidential grievance with the name and contact sealed, and asks again for what is missing', function () {
+    fwzDraft();
     $this->from('/en/file/online')->post('/en/file/online', ['mode' => 'confidential'])->assertRedirect('/en/file/online');
     expect((string) $this->get('/en/file/online')->getContent())->toContain(e(__('filing.how.name_needed')));
 
@@ -143,7 +176,8 @@ it('files a confidential grievance with the name and contact sealed, and asks ag
     expect($html)->toContain(e(__('api.filing.identity')))
         ->toContain('value="Synthetic Filer"');
 
-    fwzDraft(['mode' => 'confidential', 'name' => 'Synthetic Filer', 'represented' => 'Synthetic Relative', 'contact_channel' => 'sms', 'contact' => '0911000000']);
+    $this->post('/en/file/online', ['mode' => 'confidential', 'name' => 'Synthetic Filer', 'represented' => 'Synthetic Relative', 'contact_channel' => 'sms', 'contact' => '0911000000'])
+        ->assertRedirect('/en/file/online/review');
     expect((string) $this->get('/en/file/online/review')->getContent())->toContain('<dd>Synthetic Filer</dd>')
         ->toContain('<dd>Synthetic Relative</dd>')
         ->toContain('<dd>Phone (SMS): 0911000000</dd>');
@@ -166,8 +200,8 @@ it('files nothing without the consent, two matching PINs and an acceptable PIN, 
     fwzDraft();
     $before = fwzCases();
 
-    $this->from('/en/file/online/review')->post('/en/file/online/send', $input + ['send_key' => fwzKey()])->assertRedirect('/en/file/online/review');
-    $html = (string) $this->get('/en/file/online/review')->getContent();
+    $this->from('/en/file/online/pin')->post('/en/file/online/send', $input + ['send_key' => fwzKey()])->assertRedirect('/en/file/online/pin');
+    $html = (string) $this->get('/en/file/online/pin')->getContent();
 
     expect(fwzCases())->toBe($before)
         ->and($html)->toContain(e($message))
@@ -183,14 +217,14 @@ it('lets the filer go back and change a step, keeping the rest of the draft', fu
     fwzDraft();
     $this->get('/en/file/online/what')->assertOk()->assertSee(FWZ_TEXT);
 
-    // Changing how to be known goes straight back to the review: the text is kept.
+    // Changing how to be known goes straight back to the check: the text is kept.
     $this->post('/en/file/online', ['mode' => 'confidential', 'name' => 'Synthetic Filer'])->assertRedirect('/en/file/online/review');
     expect(session(FilingWizard::DRAFT))->toMatchArray(['mode' => 'confidential', 'name' => 'Synthetic Filer', 'description' => FWZ_TEXT, 'description_language' => 'om']);
 
     // Stopping forgets the draft.
     $this->post('/en/file/online/done')->assertRedirect('/en');
     expect(session(FilingWizard::DRAFT))->toBeNull();
-    $this->get('/en/file/online/review')->assertRedirect('/en/file/online');
+    $this->get('/en/file/online/review')->assertRedirect('/en/file/online/what');
 });
 
 it('asks for the proof-of-work check while it is on, then files with a solved one', function () {
@@ -198,8 +232,8 @@ it('asks for the proof-of-work check while it is on, then files with a solved on
     fwzDraft();
     $before = fwzCases();
 
-    fwzSend()->assertRedirect('/en/file/online/review');
-    $html = (string) $this->get('/en/file/online/review')->getContent();
+    fwzSend()->assertRedirect('/en/file/online/pin');
+    $html = (string) $this->get('/en/file/online/pin')->getContent();
     expect(fwzCases())->toBe($before)
         ->and($html)->toContain('data-proof-of-work="'.url('api/v1/challenge').'"')
         ->toContain('<input type="hidden" name="altcha" value="">')
@@ -226,12 +260,12 @@ it('gives the receipt as a PDF from the session, and forgets it once saved or af
         ->and(substr((string) $pdf->getContent(), 0, 5))->toBe('%PDF-');
 
     $this->travel(FilingWizard::RECEIPT_MINUTES + 1)->minutes();
-    $this->get('/en/file/online/receipt')->assertRedirect('/en/file/online');
-    $this->post('/en/file/online/receipt')->assertRedirect('/en/file/online');
+    $this->get('/en/file/online/receipt')->assertRedirect('/en/file/online/what');
+    $this->post('/en/file/online/receipt')->assertRedirect('/en/file/online/what');
     $this->travelBack();
 
     fwzDraft();
     fwzSend()->assertRedirect('/en/file/online/receipt');
     $this->post('/en/file/online/done')->assertRedirect('/en');
-    $this->get('/en/file/online/receipt')->assertRedirect('/en/file/online');
+    $this->get('/en/file/online/receipt')->assertRedirect('/en/file/online/what');
 });

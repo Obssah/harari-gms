@@ -39,32 +39,34 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * File a grievance on the citizen site (screens A04, A06, A11, A13-A15;
- * issue #862; Q246), as POST /api/v1/cases does, with no script needed:
+ * issue #862; Q246), as POST /api/v1/cases does, with no script needed.
+ * The order of the steps is the redesign's (ADR-0042; audit F4, F5): the
+ * filer's story first, who they are after it.
  *
- * 1. how to be known: anonymous, or confidential with a name, the person
- *    filed for and a contact for the receipt (A04, A06), or, when signed
- *    in, under the account's own name (A05, A25; issue #886; Q258);
- * 2. what happened, in which language, and whether it is urgent (A11);
- * 2a. what kind of grievance, optional, and the questions its category
+ * 1. what happened, in which language, and whether it is urgent (A11);
+ * 1a. what kind of grievance, optional, and the questions its category
  *    asks (A07, A08; issue #866; Q248; FilingTopic);
- * 2b. where and when, both optional: a woreda or one of its kebeles, and
+ * 2. where and when, both optional: a woreda or one of its kebeles, and
  *    the day by the Ethiopian calendar (A10; issue #864; Q247); and the
  *    office the grievance is about, also optional (A09; ADR-0035);
- * 2c. with an office, which official: one an administrator listed for
+ * 2a. with an office, which official: one an administrator listed for
  *    filers, or "I don't know the name" with an optional hint (A09;
  *    issue #950). The official and their line manager are kept out of
  *    the case from the moment it is filed;
- * 3. a review with links back to each step, the privacy notice and a PIN
- *    (A13); sending it registers the case (A14);
- * 4. the receipt code, its notice tag and a PDF of both (A15).
+ * 3. how to be known: anonymous, or confidential with a name, the person
+ *    filed for and a contact for the receipt (A04, A06), or, when signed
+ *    in, under the account's own name (A05, A25; issue #886; Q258);
+ * 4. a check of the answers, with links back to each step (A13);
+ * 5. the privacy notice and a PIN; sending it registers the case (A14);
+ * 6. the receipt code, its notice tag and a PDF of both (A15).
  *
  * The draft is kept in the server-side session only, never in a cookie of
- * its own, and the PIN never: it is typed on the review step and sent at
- * once. The receipt is kept in the session for 30 minutes or until the
- * filer says it is saved, and the new case opens on the track pages with
- * the proof the filing gave. Sending counts towards the API's filing
- * route for the adaptive proof-of-work check, so the web is no way round
- * it.
+ * its own, and the PIN never: it is typed on the last step and sent at
+ * once, which is why that step comes after the check and not before it.
+ * The receipt is kept in the session for 30 minutes or until the filer
+ * says it is saved, and the new case opens on the track pages with the
+ * proof the filing gave. Sending counts towards the API's filing route
+ * for the adaptive proof-of-work check, so the web is no way round it.
  */
 final class FilingWizard
 {
@@ -74,7 +76,7 @@ final class FilingWizard
     /** The session key of the receipt just given. */
     public const FILED = 'citizen_filed';
 
-    /** The flash key that tells the review form to load the proof-of-work script. */
+    /** The flash key that tells the send form to load the proof-of-work script. */
     public const CHECK = 'citizen_filing_check';
 
     /** How long the receipt stays on its page, in minutes. */
@@ -91,16 +93,24 @@ final class FilingWizard
     /** How many Ethiopian years back the date may go. */
     public const YEARS_BACK = 5;
 
-    /** The steps before the review, in order, by route name. */
-    public const STEPS = ['how', 'what', 'kind', 'questions', 'where', 'official'];
+    /** The steps before the check, in order, by route name. */
+    public const STEPS = ['what', 'kind', 'questions', 'where', 'official', 'how'];
+
+    /** The first step: where a filer with nothing to show is sent. */
+    public const START = 'citizen.filing.what';
 
     /** The choice on the official step for "I don't know the name, or they are not in the list". */
     public const UNKNOWN_OFFICIAL = 'unknown';
 
-    public function how(Request $request, AccountSessions $sessions): Response
+    public function how(Request $request, AccountSessions $sessions): Response|RedirectResponse
     {
+        $draft = self::draft($request);
+        if (($before = self::before($draft, 'how')) !== null) {
+            return redirect()->route($before);
+        }
+
         return response()->view('citizen.filing.how', [
-            'draft' => self::draft($request),
+            'draft' => $draft,
             'signedIn' => SignedInAccount::token($request, $sessions) !== null,
         ]);
     }
@@ -368,6 +378,23 @@ final class FilingWizard
             'day' => isset($draft['incident_date']) ? $composer->day($draft['incident_date'], app()->getLocale()) : null,
             'office' => isset($draft['party_office_id']) ? self::officeName($questions->offices($locale), $draft['party_office_id']) : null,
             'official' => self::officialName($directory, $draft, $locale),
+        ]);
+    }
+
+    /** The last step (A14): the privacy notice, the PIN typed twice, and the one button that sends. */
+    public function pin(Request $request): Response|RedirectResponse
+    {
+        $draft = self::draft($request);
+        if (($before = self::next($draft)) !== 'citizen.filing.review') {
+            return redirect()->route($before);
+        }
+        if (! isset($draft['send_key'])) {
+            $draft['send_key'] = SentOnce::key();
+            self::put($request, $draft);
+        }
+
+        return response()->view('citizen.filing.pin', [
+            'sendKey' => $draft['send_key'],
             'checkNeeded' => (bool) $request->session()->get(self::CHECK, false),
         ]);
     }
@@ -386,7 +413,7 @@ final class FilingWizard
             return redirect()->route($before);
         }
         if (! SentOnce::valid($key) || ! isset($draft['send_key']) || ! hash_equals($draft['send_key'], $key)) {
-            return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.page_old')]);
+            return redirect()->route('citizen.filing.pin')->withErrors(['pin' => __('filing.review.page_old')]);
         }
 
         /** @var array{pin: string} $input */
@@ -400,7 +427,7 @@ final class FilingWizard
 
         $edgeFlagged = strtolower($request->headers->get('X-Gms-Challenge') ?? '') === 'required';
         if ($proofOfWork->required('filing', $edgeFlagged) && ! $proofOfWork->accept($request->string('altcha')->toString() ?: null)) {
-            return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.check_needed')])->with(self::CHECK, true);
+            return redirect()->route('citizen.filing.pin')->withErrors(['pin' => __('filing.review.check_needed')])->with(self::CHECK, true);
         }
 
         $confidential = $draft['mode'] === 'confidential'
@@ -412,7 +439,7 @@ final class FilingWizard
             )
             : null;
 
-        // Under the account's name only while the sign-in lasts; otherwise back to the first step.
+        // Under the account's name only while the sign-in lasts; otherwise back to that step.
         $token = null;
         if ($draft['mode'] === self::IDENTIFIED && ($token = SignedInAccount::token($request, $sessions)) === null) {
             return redirect()->route('citizen.filing.how')->withErrors(['mode' => __('filing.how.signed_out')]);
@@ -442,7 +469,7 @@ final class FilingWizard
             config()->integer('gms.sent_once_wait_seconds', 20),
             fn (): array => $this->file($request, $register, $copies, $submission, $input['pin'], $confidential, $token, $key),
             fn (array $earlier): RedirectResponse => self::again($request, $earlier, $key, $input['pin']),
-            fn (): RedirectResponse => redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.still_sending')]),
+            fn (): RedirectResponse => redirect()->route('citizen.filing.pin')->withErrors(['pin' => __('filing.review.still_sending')]),
         );
     }
 
@@ -472,9 +499,9 @@ final class FilingWizard
                 return [redirect()->route('citizen.filing.where')->withErrors(['office' => __('filing.who.changed')]), null];
             }
 
-            return [redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]), null];
+            return [redirect()->route('citizen.filing.pin')->withErrors(['pin' => __('filing.review.failed')]), null];
         } catch (InvalidArgumentException) {
-            return [redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.failed')]), null];
+            return [redirect()->route('citizen.filing.pin')->withErrors(['pin' => __('filing.review.failed')]), null];
         }
 
         // A confidential filer who gave a phone or email asked for the receipt there (A04; Q256): one copy.
@@ -514,7 +541,7 @@ final class FilingWizard
     private static function again(Request $request, array $earlier, string $key, string $pin): RedirectResponse
     {
         if (! is_string($earlier['pin'] ?? null) || ! hash_equals($earlier['pin'], self::pinHash($key, $pin))) {
-            return redirect()->route('citizen.filing.review')->withErrors(['pin' => __('filing.review.page_old')]);
+            return redirect()->route('citizen.filing.pin')->withErrors(['pin' => __('filing.review.page_old')]);
         }
 
         return self::land($request, $earlier);
@@ -544,7 +571,7 @@ final class FilingWizard
     {
         $filed = self::filed($request);
         if ($filed === null) {
-            return redirect()->route('citizen.filing.how');
+            return redirect()->route(self::START);
         }
 
         return response()->view('citizen.filing.receipt', ['filed' => $filed, 'copyChannels' => ContactAddress::CHANNELS]);
@@ -556,7 +583,7 @@ final class FilingWizard
         $filed = self::filed($request);
         $receipt = $filed === null ? null : ReceiptCode::fromInput($filed['receipt']);
         if ($filed === null || $receipt === null) {
-            return redirect()->route('citizen.filing.how');
+            return redirect()->route(self::START);
         }
 
         return response($sheet->pdf($receipt, $filed['notice_tag'], app()->getLocale()), 200, [
@@ -691,7 +718,7 @@ final class FilingWizard
     }
 
     /**
-     * The route of the first step the draft has not done, or the review.
+     * The route of the first step the draft has not done, or the check.
      *
      * @param  array<string, mixed>  $draft
      */

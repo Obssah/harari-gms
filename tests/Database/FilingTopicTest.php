@@ -120,7 +120,7 @@ function ftcSend(): void
     test()->post('/en/file/online/send', ['pin' => FTC_PIN, 'pin_confirmation' => FTC_PIN, 'consent' => '1', 'send_key' => ftcKey()])->assertRedirect('/en/file/online/receipt');
 }
 
-/** The key the review page gives its send form (A14; Q270). */
+/** The key the last step gives its send form (A14; Q270). */
 function ftcKey(): string
 {
     test()->get('/en/file/online/review');
@@ -137,7 +137,7 @@ function ftcTomorrow(): array
 }
 
 it('comes after what happened, and offers only the categories a case can be filed on', function () {
-    $this->get('/en/file/online/kind')->assertRedirect('/en/file/online');
+    $this->get('/en/file/online/kind')->assertRedirect('/en/file/online/what');
     ftcStart();
     $this->get('/en/file/online/where')->assertRedirect('/en/file/online/kind');
     $this->get('/en/file/online/review')->assertRedirect('/en/file/online/kind');

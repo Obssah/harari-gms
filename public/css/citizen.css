@@ -305,15 +305,21 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .release-files .button { display: inline-flex; align-items: center; text-decoration: none; }
 
 /* Filing on the site (A04-A15): the steps, the ways to be known, the summary and the receipt. */
-.steps { list-style: none; margin: 0 0 var(--s4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); font-size: var(--fs-sm); color: var(--ink-2); }
-.steps [aria-current="step"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
+.steps { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.steps li { height: 4px; border-radius: 2px; background: var(--line); }
+.steps li.done, .steps li[aria-current="step"] { background: var(--primary); }
+.step-now { margin: 0 0 var(--s4); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
 .modes { display: grid; gap: var(--s2); }
 .mode { display: grid; gap: var(--s1); padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md); cursor: pointer; }
 .mode:has(input:checked) { border-color: var(--primary); border-width: 2px; }
 .mode-pick { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); }
 .mode-pick input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--primary); }
-.mode-later { cursor: default; border-style: dashed; color: var(--ink-2); }
-.confidential { padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); }
+/* The name fields sit under "Confidential" (ADR-0042; audit F4) and show only while it is chosen, where the browser knows :has(); elsewhere they are always shown, with their hint. */
+.confidential { margin: 0 0 0 var(--s3); padding: var(--s2) 0 var(--s2) var(--s4); border: 0; border-inline-start: 4px solid var(--line-strong); border-radius: 0; }
+@supports selector(:has(*)) {
+  .modes > .confidential { display: none; }
+  .modes > .mode[data-mode="confidential"]:has(input:checked) + .confidential { display: grid; }
+}
 .confidential > .field { margin-top: var(--s3); }
 .prompts { margin: 0 0 var(--s4); padding-left: var(--s5); }
 .option-wide { display: flex; min-height: var(--tap); padding: var(--s2) var(--s3); }
@@ -321,6 +327,7 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .summary-part { padding: var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
 .summary-part h2 { font-size: var(--fs-lg); }
 .summary-part > p:last-child { margin: 0; }
+.summary-next { margin: 0 0 var(--s4); }
 .summary-text { white-space: pre-line; overflow-wrap: anywhere; }
 .summary-part .facts { grid-template-columns: minmax(0, 1fr); gap: 0 var(--s4); }
 .summary-part .facts dd { margin: 0 0 var(--s2); overflow-wrap: anywhere; }
@@ -473,22 +480,18 @@ h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem); }
 .promises-block { margin: 0; }
 
 /* Every page: softer cards, clearer fields. */
-.route, .choice, .referral, .summary-part, .mode, .confidential, .stage, .kept, .withdraw, .message { border-radius: var(--r-lg); }
-.route, .choice, .referral, .summary-part, .stage { box-shadow: var(--shadow-2); border-color: var(--line); }
+.route, .choice, .referral, .stage, .kept, .withdraw, .message { border-radius: var(--r-lg); }
+.route, .choice, .referral, .stage { box-shadow: var(--shadow-2); border-color: var(--line); }
 .route { transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
 .route:has(> a:hover) { transform: translateY(-2px); box-shadow: var(--shadow-3); }
 .notice { border-radius: var(--r-lg); border-left-width: 4px; }
-.field input, .field select, .field textarea, .search-row input { border-radius: 12px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.field input, .field select, .field textarea, .search-row input { border-radius: var(--r-sm); transition: border-color .15s var(--ease); }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: var(--primary); }
 .field input:focus, .field select:focus, .field textarea:focus, .search-row input:focus { border-color: var(--ink); }
 .option, .mode { transition: border-color .15s var(--ease), background-color .15s var(--ease); }
 .option:hover, .mode:hover { border-color: var(--primary); }
 .option:has(input:checked) { border-color: var(--primary); background: var(--teal-100); }
 .mode:has(input:checked) { background: var(--teal-100); }
-.steps { gap: var(--s2); }
-.steps li { padding: 4px 12px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); }
-.steps [aria-current="step"] { text-decoration: none; }
-.steps li:has([aria-current="step"]) { border-color: var(--primary); background: var(--teal-100); }
 .kinds a { transition: background-color .15s var(--ease), border-color .15s var(--ease); }
 .kinds a:hover { border-color: var(--primary); }
 
@@ -554,19 +557,6 @@ main.has-band { padding-bottom: var(--s7); background: var(--surface); }
 .has-band > .kept-wrap { padding-top: var(--s5); }
 .has-band > .wrap.narrow:not(.kept-wrap) { max-width: 42rem; }
 
-/* The filing steps as a progress line: done steps ticked, the current one in gold. */
-.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin: 0 0 var(--s6); font-size: var(--fs-xs); }
-.steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 4px; text-align: center; background: none; border: 0; border-radius: 0; color: var(--ink-2); }
-.steps li::before { content: ""; position: absolute; top: 17px; left: calc(-50% + 22px); right: calc(50% + 22px); height: 3px; border-radius: 3px; background: var(--line); }
-.steps li:first-child::before { display: none; }
-.steps li.done::before, .steps li[aria-current="step"]::before { background: var(--primary); }
-.step-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: var(--fs-sm); font-weight: 700; background: var(--surface); border: 2px solid var(--line-strong); color: var(--ink-2); }
-.steps li.done .step-dot { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
-.steps li.done .step-dot .icon { width: 18px; height: 18px; stroke-width: 2.6; }
-.steps li[aria-current="step"] { color: var(--ink); font-weight: 700; }
-.steps li[aria-current="step"] .step-dot { background: var(--gold-500); border-color: var(--gold-500); color: #2B1D00; box-shadow: 0 0 0 5px rgb(242 185 59 / .25); }
-.step-name { line-height: 1.3; }
-
 /* A tile above the card's heading (track, receipt). */
 .card-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: var(--s4); border-radius: 16px; background: var(--teal-100); color: var(--primary); }
 .card-icon .icon { width: 28px; height: 28px; }
@@ -617,12 +607,8 @@ main.has-band { padding-bottom: var(--s7); background: var(--surface); }
 @media (max-width: 40rem) {
   .page-head { padding: var(--s5) 0 var(--s4); }
   .route { padding: var(--s4); column-gap: var(--s3); }
-  .steps li:not([aria-current="step"]) .step-name { font-size: 0; }
-  .steps li[aria-current="step"] .step-name { width: max-content; max-width: 6rem; overflow-wrap: normal; }
   .facts.receipt { padding: var(--s4); }
   .facts.receipt .receipt-code { font-size: 1.15rem; letter-spacing: .02em; }
-  .step-dot { width: 32px; height: 32px; }
-  .steps li::before { top: 15px; }
   .stage-path { font-size: 0.6875rem; }
 }
 

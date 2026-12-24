@@ -4,8 +4,11 @@
         <x-citizen.steps current="where" />
         <h1>{{ __('filing.where.title') }}</h1>
         <p>{{ __('filing.where.lead') }}</p>
+        {{-- How to be known is asked after this step, so a filer who has not chosen yet is told what a precise place or day can show. --}}
         @if (($draft['mode'] ?? null) === 'anonymous')
             <p class="notice notice-info" data-filing="where-anonymous">{{ __('filing.where.anonymous') }}</p>
+        @elseif (! isset($draft['mode']))
+            <p class="notice notice-info" data-filing="where-careful">{{ __('filing.where.careful') }}</p>
         @endif
         @php
             $chosen = old('place', $place);
@@ -88,6 +91,6 @@
             </fieldset>
             <button class="button" type="submit">{{ __('filing.next') }}</button>
         </form>
-        <p><a href="{{ route('citizen.filing.what') }}">{{ __('filing.back') }}</a></p>
+        <p><a href="{{ route('citizen.filing.kind') }}">{{ __('filing.back') }}</a></p>
     </div>
 </x-citizen.layout>

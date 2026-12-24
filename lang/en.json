@@ -892,5 +892,12 @@
     "file.else.title": "Is it something else?",
     "file.else.lead": "Another body may be the right one. Choose one and we will show you where to go.",
     "file.choice.corruption.else": "You can file it here, or go to the anti-corruption commission yourself.",
-    "file.ways.other": "Other ways to file"
+    "file.ways.other": "Other ways to file",
+    "filing.step.who": "Your name or not",
+    "filing.step.check": "Check your answers",
+    "filing.step.send": "PIN and send",
+    "filing.step_of": "Step :n of :total",
+    "filing.send.title": "Choose a PIN and send",
+    "filing.check.continue": "Continue to the last step",
+    "filing.where.careful": "A kebele or an exact day can narrow down who you are. If you want to stay anonymous, choose only the woreda, or leave both out."
 }

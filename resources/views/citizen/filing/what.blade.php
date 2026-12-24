@@ -1,4 +1,4 @@
-{{-- Screen A11: what happened, in which language, and whether it is urgent (issue #862; Q246). --}}
+{{-- Screen A11, the first step (ADR-0042; audit F4): what happened, in which language, and whether it is urgent (issue #862; Q246). --}}
 <x-citizen.layout :title="__('filing.what.title')" :band="true">
     <div class="wrap narrow">
         <x-citizen.steps current="what" />
@@ -40,6 +40,6 @@
             </fieldset>
             <button class="button" type="submit">{{ __('filing.next') }}</button>
         </form>
-        <p><a href="{{ route('citizen.filing.how') }}">{{ __('filing.back') }}</a></p>
+        <p><a href="{{ route('citizen.file') }}">{{ __('filing.back') }}</a></p>
     </div>
 </x-citizen.layout>

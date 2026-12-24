@@ -140,7 +140,7 @@ it('gives the receipt copy form a key', function () {
     $this->post('/en/file/online/what', ['description' => 'Synthetic: the road office did not answer.', 'description_language' => 'en']);
     $this->post('/en/file/online/kind', ['category' => '']);
     $this->post('/en/file/online/where', []);
-    $html = (string) $this->get('/en/file/online/review')->getContent();
+    $html = (string) $this->get('/en/file/online/pin')->getContent();
     preg_match('#name="send_key" value="([0-9a-f]{32})"#', $html, $found);
     $this->post('/en/file/online/send', ['pin' => CFO_PIN, 'pin_confirmation' => CFO_PIN, 'consent' => '1', 'send_key' => $found[1]])
         ->assertRedirect('/en/file/online/receipt');

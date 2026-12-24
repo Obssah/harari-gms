@@ -42,7 +42,7 @@ function fwhStart(): void
     test()->post('/en/file/online/kind', ['category' => ''])->assertRedirect('/en/file/online/where');
 }
 
-/** The key the review page gives its send form (A14; Q270). */
+/** The key the last step gives its send form (A14; Q270). */
 function fwhKey(): string
 {
     test()->get('/en/file/online/review');
@@ -70,7 +70,7 @@ function fwhCase(): object
 }
 
 it('comes after what happened, lists each woreda with its kebeles, and warns an anonymous filer', function () {
-    $this->get('/en/file/online/where')->assertRedirect('/en/file/online');
+    $this->get('/en/file/online/where')->assertRedirect('/en/file/online/what');
     fwhStart();
     $this->get('/en/file/online/review')->assertRedirect('/en/file/online/where');
 

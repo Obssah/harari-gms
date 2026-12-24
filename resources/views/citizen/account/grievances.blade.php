@@ -32,7 +32,7 @@
             </ol>
         @endif
         <ul class="hand-tiles hand-tiles-two account-tiles">
-            <li data-pages="file"><span class="hand-icon"><x-citizen.icon name="file" /></span><a href="{{ route('citizen.filing.how') }}" data-account="file">{{ __('account.cases.file') }}</a></li>
+            <li data-pages="file"><span class="hand-icon"><x-citizen.icon name="file" /></span><a href="{{ route('citizen.filing.what') }}" data-account="file">{{ __('account.cases.file') }}</a></li>
             <li><span class="hand-icon"><x-citizen.icon name="key" /></span><a href="{{ route('citizen.account.details') }}" data-account="details">{{ __('account.details.link') }}</a></li>
         </ul>
         <div class="sign-out-row">

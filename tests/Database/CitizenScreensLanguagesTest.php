@@ -96,7 +96,7 @@ it('shows every public screen in each language with no key', function (string $p
     'emergency A02b' => ['/emergency', 200],
     'file A03' => ['/file', 200],
     'where else A04' => ['/where-else', 200],
-    'how to file A05' => ['/file/online', 200],
+    'what happened A11, the first filing step' => ['/file/online/what', 200],
     'track A16' => ['/track', 200],
     'sign in' => ['/sign-in', 200],
     'rights A27' => ['/rights', 200],
@@ -110,11 +110,6 @@ it('shows every public screen in each language with no key', function (string $p
 ]);
 
 it('shows every filing step and the receipt in each language with no key', function () {
-    $this->post('/en/file/online', ['mode' => 'anonymous'])->assertRedirect('/en/file/online/what');
-    foreach (CSL_LOCALES as $lang) {
-        cslCheck($lang, '/file/online/what');
-    }
-
     $this->post('/en/file/online/what', ['description' => 'Synthetic: the permit office kept my papers without an answer.', 'description_language' => 'en'])->assertRedirect('/en/file/online/kind');
     foreach (CSL_LOCALES as $lang) {
         cslCheck($lang, '/file/online/kind');
@@ -125,9 +120,15 @@ it('shows every filing step and the receipt in each language with no key', funct
         cslCheck($lang, '/file/online/where');
     }
 
-    $this->post('/en/file/online/where', [])->assertRedirect('/en/file/online/review');
+    $this->post('/en/file/online/where', [])->assertRedirect('/en/file/online');
+    foreach (CSL_LOCALES as $lang) {
+        cslCheck($lang, '/file/online');
+    }
+
+    $this->post('/en/file/online', ['mode' => 'anonymous'])->assertRedirect('/en/file/online/review');
     foreach (CSL_LOCALES as $lang) {
         cslCheck($lang, '/file/online/review');
+        cslCheck($lang, '/file/online/pin');
     }
 
     $key = (string) (session(FilingWizard::DRAFT)['send_key'] ?? '');

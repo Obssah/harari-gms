@@ -31,7 +31,7 @@ final class ReceiptCopyRequest
     {
         $filed = FilingWizard::filed($request);
         if ($filed === null) {
-            return redirect()->route('citizen.filing.how');
+            return redirect()->route(FilingWizard::START);
         }
 
         $back = redirect()->to(route('citizen.filing.receipt').'#'.self::FIELD);

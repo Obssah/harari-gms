@@ -52,7 +52,7 @@ function wifSignIn(): string
     return session(SignedInAccount::SESSION)['token'];
 }
 
-/** Fills the steps after the first one. */
+/** Fills the steps other than how to be known, which a test sends first; a step takes its answer in any order. */
 function wifRest(): void
 {
     test()->post('/en/file/online/what', ['description' => WIF_TEXT, 'description_language' => 'en'])->assertRedirect('/en/file/online/kind');
@@ -65,7 +65,7 @@ function wifSend(): TestResponse
     return test()->post('/en/file/online/send', ['pin' => WIF_PIN, 'pin_confirmation' => WIF_PIN, 'consent' => '1', 'send_key' => wifKey()]);
 }
 
-/** The key the review page gives its send form (A14; Q270). */
+/** The key the last step gives its send form (A14; Q270). */
 function wifKey(): string
 {
     test()->get('/en/file/online/review');
@@ -79,6 +79,11 @@ function wifCases(): int
 }
 
 it('offers filing under the name only when signed in, with a way to sign in otherwise', function () {
+    // How to be known comes after the story (ADR-0042).
+    $this->post('/en/file/online/what', ['description' => WIF_TEXT, 'description_language' => 'en'])->assertRedirect('/en/file/online/kind');
+    $this->post('/en/file/online/kind', ['category' => ''])->assertRedirect('/en/file/online/where');
+    $this->post('/en/file/online/where', [])->assertRedirect('/en/file/online');
+
     $html = (string) $this->get('/en/file/online')->assertOk()->getContent();
     expect($html)->not->toContain('value="identified"')
         ->and($html)->toContain('data-filing="sign-in"')
@@ -86,7 +91,7 @@ it('offers filing under the name only when signed in, with a way to sign in othe
 
     // Choosing it anyway is refused, and nothing is kept.
     $this->post('/en/file/online', ['mode' => 'identified'])->assertRedirect();
-    expect(session(FilingWizard::DRAFT))->toBeNull()
+    expect(session(FilingWizard::DRAFT))->not->toHaveKey('mode')
         ->and((string) $this->get('/en/file/online')->getContent())->toContain(e(__('filing.how.signed_out')));
 
     wifSignIn();
@@ -98,7 +103,7 @@ it('offers filing under the name only when signed in, with a way to sign in othe
 
 it('files under the account: the case is identified, in My grievances, and opens on the case page', function () {
     wifSignIn();
-    $this->get('/en/account')->assertOk()->assertSee('href="'.route('citizen.filing.how').'"', false);
+    $this->get('/en/account')->assertOk()->assertSee('href="'.route('citizen.filing.what').'"', false);
 
     $this->post('/en/file/online', ['mode' => 'identified'])->assertRedirect('/en/file/online/what');
     wifRest();
@@ -121,7 +126,7 @@ it('files under the account: the case is identified, in My grievances, and opens
     expect((string) $this->get('/en/track/case')->assertOk()->getContent())->toContain($filed['reference']);
 });
 
-it('sends back to the first step, keeping the draft, when the sign-in ended before sending', function () {
+it('sends back to how to be known, keeping the draft, when the sign-in ended before sending', function () {
     $token = wifSignIn();
     $this->post('/en/file/online', ['mode' => 'identified']);
     wifRest();

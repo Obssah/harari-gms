@@ -157,6 +157,8 @@ Route::prefix('{locale}')
             Route::get('file/online/official', [FilingWizard::class, 'official'])->name('citizen.filing.official');
             Route::post('file/online/official', [FilingWizard::class, 'saveOfficial'])->name('citizen.filing.official.save');
             Route::get('file/online/review', [FilingWizard::class, 'review'])->name('citizen.filing.review');
+            // The last step: the PIN, the agreement and the send button (ADR-0042). The PIN is sent at once, never kept.
+            Route::get('file/online/pin', [FilingWizard::class, 'pin'])->name('citizen.filing.pin');
             Route::post('file/online/send', [FilingWizard::class, 'send'])->middleware('throttle:citizen-filing')->name('citizen.filing.send');
             Route::get('file/online/receipt', [FilingWizard::class, 'receipt'])->name('citizen.filing.receipt');
             Route::post('file/online/receipt', [FilingWizard::class, 'sheet'])->middleware('throttle:citizen-receipt')->name('citizen.filing.sheet');

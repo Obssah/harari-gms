@@ -39,7 +39,7 @@ function sndCases(): int
     }
 }
 
-/** Fills the steps up to the review and opens it; returns the key its form carries. */
+/** Fills the steps up to the check and opens the last step; returns the key its form carries. */
 function sndReview(): string
 {
     test()->post('/en/file/online', ['mode' => 'anonymous'])->assertRedirect('/en/file/online/what');
@@ -47,7 +47,8 @@ function sndReview(): string
         ->assertRedirect('/en/file/online/kind');
     test()->post('/en/file/online/kind', ['category' => ''])->assertRedirect('/en/file/online/where');
     test()->post('/en/file/online/where', [])->assertRedirect('/en/file/online/review');
-    $html = (string) test()->get('/en/file/online/review')->assertOk()->getContent();
+    test()->get('/en/file/online/review')->assertOk();
+    $html = (string) test()->get('/en/file/online/pin')->assertOk()->getContent();
 
     expect(preg_match('#<input type="hidden" name="send_key" value="([0-9a-f]{32})">#', $html, $found))->toBe(1);
 
@@ -60,9 +61,10 @@ function sndSend(string $key, array $extra = []): TestResponse
     return test()->post('/en/file/online/send', $extra + ['pin' => SND_PIN, 'pin_confirmation' => SND_PIN, 'consent' => '1', 'send_key' => $key]);
 }
 
-it('gives the send form one key that stays the same while the review is opened again', function () {
+it('gives the send form one key that stays the same while the check and the last step are opened again', function () {
     $key = sndReview();
-    $again = (string) $this->get('/en/file/online/review')->getContent();
+    $this->get('/en/file/online/review')->assertOk();
+    $again = (string) $this->get('/en/file/online/pin')->getContent();
 
     expect($again)->toContain('name="send_key" value="'.$key.'"')
         ->and(session(FilingWizard::DRAFT)['send_key'])->toBe($key);
@@ -96,7 +98,7 @@ it('gives the same receipt to a repeat that comes with no session at all, and on
     $count = sndCases();
 
     session()->flush();
-    sndSend($key, ['pin' => '730581', 'pin_confirmation' => '730581'])->assertRedirect('/en/file/online/review')
+    sndSend($key, ['pin' => '730581', 'pin_confirmation' => '730581'])->assertRedirect('/en/file/online/pin')
         ->assertSessionHasErrors(['pin' => __('filing.review.page_old')]);
     expect(session(FilingWizard::FILED))->toBeNull();
 
@@ -106,12 +108,12 @@ it('gives the same receipt to a repeat that comes with no session at all, and on
         ->and(sndCases())->toBe($count);
 });
 
-it('files nothing from a form without the review page\'s key', function (?string $key) {
+it('files nothing from a form without the last step\'s key', function (?string $key) {
     sndReview();
     $before = sndCases();
 
     $this->post('/en/file/online/send', ['pin' => SND_PIN, 'pin_confirmation' => SND_PIN, 'consent' => '1'] + ($key === null ? [] : ['send_key' => $key]))
-        ->assertRedirect('/en/file/online/review')
+        ->assertRedirect('/en/file/online/pin')
         ->assertSessionHasErrors(['pin' => __('filing.review.page_old')]);
 
     expect(sndCases())->toBe($before)

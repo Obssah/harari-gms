@@ -892,5 +892,12 @@
     "file.else.title": "",
     "file.else.lead": "",
     "file.choice.corruption.else": "",
-    "file.ways.other": ""
+    "file.ways.other": "",
+    "filing.step.who": "",
+    "filing.step.check": "",
+    "filing.step.send": "",
+    "filing.step_of": "",
+    "filing.send.title": "",
+    "filing.check.continue": "",
+    "filing.where.careful": ""
 }
