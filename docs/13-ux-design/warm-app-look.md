@@ -43,7 +43,7 @@ The other colours are the Gate D tokens, unchanged.
 | Header and footer | done (#1100) |
 | Home (A01) | done (#1100) |
 | "Is this the right place?" (A02) | done (#1100): the public-office choice is the featured card with a button straight to filing; the other six choices and the ways to file are unchanged |
-| Filing steps, receipt, track | next |
+| Filing steps, track, receipt, sign in | done (#1102): the page's one main action in gold; a picture at the top of the track and receipt cards; the ways to be known as cards with an icon tile. No step is moved |
 | Rights, help, emergency, where else, walk-in, statistics, account | after that; they already share the header, radii and shadows |
 
 ## What changed for the visitor

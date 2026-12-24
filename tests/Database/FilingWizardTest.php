@@ -69,6 +69,15 @@ function fwzCases(): int
     return (int) fwzAsOwner(fn (): mixed => DB::scalar('SELECT count(*) FROM cases.cases'));
 }
 
+it('gives each way to be known an icon tile that says nothing to a screen reader (ADR-0044)', function () {
+    $html = (string) $this->get('/en/file/online')->assertOk()->getContent();
+
+    foreach (['anonymous', 'confidential', 'identified'] as $mode) {
+        expect($html)->toMatch('#data-mode="'.$mode.'">\s*<span class="tile" aria-hidden="true"><svg class="icon"#');
+    }
+    expect($html)->not->toMatch('/\sstyle="/');
+});
+
 it('starts with how to be known: two choices, signing in said to come later, nothing cached', function () {
     $page = $this->get('/en/file/online')->assertOk();
     $html = (string) $page->getContent();

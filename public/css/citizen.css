@@ -1272,6 +1272,38 @@ body { background: linear-gradient(180deg, #F6F1E7 0%, #EEF5F1 100%); }
 }
 
 /*
+ * The warm app look on the form pages (ADR-0044; issue #1102): the filing
+ * steps, track, the receipt and sign in. The page's one main action in
+ * gold, a picture at the top of the track and receipt cards, and the ways
+ * to be known as cards with an icon tile. No step is moved.
+ */
+.has-band > .wrap.narrow:not(.kept-wrap) { --card-pad: clamp(1.25rem, 3.5vw, 2.75rem); padding: var(--card-pad); }
+.has-band > .wrap.narrow > .form > .button:not(.button-quiet):not(.button-danger) {
+  min-height: 54px; padding: 0 var(--s6); color: #2B1D00; background: var(--gold-500); border-color: var(--gold-500); box-shadow: 0 6px 20px rgb(242 185 59 / .35);
+}
+.has-band > .wrap.narrow > .form > .button:not(.button-quiet):not(.button-danger):hover { background: #F6C85E; border-color: #F6C85E; box-shadow: 0 10px 26px rgb(242 185 59 / .45); }
+.card-art {
+  display: grid; place-items: center; height: 132px; margin: calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)) var(--s5);
+  background: var(--coral-100); border-radius: var(--r-xl) var(--r-xl) 0 0;
+}
+.card-art-gold { background: var(--gold-100); }
+.card-art .spot { width: 124px; height: auto; }
+.modes { gap: var(--s3); }
+.field .mode { font-weight: 400; }
+.mode { grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; padding: var(--s4); border-color: var(--line); border-radius: 18px; box-shadow: var(--shadow-1); }
+.mode > * { grid-column: 2; }
+.mode > .tile { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+.mode[data-mode="confidential"] > .tile { color: var(--gold-800); background: var(--gold-100); }
+.mode[data-mode="identified"] > .tile { color: var(--coral-700); background: var(--coral-100); }
+.mode:has(input:checked) { box-shadow: 0 0 0 3px rgb(11 94 99 / .14), var(--shadow-2); }
+.mode:has(input:checked) > .tile { color: var(--primary-ink); background: var(--primary); }
+.mode-later { box-shadow: none; }
+@media print {
+  .card-art, .mode > .tile { display: none; }
+  .mode { box-shadow: none; }
+}
+
+/*
  * A29 (issue #900; Q265): larger text and stronger contrast come from the
  * device, not from a setting kept by the site. Browser zoom and text size
  * reflow (rem sizes, no fixed widths); "more contrast" darkens text and

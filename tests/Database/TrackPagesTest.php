@@ -70,6 +70,13 @@ it('asks for the receipt code and PIN, with no script and nothing cached', funct
         ->and($html)->not->toContain('name="altcha"');
 });
 
+it('draws a picture above the track form, hidden from screen readers (ADR-0044)', function () {
+    $html = (string) $this->get('/am/track')->assertOk()->getContent();
+
+    expect($html)->toContain('<span class="card-art"><svg class="spot" viewBox="0 0 120 96" width="120" height="96" aria-hidden="true" focusable="false">')
+        ->and($html)->not->toMatch('/\sstyle="/');
+});
+
 it('opens the case with the right PIN and shows its stage, never the receipt or the PIN', function () {
     $filed = trpFile();
 

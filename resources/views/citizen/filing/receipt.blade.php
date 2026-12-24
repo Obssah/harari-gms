@@ -1,7 +1,7 @@
 {{-- Screen A15: the receipt, shown once in this session for 30 minutes (issue #862; Q246), and one copy of it by SMS or email (issue #882; Q141, Q256); a note that a signed-in filing is in My grievances (issue #886; Q258); and that a named official cannot see it (A09; issue #950). --}}
 <x-citizen.layout :title="__('filing.receipt.title')" :band="true">
     <div class="wrap narrow">
-        <span class="card-icon card-icon-ok"><x-citizen.icon name="check" /></span>
+        <span class="card-art card-art-gold"><x-citizen.spot name="receipt" /></span>
         <h1>{{ __('filing.receipt.title') }}</h1>
         <p class="notice notice-warn" data-filing="save">{{ __('filing.receipt.save') }}</p>
         <dl class="facts receipt" data-filing="receipt">

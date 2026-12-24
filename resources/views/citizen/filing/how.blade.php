@@ -14,17 +14,20 @@
                 <div class="modes">
                     @foreach (\App\Http\Controllers\Citizen\FilingWizard::MODES as $option)
                         <label class="mode" data-mode="{{ $option }}">
+                            <span class="tile" aria-hidden="true"><x-citizen.icon :name="$option === 'anonymous' ? 'mask' : 'lock'" /></span>
                             <span class="mode-pick"><input type="radio" name="mode" value="{{ $option }}" required @checked($mode === $option)> <b>{{ __('filing.how.mode.'.$option) }}</b></span>
                             <span class="hint">{{ __('filing.how.mode.'.$option.'.text') }}</span>
                         </label>
                     @endforeach
                     @if ($signedIn)
                         <label class="mode" data-mode="identified">
+                            <span class="tile" aria-hidden="true"><x-citizen.icon name="person" /></span>
                             <span class="mode-pick"><input type="radio" name="mode" value="identified" required @checked($mode === 'identified')> <b>{{ __('filing.how.mode.identified') }}</b></span>
                             <span class="hint">{{ __('filing.how.mode.identified.signed_in') }}</span>
                         </label>
                     @else
                         <div class="mode mode-later" data-mode="identified">
+                            <span class="tile" aria-hidden="true"><x-citizen.icon name="person" /></span>
                             <b>{{ __('filing.how.mode.identified') }}</b>
                             <span class="hint">{{ __('filing.how.mode.identified.sign_in') }}</span>
                             <a href="{{ route('citizen.sign-in') }}" data-filing="sign-in">{{ __('filing.how.sign_in_link') }}</a>
