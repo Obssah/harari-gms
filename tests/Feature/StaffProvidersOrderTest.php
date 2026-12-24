@@ -1,5 +1,7 @@
 <?php
 
+use App\Providers\Filament\AdminPanelProvider;
+use App\Providers\Filament\StaffPanelProvider;
 use App\Providers\StaffSiteServiceProvider;
 use Livewire\LivewireServiceProvider;
 
@@ -26,5 +28,5 @@ it('registers every Filament package before Livewire, so Filament\'s Livewire ho
     expect($livewire)->toBeInt()
         ->and(count($filament))->toBe(10)
         ->and(max($filament))->toBeLessThan((int) $livewire)
-        ->and(array_slice($order, -2))->toBe([App\Providers\Filament\StaffPanelProvider::class, App\Providers\Filament\AdminPanelProvider::class]);
+        ->and(array_slice($order, -2))->toBe([StaffPanelProvider::class, AdminPanelProvider::class]);
 });
