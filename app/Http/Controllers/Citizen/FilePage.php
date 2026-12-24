@@ -6,23 +6,24 @@ use App\Actions\Directory\CitizenDirectory;
 use Illuminate\Http\Response;
 
 /**
- * /{locale}/file (screen A02; issue #852; Q241): "Is this the right
- * place?" Each choice leads somewhere, never to a silent refusal (brief
- * §3.1): danger to the emergency numbers, matters for other bodies to the
- * referral directory, and a matter for a public office to the ways to file.
- * Until the filing wizard (A04–A15) is on this site, those are the
- * grievance hotline and the paper form.
+ * /{locale}/file (screen A02; issue #852; Q241; redesigned by ADR-0042):
+ * "Is this the right place?" A problem with a regional, zone or woreda
+ * office starts the filing steps from the one button on the page. Every
+ * other choice leads somewhere, never to a silent refusal (brief §3.1):
+ * danger to the emergency numbers, matters for other bodies to the
+ * referral directory. The other ways to file (the grievance hotline, a
+ * walk-in desk, the paper form) come last; the hotline is listed only
+ * while there is a number to show.
  */
 final class FilePage
 {
-    /** The choices, in the order shown: [code, where it leads, referral kind or null]. */
+    /** The matters for elsewhere, in the order shown: [code, where it leads, referral kind or null]. */
     public const CHOICES = [
-        ['office', 'file', null],
-        ['corruption', 'file', 'anti_corruption'],
         ['danger', 'emergency', null],
         ['court', 'referrals', 'court'],
         ['federal', 'referrals', 'ombudsman'],
         ['rights', 'referrals', 'human_rights'],
+        ['corruption', 'referrals', 'anti_corruption'],
         ['unsure', 'referrals', null],
     ];
 

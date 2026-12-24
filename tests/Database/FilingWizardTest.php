@@ -88,7 +88,7 @@ it('starts with how to be known: two choices, signing in said to come later, not
     $this->get('/en/file/online/receipt')->assertRedirect('/en/file/online');
 
     // The file page leads here.
-    expect((string) $this->get('/en/file')->getContent())->toContain('<li data-way="online"><a href="'.route('citizen.filing.how').'">');
+    expect((string) $this->get('/en/file')->getContent())->toContain('<a class="button" href="'.route('citizen.filing.how').'" data-way="online">');
 });
 
 it('files an anonymous grievance on the web and gives the receipt once, never the PIN', function () {

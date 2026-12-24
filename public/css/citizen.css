@@ -233,8 +233,21 @@ fieldset.field legend { font-weight: 700; padding: 0; margin-bottom: var(--s1); 
 .route p { margin: 0; color: var(--ink-2); }
 .route p.route-also { position: relative; z-index: 1; margin-top: var(--s2); }
 .route-also a { display: inline-flex; align-items: center; min-height: var(--tap); }
-.ways { padding: var(--s4); background: var(--surface-2); border-left: 4px solid var(--primary); border-radius: var(--r-md); margin: 0 0 var(--s5); }
-.ways ul { margin: 0 0 var(--s3); padding-left: var(--s5); display: grid; gap: var(--s2); }
+.ways { margin: 0 0 var(--s5); }
+.ways h2, .elsewhere h2 { font-size: var(--fs-xl); margin: 0 0 var(--s2); }
+.way-list { margin: 0 0 var(--s3); padding-inline-start: var(--s5); display: grid; gap: var(--s2); max-width: 44rem; }
+/* The common case first (A02; ADR-0042): one bordered group with the one button that starts filing. */
+.start { margin: 0 0 var(--s6); padding: var(--s5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.start h2 { font-size: var(--fs-xl); margin: 0 0 var(--s2); }
+.start p { max-width: 40rem; margin: 0; }
+.start p.start-action { margin: var(--s4) 0 var(--s3); }
+.elsewhere { margin: 0 0 var(--s6); }
+.elsewhere > p { max-width: 40rem; }
+/* A plain list of links, each with a line of text (ADR-0042): choices that lead elsewhere. */
+.link-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.link-list > li { display: grid; gap: 0; padding: var(--s2) 0 var(--s3); border-bottom: 1px solid var(--line); }
+.link-list > li > a { justify-self: start; display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 700; font-size: var(--fs-lg); }
+.link-list > li > span { color: var(--ink-2); max-width: 40rem; }
 .way-number { font-weight: 700; font-size: var(--fs-lg); display: inline-flex; align-items: center; min-height: var(--tap); }
 .search { display: grid; gap: var(--s1); margin: 0 0 var(--s4); }
 .search label { font-weight: 700; }
@@ -429,13 +442,8 @@ h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem); }
 .mark-door { fill: var(--teal-900); }
 .mark-star { fill: var(--teal-900); }
 
-.eyebrow {
-  display: inline-flex; align-items: center; gap: var(--s2); margin: 0 0 var(--s4); padding: 6px 14px;
-  font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--gold-500); background: var(--teal-900); border: 1px solid rgb(242 185 59 / .35); border-radius: var(--r-pill);
-}
-:lang(am) .eyebrow, :lang(har) .eyebrow { letter-spacing: 0; text-transform: none; }
-.eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--gold-500); box-shadow: 0 0 0 4px rgb(242 185 59 / .25); }
+/* The small label over a page heading: sentence case, no pill (ADR-0042). */
+.eyebrow { margin: 0 0 var(--s2); font-size: var(--fs-sm); font-weight: 700; color: var(--primary); }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); text-decoration: none; }
 .button:hover { filter: brightness(.92); }
 .button-quiet:hover, .button-secondary:hover { filter: none; background: var(--teal-100); }
@@ -469,7 +477,6 @@ h1 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem); }
 .route, .choice, .referral, .summary-part, .stage { box-shadow: var(--shadow-2); border-color: var(--line); }
 .route { transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
 .route:has(> a:hover) { transform: translateY(-2px); box-shadow: var(--shadow-3); }
-.ways { border-radius: var(--r-lg); border-left-width: 0; box-shadow: inset 4px 0 0 var(--primary), var(--shadow-2); background: var(--surface); }
 .notice { border-radius: var(--r-lg); border-left-width: 4px; }
 .field input, .field select, .field textarea, .search-row input { border-radius: 12px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: var(--primary); }
@@ -527,15 +534,12 @@ body > main { flex: 1 0 auto; }
  */
 .button .icon { width: 20px; height: 20px; flex: none; }
 
-/* Header band (A02). */
-.page-head {
-  position: relative; overflow: hidden; color: #FFFFFF; margin-top: calc(-1 * var(--s6)); padding: var(--s7) 0 calc(var(--s7) + 2.5rem);
-  background: var(--teal-900);
-}
-.page-head .wrap, .page-body { position: relative; max-width: 58rem; }
-.page-head h1 { font-size: clamp(1.9rem, 1.3rem + 2.4vw, 2.75rem); color: #FFFFFF; margin-bottom: var(--s3); }
-.page-head p.page-lead { font-size: var(--fs-lg); color: rgb(255 255 255 / .9); max-width: 40rem; margin: 0; }
-.page-body { margin-top: -2.5rem; padding-bottom: var(--s6); }
+/* The page heading (ADR-0042): on a plain surface with a line under it, as the home page's; the page follows on the page colour. */
+.page-head { margin-top: calc(-1 * var(--s6)); padding: var(--s6) 0 var(--s5); color: var(--ink); background: var(--surface); border-bottom: 1px solid var(--line); }
+.page-head .wrap, .page-body { max-width: 58rem; }
+.page-head h1 { margin-bottom: var(--s2); }
+.page-head p.page-lead { font-size: var(--fs-lg); color: var(--ink-2); max-width: 40rem; margin: 0; }
+.page-body { padding-top: var(--s6); padding-bottom: var(--s6); }
 
 /* The choices as cards with an icon tile, two columns on wide screens. */
 .page-body .routes { gap: var(--s4); }
@@ -544,34 +548,11 @@ body > main { flex: 1 0 auto; }
 .route > * { grid-column: 2; }
 .route > a { min-height: 0; margin-bottom: var(--s1); }
 .route-icon { grid-column: 1; grid-row: 1 / span 4; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--teal-100); color: var(--primary); }
-.route:has(.route-badge) .route-icon { background: var(--gold-500); color: #2B1D00; }
-.route-badge { justify-self: start; margin-bottom: var(--s2); padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--green-700); background: var(--green-100); }
-.route[data-choice="danger"] { background: var(--red-100); border-color: transparent; }
-.route[data-choice="danger"] > a { color: var(--red-700); }
-.route[data-choice="danger"] .route-icon { background: var(--red-700); color: #FFFFFF; }
 
-/* The ways to file as tiles; filing online first and in gold. */
-.ways { padding: var(--s6) var(--s5); }
-.ways .way-tiles { list-style: none; padding: 0; gap: var(--s3); }
-@media (min-width: 48rem) { .ways .way-tiles { grid-template-columns: 1fr 1fr; } }
-.way-tiles li { position: relative; padding: var(--s4) var(--s4) var(--s4) calc(var(--s4) + 40px + var(--s3)); min-height: calc(40px + 2 * var(--s4)); border-radius: var(--r-lg); background: var(--surface-2); border: 1px solid var(--line); }
-.way-icon { position: absolute; top: var(--s4); left: var(--s4); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--teal-100); color: var(--primary); }
-.way-tiles li > a { font-weight: 700; }
-.way-tiles li[data-way="online"] { background: var(--gold-100); border-color: var(--gold-500); }
-.way-tiles li[data-way="online"] .way-icon { background: var(--gold-500); color: #2B1D00; }
-.way-tiles li[data-way="online"] > a:first-child { display: block; font-size: var(--fs-lg); }
-
-/* The band behind the form pages, and the page itself as a raised card. */
-main.has-band { position: relative; isolation: isolate; padding-bottom: var(--s7); }
-main.has-band::before {
-  content: ""; position: absolute; inset: 0 0 auto 0; height: 15rem; z-index: -1;
-  background: var(--teal-900);
-}
-.has-band > .kept-wrap { position: relative; padding-top: var(--s5); }
-.has-band > .wrap.narrow:not(.kept-wrap) {
-  position: relative; max-width: 46rem; margin-top: var(--s6);
-  padding: clamp(1.25rem, 3.5vw, 2.75rem); background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-3);
-}
+/* The form pages (ADR-0042): one plain column on a plain surface, no band and no raised card. */
+main.has-band { padding-bottom: var(--s7); background: var(--surface); }
+.has-band > .kept-wrap { padding-top: var(--s5); }
+.has-band > .wrap.narrow:not(.kept-wrap) { max-width: 42rem; }
 
 /* The filing steps as a progress line: done steps ticked, the current one in gold. */
 .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin: 0 0 var(--s6); font-size: var(--fs-xs); }
@@ -634,10 +615,8 @@ main.has-band::before {
 
 /* Phones. */
 @media (max-width: 40rem) {
-  .page-head { padding: var(--s6) 0 calc(var(--s6) + 2.5rem); }
+  .page-head { padding: var(--s5) 0 var(--s4); }
   .route { padding: var(--s4); column-gap: var(--s3); }
-  .ways { padding: var(--s5) var(--s4); }
-  .has-band > .wrap.narrow:not(.kept-wrap) { margin-inline: var(--s3); margin-top: var(--s5); }
   .steps li:not([aria-current="step"]) .step-name { font-size: 0; }
   .steps li[aria-current="step"] .step-name { width: max-content; max-width: 6rem; overflow-wrap: normal; }
   .facts.receipt { padding: var(--s4); }
@@ -648,22 +627,18 @@ main.has-band::before {
 }
 
 @media (prefers-color-scheme: dark) {
-  .route[data-choice="danger"] .route-icon { color: #1B0306; }
   .facts.receipt { color: var(--ink); background: var(--surface-2); border-color: var(--line); }
   .facts.receipt .receipt-code { border-bottom-color: var(--line); }
-  .has-band > .wrap.narrow:not(.kept-wrap) { box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / .4); }
-  .page-head, main.has-band::before { background: #071315; }
   .case-head { background: linear-gradient(160deg, #071315 0%, var(--teal-900) 100%); }
 }
 @media (prefers-contrast: more) {
-  .page-head p.page-lead, .case-head .stage .hint, .stage-path { color: #FFFFFF; }
+  .case-head .stage .hint, .stage-path { color: #FFFFFF; }
 }
 @media print {
-  main.has-band::before, .stage-path, .route-icon, .way-icon, .card-icon, .track-lost-icon { display: none; }
-  .page-head, .case-head { background: none; color: #000000; margin-top: 0; padding: 0; box-shadow: none; }
+  .stage-path, .route-icon, .card-icon, .track-lost-icon { display: none; }
+  .page-head, .case-head { background: none; color: #000000; margin-top: 0; padding: 0; box-shadow: none; border: 0; }
   .page-head h1, .page-head p.page-lead, .case-head h1, .case-head .stage, .case-head .stage .hint { color: #000000; }
   .page-body, .has-band > .wrap.narrow:not(.kept-wrap) { margin-top: 0; box-shadow: none; }
-  .way-tiles li { padding-left: var(--s4); min-height: 0; }
 }
 
 /* ------------------------------------------------------------------
@@ -684,7 +659,7 @@ main.has-band::before {
 
 .doc { position: relative; padding-top: var(--s5); }
 .doc-back { margin: 0 0 var(--s4); }
-.doc-back a { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); color: #FFFFFF; font-weight: 600; text-decoration: none; }
+.doc-back a { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); font-weight: 600; text-decoration: none; }
 .doc-back a:hover, .doc-back a:focus-visible { text-decoration: underline; }
 .doc-back .icon { width: 20px; height: 20px; transform: scaleX(-1); }
 .doc-grid { display: grid; gap: var(--s5); align-items: start; }
@@ -728,7 +703,7 @@ main.has-band::before {
  * header bands, the search in a raised card, a heading with an icon for
  * each kind or woreda, places as cards, and the next steps as tiles.
  * ------------------------------------------------------------------ */
-.eyebrow-danger::before { background: #FF8A93; }
+.eyebrow-danger { color: var(--red-700); }
 .page-body .lines { margin-bottom: var(--s6); }
 .hand-tiles li[data-walk-in="paper"] .hand-icon { background: var(--teal-100); }
 @media (min-width: 48rem) { .hand-tiles.hand-tiles-two { grid-template-columns: 1fr 1fr; } }
@@ -751,7 +726,6 @@ main.has-band::before {
   .page-body .referral { padding: var(--s4); }
 }
 @media (prefers-color-scheme: dark) {
-  .eyebrow-danger::before { background: #FF8A93; }
   .here-tile .hand-icon { color: #2B1D00; }
   .finder { box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / .4); }
 }
@@ -905,16 +879,12 @@ main.has-band::before {
 .error-home .button { display: inline-flex; align-items: center; gap: var(--s2); text-decoration: none; }
 
 .offline-head .wrap { display: grid; justify-items: start; }
-.offline-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: var(--s4); border-radius: 16px; background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .2); color: var(--gold-500); }
+.offline-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: var(--s4); border-radius: 16px; background: var(--teal-100); color: var(--primary); }
 .offline-icon .icon { width: 30px; height: 30px; }
 .offline-head .offline-again { margin: var(--s5) 0 0; }
 .offline-head .offline-again .button { background: var(--gold-500); border-color: var(--gold-500); color: #2B1D00; }
-.offline-head .offline-again .button:hover { background: #FFFFFF; border-color: #FFFFFF; }
 .offline-calls { display: flex; align-items: center; gap: var(--s3); margin: 0 0 var(--s4); padding: var(--s4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-2); font-size: var(--fs-xl); }
 
-@media (prefers-color-scheme: dark) {
-  .offline-head .offline-again .button:hover { background: var(--gold-100); border-color: var(--gold-100); }
-}
 @media print {
   .offline-icon, .offline-again, .offline-calls .hand-icon, .error-next .hand-icon { display: none; }
 }

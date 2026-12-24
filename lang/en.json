@@ -884,5 +884,13 @@
     "track.closure.not_accepted": "Closed: the grievance could not be accepted.",
     "track.closure.withdrawn": "Closed: you withdrew the grievance.",
     "track.closure.no_response": "Closed: we did not hear back from you in time.",
-    "site.test_banner": "Test site. Do not enter real information: what you send here goes to no office."
+    "site.test_banner": "Test site. Do not enter real information: what you send here goes to no office.",
+    "file.lead.short": "Check that this site can take your problem.",
+    "file.start.title": "A problem with a public office",
+    "file.start.text": "File here if a regional, zone or woreda office delayed you, refused you, treated you unfairly or asked for a bribe.",
+    "file.start.button": "Start now",
+    "file.else.title": "Is it something else?",
+    "file.else.lead": "Another body may be the right one. Choose one and we will show you where to go.",
+    "file.choice.corruption.else": "You can file it here, or go to the anti-corruption commission yourself.",
+    "file.ways.other": "Other ways to file"
 }

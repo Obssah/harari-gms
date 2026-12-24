@@ -34,37 +34,44 @@ function ptrDirectory(): void
     ptrReferral('R-TEST-OLD', 'court', 'Synthetic Closed Court', 'Nowhere', null, false);
 }
 
-it('offers seven choices, each leading somewhere, in the page language', function (string $locale) {
+it('starts filing from one button, then lists six matters for elsewhere, each leading somewhere, in the page language (ADR-0042; audit F3)', function (string $locale) {
     $html = (string) ptrGet("/{$locale}/file")->assertOk()->getContent();
 
+    // The common case first: one primary button, the only one on the page.
+    expect($html)->toContain('<section class="start" data-file="start" aria-labelledby="start-title">')
+        ->and($html)->toContain('<a class="button" href="'.route('citizen.filing.how', ['locale' => $locale]).'" data-way="online">'.e(__('file.start.button', [], $locale)).'</a>')
+        ->and(substr_count($html, 'class="button"'))->toBe(1)
+        ->and(strpos($html, 'data-file="start"'))->toBeLessThan((int) strpos($html, 'data-file="elsewhere"'));
+
     $expected = [
-        'office' => '#ways',
-        'corruption' => '#ways',
         'danger' => url("/{$locale}/emergency"),
         'court' => url("/{$locale}/where-else?kind=court"),
         'federal' => url("/{$locale}/where-else?kind=ombudsman"),
         'rights' => url("/{$locale}/where-else?kind=human_rights"),
+        'corruption' => url("/{$locale}/where-else?kind=anti_corruption"),
         'unsure' => url("/{$locale}/where-else"),
     ];
     $last = 0;
     foreach ($expected as $code => $href) {
-        $at = strpos($html, '<li class="route" data-choice="'.$code.'">');
-        expect($at)->toBeGreaterThan($last)
-            ->and($html)->toContain('<a href="'.$href.'">'.e(__('file.choice.'.$code, [], $locale)).'</a>');
+        $at = strpos($html, '<li data-choice="'.$code.'"><a href="'.$href.'">'.e(__('file.choice.'.$code, [], $locale)).'</a>');
+        expect($at)->toBeGreaterThan($last);
         $last = (int) $at;
     }
 
-    expect(substr_count($html, 'class="route"'))->toBe(7)
+    expect(substr_count($html, '<li data-choice="'))->toBe(6)
         ->and($html)->toContain('<html lang="'.$locale.'">')
-        ->and($html)->toContain('data-file="danger"')
-        ->and($html)->toContain('<a href="'.url("/{$locale}/where-else?kind=anti_corruption").'">'.e(__('file.choice.corruption.also', [], $locale)).'</a>');
+        ->and($html)->toContain(e(__('file.choice.corruption.else', [], $locale)))
+        ->and($html)->not->toContain('route-icon')
+        ->and($html)->not->toContain('way-icon');
 })->with(['en', 'am', 'har']);
 
-it('says how to file now: the grievance hotline once shown, and the paper form in the page language', function () {
+it('lists the other ways to file: the grievance hotline only while there is a number, and the paper form in the page language', function () {
     $html = (string) ptrGet('/am/file')->assertOk()->getContent();
 
-    expect($html)->toContain('<section id="ways" class="ways" data-file="ways">')
-        ->and($html)->toContain(e(__('file.ways.hotline_none', [], 'am')))
+    // A way that cannot be shown is left out (audit F3).
+    expect($html)->toContain('<section id="ways" class="ways" data-file="ways" aria-labelledby="ways-title">')
+        ->and($html)->not->toContain('data-way="hotline"')
+        ->and($html)->not->toContain(e(__('file.ways.hotline_none', [], 'am')))
         ->and($html)->toContain('<a href="'.url('/api/v1/paper-form?lang=am').'">'.e(__('file.ways.paper_link', [], 'am')).'</a>')
         ->and($html)->not->toContain('href="tel:');
 
@@ -72,7 +79,7 @@ it('says how to file now: the grievance hotline once shown, and the paper form i
     $html = (string) ptrGet('/am/file')->assertOk()->getContent();
 
     expect($html)->toContain('<a class="way-number" href="tel:6060">6060</a> <span class="hint">('.e(__('emergency.unconfirmed', [], 'am')).')</span>')
-        ->and($html)->not->toContain(e(__('file.ways.hotline_none', [], 'am')))
+        ->and($html)->toContain('<li data-way="hotline">')
         ->and($html)->not->toContain('tel:991');
 
     DB::update("UPDATE config.hotlines SET confirmed = true WHERE kind = 'gms'");
