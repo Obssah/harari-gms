@@ -93,6 +93,12 @@ Schedule::command('gms:staff-invitations-send')->everyMinute()->withoutOverlappi
 // worker.
 Schedule::command('gms:otp-send')->everyMinute()->withoutOverlapping()->onOneServer();
 Schedule::command('gms:otp-tidy')->hourly()->onOneServer();
+
+// The mails of citizen accounts (ADR-0046; issue #1127): the code that
+// confirms an address, the code that resets a password, the notice of a
+// changed password. Sent every minute on the sender, by e-mail; gms:otp-tidy
+// wipes and deletes the old ones.
+Schedule::command('gms:account-mails-send')->everyMinute()->withoutOverlapping()->onOneServer();
 // Citizen account sessions go 30 days after they end (issue #374; Q147).
 Schedule::command('gms:account-sessions-tidy')->dailyAt('02:55')->onOneServer();
 
@@ -127,6 +133,7 @@ Schedule::command('queue:prune-failed', ['--hours' => 168])->dailyAt('03:25')->o
 $senderCommands = ['gms:notices-send', 'gms:staff-alerts-send', 'gms:receipt-copies-send', 'gms:otp-send'];
 $senderCommands[] = 'gms:staff-invitations-send';
 $senderCommands[] = 'gms:sms-replies-send';
+$senderCommands[] = 'gms:account-mails-send';
 foreach (Schedule::events() as $event) {
     $forSender = in_array(Str::afterLast((string) $event->command, ' '), $senderCommands, true);
     $event->when(fn (): bool => config('gms.site') === ($forSender ? 'sender' : 'scheduler'));

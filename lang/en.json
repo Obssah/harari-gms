@@ -927,5 +927,11 @@
     "account.sign_in.sms_way": "Sign in with a code by SMS instead",
     "site.sign_in": "Sign in",
     "site.create_account": "Create account",
-    "brand.office": "President's Office"
+    "brand.office": "President's Office",
+    "mail.account.confirm.subject": "Confirm your email address for Harari GMS",
+    "mail.account.confirm.text": "Your code to confirm this email address for your Harari Public Grievance Portal account: :code\n\nIt works for 15 minutes. Never share it. No one from the office will ask you for it.\n\nIf you did not make an account, ignore this e-mail.",
+    "mail.account.reset.subject": "Your Harari GMS password reset code",
+    "mail.account.reset.text": "Your code to choose a new password for your Harari Public Grievance Portal account: :code\n\nIt works for 15 minutes. Never share it. No one from the office will ask you for it.\n\nIf you did not ask for this, ignore this e-mail. Your password stays as it is.",
+    "mail.account.changed.subject": "Your Harari GMS password was changed",
+    "mail.account.changed.text": "The password of your Harari Public Grievance Portal account was just changed, and the account was signed out on every device.\n\nIf this was not you, reset your password from the sign-in page now, and tell the office."
 }

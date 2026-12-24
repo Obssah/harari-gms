@@ -540,3 +540,18 @@ Added 2026-12-24. `identity.citizen_accounts` (§3) gains, by migration `2026_12
 - **`verified_at`** keeps its old meaning for Fayda accounts. For a phone account the proof of the number is now `phone_verified_at`.
 - **Retention** is the account's (§9): nothing new is kept longer. A take-back (ADR-0046) removes the password, the name and the address at once.
 - **No role reads these columns.** The citizen site reaches them only through `citizen.register_account`, `citizen.password_salt` and `citizen.sign_in_password`.
+
+## 14. Mails of a citizen account (issue #1127; ADR-0046)
+
+Added 2026-12-25. New table `identity.account_mails`, by migration `2026_12_10_020200_create_account_mails.php`:
+
+| Column | Holds | Protection |
+|---|---|---|
+| `account_id`, `purpose`, `locale` | The account, and whether the mail confirms its address, resets its password or says the password changed | — |
+| `email_lookup` | The blind index of the address the mail was asked for. The address itself is not copied here | HMAC under `blind-index` |
+| `code_hash` | The keyed hash of the 6-digit code, bound to the mail; empty for the notice | HMAC under `blind-index` (`mail:`) |
+| `wrapped_dek`, `code_enc` | The code, for the sender; wiped once sent, used, tried 5 times or 15 minutes old | Sealed with `contact-kek` |
+| `requested_at`, `claimed_at`, `sent_at`, `given_up_at`, `wrong_tries`, `used_at` | The mail's life | — |
+
+- **Retention:** 2 days, for the limits; then `gms:otp-tidy` deletes the row.
+- **No role reads the table.** The citizen site and the sender reach it only through the functions in `database/README.md`.
