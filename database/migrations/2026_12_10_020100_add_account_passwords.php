@@ -9,7 +9,8 @@ use App\Database\OwnerMigration;
 | address.
 |
 | - identity.citizen_accounts gains the password (only the SHA-256 of the
-|   verifier the citizen site derives, and the salt), the count of wrong
+|   verifier the citizen site derives, and the salt; never when it was
+|   set, so no rule can expire it, ASVS V6.2.10), the count of wrong
 |   tries and a pause, an optional email address (blind index, P2 copy for
 |   the account page, sealed copy for the sender; not confirmed here), and
 |   phone_verified_at: when the number was proved by an SMS code. Accounts
@@ -38,7 +39,6 @@ return new class extends OwnerMigration
             ALTER TABLE identity.citizen_accounts
                 ADD COLUMN password_hash text CHECK (password_hash ~ '^[0-9a-f]{64}$'),
                 ADD COLUMN password_salt text CHECK (password_salt ~ '^[0-9a-f]{32}$'),
-                ADD COLUMN password_set_at timestamptz,
                 ADD COLUMN wrong_tries integer NOT NULL DEFAULT 0 CHECK (wrong_tries >= 0),
                 ADD COLUMN paused_until timestamptz,
                 ADD COLUMN phone_verified_at timestamptz,
@@ -48,7 +48,7 @@ return new class extends OwnerMigration
                 ADD COLUMN email_sealed text,
                 ADD COLUMN email_verified_at timestamptz,
                 ADD CONSTRAINT citizen_accounts_password_together CHECK (
-                    (password_hash IS NULL) = (password_salt IS NULL) AND (password_hash IS NULL) = (password_set_at IS NULL)),
+                    (password_hash IS NULL) = (password_salt IS NULL)),
                 ADD CONSTRAINT citizen_accounts_email_together CHECK (
                     (email_lookup IS NULL) = (email_enc IS NULL) AND (email_lookup IS NULL) = (email_dek IS NULL)
                     AND (email_lookup IS NULL) = (email_sealed IS NULL)),
@@ -113,10 +113,10 @@ return new class extends OwnerMigration
 
               INSERT INTO identity.citizen_accounts (
                 kind, phone_lookup, phone_enc, display_name_enc, preferred_locale, created_at, verified_at, last_sign_in_at,
-                password_hash, password_salt, password_set_at, email_lookup, email_enc, email_dek, email_sealed)
+                password_hash, password_salt, email_lookup, email_enc, email_dek, email_sealed)
               VALUES (
                 'phone', p_phone_lookup, p_phone_enc, p_display_name_enc, p_locale, t, t, t,
-                encode(sha256(convert_to(p_password_verifier, 'UTF8')), 'hex'), p_password_salt, t,
+                encode(sha256(convert_to(p_password_verifier, 'UTF8')), 'hex'), p_password_salt,
                 p_email_lookup, p_email_enc, p_email_dek, p_email_sealed)
               RETURNING id INTO account;
               PERFORM audit.append('citizen', NULL, NULL, 'citizen_account.created', NULL,
@@ -230,7 +230,6 @@ return new class extends OwnerMigration
                 DROP COLUMN phone_verified_at,
                 DROP COLUMN paused_until,
                 DROP COLUMN wrong_tries,
-                DROP COLUMN password_set_at,
                 DROP COLUMN password_salt,
                 DROP COLUMN password_hash
             SQL,
@@ -310,7 +309,7 @@ return new class extends OwnerMigration
               ELSE
                 IF unproved THEN
                   UPDATE identity.citizen_accounts
-                  SET password_hash = NULL, password_salt = NULL, password_set_at = NULL, wrong_tries = 0, paused_until = NULL,
+                  SET password_hash = NULL, password_salt = NULL, wrong_tries = 0, paused_until = NULL,
                       display_name_enc = NULL, email_lookup = NULL, email_enc = NULL, email_dek = NULL, email_sealed = NULL,
                       email_verified_at = NULL
                   WHERE id = account;

@@ -528,7 +528,7 @@ Added 2026-12-24. `identity.citizen_accounts` (§3) gains, by migration `2026_12
 
 | Column | Holds | Protection |
 |---|---|---|
-| `password_hash`, `password_salt`, `password_set_at` | The SHA-256 of the password's verifier, its 16-byte salt, and when it was set. All three or none | The verifier is Argon2id keyed with `blind-index`; it is never stored (threat model §14, TM-14.2) |
+| `password_hash`, `password_salt` | The SHA-256 of the password's verifier and its 16-byte salt. Both or neither. No date of the password is kept, so no rule can expire it (ASVS V6.2.10) | The verifier is Argon2id keyed with `blind-index`; it is never stored (threat model §14, TM-14.2) |
 | `wrong_tries`, `paused_until` | Wrong passwords since the last right one; the end of a 15-minute pause | — |
 | `phone_verified_at` | When an SMS code proved the number; empty for an account made with a password until then. Back-filled from `verified_at` for accounts made by a code | — |
 | `email_lookup` | The address's blind index (`email:` and the address in lower case) | HMAC under `blind-index` |
