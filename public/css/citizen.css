@@ -1074,10 +1074,9 @@ body { background: linear-gradient(180deg, #F6F1E7 0%, #EEF5F1 100%); }
 .header-bar .mark { width: 36px; height: 36px; }
 .header-bar .wordmark-region { font-size: 0.75rem; letter-spacing: .02em; text-transform: none; color: var(--primary); }
 .header-bar .wordmark-name { font-size: var(--fs-md); line-height: 1.25; }
-.header-nav { display: none; list-style: none; margin: 0 0 0 auto; padding: 0; gap: var(--s5); }
+.header-nav { display: flex; list-style: none; margin: 0; padding: 0; gap: var(--s1); }
 .header-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-size: var(--fs-sm); font-weight: 700; text-decoration: none; }
 .header-nav a:hover, .header-nav a:focus-visible { color: var(--primary); text-decoration: underline; }
-@media (min-width: 56rem) { .header-nav { display: flex; } }
 
 /* The language menu: the current language's name; the list opens below it. */
 .languages { position: relative; flex: none; }
@@ -1379,13 +1378,12 @@ body { background: linear-gradient(180deg, #F6F1E7 0%, #EEF5F1 100%); }
  * site, and a card under the header that says what installing means.
  */
 .install-button {
-  display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 14px; margin-inline-start: auto; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 14px; cursor: pointer; white-space: nowrap;
   color: var(--gold-800); background: var(--gold-100); border: 1px solid var(--gold-500); border-radius: var(--r-pill); font: inherit; font-size: var(--fs-sm); font-weight: 700;
 }
 .install-button:hover { border-color: var(--gold-800); }
 .install-button .icon { width: 18px; height: 18px; }
 .install-button[hidden], .install-panel[hidden], .install-panel [hidden] { display: none; }
-@media (min-width: 56rem) { .install-button { margin-inline-start: 0; } }
 .install-strip {
   display: flex; align-items: center; justify-content: center; gap: var(--s2); width: 100%; min-height: 44px; margin-top: var(--s2); padding: 0 var(--s4); cursor: pointer;
   color: var(--gold-800); background: var(--gold-100); border: 1px solid var(--gold-500); border-radius: var(--r-pill); font: inherit; font-size: var(--fs-sm); font-weight: 700;
@@ -1449,23 +1447,17 @@ form[aria-busy="true"] button[data-label] { cursor: progress; opacity: .8; }
 
 /*
  * The account in the header, and a password field (ADR-0046; issue #1118):
- * "Sign in" and "Create account" in the bar on a wide screen and as a strip
- * under it on a narrow one; a password field with a show button beside it.
+ * "Sign in" and "Create account" in the bar on a wide screen and in the menu
+ * on a narrow one (issue #1129); a password field with a show button beside it.
  */
 .header-account { display: none; flex: none; align-items: center; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
-.header-account a, .account-strip a {
+.header-account a {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--s4); white-space: nowrap;
   color: var(--primary); border: 1px solid transparent; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 700; text-decoration: none;
 }
 .header-account a:hover, .header-account a:focus-visible { text-decoration: underline; }
-.header-account .header-create, .account-strip .header-create { color: #2B1D00; background: var(--gold-500); border-color: var(--gold-500); }
-.header-account .header-create:hover, .account-strip .header-create:hover { background: #F6C85E; border-color: #F6C85E; text-decoration: none; }
-.account-strip { display: flex; gap: var(--s2); width: 100%; margin: var(--s2) 0 0; }
-.account-strip a { flex: 1 1 0; min-width: 0; color: var(--ink); background: var(--surface); }
-@media (min-width: 68rem) {
-  .header-account { display: flex; }
-  .account-strip { display: none; }
-}
+.header-account .header-create, .menu-account .header-create { color: #2B1D00; background: var(--gold-500); border-color: var(--gold-500); }
+.header-account .header-create:hover, .menu-account .header-create:hover { background: #F6C85E; border-color: #F6C85E; text-decoration: none; }
 .optional { color: var(--ink-2); font-weight: 400; }
 .password-row { display: flex; gap: var(--s2); align-items: stretch; }
 .password-row input { flex: 1 1 auto; min-width: 0; }
@@ -1480,7 +1472,93 @@ form[aria-busy="true"] button[data-label] { cursor: progress; opacity: .8; }
 .auth-other[open] summary { margin-bottom: var(--s2); }
 .auth-other .form { margin-bottom: var(--s2); }
 .auth-strip-end { margin: var(--s5) 0 0; }
-@media print { .header-account, .account-strip, .password-show { display: none; } }
+@media print { .header-account, .password-show { display: none; } }
+
+/*
+ * The header, wider, with a menu for narrow screens (issue #1129). The bar
+ * spans the screen up to 96rem and no link in it wraps. From 76rem it holds
+ * the three tasks and the account; below that they are behind one menu
+ * button, which opens a panel under the bar with no script. A tap outside
+ * the open panel lands on the button's own backdrop and closes it.
+ */
+.site-header .wrap { max-width: 96rem; }
+.header-bar { position: relative; gap: var(--s2); padding: 8px 10px 8px 14px; }
+.header-bar .wordmark { flex: 0 1 auto; margin-inline-end: auto; }
+.header-bar .wordmark-text { min-width: 0; }
+.header-bar .wordmark-region, .header-bar .wordmark-name { overflow-wrap: normal; }
+.header-links, .header-account { display: none; }
+.header-nav a { padding: 0 14px; white-space: nowrap; border-radius: var(--r-pill); }
+.header-nav a:hover, .header-nav a:focus-visible { color: var(--primary); background: var(--teal-100); text-decoration: none; }
+.header-nav a[aria-current="page"] { color: var(--primary); background: var(--teal-100); }
+.header-account { gap: var(--s1); }
+.menu { flex: none; }
+.menu summary { display: block; list-style: none; cursor: pointer; border-radius: var(--r-pill); }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary:focus-visible { outline: none; }
+.menu summary:focus-visible .menu-button { outline: 3px solid var(--focus); outline-offset: 2px; }
+.menu-button {
+  position: relative; z-index: 5; display: inline-flex; align-items: center; gap: 10px; min-width: 44px; min-height: 44px; padding: 0 16px 0 14px; white-space: nowrap;
+  color: var(--primary-ink); background: var(--primary); border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 700;
+}
+.menu-icon, .menu-icon::before, .menu-icon::after { display: block; width: 18px; height: 2px; background: currentColor; border-radius: 2px; }
+.menu-icon { position: relative; flex: none; }
+.menu-icon::before, .menu-icon::after { content: ""; position: absolute; inset-inline-start: 0; }
+.menu-icon::before { top: -6px; }
+.menu-icon::after { top: 6px; }
+.menu[open] .menu-icon { background: transparent; }
+.menu[open] .menu-icon::before { top: 0; transform: rotate(45deg); }
+.menu[open] .menu-icon::after { top: 0; transform: rotate(-45deg); }
+.menu[open] summary::before { content: ""; position: fixed; inset: 0; z-index: 4; cursor: default; background: rgb(4 30 33 / .5); }
+.menu-panel {
+  position: absolute; z-index: 6; top: calc(100% + 10px); inset-inline-end: 0; width: min(100%, 24rem); padding: var(--s3);
+  color: var(--ink); background: var(--surface); border-radius: 28px; box-shadow: var(--shadow-3);
+}
+.menu-links { display: grid; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.menu-links a {
+  display: flex; align-items: center; gap: var(--s3); min-height: 60px; padding: var(--s2) var(--s3) var(--s2) var(--s2);
+  color: var(--ink); border-radius: 20px; font-weight: 700; line-height: 1.3; text-decoration: none;
+}
+.menu-links a::after { content: ""; flex: none; width: 8px; height: 8px; margin-inline-start: auto; border: solid var(--ink-2); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.menu-links a:hover, .menu-links a:focus-visible, .menu-links a[aria-current="page"] { background: var(--teal-100); }
+.menu-links .icon { flex: none; width: 44px; height: 44px; padding: 10px; color: var(--primary); background: var(--teal-100); border-radius: 14px; }
+.menu-links li:nth-child(2) .icon { color: var(--gold-800); background: var(--gold-100); }
+.menu-links li:nth-child(3) .icon { color: var(--coral-700); background: var(--coral-100); }
+.menu-account { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin: var(--s3) 0 0; padding-top: var(--s3); border-top: 1px solid var(--line); }
+.menu-account a {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: var(--s1) var(--s3); text-align: center;
+  color: var(--primary); border: 1px solid var(--line-strong); border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 700; line-height: 1.25; text-decoration: none;
+}
+.menu-account a:hover { border-color: var(--primary); }
+@media (max-width: 27.99rem) {
+  .header-bar { padding-inline-start: 10px; border-radius: 30px; }
+  .header-bar .wordmark { gap: 8px; }
+  .header-bar .mark { width: 34px; height: 34px; }
+  .header-bar .wordmark-region { font-size: 0.6875rem; line-height: 1.3; }
+  .header-bar .wordmark-name { font-size: var(--fs-sm); line-height: 1.2; }
+  .menu-word, .languages-current { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .menu-button { gap: 0; padding: 0 13px; }
+  .languages summary { padding: 0 12px; }
+  .languages-chevron { display: none; }
+}
+@media (max-width: 23.99rem) {
+  .header-bar .wordmark-region { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (min-width: 76rem) {
+  .header-links { display: block; margin-inline-end: auto; }
+  .header-account { display: flex; }
+  .header-bar .wordmark-region, .header-bar .wordmark-name { white-space: nowrap; }
+  .menu { display: none; }
+}
+@media (min-width: 76rem) and (max-width: 87.99rem) {
+  .install-button { justify-content: center; width: 44px; padding: 0; }
+  .install-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-icon, .menu-icon::before, .menu-icon::after { transition: transform .2s ease, top .2s ease, background-color .2s ease; }
+  .menu[open] .menu-panel { animation: menu-in .2s cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+@media print { .header-links, .menu { display: none; } }
 
 /*
  * Paper (issue #918). Paper is white whatever the screen setting, and a

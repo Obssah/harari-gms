@@ -33,7 +33,7 @@
     </aside>
     <header class="site-header">
         <div class="wrap">
-            {{-- The header as one raised bar (ADR-0044; issue #1100): the wordmark, the two places a returning visitor wants, the account, and the language menu. --}}
+            {{-- The header as one raised bar (ADR-0044; issues #1100, #1129): the wordmark, the three tasks, the account, and the language menu; on a narrow screen the tasks and the account are behind the menu button. --}}
             <div class="header-bar">
                 <a class="wordmark" href="{{ route('citizen.home') }}">
                     <x-citizen.mark />
@@ -42,11 +42,20 @@
                         <span class="wordmark-name">{{ __('brand.system') }}</span>
                     </span>
                 </a>
-                <ul class="header-nav">
-                    <li><a href="{{ route('citizen.track') }}">{{ __('home.track') }}</a></li>
-                    <li><a href="{{ route('citizen.rights') }}">{{ __('rights.title') }}</a></li>
-                </ul>
-                {{-- The account, in the bar on a wide screen (ADR-0046; issue #1118). Every page shows the same two links, so a page kept for offline use says nothing about who was signed in; "Sign in" leads on to My grievances for someone who already is. --}}
+                {{-- The bar on a wide screen (issue #1129): the three tasks, each on one line, then the account (ADR-0046). Every page shows the same links, so a page kept for offline use says nothing about who was signed in; "Sign in" leads on to My grievances for someone who already is. --}}
+                @php($here = match (true) {
+                    request()->routeIs('citizen.file', 'citizen.filing.*') => 'file',
+                    request()->routeIs('citizen.track', 'citizen.track.*') => 'track',
+                    request()->routeIs('citizen.rights', 'citizen.page') => 'rights',
+                    default => null,
+                })
+                <nav class="header-links" aria-label="{{ __('site.menu') }}">
+                    <ul class="header-nav">
+                        <li><a href="{{ route('citizen.file') }}"@if ($here === 'file') aria-current="page"@endif>{{ __('home.file') }}</a></li>
+                        <li><a href="{{ route('citizen.track') }}"@if ($here === 'track') aria-current="page"@endif>{{ __('home.track') }}</a></li>
+                        <li><a href="{{ route('citizen.rights') }}"@if ($here === 'rights') aria-current="page"@endif>{{ __('site.nav_rights') }}</a></li>
+                    </ul>
+                </nav>
                 <ul class="header-account" data-header="account">
                     <li><a href="{{ route('citizen.sign-in') }}">{{ __('site.sign_in') }}</a></li>
                     <li><a class="header-create" href="{{ route('citizen.account.create') }}">{{ __('site.create_account') }}</a></li>
@@ -58,12 +67,22 @@
                     </button>
                 @endif
                 <x-language-switcher />
+                {{-- The same links behind one button where the bar has no room for them (issue #1129). It opens and closes with no script; a tap outside it closes it too. --}}
+                <details class="menu" data-header="menu">
+                    <summary><span class="menu-button"><span class="menu-icon" aria-hidden="true"></span> <span class="menu-word">{{ __('site.menu') }}</span></span></summary>
+                    <nav class="menu-panel" aria-label="{{ __('site.menu') }}">
+                        <ul class="menu-links">
+                            <li><a href="{{ route('citizen.file') }}"@if ($here === 'file') aria-current="page"@endif><x-citizen.icon name="file" /> <span>{{ __('home.file') }}</span></a></li>
+                            <li><a href="{{ route('citizen.track') }}"@if ($here === 'track') aria-current="page"@endif><x-citizen.icon name="track" /> <span>{{ __('home.track') }}</span></a></li>
+                            <li><a href="{{ route('citizen.rights') }}"@if ($here === 'rights') aria-current="page"@endif><x-citizen.icon name="rights" /> <span>{{ __('rights.title') }}</span></a></li>
+                        </ul>
+                        <p class="menu-account">
+                            <a href="{{ route('citizen.sign-in') }}">{{ __('site.sign_in') }}</a>
+                            <a class="header-create" href="{{ route('citizen.account.create') }}">{{ __('site.create_account') }}</a>
+                        </p>
+                    </nav>
+                </details>
             </div>
-            {{-- The same two links as a strip under the bar where the bar has no room for them. --}}
-            <p class="account-strip" data-header="account-strip">
-                <a href="{{ route('citizen.sign-in') }}">{{ __('site.sign_in') }}</a>
-                <a class="header-create" href="{{ route('citizen.account.create') }}">{{ __('site.create_account') }}</a>
-            </p>
             @if ($offline)
                 {{-- The same offer as a strip under the bar on a phone, where the bar has no room for words (issue #1110). --}}
                 <button class="install-strip" type="button" hidden aria-expanded="false" aria-controls="install-panel" data-install>

@@ -933,5 +933,7 @@
     "mail.account.reset.subject": "",
     "mail.account.reset.text": "",
     "mail.account.changed.subject": "",
-    "mail.account.changed.text": ""
+    "mail.account.changed.text": "",
+    "site.menu": "",
+    "site.nav_rights": ""
 }

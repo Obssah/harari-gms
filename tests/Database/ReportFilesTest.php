@@ -185,7 +185,7 @@ it('draws the PDF on landscape A4 with the bundled fonts', function () {
         ->and($am)->toContain('+NotoSansEthiopic-Regular')
         ->and($html)->toContain('Synthetic office A &amp; &lt;Annex&gt;')
         ->and($html)->toContain('<html lang="en"')
-        ->and($html)->toContain('Grievance Management System')
+        ->and($html)->toContain('Public Grievance Portal')
         ->and($html)->not->toContain('<script');
 });
 
@@ -203,7 +203,7 @@ it('writes the DOCX as plain WordprocessingML, landscape and in the report\'s la
         ->and($doc)->toContain('<w:lang w:val="am" w:bidi="am"/>')
         ->and($doc)->toContain('w:ascii="Noto Sans Ethiopic"')
         ->and($doc)->toContain('>በጽሕፈት ቤት የቅሬታዎች ወርሃዊ ሪፖርት</w:t>')
-        ->and($doc)->toContain('>የቅሬታ አስተዳደር ሥርዓት</w:t>')
+        ->and($doc)->toContain('>የሕዝብ ቅሬታ ማቅረቢያ መድረክ</w:t>')
         ->and($doc)->toContain('>Synthetic office A &amp; &lt;Annex&gt;</w:t>')
         ->and($doc)->toContain('>80%</w:t>')
         ->and($doc)->toContain('>–</w:t>')
@@ -218,7 +218,7 @@ it('writes the DOCX as plain WordprocessingML, landscape and in the report\'s la
     }
     $layout = rflLayout(rflReport('am'));
     expect($texts)->toBe([
-        $layout['title'], 'የቅሬታ አስተዳደር ሥርዓት', $layout['scope'], $layout['period'], (string) $layout['facts'],
+        $layout['title'], 'የሕዝብ ቅሬታ ማቅረቢያ መድረክ', $layout['scope'], $layout['period'], (string) $layout['facts'],
         ...$layout['columns'],
         $layout['rows'][0]['office'], ...$layout['rows'][0]['cells'],
         $layout['rows'][1]['office'], ...$layout['rows'][1]['cells'],

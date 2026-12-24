@@ -62,3 +62,11 @@ The mockups are on the design canvas (page "Chosen: A + C"); the generator that 
 - The rule above, "no regional emblem until Q02 is answered", is superseded by ADR-0045. The header, the footer and both consoles show the emblem (`public/img/emblem.svg`) where the gate mark stood; on the teal bar it sits on a white disc.
 - "No stock photographs" is superseded too: free-licence photographs of Harar, credited, may be used. None is on the site yet.
 - Everything else on this page stands.
+
+## The header after #1129 (2026-12-25)
+
+- **Wider.** The bar spans the screen up to 96rem; the page text keeps its own width.
+- **One line.** No link in the bar wraps. From 76rem the bar holds the three tasks (File a grievance, Track my grievance, Your rights), the account links and the language menu. The task the visitor is on is marked (`aria-current="page"`).
+- **A menu below 76rem.** One teal button, "Menu" with three lines that turn into a cross. It opens a white panel under the bar: the three tasks as rows with an icon tile (teal, gold, coral), then Sign in and Create account side by side. It is a `<details>` element and works with no script; a tap outside lands on the button's backdrop and closes it; with the script, Escape closes it too.
+- **On a phone** the language button shows only the globe, the menu button only its icon, and under 24rem the region line of the wordmark is hidden from view (it stays for screen readers).
+- The strip with "Sign in" and "Create account" under the bar is gone: both are in the menu.

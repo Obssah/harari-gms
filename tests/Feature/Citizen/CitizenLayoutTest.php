@@ -83,20 +83,45 @@ it('offers the three tasks: file and track from the hero, the rights pages from 
         ->and($html)->toContain(e(__('home.rights_go', [], 'en')));
 });
 
-it('keeps the way to track and to the rights pages in the header of every page', function () {
+it('keeps the three tasks in the header of every page, in the bar and in the menu (issue #1129)', function () {
     $html = (string) $this->get('/am')->assertOk()->getContent();
+    $bar = '';
+    foreach (['file' => 'home.file', 'track' => 'home.track', 'rights' => 'site.nav_rights'] as $path => $key) {
+        $bar .= '<li><a href="'.preg_quote(url('/am/'.$path), '#').'">'.preg_quote(e(__($key, [], 'am')), '#').'</a></li>\s*';
+    }
 
-    expect($html)->toContain('<li><a href="'.url('/am/track').'">'.e(__('home.track', [], 'am')).'</a></li>')
-        ->and($html)->toContain('<li><a href="'.url('/am/rights').'">'.e(__('rights.title', [], 'am')).'</a></li>');
+    expect($html)->toMatch('#<nav class="header-links" aria-label="'.preg_quote(e(__('site.menu', [], 'am')), '#').'">\s*<ul class="header-nav">\s*'.$bar.'</ul>#');
+    foreach (['file' => 'home.file', 'track' => 'home.track', 'rights' => 'rights.title'] as $path => $key) {
+        expect($html)->toMatch('#<li><a href="'.preg_quote(url('/am/'.$path), '#').'"><svg class="icon"[^>]*>.*?</svg>\s*<span>'.preg_quote(e(__($key, [], 'am')), '#').'</span></a></li>#s');
+    }
 });
 
-it('offers to sign in and to create an account on every page, in the bar and in the strip under it (ADR-0046)', function () {
+it('offers to sign in and to create an account on every page, in the bar and in the menu (ADR-0046; issue #1129)', function () {
     $html = (string) $this->get('/am')->assertOk()->getContent();
     $signIn = '<a href="'.url('/am/sign-in').'">'.e(__('site.sign_in', [], 'am')).'</a>';
     $create = '<a class="header-create" href="'.url('/am/account/create').'">'.e(__('site.create_account', [], 'am')).'</a>';
 
     expect($html)->toMatch('#<ul class="header-account" data-header="account">\s*<li>'.preg_quote($signIn, '#').'</li>\s*<li>'.preg_quote($create, '#').'</li>\s*</ul>#')
-        ->and($html)->toMatch('#<p class="account-strip" data-header="account-strip">\s*'.preg_quote($signIn, '#').'\s*'.preg_quote($create, '#').'\s*</p>#');
+        ->and($html)->toMatch('#<p class="menu-account">\s*'.preg_quote($signIn, '#').'\s*'.preg_quote($create, '#').'\s*</p>#')
+        ->and($html)->not->toContain('account-strip');
+});
+
+it('opens the menu from one button, with no script, and names it (issue #1129)', function () {
+    $html = (string) $this->get('/am')->assertOk()->getContent();
+
+    expect($html)->toMatch('#<details class="menu" data-header="menu">\s*<summary><span class="menu-button"><span class="menu-icon" aria-hidden="true"></span> <span class="menu-word">'.preg_quote(e(__('site.menu', [], 'am')), '#').'</span></span></summary>\s*<nav class="menu-panel" aria-label="'.preg_quote(e(__('site.menu', [], 'am')), '#').'">#')
+        ->and(substr_count($html, '<details class="menu"'))->toBe(1)
+        ->and($html)->not->toContain(' aria-current="page"');
+});
+
+it('keeps every link of the bar on one line, and gives the bar the width of the screen', function () {
+    $css = (string) file_get_contents(public_path('css/citizen.css'));
+
+    expect($css)->toContain('.site-header .wrap { max-width: 96rem; }')
+        ->and($css)->toContain('.header-nav a { padding: 0 14px; white-space: nowrap;')
+        ->and($css)->toMatch('/\.header-account a \{\s*display: inline-flex;[^}]*white-space: nowrap;/')
+        ->and($css)->toMatch('/@media \(min-width: 76rem\) \{[^@]*\.menu \{ display: none; \}/')
+        ->and($css)->not->toContain('account-strip');
 });
 
 it('opens the language list from the current language\'s name, with no script', function () {

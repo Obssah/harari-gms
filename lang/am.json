@@ -36,7 +36,7 @@
     "api.sign_in.phone": "በ09 ወይም በ07 የሚጀምር የኢትዮጵያ የሞባይል ቁጥር ያስገቡ።",
     "api.sign_in.wrong_code": "ይህ ኮድ ትክክል አይደለም። አረጋግጠው እንደገና ይሞክሩ።",
     "api.statistics.invalid": "እነዚህ ስታቲስቲክሶች ከ1 እስከ 24 የተጠናቀቁ ወራትን ይሸፍናሉ። ወራቱን እንደገና ይምረጡ።",
-    "brand.system": "የቅሬታ አስተዳደር ሥርዓት",
+    "brand.system": "የሕዝብ ቅሬታ ማቅረቢያ መድረክ",
     "calendar.datetime": ":date፣ :time",
     "calendar.dual": ":primary (:secondary)",
     "calendar.ethiopian.date": ":month :day, :year ዓ.ም.",
@@ -933,5 +933,7 @@
     "mail.account.reset.subject": "የሐረሪ GMS የይለፍ ቃል ማደሻ ኮድዎ",
     "mail.account.reset.text": "ለሐረሪ የሕዝብ ቅሬታ ማቅረቢያ መድረክ መለያዎ አዲስ የይለፍ ቃል ለመምረጥ ኮድዎ፦ :code\n\nለ15 ደቂቃ ይሠራል። ለማንም አያጋሩት። ከጽሕፈት ቤቱ ማንም ሰው ይህን ኮድ አይጠይቅዎትም።\n\nይህን ካልጠየቁ ይህን ኢሜይል ይተዉት። የይለፍ ቃልዎ እንዳለ ይቆያል።",
     "mail.account.changed.subject": "የሐረሪ GMS የይለፍ ቃልዎ ተቀይሯል",
-    "mail.account.changed.text": "የሐረሪ የሕዝብ ቅሬታ ማቅረቢያ መድረክ መለያዎ የይለፍ ቃል አሁን ተቀይሯል፤ መለያውም ከሁሉም መሣሪያዎች ወጥቷል።\n\nይህን ያደረጉት እርስዎ ካልሆኑ፣ ከመግቢያ ገጹ አሁኑኑ የይለፍ ቃልዎን ያድሱ፤ ለጽሕፈት ቤቱም ያሳውቁ።"
+    "mail.account.changed.text": "የሐረሪ የሕዝብ ቅሬታ ማቅረቢያ መድረክ መለያዎ የይለፍ ቃል አሁን ተቀይሯል፤ መለያውም ከሁሉም መሣሪያዎች ወጥቷል።\n\nይህን ያደረጉት እርስዎ ካልሆኑ፣ ከመግቢያ ገጹ አሁኑኑ የይለፍ ቃልዎን ያድሱ፤ ለጽሕፈት ቤቱም ያሳውቁ።",
+    "site.menu": "ምናሌ",
+    "site.nav_rights": "መብቶችዎ"
 }

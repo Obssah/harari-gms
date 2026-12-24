@@ -28,7 +28,7 @@ it('falls back to Accept-Language, then to the default language', function () {
 });
 
 it('serves a hidden language to an app that asks for it, with the fallback text', function () {
-    $this->getJson('/api/v1/test-language?lang=har')->assertJson(['locale' => 'har', 'text' => 'የቅሬታ አስተዳደር ሥርዓት']);
+    $this->getJson('/api/v1/test-language?lang=har')->assertJson(['locale' => 'har', 'text' => 'የሕዝብ ቅሬታ ማቅረቢያ መድረክ']);
 });
 
 it('refuses an unknown language with 422, listing the languages', function () {
@@ -38,5 +38,5 @@ it('refuses an unknown language with 422, listing the languages', function () {
 });
 
 it('sends Ethiopic text as it is, not as \u escapes', function () {
-    expect($this->getJson('/api/v1/test-language?lang=am')->getContent())->toContain('የቅሬታ');
+    expect($this->getJson('/api/v1/test-language?lang=am')->getContent())->toContain('የሕዝብ');
 });

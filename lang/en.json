@@ -36,7 +36,7 @@
     "api.sign_in.phone": "Enter an Ethiopian mobile number, starting 09 or 07.",
     "api.sign_in.wrong_code": "This code is not right. Check it and try again.",
     "api.statistics.invalid": "These statistics cover 1 to 24 complete months. Choose the months again.",
-    "brand.system": "Grievance Management System",
+    "brand.system": "Public Grievance Portal",
     "calendar.datetime": ":date, :time",
     "calendar.dual": ":primary (:secondary)",
     "calendar.ethiopian.date": ":month :day, :year EC",
@@ -933,5 +933,7 @@
     "mail.account.reset.subject": "Your Harari GMS password reset code",
     "mail.account.reset.text": "Your code to choose a new password for your Harari Public Grievance Portal account: :code\n\nIt works for 15 minutes. Never share it. No one from the office will ask you for it.\n\nIf you did not ask for this, ignore this e-mail. Your password stays as it is.",
     "mail.account.changed.subject": "Your Harari GMS password was changed",
-    "mail.account.changed.text": "The password of your Harari Public Grievance Portal account was just changed, and the account was signed out on every device.\n\nIf this was not you, reset your password from the sign-in page now, and tell the office."
+    "mail.account.changed.text": "The password of your Harari Public Grievance Portal account was just changed, and the account was signed out on every device.\n\nIf this was not you, reset your password from the sign-in page now, and tell the office.",
+    "site.menu": "Menu",
+    "site.nav_rights": "Your rights"
 }

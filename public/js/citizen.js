@@ -636,3 +636,18 @@
         });
     });
 })();
+
+/* The header's menus close on Escape and on a click outside them (issue #1129). */
+(function () {
+    'use strict';
+
+    function shut(event) {
+        Array.prototype.forEach.call(document.querySelectorAll('.header-bar details[open]'), function (menu) {
+            if (event.type === 'click' ? !menu.contains(event.target) : event.key === 'Escape') {
+                menu.open = false;
+            }
+        });
+    }
+    document.addEventListener('click', shut);
+    document.addEventListener('keydown', shut);
+})();
