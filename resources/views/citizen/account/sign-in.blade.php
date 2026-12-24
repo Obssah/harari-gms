@@ -1,7 +1,7 @@
 {{-- Screen A05: sign in with a phone code (issue #884; Q145, Q147, Q257), or with Fayda when it is set up (issue #888; Q259). The number is never put back into the form. A raised card on the band, the code in a large field and Fayda in its own panel (design refresh, issue #996). --}}
 <x-citizen.layout :title="__('account.sign_in.title')" :band="true">
     <div class="wrap narrow auth-card">
-        <span class="card-icon"><x-citizen.icon :name="$step === 'phone' ? 'phone' : 'key'" /></span>
+        <span class="card-art card-art-teal"><x-citizen.spot name="account" /></span>
         <h1>{{ __('account.sign_in.title') }}</h1>
         @if (session('status'))
             <p class="notice notice-ok" role="status" data-account="signed-out">{{ session('status') }}</p>

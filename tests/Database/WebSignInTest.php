@@ -69,6 +69,14 @@ it('shows the phone form, and sends the signed-out to it', function () {
     $this->get('/en/sign-in/code')->assertRedirect(route('citizen.sign-in'));
 });
 
+it('draws a picture at the top of the sign-in card, hidden from screen readers (ADR-0044)', function () {
+    $page = (string) $this->get('/am/sign-in')->assertOk()->getContent();
+
+    expect($page)->toContain('<span class="card-art card-art-teal"><svg class="spot" viewBox="0 0 120 96" width="120" height="96" aria-hidden="true" focusable="false">')
+        ->and($page)->not->toContain('class="card-icon"')
+        ->and($page)->not->toMatch('/\sstyle="/');
+});
+
 it('signs in with the right code, keeps only the token in the session, and lists the identified cases', function () {
     $token = wsiSignIn();
     [$case, $reference] = wsiFile($token);

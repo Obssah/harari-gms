@@ -250,3 +250,14 @@ it('shows each public stage with its sub-note and closure reason in all four lan
     // A changed text in any language changes this snapshot: update it with --update-snapshots once the change is meant.
     expect(json_encode($seen, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR))->toMatchSnapshot();
 });
+
+it('draws the follow-it picture on the case\'s header card, hidden from screen readers (ADR-0044)', function () {
+    $filed = trpFile();
+    $this->post('/en/track', ['receipt' => $filed['receipt'], 'pin' => TRP_PIN])->assertRedirect('/en/track/case');
+
+    $html = (string) $this->get('/en/track/case')->assertOk()->getContent();
+
+    expect($html)->toContain('<span class="case-head-art"><svg class="spot" viewBox="0 0 120 96" width="120" height="96" aria-hidden="true" focusable="false">')
+        ->and(substr_count($html, 'class="spot"'))->toBe(1)
+        ->and($html)->not->toMatch('/\sstyle="/');
+});

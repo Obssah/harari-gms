@@ -46,6 +46,7 @@ The other colours are the Gate D tokens, unchanged.
 | "Is this the right place?" (A02) | done (#1100): the public-office choice is the featured card with a button straight to filing; the other six choices and the ways to file are unchanged |
 | Filing steps, track, receipt, sign in | done (#1102): the page's one main action in gold; a picture at the top of the track and receipt cards; the ways to be known as cards with an icon tile. No step is moved |
 | Rights, emergency, where else, walk-in, statistics, stories, open data, account | done (#1104): a picture in the header band on a cream disc, from 48rem up; icon tiles in teal, gold, coral and green; rounder cards (20 px); the search, the statistics' month and the account's name in gold |
+| Sign in, Fayda sign-in, letter check, tracked case | done (#1106): a picture at the top of the sign-in and Fayda cards (an ID card) and of a genuine letter's check (a receipt); the follow-it picture on the case's header card from 40rem up. The error, busy and offline pages and a replaced or unknown letter keep their warning icon |
 
 ## What changed for the visitor
 

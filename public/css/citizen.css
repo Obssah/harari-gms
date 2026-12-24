@@ -1356,6 +1356,24 @@ body { background: linear-gradient(180deg, #F6F1E7 0%, #EEF5F1 100%); }
 }
 
 /*
+ * The warm app look on sign in, Fayda, the letter check and the tracked
+ * case (ADR-0044; issue #1106): a picture at the top of the card, and the
+ * "follow it to the end" picture on the case's header card from tablet
+ * width up. The warning states keep their plain warning tile.
+ */
+.card-art-teal { background: var(--teal-100); }
+.case-head-art { display: none; }
+@media (min-width: 40rem) {
+  .case-head:has(.case-head-art) > h1, .case-head:has(.case-head-art) > .eyebrow { margin-inline-end: 8.5rem; }
+  .case-head-art {
+    position: absolute; inset-inline-end: clamp(1.25rem, 4vw, 2.25rem); top: clamp(1.25rem, 4vw, 2.25rem); display: grid; place-items: center;
+    width: 7rem; height: 7rem; border-radius: 50%; background: #FDF0CF; transform: rotate(-4deg); box-shadow: 0 14px 32px rgb(0 0 0 / .25);
+  }
+  .case-head-art .spot { width: 5.25rem; height: auto; }
+}
+@media print { .case-head-art { display: none; } }
+
+/*
  * A29 (issue #900; Q265): larger text and stronger contrast come from the
  * device, not from a setting kept by the site. Browser zoom and text size
  * reflow (rem sizes, no fixed widths); "more contrast" darkens text and

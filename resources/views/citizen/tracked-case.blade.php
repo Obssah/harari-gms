@@ -15,6 +15,7 @@
                 @php($path = $case['stage'] === 'appeal' ? ['received', 'initial_review', 'being_looked_into', 'decision_made', 'appeal', 'closed'] : ['received', 'initial_review', 'being_looked_into', 'decision_made', 'closed'])
                 @php($reached = array_search($case['stage'], $path, true))
                 <div class="case-head">
+                    <span class="case-head-art"><x-citizen.spot name="follow" /></span>
                     <p class="eyebrow">{{ __('track.eyebrow') }}</p>
                     <h1>{{ __('track.reference', ['reference' => $case['reference']]) }}</h1>
                     <div class="stage">

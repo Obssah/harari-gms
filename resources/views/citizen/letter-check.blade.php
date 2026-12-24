@@ -1,8 +1,8 @@
-{{-- The page a letter's QR code opens (issue #278; Q104), in the citizen layout (Q237). A raised card on the band: a green tick when the letter is genuine and the newest copy, a gold warning when it is not; the code as a chip and the fingerprint in a box (design refresh, issue #998). --}}
+{{-- The page a letter's QR code opens (issue #278; Q104), in the citizen layout (Q237). A raised card on the band: a green tick when the letter is genuine and the newest copy, a gold warning when it is not; the code as a chip and the fingerprint in a box (design refresh, issue #998). Since the warm app look (ADR-0044; issue #1106) a genuine letter shows a picture of a receipt at the top of the card instead of the tick. --}}
 <x-citizen.layout :title="__('letters.check.title')" :band="true">
     <div class="wrap narrow letter-card">
         @if ($found !== null && $found['current'])
-            <span class="card-icon card-icon-ok"><x-citizen.icon name="check" /></span>
+            <span class="card-art card-art-gold"><x-citizen.spot name="receipt" /></span>
         @else
             <span class="card-icon card-icon-warn"><x-citizen.icon name="alert" /></span>
         @endif

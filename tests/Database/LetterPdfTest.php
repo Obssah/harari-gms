@@ -176,12 +176,14 @@ it('shows anyone the day, the hash and whether the copy is the newest, never the
         ->assertSee(__('letters.check.found', ['date' => app(LetterComposer::class)->day($issuedOn, 'en')], 'en'))
         ->assertSee(__('letters.check.current', [], 'en'))
         ->assertSee($letter->content_sha256)
-        ->assertDontSee(__('letters.check.replaced', [], 'en'));
+        ->assertDontSee(__('letters.check.replaced', [], 'en'))
+        ->assertSee('<span class="card-art card-art-gold"><svg class="spot"', escape: false);
     foreach ($content['paragraphs'] as $paragraph) {
         $page->assertDontSee($paragraph['text']);
     }
 
-    $this->get('/en/letters/ABCDEF0123456789ABCD')->assertNotFound()->assertSee(__('api.letter.not_found', [], 'en'));
+    $this->get('/en/letters/ABCDEF0123456789ABCD')->assertNotFound()->assertSee(__('api.letter.not_found', [], 'en'))
+        ->assertSee('card-icon-warn')->assertDontSee('class="spot"', escape: false);
     $this->get('/en/letters/'.str_repeat('A', 65))->assertNotFound()->assertDontSee(__('api.letter.not_found', [], 'en'));
 });
 
