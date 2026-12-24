@@ -6,6 +6,7 @@ use App\Domain\Identity\AccountSession;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Identity\OtpLimitReached;
 use App\Domain\Intake\ContactAddress;
+use App\Domain\Messaging\ChannelPaused;
 use App\Ports\KeyManager;
 use App\Support\Crypto\FieldCipher;
 use App\Support\Crypto\VaultCipher;
@@ -37,6 +38,7 @@ final class PhoneSignIn
         private readonly KeyManager $keys,
         private readonly FieldCipher $fields,
         private readonly VaultCipher $vault,
+        private readonly CitizenChannels $channels,
     ) {}
 
     /**
@@ -60,9 +62,11 @@ final class PhoneSignIn
      *
      * @throws InvalidArgumentException for a number that is not an Ethiopian mobile, or an unknown language
      * @throws OtpLimitReached past the limits for this number, its block of numbers or the day's budget
+     * @throws ChannelPaused while an administrator has paused SMS (D16; issue #1108)
      */
     public function start(#[\SensitiveParameter] string $phone, string $locale): string
     {
+        $this->channels->assertSmsOpen();
         if (! in_array($locale, self::LOCALES, true)) {
             throw new InvalidArgumentException('Not a language of the site.');
         }

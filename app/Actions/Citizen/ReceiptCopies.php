@@ -8,6 +8,7 @@ use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
 use App\Domain\Intake\ContactAddress;
 use App\Domain\Intake\ReceiptCode;
+use App\Domain\Messaging\ChannelPaused;
 use App\Ports\KeyManager;
 use App\Support\Crypto\VaultCipher;
 use Illuminate\Database\QueryException;
@@ -28,6 +29,7 @@ final class ReceiptCopies
     public function __construct(
         private readonly KeyManager $keys,
         private readonly VaultCipher $vault,
+        private readonly CitizenChannels $channels,
     ) {}
 
     /**
@@ -35,10 +37,14 @@ final class ReceiptCopies
      * @throws TransitionNotAllowed when it is not this case's receipt, the hour has passed, or the case is in discreet mode
      * @throws TransitionRefused when a copy was already asked for
      * @throws InvalidArgumentException for a mistyped receipt, an unknown channel, or an address that is not one
+     * @throws ChannelPaused for a copy by SMS while an administrator has paused SMS (D16; issue #1108)
      */
     public function request(string $caseId, string $proof, #[\SensitiveParameter] string $receipt, string $channel,
         #[\SensitiveParameter] string $contact): void
     {
+        if ($channel === 'sms') {
+            $this->channels->assertSmsOpen();
+        }
         $code = ReceiptCode::fromInput($receipt) ?? throw new InvalidArgumentException('Not a receipt.');
         $address = ContactAddress::normalise($channel, $contact);
 

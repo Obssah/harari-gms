@@ -25,7 +25,7 @@
                             <span class="mode-pick"><input type="radio" name="mode" value="identified" required @checked($mode === 'identified')> <b>{{ __('filing.how.mode.identified') }}</b></span>
                             <span class="hint">{{ __('filing.how.mode.identified.signed_in') }}</span>
                         </label>
-                    @else
+                    @elseif ($signInOffered)
                         <div class="mode mode-later" data-mode="identified">
                             <span class="tile" aria-hidden="true"><x-citizen.icon name="person" /></span>
                             <b>{{ __('filing.how.mode.identified') }}</b>
@@ -57,10 +57,10 @@
                     <legend>{{ __('filing.how.contact_channel') }}</legend>
                     <p class="hint">{{ __('filing.how.contact_hint') }}</p>
                     @php
-                        $channel = old('contact_channel', $draft['contact_channel'] ?? 'sms');
+                        $channel = old('contact_channel', $draft['contact_channel'] ?? $contactChannels[0]);
                     @endphp
                     <div class="options">
-                        @foreach (['sms', 'email'] as $option)
+                        @foreach ($contactChannels as $option)
                             <label class="option"><input type="radio" name="contact_channel" value="{{ $option }}" @checked($channel === $option)> {{ __('filing.how.contact.'.$option) }}</label>
                         @endforeach
                     </div>

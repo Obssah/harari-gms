@@ -8,6 +8,7 @@ use App\Domain\Identity\FaydaSignInFailed;
 use App\Domain\Identity\FaydaUnavailable;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Identity\OtpLimitReached;
+use App\Domain\Messaging\ChannelPaused;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,8 @@ use InvalidArgumentException;
  * Fayda sign-in (issue #388; DPIA §4.2; Q152, Q153): the app opens the
  * eSignet address, keeps the sealed flow, and sends it back with the code
  * and state from eSignet's return. A flow that cannot finish is a 401; a
- * site without Fayda answers 503.
+ * site without Fayda answers 503, and so does a phone code while an
+ * administrator has paused SMS (D16; issue #1108).
  */
 final class SignInController
 {
@@ -38,6 +40,8 @@ final class SignInController
             throw ValidationException::withMessages(['phone' => [__('api.sign_in.phone')]]);
         } catch (OtpLimitReached) {
             return NoStore::json(['message' => __('api.sign_in.limit')], 429);
+        } catch (ChannelPaused) {
+            return NoStore::json(['message' => __('api.sms_off')], 503);
         }
 
         return NoStore::json(['challenge_id' => $challenge, 'expires_in' => 300], 202);

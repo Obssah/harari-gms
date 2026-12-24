@@ -885,5 +885,7 @@
     "track.closure.withdrawn": "Closed: you withdrew the grievance.",
     "track.closure.no_response": "Closed: we did not hear back from you in time.",
     "site.test_banner": "Test site. Do not enter real information: what you send here goes to no office.",
-    "home.rights_go": "Read your rights"
+    "home.rights_go": "Read your rights",
+    "account.sign_in.sms_off": "Sign-in with a code by SMS is off for now.",
+    "api.sms_off": "Text messages are off for now. Try again later."
 }

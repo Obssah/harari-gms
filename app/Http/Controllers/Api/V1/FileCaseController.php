@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Citizen\CitizenChannels;
 use App\Actions\Intake\FilingErrors;
 use App\Actions\Intake\RegisterCase;
 use App\Domain\Identity\NotSignedIn;
@@ -49,7 +50,7 @@ final class FileCaseController
 
     private const SENT = 'api-filing';
 
-    public function __invoke(Request $request, RegisterCase $register): JsonResponse
+    public function __invoke(Request $request, RegisterCase $register, CitizenChannels $channels): JsonResponse
     {
         /** @var array{identified?: bool, description: string, description_language: string, pin: string, category_id?: ?string, questionnaire_version_id?: ?string, incident_date?: ?string, woreda_id?: ?string, kebele_id?: ?string, is_urgent?: bool, answers?: array<string, scalar|list<scalar>|null>, confidential?: array{name: string, represented_person?: ?string, contact_channel?: ?string, contact?: ?string}, party?: ?array{office_id: string, official_id?: ?string, hint?: ?string}} $input */
         $input = $request->validate([
@@ -67,7 +68,7 @@ final class FileCaseController
             'confidential' => ['sometimes', 'array:name,represented_person,contact_channel,contact'],
             'confidential.name' => ['required_with:confidential', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
             'confidential.represented_person' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
-            'confidential.contact_channel' => ['nullable', Rule::in(['sms', 'email']), 'required_with:confidential.contact'],
+            'confidential.contact_channel' => ['nullable', Rule::in($channels->contactChannels()), 'required_with:confidential.contact'],
             'confidential.contact' => ['nullable', 'string', 'max:254', 'required_with:confidential.contact_channel'],
             'party' => ['sometimes', 'nullable', 'array:office_id,official_id,hint'],
             'party.office_id' => ['required_with:party', 'uuid'],

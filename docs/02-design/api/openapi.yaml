@@ -1716,6 +1716,15 @@ paths:
           $ref: '#/components/responses/Invalid'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: |
+            A copy by SMS while an administrator has paused SMS on the
+            Channels page (D16; issue #1108). Nothing was asked for; a copy
+            by email still can be.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cases/{caseId}/confidential:
     post:
       operationId: sealIdentity
@@ -1898,6 +1907,15 @@ paths:
           $ref: '#/components/responses/ProofNeeded'
         '429':
           description: Too many codes for this number or today, or too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            An administrator has paused SMS on the Channels page (D16;
+            issue #1108). Nothing was started; the app offers the receipt
+            code and PIN instead, and Fayda where it is set up.
           content:
             application/json:
               schema:

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\AccountSessions;
+use App\Actions\Citizen\CitizenChannels;
 use App\Actions\Citizen\CitizenFlags;
 use App\Actions\Citizen\FilingQuestions;
 use App\Actions\Citizen\ProofOfWork;
@@ -17,11 +18,11 @@ use App\Domain\Cases\TransitionRefused;
 use App\Domain\Evidence\EvidenceLimits;
 use App\Domain\Identity\NotSignedIn;
 use App\Domain\Intake\ConfidentialIdentity;
-use App\Domain\Intake\ContactAddress;
 use App\Domain\Intake\FilingParty;
 use App\Domain\Intake\ReceiptCode;
 use App\Domain\Intake\ReceiptPin;
 use App\Domain\Intake\Submission;
+use App\Domain\Messaging\ChannelPaused;
 use App\Http\Support\KeptWords;
 use App\Http\Support\SentOnce;
 use App\Support\Calendar\EthiopianCalendar;
@@ -97,15 +98,17 @@ final class FilingWizard
     /** The choice on the official step for "I don't know the name, or they are not in the list". */
     public const UNKNOWN_OFFICIAL = 'unknown';
 
-    public function how(Request $request, AccountSessions $sessions): Response
+    public function how(Request $request, AccountSessions $sessions, CitizenChannels $channels): Response
     {
         return response()->view('citizen.filing.how', [
             'draft' => self::draft($request),
+            'contactChannels' => $channels->contactChannels(),
+            'signInOffered' => $channels->signInOffered(),
             'signedIn' => SignedInAccount::token($request, $sessions) !== null,
         ]);
     }
 
-    public function saveHow(Request $request, AccountSessions $sessions): RedirectResponse
+    public function saveHow(Request $request, AccountSessions $sessions, CitizenChannels $channels): RedirectResponse
     {
         $modes = SignedInAccount::token($request, $sessions) === null ? self::MODES : [...self::MODES, self::IDENTIFIED];
 
@@ -114,7 +117,7 @@ final class FilingWizard
             'mode' => ['required', Rule::in($modes)],
             'name' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX, 'required_if:mode,confidential'],
             'represented' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
-            'contact_channel' => ['nullable', Rule::in(['sms', 'email'])],
+            'contact_channel' => ['nullable', Rule::in($channels->contactChannels())],
             'contact' => ['nullable', 'string', 'max:254'],
         ], [
             'name.required_if' => __('filing.how.name_needed'),
@@ -483,7 +486,7 @@ final class FilingWizard
             try {
                 $copies->request($case->caseId, $case->proof, $case->receipt->display(), $confidential->contactChannel, $confidential->contact);
                 $copied = $confidential->contactChannel;
-            } catch (CaseNotFound|TransitionNotAllowed|TransitionRefused|InvalidArgumentException) {
+            } catch (CaseNotFound|TransitionNotAllowed|TransitionRefused|InvalidArgumentException|ChannelPaused) {
                 // The receipt screen offers the copy again.
             }
         }
@@ -540,14 +543,14 @@ final class FilingWizard
         return hash('sha256', $key."\0".$pin);
     }
 
-    public function receipt(Request $request): Response|RedirectResponse
+    public function receipt(Request $request, CitizenChannels $channels): Response|RedirectResponse
     {
         $filed = self::filed($request);
         if ($filed === null) {
             return redirect()->route('citizen.filing.how');
         }
 
-        return response()->view('citizen.filing.receipt', ['filed' => $filed, 'copyChannels' => ContactAddress::CHANNELS]);
+        return response()->view('citizen.filing.receipt', ['filed' => $filed, 'copyChannels' => $channels->contactChannels()]);
     }
 
     /** The receipt and its notice tag as a PDF, from the session: the receipt never travels in a form. */

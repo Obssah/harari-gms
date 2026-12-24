@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\AccountSessions;
+use App\Actions\Citizen\CitizenChannels;
 use App\Actions\Citizen\FaydaSignIn;
 use App\Actions\Citizen\PhoneSignIn;
 use App\Actions\Citizen\ProofOfWork;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Identity\OtpLimitReached;
+use App\Domain\Messaging\ChannelPaused;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,7 +23,9 @@ use InvalidArgumentException;
  * server-side session; the session gets a new id once signed in. The
  * number is never put back into the form or kept in the session. The
  * adaptive proof-of-work check counts this form with the API's sign-in
- * route, so the web is no way around it.
+ * route, so the web is no way around it. While an administrator has
+ * paused SMS the page offers no phone form and a code is refused (D16;
+ * issue #1108).
  */
 final class CitizenSignIn
 {
@@ -38,7 +42,7 @@ final class CitizenSignIn
     public const CODE_SECONDS = 300;
 
     /** GET /{locale}/sign-in: the phone number form, or My grievances once signed in. */
-    public function phone(Request $request, AccountSessions $sessions, FaydaSignIn $fayda): Response|RedirectResponse
+    public function phone(Request $request, AccountSessions $sessions, FaydaSignIn $fayda, CitizenChannels $channels): Response|RedirectResponse
     {
         if (SignedInAccount::token($request, $sessions) !== null) {
             return redirect()->route('citizen.account');
@@ -48,6 +52,7 @@ final class CitizenSignIn
             'step' => 'phone',
             'checkNeeded' => $request->session()->get(self::CHECK) === true,
             'faydaOffered' => $fayda->offered(web: true),
+            'smsOpen' => $channels->smsOpen(),
         ]);
     }
 
@@ -70,6 +75,8 @@ final class CitizenSignIn
             return self::backToPhone(self::text('api.sign_in.phone'));
         } catch (OtpLimitReached) {
             return self::backToPhone(self::text('api.sign_in.limit'));
+        } catch (ChannelPaused) {
+            return self::backToPhone(self::text('account.sign_in.sms_off'));
         }
 
         $request->session()->put(self::CHALLENGE, ['id' => $challenge, 'until' => now()->addSeconds(self::CODE_SECONDS)->getTimestamp()]);

@@ -1,4 +1,5 @@
 {{-- Screens A12, A17-A19, A21-A24, A26, A27b: the grievance as its filer sees it, with its hearings and shutdown pauses, its letters, what they may do now, the files they added, the retaliation check-ins, sealing their name on an anonymous grievance or putting it under the signed-in account, how they are told, their data-rights requests, and the thread with the office (issues #846, #848, #850, #868, #870, #872, #874, #876, #878, #880, #892; Q238-Q240, Q249-Q255, Q261). Texts keep their own language. --}}
+@inject('citizenChannels', 'App\Actions\Citizen\CitizenChannels')
 <x-citizen.layout :title="__('track.title')">
     <div class="wrap narrow">
         <form class="leave" method="post" action="{{ route('citizen.track.leave') }}">
@@ -382,7 +383,7 @@
                                     </form>
                                     <p class="hint">{{ __('track.identity.account_or') }}</p>
                                 </div>
-                            @else
+                            @elseif ($citizenChannels->signInOffered())
                                 <p class="hint" data-identity="sign-in">{{ __('track.identity.sign_in_hint') }} <a href="{{ route('citizen.sign-in') }}">{{ __('filing.how.sign_in_link') }}</a></p>
                             @endif
                             <p>{{ __('track.identity.lead') }}</p>
@@ -402,9 +403,10 @@
                                 <fieldset class="field">
                                     <legend>{{ __('track.identity.contact_channel') }}</legend>
                                     <p class="hint">{{ __('track.identity.contact_hint') }}</p>
-                                    @php($channel = $refill ? old('contact_channel', 'sms') : 'sms')
+                                    @php($contactChannels = $citizenChannels->contactChannels())
+                                    @php($channel = $refill ? old('contact_channel', $contactChannels[0]) : $contactChannels[0])
                                     <div class="options">
-                                        @foreach (['sms', 'email'] as $option)
+                                        @foreach ($contactChannels as $option)
                                             <label class="option"><input type="radio" name="contact_channel" value="{{ $option }}" @checked($channel === $option)> {{ __('filing.how.contact.'.$option) }}</label>
                                         @endforeach
                                     </div>

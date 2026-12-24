@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Citizen;
 
+use App\Actions\Citizen\CitizenChannels;
 use App\Actions\Citizen\ReceiptCopies;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
 use App\Domain\Cases\TransitionRefused;
-use App\Domain\Intake\ContactAddress;
+use App\Domain\Messaging\ChannelPaused;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -21,13 +22,14 @@ use InvalidArgumentException;
  * the hour, never in discreet mode, once) are the database's.
  *
  * What the filer typed is put back into the form once, through the
- * session's flash, when it is not taken.
+ * session's flash, when it is not taken. SMS is not offered while an
+ * administrator has paused it (D16; issue #1108).
  */
 final class ReceiptCopyRequest
 {
     public const FIELD = 'copy';
 
-    public function __invoke(Request $request, ReceiptCopies $copies): RedirectResponse
+    public function __invoke(Request $request, ReceiptCopies $copies, CitizenChannels $channels): RedirectResponse
     {
         $filed = FilingWizard::filed($request);
         if ($filed === null) {
@@ -45,7 +47,7 @@ final class ReceiptCopyRequest
             ->withErrors([self::FIELD => $error])
             ->withInput(['channel' => $channel, 'contact' => $contact]);
 
-        if (! in_array($channel, ContactAddress::CHANNELS, true)) {
+        if (! in_array($channel, $channels->contactChannels(), true)) {
             return $refill(self::text('filing.copy.channel_needed'));
         }
         if ($contact === '') {
@@ -65,7 +67,7 @@ final class ReceiptCopyRequest
             $request->session()->put(FilingWizard::FILED.'.copied', $channel);
 
             return $back->withErrors([self::FIELD => self::text('filing.copy.already')]);
-        } catch (CaseNotFound|TransitionNotAllowed) {
+        } catch (CaseNotFound|TransitionNotAllowed|ChannelPaused) {
             return $back->withErrors([self::FIELD => self::text('filing.copy.not_now')]);
         }
 

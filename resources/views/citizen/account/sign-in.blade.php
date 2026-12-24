@@ -1,4 +1,4 @@
-{{-- Screen A05: sign in with a phone code (issue #884; Q145, Q147, Q257), or with Fayda when it is set up (issue #888; Q259). The number is never put back into the form. A raised card on the band, the code in a large field and Fayda in its own panel (design refresh, issue #996). --}}
+{{-- Screen A05: sign in with a phone code (issue #884; Q145, Q147, Q257), or with Fayda when it is set up (issue #888; Q259). While an administrator has paused SMS, no phone form: a notice, the way back to the receipt code and PIN, and Fayda if it is set up (D16; issue #1108). The number is never put back into the form. A raised card on the band, the code in a large field and Fayda in its own panel (design refresh, issue #996). --}}
 <x-citizen.layout :title="__('account.sign_in.title')" :band="true">
     <div class="wrap narrow auth-card">
         <span class="card-art card-art-teal"><x-citizen.spot name="account" /></span>
@@ -14,22 +14,27 @@
             </div>
         @endif
         @if ($step === 'phone')
-            <p>{{ __('account.sign_in.lead') }}</p>
-            <p class="hint auth-strip"><span class="auth-strip-icon"><x-citizen.icon name="mask" /></span><span>{{ __('account.sign_in.anonymous_hint') }} <a href="{{ route('citizen.track') }}">{{ __('account.sign_in.track_link') }}</a></span></p>
-            <form class="form" method="post" action="{{ route('citizen.sign-in.start') }}" data-account="phone-form" @if ($checkNeeded) data-proof-of-work="{{ url('api/v1/challenge') }}" @endif>
-                @csrf
-                <div class="field">
-                    <label for="phone">{{ __('account.sign_in.phone') }}</label>
-                    <p class="hint" id="phone-hint">{{ __('account.sign_in.phone_hint') }}</p>
-                    <input id="phone" name="phone" type="tel" required maxlength="32" inputmode="tel" autocomplete="off" aria-describedby="phone-hint" @error('phone') aria-invalid="true" @enderror>
-                </div>
+            @if ($smsOpen)
+                <p>{{ __('account.sign_in.lead') }}</p>
+                <p class="hint auth-strip"><span class="auth-strip-icon"><x-citizen.icon name="mask" /></span><span>{{ __('account.sign_in.anonymous_hint') }} <a href="{{ route('citizen.track') }}">{{ __('account.sign_in.track_link') }}</a></span></p>
+                <form class="form" method="post" action="{{ route('citizen.sign-in.start') }}" data-account="phone-form" @if ($checkNeeded) data-proof-of-work="{{ url('api/v1/challenge') }}" @endif>
+                    @csrf
+                    <div class="field">
+                        <label for="phone">{{ __('account.sign_in.phone') }}</label>
+                        <p class="hint" id="phone-hint">{{ __('account.sign_in.phone_hint') }}</p>
+                        <input id="phone" name="phone" type="tel" required maxlength="32" inputmode="tel" autocomplete="off" aria-describedby="phone-hint" @error('phone') aria-invalid="true" @enderror>
+                    </div>
+                    @if ($checkNeeded)
+                        <input type="hidden" name="altcha" value="">
+                    @endif
+                    <button class="button" type="submit" data-checking="{{ __('track.checking') }}">{{ __('account.sign_in.send_code') }}</button>
+                </form>
                 @if ($checkNeeded)
-                    <input type="hidden" name="altcha" value="">
+                    <script src="{{ \App\Support\Assets::url('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
                 @endif
-                <button class="button" type="submit" data-checking="{{ __('track.checking') }}">{{ __('account.sign_in.send_code') }}</button>
-            </form>
-            @if ($checkNeeded)
-                <script src="{{ \App\Support\Assets::url('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
+            @else
+                <p class="notice notice-warn" data-account="sms-off">{{ __('account.sign_in.sms_off') }}</p>
+                <p class="hint auth-strip"><span class="auth-strip-icon"><x-citizen.icon name="mask" /></span><span>{{ __('account.sign_in.anonymous_hint') }} <a href="{{ route('citizen.track') }}">{{ __('account.sign_in.track_link') }}</a></span></p>
             @endif
             @if ($faydaOffered)
                 <div class="fayda" data-account="fayda">

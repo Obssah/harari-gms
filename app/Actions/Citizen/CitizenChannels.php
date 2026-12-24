@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Actions\Citizen;
+
+use App\Domain\Intake\ContactAddress;
+use App\Domain\Messaging\ChannelPaused;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What the citizen site offers by SMS follows the SMS pause on the staff
+ * site's Channels page (D16; issue #1108; Q100), through citizen.sms_open.
+ * While an administrator has paused SMS, the site offers no sign-in by a
+ * phone code, no receipt copy by SMS and no SMS for a case's updates, and
+ * refuses them, so no citizen waits for a text that will not come. Email
+ * and the receipt code and PIN are unchanged. Asked once per instance.
+ */
+final class CitizenChannels
+{
+    private ?bool $smsOpen = null;
+
+    public function __construct(private readonly FaydaSignIn $fayda) {}
+
+    public function smsOpen(): bool
+    {
+        return $this->smsOpen ??= DB::scalar('SELECT citizen.sms_open()') === true;
+    }
+
+    /**
+     * @throws ChannelPaused while SMS is paused
+     */
+    public function assertSmsOpen(): void
+    {
+        if (! $this->smsOpen()) {
+            throw new ChannelPaused('An administrator has paused sms; the citizen site sends nothing by it.');
+        }
+    }
+
+    /**
+     * The channels a citizen may choose for a receipt copy or for updates.
+     *
+     * @return list<string>
+     */
+    public function contactChannels(): array
+    {
+        return $this->smsOpen() ? ContactAddress::CHANNELS : array_values(array_diff(ContactAddress::CHANNELS, ['sms']));
+    }
+
+    /** Whether there is any way to sign in on the web: a phone code or Fayda. */
+    public function signInOffered(): bool
+    {
+        return $this->smsOpen() || $this->fayda->offered(web: true);
+    }
+}

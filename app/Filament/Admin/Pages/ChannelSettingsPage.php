@@ -25,8 +25,9 @@ use Filament\Tables\Table;
  * D16 Channels (staff-console-map.md §5; notifications.md §2, §7; Q100;
  * issue #408). An administrator pauses SMS or email at once, with a
  * reason; resuming it and setting the SMS sender ID and short code take a
- * fresh authenticator code too. Telegram stays off (ADR-0016) and there
- * is no USSD.
+ * fresh authenticator code too. While SMS is paused the citizen site and
+ * the app offer nothing by SMS (issue #1108). Telegram stays off
+ * (ADR-0016) and there is no USSD.
  */
 final class ChannelSettingsPage extends Page implements HasTable
 {
@@ -87,7 +88,9 @@ final class ChannelSettingsPage extends Page implements HasTable
             ->color('danger')
             ->visible(fn (array $record): bool => ! $record['paused'])
             ->modalHeading(fn (array $record): string => __('Pause :channel', ['channel' => $record['name']]))
-            ->modalDescription(__('Notices on this channel wait until it is resumed. Resuming needs a fresh authenticator code.'))
+            ->modalDescription(fn (array $record): string => $record['channel'] === 'sms'
+                ? __('Notices by SMS wait until it is resumed. The citizen site and the app also stop offering anything by SMS: sign-in with a phone code, a receipt copy by SMS and SMS for updates. Resuming needs a fresh authenticator code.')
+                : __('Notices on this channel wait until it is resumed. Resuming needs a fresh authenticator code.'))
             ->schema([ReasonField::make()])
             ->action(fn (array $data, array $record, Action $action) => $this->change($action, fn (): bool => app(ChannelSettings::class)->pause(
                 StepUpCode::user(), $record['channel'], ReasonField::from($data), StaffAddress::current(),

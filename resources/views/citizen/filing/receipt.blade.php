@@ -39,7 +39,7 @@
                         <legend>{{ __('filing.copy.channel') }}</legend>
                         <div class="options">
                             @foreach ($copyChannels as $option)
-                                <label class="option"><input type="radio" name="channel" value="{{ $option }}" @checked(old('channel', 'sms') === $option)> {{ __('filing.how.contact.'.$option) }}</label>
+                                <label class="option"><input type="radio" name="channel" value="{{ $option }}" @checked(old('channel', $copyChannels[0]) === $option)> {{ __('filing.how.contact.'.$option) }}</label>
                             @endforeach
                         </div>
                     </fieldset>

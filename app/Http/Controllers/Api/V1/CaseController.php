@@ -6,6 +6,7 @@ use App\Actions\Audit\SubjectRequests;
 use App\Actions\Citizen\AddEvidence;
 use App\Actions\Citizen\CaseMessages;
 use App\Actions\Citizen\CitizenCaseActions;
+use App\Actions\Citizen\CitizenChannels;
 use App\Actions\Citizen\CitizenHearings;
 use App\Actions\Citizen\CitizenLetters;
 use App\Actions\Citizen\CitizenShutdowns;
@@ -26,6 +27,7 @@ use App\Domain\Evidence\EvidenceRefused;
 use App\Domain\Intake\ConfidentialIdentity;
 use App\Domain\Intake\ContactAddress;
 use App\Domain\Intake\Submission;
+use App\Domain\Messaging\ChannelPaused;
 use App\Domain\Messaging\MessageLimitReached;
 use App\Support\Letters\LetterPdf;
 use Carbon\CarbonImmutable;
@@ -277,13 +279,13 @@ final class CaseController
      * POST /api/v1/cases/{caseId}/confidential (operation sealIdentity): an
      * anonymous case becomes confidential, its name sealed (A23; #400).
      */
-    public function sealIdentity(Request $request, string $caseId, SealCaseIdentity $seals): SymfonyResponse
+    public function sealIdentity(Request $request, string $caseId, SealCaseIdentity $seals, CitizenChannels $channels): SymfonyResponse
     {
         /** @var array{name: string, represented_person?: ?string, contact_channel?: ?string, contact?: ?string} $input */
         $input = $request->validate([
             'name' => ['required', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
             'represented_person' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
-            'contact_channel' => ['nullable', Rule::in(ContactAddress::CHANNELS), 'required_with:contact'],
+            'contact_channel' => ['nullable', Rule::in($channels->contactChannels()), 'required_with:contact'],
             'contact' => ['nullable', 'string', 'max:254', 'required_with:contact_channel'],
         ]);
 
@@ -411,6 +413,8 @@ final class CaseController
             return NoStore::json(['message' => __('api.case.not_now')], 409);
         } catch (InvalidArgumentException) {
             return NoStore::json(['message' => __('api.case.invalid')], 422);
+        } catch (ChannelPaused) {
+            return NoStore::json(['message' => __('api.sms_off')], 503);
         }
     }
 

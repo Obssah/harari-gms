@@ -241,3 +241,17 @@
 | 3 | Whether staff names appear in messages | Client | Q18 |
 | 4 | Telegram | Client's counsel | Q12, LQ-03 |
 | 5 | Retention of delivery records | Lane 1 (DPIA, #14) | §7 |
+
+## 13. SMS paused: what the citizen sees (issue #1108)
+
+Added 2026-12-24. While an administrator has paused SMS on Admin → Channels (D16), the senders send nothing by SMS (§7), and the citizen site and the app also stop offering it, through `citizen.sms_open()`:
+
+| Where | While SMS is paused |
+|---|---|
+| Sign in (A05), web | No phone form; a notice, the link to open a grievance with its receipt code and PIN, and Fayda if it is set up. A code asked for anyway is refused. |
+| Sign in, app (`startPhoneSignIn`) | 503, nothing started |
+| Links to sign in (track page, "How do you want to file?", the case page) | Hidden, unless Fayda is set up |
+| Receipt copy (A15), web and app | Email only; a copy by SMS is refused (app: 503) |
+| Contact for updates (A04, A23), web and app | Email only; SMS is refused |
+
+Email, the receipt code and PIN, and the notices already queued are unchanged; queued SMS notices wait until SMS is resumed.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Citizen;
 
+use App\Actions\Citizen\CitizenChannels;
 use App\Actions\Citizen\SealCaseIdentity;
 use App\Domain\Cases\CaseNotFound;
 use App\Domain\Cases\TransitionNotAllowed;
@@ -27,7 +28,7 @@ final class TrackedCaseIdentity
     /** The flash key that says the name was sealed, and for which case. */
     public const SEALED = 'citizen_track_identity';
 
-    public function __invoke(Request $request, string $case, SealCaseIdentity $seals): RedirectResponse
+    public function __invoke(Request $request, string $case, SealCaseIdentity $seals, CitizenChannels $channels): RedirectResponse
     {
         $proof = TrackedSession::proofs($request)[$case] ?? null;
         if ($proof === null) {
@@ -67,11 +68,17 @@ final class TrackedCaseIdentity
             return $refill(self::text('track.identity.confirm_needed'));
         }
 
+        // No SMS while an administrator has paused it (D16; issue #1108).
+        $allowed = $channels->contactChannels();
+        if ($contact !== '' && $channel === 'sms' && ! in_array('sms', $allowed, true)) {
+            return $refill(self::text('api.sms_off'));
+        }
+
         try {
             $identity = new ConfidentialIdentity(
                 name: $name,
                 representedPerson: $takes['representative'] ? $represented : null,
-                contactChannel: $contact === '' ? null : (in_array($channel, ['sms', 'email'], true) ? $channel : 'sms'),
+                contactChannel: $contact === '' ? null : (in_array($channel, $allowed, true) ? $channel : $allowed[0]),
                 contact: $contact === '' ? null : $contact,
             );
         } catch (InvalidArgumentException) {

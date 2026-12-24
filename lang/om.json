@@ -885,5 +885,7 @@
     "track.closure.withdrawn": "",
     "track.closure.no_response": "",
     "site.test_banner": "",
-    "home.rights_go": ""
+    "home.rights_go": "",
+    "account.sign_in.sms_off": "",
+    "api.sms_off": ""
 }
