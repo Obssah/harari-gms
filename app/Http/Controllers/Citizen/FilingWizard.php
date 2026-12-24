@@ -35,6 +35,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
@@ -117,12 +118,17 @@ final class FilingWizard
             'mode' => ['required', Rule::in($modes)],
             'name' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX, 'required_if:mode,confidential'],
             'represented' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
-            'contact_channel' => ['nullable', Rule::in($channels->contactChannels())],
+            'contact_channel' => ['nullable', Rule::in(['sms', 'email'])],
             'contact' => ['nullable', 'string', 'max:254'],
         ], [
             'name.required_if' => __('filing.how.name_needed'),
             'mode.in' => __('filing.how.signed_out'),
         ]);
+
+        // No SMS for updates while an administrator has paused it (D16; issue #1108).
+        if ($channels->refuses($input['contact_channel'] ?? null)) {
+            throw ValidationException::withMessages(['contact_channel' => [__('api.sms_off')]]);
+        }
 
         $draft = ['mode' => $input['mode']];
         if ($input['mode'] === 'confidential') {

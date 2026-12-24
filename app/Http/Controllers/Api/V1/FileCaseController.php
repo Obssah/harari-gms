@@ -68,13 +68,18 @@ final class FileCaseController
             'confidential' => ['sometimes', 'array:name,represented_person,contact_channel,contact'],
             'confidential.name' => ['required_with:confidential', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
             'confidential.represented_person' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
-            'confidential.contact_channel' => ['nullable', Rule::in($channels->contactChannels()), 'required_with:confidential.contact'],
+            'confidential.contact_channel' => ['nullable', Rule::in(['sms', 'email']), 'required_with:confidential.contact'],
             'confidential.contact' => ['nullable', 'string', 'max:254', 'required_with:confidential.contact_channel'],
             'party' => ['sometimes', 'nullable', 'array:office_id,official_id,hint'],
             'party.office_id' => ['required_with:party', 'uuid'],
             'party.official_id' => ['nullable', 'uuid'],
             'party.hint' => ['nullable', 'string', 'max:'.FilingParty::HINT_MAX],
         ]);
+
+        // No SMS for updates while an administrator has paused it (D16; issue #1108).
+        if ($channels->refuses($input['confidential']['contact_channel'] ?? null)) {
+            throw ValidationException::withMessages(['confidential.contact_channel' => [__('api.sms_off')]]);
+        }
 
         $party = null;
         if (isset($input['party'])) {

@@ -45,6 +45,15 @@ final class CitizenChannels
         return $this->smsOpen() ? ContactAddress::CHANNELS : array_values(array_diff(ContactAddress::CHANNELS, ['sms']));
     }
 
+    /**
+     * Whether $channel is SMS while SMS is paused. Asks the database only
+     * for SMS, so a form without it is checked as before.
+     */
+    public function refuses(?string $channel): bool
+    {
+        return $channel === 'sms' && ! $this->smsOpen();
+    }
+
     /** Whether there is any way to sign in on the web: a phone code or Fayda. */
     public function signInOffered(): bool
     {

@@ -285,9 +285,14 @@ final class CaseController
         $input = $request->validate([
             'name' => ['required', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
             'represented_person' => ['nullable', 'string', 'max:'.ConfidentialIdentity::NAME_MAX],
-            'contact_channel' => ['nullable', Rule::in($channels->contactChannels()), 'required_with:contact'],
+            'contact_channel' => ['nullable', Rule::in(ContactAddress::CHANNELS), 'required_with:contact'],
             'contact' => ['nullable', 'string', 'max:254', 'required_with:contact_channel'],
         ]);
+
+        // No SMS for updates while an administrator has paused it (D16; issue #1108).
+        if ($channels->refuses($input['contact_channel'] ?? null)) {
+            throw ValidationException::withMessages(['contact_channel' => [__('api.sms_off')]]);
+        }
 
         try {
             $identity = new ConfidentialIdentity(
