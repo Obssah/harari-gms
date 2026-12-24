@@ -62,5 +62,4 @@ final class CitizenChannels
     {
         return true;
     }
-
 }
