@@ -1146,7 +1146,7 @@ body { background: linear-gradient(180deg, #F6F1E7 0%, #EEF5F1 100%); }
 .phone-stages li.now::before { border: 6px solid #F2B93B; }
 @media (min-width: 56rem) {
   .hero-art { height: 31rem; padding: 0; }
-  .hero-scene { position: absolute; inset-inline-start: -24px; bottom: 6px; width: 27rem; }
+  .hero-scene { position: absolute; inset-inline-start: -44px; bottom: 6px; width: 23.5rem; }
   .hero-phone { display: block; position: absolute; inset-inline-end: 6px; top: 6px; transform: rotate(3deg); }
   .hero p.hero-float-code { inset-inline-start: 0; top: 56px; }
   .hero p.hero-float-status { display: none; }
