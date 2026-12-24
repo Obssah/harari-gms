@@ -267,3 +267,28 @@ Figures from the local full run on Filament 5.12.6 (#1065):
   - The pinned actions moved to their current majors (#1067).
   - These replace Dependabot's #1056 to #1061, which are closed. #1060's lock also moved unrelated packages, which are left to their own updates. The action pins were checked against their tags with `git ls-remote` and taken in one change authored here.
 - **Still waiting,** as in §13: staging (Q30), the short code and aggregator (Q13, Q13a, Q281), the client's walk-through, the Harari and Afaan Oromoo texts, #47 and the tags. New questions: Q298 and Q299, each with a working assumption.
+
+## 15. Since §14 (2026-12-23 and 24)
+Figures from CI on `main` at 104fdaa (#1086):
+
+| Measure | Figure |
+|---|---|
+| Tests (CI count) | 4,928 |
+| Migrations | 199 |
+
+- **Merged (#1078): staging on the shared cPanel account, for now (ADR-0039, which supersedes ADR-0024 in part; Q30 stays open).**
+  - The host's PostgreSQL 13 cannot hold the schema, so the account runs its own PostgreSQL 18 and Valkey on Unix sockets only, from `scripts/deploy/cpanel/stack.sh`. Cron stands in for the systemd units, through `run.sh` and `gms.cron`.
+  - After each switch, `after-switch.sh` writes the two docroots. They get basic auth, HTTPS only, PHP only through `index.php`, and no dotfiles. The citizen site has no client address or user agent before Laravel starts (`server-vars.php`).
+  - The host has no `/dev/fd`, so `release.sh` no longer uses process substitution. A test keeps it out of the deploy scripts.
+  - Deployed by hand with the same steps as the workflow until the `staging` environment exists. The smoke test passes all 14 checks.
+- **Then merged (#1080 to #1086):**
+  - `league/commonmark` 2.11.1 for the advisory of 23 December. The `openspout` advisory has no fix that Filament allows yet. It is ignored in `composer audit`, with the reason recorded, until #1079 closes (#1080).
+  - The `failed_jobs` table the queue writes to, open only to the worker. Failed jobs are pruned after 7 days (Q300) (#1082).
+  - Laravel 13.49, laravel-health 1.43, php-jwt 7.3.1, Pint 1.33 and Collision 8.10. `setup-php` is pinned to a commit. These replace Dependabot's #1071 to #1076 (#1084).
+  - The health check for an optimized app now looks at the config cache only. The worker has no route cache by design (#1086).
+- **Staging, 24 December:** the database was rebuilt empty, with a dump kept, so the first administrator could be made with real details. Synthetic data only, as before.
+  - The host stops Valkey after about 2 h 40 min of running, every time; PostgreSQL is not touched. The watchdog starts Valkey again within a minute and its append-only file keeps the data. Each stop shows as a few errors on the health page and may sign out a staff session.
+- **Still waiting,** as in §14, plus two staging steps:
+  - DNS records for `gms` and `gms-staff`, not proxied;
+  - the GitHub `staging` environment, which needs the repository owner.
+  - New question: Q300, with a working assumption.
