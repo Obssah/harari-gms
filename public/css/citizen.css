@@ -1810,6 +1810,26 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
 }
 
 /*
+ * The account's email address and a forgotten password (issue #1135): the
+ * link under the sign-in form, the address on the account page with a
+ * chip that says in words whether it is confirmed, and the note under the
+ * code form. The chip's colour only repeats what its text says.
+ * ------------------------------------------------------------------ */
+.auth-forgot { margin: 0 0 var(--s3); font-weight: 600; }
+.auth-note { margin: var(--s4) 0 0; }
+.email-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s3); }
+.email-row b { overflow-wrap: anywhere; font-size: var(--fs-lg); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 12px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 700; }
+.chip::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.chip-ok { color: var(--green-700); background: var(--green-100); }
+.chip-wait { color: var(--gold-800); background: var(--gold-100); }
+.account-email.account-card .button { margin: 0; }
+.account-email.account-card > p:last-child { margin-bottom: 0; }
+@media (forced-colors: active) {
+  .chip { border: 1px solid CanvasText; }
+}
+
+/*
  * Paper (issue #918). Paper is white whatever the screen setting, and a
  * browser prints no backgrounds, so print takes the light colours and black
  * text, after the dark and "more contrast" blocks above. What the script adds

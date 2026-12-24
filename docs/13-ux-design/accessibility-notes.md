@@ -84,3 +84,13 @@
 - **Reduced motion:** the marks change without the short scale.
 - **Checked in a browser** on the filing steps at 390 px and 1100 px, in each state (rest, chosen, error); the automated axe run on the Laravel pages is still to do with the rest of #1036.
 
+
+## Forgotten password and email confirmation (issue #1135, 25 Dec 2026)
+
+- **Three short forms, one thing each:** the number or address; the code and the new password; the code that confirms an address. Each field has a visible label; the hints are tied to their fields with `aria-describedby`.
+- **Errors (3.3.1, 3.3.3):** one message in words at the top of the form with `role="alert"`, and the field it is about carries `aria-invalid`. Nothing typed is put back (a security choice), so each form is short enough to fill again.
+- **The code field** takes the code from the phone's keyboard suggestion (`autocomplete="one-time-code"`, `inputmode="numeric"`); the password field has the site's show and hide button.
+- **Not by colour alone (1.4.1):** "Confirmed" and "Not confirmed" are words in a chip; the colour only repeats them. Green on the green tint and brown on the gold tint are above 4.5:1 in light and dark (the same pairs as the notices).
+- **Timing (2.2.1):** a code works for 15 minutes, a security limit the page states; when it is over the page says so and offers a new code, and nothing else is lost.
+- **Language:** all four files hold the new keys; Afaan Oromoo and Harari are empty until the translators supply them and fall back as usual.
+- **Still to do:** a browser check with a screen reader, with the rest of #1036.

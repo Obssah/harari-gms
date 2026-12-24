@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Citizen;
 
+use App\Actions\Citizen\AccountEmail;
 use App\Actions\Citizen\AccountRegistration;
 use App\Actions\Citizen\AccountSessions;
 use App\Actions\Citizen\ProofOfWork;
 use App\Domain\Identity\AccountLimitReached;
 use App\Domain\Identity\InvalidAccountField;
+use App\Domain\Identity\MailCodeLimitReached;
+use App\Domain\Identity\NotSignedIn;
+use App\Domain\Messaging\ChannelPaused;
 use App\Rules\CitizenPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +21,9 @@ use InvalidArgumentException;
  * Create a citizen account on the web (ADR-0046; issue #1118; Q302): a
  * name, a phone number and a password, and an email address if the
  * citizen gives one. No SMS code is asked while SMS is not connected.
+ * With an address, a code to confirm it is sent at once and the citizen
+ * is taken to the form for it (issue #1135); they may leave that for
+ * later, and the account works without it.
  *
  * Only the name is put back into the form after a refusal. The number,
  * the address and the password are never put back, kept in the session or
@@ -44,8 +51,8 @@ final class CitizenRegistration
         ]);
     }
 
-    /** POST /{locale}/account/create: the account, signed in at once. */
-    public function send(Request $request, AccountRegistration $accounts, ProofOfWork $proofOfWork): RedirectResponse
+    /** POST /{locale}/account/create: the account, signed in at once; with an address, on to the code that confirms it. */
+    public function send(Request $request, AccountRegistration $accounts, ProofOfWork $proofOfWork, AccountEmail $emails): RedirectResponse
     {
         $name = trim($request->string('name')->toString());
         $phone = trim($request->string('phone')->toString());
@@ -88,6 +95,20 @@ final class CitizenRegistration
 
         $request->session()->regenerate();
         $request->session()->put(SignedInAccount::SESSION, ['token' => $session->token, 'expires_at' => $session->expiresAt->getTimestamp()]);
+
+        if ($email !== '') {
+            // The account is made either way; a code can be asked for again from the account page.
+            try {
+                $mail = $emails->sendCode($session->token, app()->getLocale());
+            } catch (ChannelPaused|MailCodeLimitReached|NotSignedIn) {
+                $mail = null;
+            }
+            if ($mail !== null) {
+                AccountEmailPage::hold($request, $mail);
+
+                return redirect()->route('citizen.account.email')->with(self::MADE, true);
+            }
+        }
 
         return redirect()->route('citizen.account')->with(self::MADE, true);
     }

@@ -21,8 +21,10 @@ use App\Http\Controllers\Api\V1\StatisticsController;
 use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Api\V1\WalkInController;
 use App\Http\Controllers\Citizen\AccountDetailsPage;
+use App\Http\Controllers\Citizen\AccountEmailPage;
 use App\Http\Controllers\Citizen\AppManifest;
 use App\Http\Controllers\Citizen\CitizenFaydaSignIn;
+use App\Http\Controllers\Citizen\CitizenPasswordReset;
 use App\Http\Controllers\Citizen\CitizenRegistration;
 use App\Http\Controllers\Citizen\CitizenSignIn;
 use App\Http\Controllers\Citizen\DeskDisplayEnrol;
@@ -180,6 +182,11 @@ Route::prefix('{locale}')
             Route::post('sign-in/password', [CitizenSignIn::class, 'password'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.password');
             Route::get('account/create', [CitizenRegistration::class, 'form'])->name('citizen.account.create');
             Route::post('account/create', [CitizenRegistration::class, 'send'])->middleware('throttle:citizen-sign-in')->name('citizen.account.create.send');
+            // A forgotten password: a code to the account's confirmed email address, then a new password (ADR-0046; issue #1135).
+            Route::get('forgot-password', [CitizenPasswordReset::class, 'form'])->name('citizen.password.forgot');
+            Route::post('forgot-password', [CitizenPasswordReset::class, 'start'])->middleware('throttle:citizen-sign-in')->name('citizen.password.start');
+            Route::get('forgot-password/code', [CitizenPasswordReset::class, 'code'])->name('citizen.password.code');
+            Route::post('forgot-password/code', [CitizenPasswordReset::class, 'finish'])->middleware('throttle:citizen-sign-in')->name('citizen.password.finish');
             Route::get('sign-in/code', [CitizenSignIn::class, 'code'])->name('citizen.sign-in.code');
             Route::post('sign-in/code', [CitizenSignIn::class, 'verify'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.verify');
             // Sign in with Fayda on the web (issue #888; Q259): the flow, then the way to the Fayda site.
@@ -191,6 +198,10 @@ Route::prefix('{locale}')
             // The account's name and its sign-ins (issue #890; Q260).
             Route::get('account/details', AccountDetailsPage::class)->name('citizen.account.details');
             Route::post('account/name', [AccountDetailsPage::class, 'name'])->name('citizen.account.name');
+            // The code that confirms the account's email address (ADR-0046; issue #1135).
+            Route::post('account/email/code', [AccountEmailPage::class, 'send'])->middleware('throttle:citizen-sign-in')->name('citizen.account.email.send');
+            Route::get('account/email', [AccountEmailPage::class, 'code'])->name('citizen.account.email');
+            Route::post('account/email', [AccountEmailPage::class, 'confirm'])->middleware('throttle:citizen-sign-in')->name('citizen.account.email.confirm');
             Route::post('account/sign-ins/{signIn}/end', [AccountDetailsPage::class, 'end'])->whereUuid('signIn')->name('citizen.account.sign-ins.end');
             Route::get('track/case', TrackedCasePage::class)->name('citizen.track.case');
             Route::post('track/leave', LeaveTrackedCase::class)->name('citizen.track.leave');

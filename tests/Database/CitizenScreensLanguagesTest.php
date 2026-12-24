@@ -99,6 +99,7 @@ it('shows every public screen in each language with no key', function (string $p
     'how to file A05' => ['/file/online', 200],
     'track A16' => ['/track', 200],
     'sign in' => ['/sign-in', 200],
+    'forgot password' => ['/forgot-password', 200],
     'rights A27' => ['/rights', 200],
     'walk-in A29' => ['/walk-in', 200],
     'offline A30' => ['/offline', 200],

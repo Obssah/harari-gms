@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 /** The citizen routes that show or take a receipt, a PIN, a draft or an account. */
 function cnsPrivateRoutes(): array
 {
-    $private = ['citizen.filing.', 'citizen.track', 'citizen.sign-in', 'citizen.sign-out', 'citizen.account', 'citizen.fayda.'];
+    $private = ['citizen.filing.', 'citizen.track', 'citizen.sign-in', 'citizen.sign-out', 'citizen.account', 'citizen.password.', 'citizen.fayda.'];
 
     return array_values(array_filter(
         iterator_to_array(Route::getRoutes()),
@@ -30,7 +30,7 @@ it('runs NoStore on every citizen route behind the receipt, the PIN or a sign-in
     $routes = cnsPrivateRoutes();
     $names = array_map(fn (RoutingRoute $route): string => (string) $route->getName(), $routes);
 
-    expect($names)->toContain('citizen.filing.receipt', 'citizen.filing.sheet', 'citizen.track', 'citizen.track.open', 'citizen.track.case', 'citizen.account', 'citizen.fayda.return');
+    expect($names)->toContain('citizen.filing.receipt', 'citizen.filing.sheet', 'citizen.track', 'citizen.track.open', 'citizen.track.case', 'citizen.account', 'citizen.account.email', 'citizen.password.forgot', 'citizen.password.code', 'citizen.fayda.return');
 
     $without = array_filter($routes, fn (RoutingRoute $route): bool => ! in_array(NoStore::class, $route->gatherMiddleware(), true));
     expect(array_map(fn (RoutingRoute $route): string => (string) $route->getName(), array_values($without)))->toBe([]);

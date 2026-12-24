@@ -288,3 +288,13 @@ Added 2026-12-25, before the feature is switched on.
 - **Who processes it:** the mail server named in §7 of notifications.md. On staging that is the hosting account's own mail service, and testers type their own addresses (obssa, 2026-12-24).
 - **Risks to people, and the answers** (threat model §16): someone with a person's mailbox could reset their password (a reset needs an address the person confirmed; it ends every sign-in and sends a notice); someone could make the site send codes to a person (3 an hour and 10 a day for one address); the reset could tell who has an account (it answers the same for everyone).
 - **⚠ needs legal confirmation:** nothing new beyond LQ-01.
+
+## 14. The pages for the account's e-mail codes (issue #1135; ADR-0046)
+
+Added 2026-12-25, before the feature is switched on.
+
+- **What is new about a person:** nothing is collected or kept that §12 and §13 did not name.
+- **What is shown:** the account page and the code form show the account's own address to its signed-in holder with all but the first character and the domain hidden ("f•••@example.org"). The whole address is never put in a page, the session or a log.
+- **What the browser's session holds:** the id of the mail and the time its code ends. Not the number, the address, the code or the password.
+- **Risks to people, and the answers** (threat model §18): the reset page could tell who has an account (it answers the same for every number and address); somebody else at the same computer could read what was typed (nothing typed is put back, and the pages are not stored).
+- **⚠ needs legal confirmation:** nothing new beyond LQ-01.

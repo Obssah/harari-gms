@@ -44,10 +44,10 @@ function wapAccounts(): int
     return $count;
 }
 
-/** Makes the account on the web, then signs out. */
+/** Makes the account on the web, then signs out. With an address, sign-up leads on to the code that confirms it (issue #1135). */
 function wapMadeAndSignedOut(array $changed = []): void
 {
-    test()->post('/en/account/create', wapTyped($changed))->assertRedirect(route('citizen.account'));
+    test()->post('/en/account/create', wapTyped($changed))->assertRedirect(route(($changed['email'] ?? '') === '' ? 'citizen.account' : 'citizen.account.email'));
     test()->post('/en/sign-out')->assertRedirect(route('citizen.sign-in'));
 }
 
@@ -70,7 +70,7 @@ it('shows the create-account form, empty, with the warning about no email addres
 });
 
 it('makes the account, signs in at once, and says so once', function () {
-    $this->post('/en/account/create', wapTyped(['email' => WAP_EMAIL]))->assertRedirect(route('citizen.account'));
+    $this->post('/en/account/create', wapTyped(['email' => WAP_EMAIL]))->assertRedirect(route('citizen.account.email'));
 
     $held = session(SignedInAccount::SESSION);
     expect(array_keys($held))->toBe(['token', 'expires_at'])

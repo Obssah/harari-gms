@@ -34,6 +34,7 @@
                 @endif
                 <button class="button" type="submit" data-checking="{{ __('track.checking') }}">{{ __('account.sign_in.sign_in') }}</button>
             </form>
+            <p class="auth-again auth-forgot"><a href="{{ route('citizen.password.forgot') }}" data-account="to-forgot">{{ __('account.forgot.link') }}</a></p>
             <p class="auth-again">{{ __('account.sign_in.no_account') }} <a href="{{ route('citizen.account.create') }}" data-account="to-create">{{ __('site.create_account') }}</a></p>
             @if ($smsOpen)
                 {{-- The older way in stays while SMS is open on the Channels page (D16; issue #1108): a code to the number. --}}

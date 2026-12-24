@@ -36,6 +36,33 @@
                 @endif
             </form>
         </div>
+        {{-- The account's email address, its name part hidden, and whether it is confirmed (ADR-0046; issue #1135). --}}
+        <div class="account-email account-card" id="email" data-account="email">
+            <div class="kind-head">
+                <span class="kind-icon"><x-citizen.icon name="chat" /></span>
+                <h2>{{ __('account.email.title') }}</h2>
+            </div>
+            <p class="hint">{{ __('account.email.hint') }}</p>
+            @error('email')
+                <p class="notice notice-danger" role="alert" data-account="email-error">{{ $message }}</p>
+            @enderror
+            @if ($email === null)
+                <p data-account="no-email">{{ __('account.email.none') }}</p>
+            @elseif ($emailConfirmed)
+                <p class="email-row"><b data-account="address">{{ $email }}</b> <span class="chip chip-ok" data-account="email-state">{{ __('account.email.confirmed_chip') }}</span></p>
+            @else
+                <p class="email-row"><b data-account="address">{{ $email }}</b> <span class="chip chip-wait" data-account="email-state">{{ __('account.email.unconfirmed_chip') }}</span></p>
+                <p>{{ __('account.email.unconfirmed') }}</p>
+                @if ($emailOpen)
+                    <form class="form" method="post" action="{{ route('citizen.account.email.send') }}" data-account="email-form">
+                        @csrf
+                        <button class="button" type="submit">{{ __('account.email.send') }}</button>
+                    </form>
+                @else
+                    <p class="notice notice-warn" data-account="email-off">{{ __('account.email.off') }}</p>
+                @endif
+            @endif
+        </div>
         <div class="sign-ins account-card" id="sign-ins" data-account="sign-ins">
             <div class="kind-head">
                 <span class="kind-icon"><x-citizen.icon name="lock" /></span>

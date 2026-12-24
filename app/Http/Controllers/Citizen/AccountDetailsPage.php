@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Citizen;
 
+use App\Actions\Citizen\AccountEmail;
 use App\Actions\Citizen\AccountName;
 use App\Actions\Citizen\AccountSessions;
+use App\Actions\Citizen\CitizenChannels;
 use App\Domain\Identity\AccountSessionRow;
 use App\Domain\Identity\NotSignedIn;
 use App\Support\Calendar\EthiopianCalendar;
@@ -21,6 +23,9 @@ use InvalidArgumentException;
  *
  * - the name on the account, which the officers assigned to a grievance
  *   filed under it see (Q150), to set, change or clear;
+ * - the account's email address with its name part hidden, whether it is
+ *   confirmed, and a button to send the code that confirms it (ADR-0046;
+ *   issue #1135);
  * - the account's live sign-ins, this browser's marked, each other one
  *   with a button to end it, for a phone that was lost or shared.
  *
@@ -33,7 +38,7 @@ final class AccountDetailsPage
     public const NAME_MAX = 100;
 
     /** GET /{locale}/account/details */
-    public function __invoke(Request $request, AccountSessions $sessions, AccountName $names, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, AccountSessions $sessions, AccountName $names, AccountEmail $emails, CitizenChannels $channels, LetterComposer $composer): Response|RedirectResponse
     {
         $token = SignedInAccount::token($request, $sessions);
         if ($token === null) {
@@ -42,6 +47,7 @@ final class AccountDetailsPage
 
         try {
             $name = $names->show($token);
+            $email = $emails->show($token);
         } catch (NotSignedIn) {
             return redirect()->route('citizen.sign-in');
         }
@@ -51,6 +57,9 @@ final class AccountDetailsPage
 
         return response()->view('citizen.account.details', [
             'name' => $name,
+            'email' => $email['email'] === null ? null : AccountEmailPage::masked($email['email']),
+            'emailConfirmed' => $email['confirmed'],
+            'emailOpen' => $channels->emailOpen(),
             'signIns' => array_map(fn (AccountSessionRow $row): array => [
                 'id' => $row->sessionId,
                 'started' => $day($row->createdAt),

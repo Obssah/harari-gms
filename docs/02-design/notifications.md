@@ -280,3 +280,12 @@ Added 2026-12-25. This is what §14 said part 2 would add.
 - **Quiet hours and discreet mode do not apply:** the citizen just asked, as for an OTP (§9). The notice of a changed password is a security notice and goes at once.
 - **Texts** come from the language files (`mail.account.confirm.*`, `mail.account.reset.*`, `mail.account.changed.*`), in the language the citizen was using, down the usual fallback. They are not D08 templates yet: an administrator cannot edit them on the staff site (Q303).
 - **Nothing about a grievance** is in any of them, and nothing is kept of the text once sent.
+
+### 15.1 Where a citizen asks for these mails (issue #1135)
+
+Added 2026-12-25.
+
+- **The code that confirms an address** is asked for at sign-up, when the citizen gave an address, and again from "Your name and sign-ins" with the button "Send me a code to confirm it". The page shows the address with its name part hidden.
+- **The password reset code** is asked for from "Forgot your password?" under the sign-in form, with the account's phone number or its confirmed address.
+- **While e-mail is paused** neither is offered: the reset page and the account page say so, and no mail is queued.
+- **What the pages promise:** "it works for 15 minutes" and "a code takes 5 tries", as the database holds them (§15). They tell the citizen to look in the spam folder.

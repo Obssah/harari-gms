@@ -674,3 +674,22 @@ Added 2026-12-25. §14 left two things for part 2: confirming an email address, 
 - **TM-17.5, a person in a picture.** Only pictures with no recognisable face are used (rule 2 of the credits notes).
 - **TM-17.6, weight.** The hero picture is under 150 KB and is the one image asked for with high priority; the others load when they are reached. The page works without any of them.
 
+
+## 18. The pages for a citizen account's e-mail codes (issue #1135; ADR-0046)
+
+Added 2026-12-25. §16 built the codes; this section adds the pages a citizen uses them on: "Forgot your password?" (two forms), the form for the code that confirms an address, and the address on the account page. No new way in, no new key, no new table.
+
+| ID | S/T/R/I/D/E | Threat | Controls | Residual | Test |
+|---|---|---|---|---|---|
+| TM-18.1 | I | **Enumeration on the reset pages:** the page tells whether a number or an address has an account, or has a confirmed address | Every input leads to the same code form with the same words ("if that account has a confirmed email address…"); a wrong, old or never-sent code gets one answer; the first form holds a standing note that an account without a confirmed address gets no code, shown to everyone | Low (the timing difference of TM-16.3 stays) | `PasswordResetPagesTest` "answers the same when no code was sent" |
+| TM-18.2 | I | The number, the address, the code or the password is kept by the browser, the session or a shared computer | None of them is put back into a form after a refusal; the session holds only the mail's id and when its code ends; every page of the flow is sent with `no-store` (`NoStore`); the code and password fields carry `autocomplete="one-time-code"` and `new-password` | Low | "sets a new password with the code from the email…", "asks again for a wrong code…"; `AccountEmailPagesTest` "takes a new account with an address on to the code form…"; `CitizenNoStoreRoutesTest` |
+| TM-18.3 | I | **The address is read over a shoulder or from a screenshot** of the account page | The pages show the address with all but its first character and its domain hidden, and only to its signed-in holder; the whole address is never in a page | Low: the domain is shown so that the holder can tell two addresses apart | "takes a new account…", "hides all of an address but its first character and its domain" |
+| TM-18.4 | S | Guessing codes through the forms | The database counts (TM-16.1); the posts are under the sign-in limit; the first reset form is under the proof-of-work check when it is on; a code that is not 6 digits is refused before the database and does not use a try | Low | "asks for the proof-of-work check when it is on…", "counts a wrong code, does not count one that is not six digits…" |
+| TM-18.5 | S | **Session fixation across the reset:** a session that an attacker planted lives on after the new password | The session id changes when the reset is done, and the visitor is not signed in by the reset: they sign in with the new password. Every other sign-in of the account has ended (TM-16.2) | Low | "sets a new password with the code from the email, and ends every sign-in" |
+| TM-18.6 | D | Someone signed in makes the site send codes to the account's own address over and over | The limits of TM-16.4; the page says when no more codes can go for now | Low | "says when no more codes can go to the address for now" |
+| TM-18.7 | S | Cross-site request forgery on the new posts | They are ordinary posts of the citizen site with its CSRF token; a forged "send me a code" could at most send the holder one of their 3 codes an hour | Low | none of its own: the framework's check, on for every post of the citizen site |
+
+- **Sign-up with an address** sends the first code at once and shows the form for it. "Do this later" is allowed: the account works, and the address opens nothing until it is confirmed (§14).
+- **Paused e-mail** (D16): the reset page shows no form and says why; the account page shows no "send me a code" button; sign-up still makes the account.
+- **Open-redirects:** none of the new pages takes an address to go to from the request.
+- **Not yet built** (part 2c): changing the password or the address while signed in, adding an address to an account that has none, and the same steps in the API.
