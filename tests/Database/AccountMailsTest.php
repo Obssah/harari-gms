@@ -175,7 +175,7 @@ it('queues a code to the account\'s own address, sends it once, and confirms the
         ->and($sent[0]->discreet)->toBeFalse()
         ->and($sent[0]->reference)->not->toBe($mail)
         ->and($sent[0]->subject)->toBe('Confirm your email address for Harari GMS')
-        ->and($sent[0]->text)->toBe("Your code to confirm this email address for your Harari Grievance Management System account: {$code}\n\nIt works for 15 minutes. Never share it. No one from the office will ask you for it.\n\nIf you did not make an account, ignore this e-mail.")
+        ->and($sent[0]->text)->toBe("Your code to confirm this email address for your Harari Public Grievance Portal account: {$code}\n\nIt works for 15 minutes. Never share it. No one from the office will ask you for it.\n\nIf you did not make an account, ignore this e-mail.")
         ->and($row->sent_at)->not->toBeNull()
         ->and([$row->wrapped_dek, $row->code_enc, $row->claimed_at, $row->given_up_at, $row->used_at])->toBe([null, null, null, null, null])
         ->and(acmSend())->toBe(['claimed' => 0, 'sent' => 0, 'failed' => 0, 'skipped' => 0])
@@ -312,7 +312,7 @@ it('resets a forgotten password with a code sent to the confirmed address', func
 
     expect(end($sent)->to)->toBe(ACM_EMAIL)
         ->and(end($sent)->subject)->toBe('Your Harari GMS password reset code')
-        ->and(end($sent)->text)->toBe("Your code to choose a new password for your Harari Grievance Management System account: {$code}\n\nIt works for 15 minutes. Never share it. No one from the office will ask you for it.\n\nIf you did not ask for this, ignore this e-mail. Your password stays as it is.")
+        ->and(end($sent)->text)->toBe("Your code to choose a new password for your Harari Public Grievance Portal account: {$code}\n\nIt works for 15 minutes. Never share it. No one from the office will ask you for it.\n\nIf you did not ask for this, ignore this e-mail. Your password stays as it is.")
         ->and($reset->finish($mail, $code, ACM_NEW_WORDS))->toBeTrue()
         ->and(app(AccountSessions::class)->check($session->token))->toBeNull()
         ->and(app(PasswordSignIn::class)->signIn(ACM_PHONE, ACM_WORDS))->toBeNull()
@@ -329,7 +329,7 @@ it('resets a forgotten password with a code sent to the confirmed address', func
     $sent = acmGateway()->sent;
     expect(end($sent)->to)->toBe(ACM_EMAIL)
         ->and(end($sent)->subject)->toBe('Your Harari GMS password was changed')
-        ->and(end($sent)->text)->toStartWith('The password of your Harari Grievance Management System account was just changed')
+        ->and(end($sent)->text)->toStartWith('The password of your Harari Public Grievance Portal account was just changed')
         ->and(end($sent)->text)->not->toContain($code)
         ->and(acmMail($notice->id)->sent_at)->not->toBeNull();
 });
@@ -457,7 +457,7 @@ it('writes the mail in the language it was asked in, down the usual fallback', f
         'ለሐረሪ GMS የኢሜይል አድራሻዎን ያረጋግጡ',
         'ለሐረሪ GMS የኢሜይል አድራሻዎን ያረጋግጡ',
         'Confirm your email address for Harari GMS',
-    ])->and(acmGateway()->sent[0]->text)->toStartWith('ለሐረሪ የቅሬታ አስተዳደር ሥርዓት መለያዎ');
+    ])->and(acmGateway()->sent[0]->text)->toStartWith('ለሐረሪ የሕዝብ ቅሬታ ማቅረቢያ መድረክ መለያዎ');
 });
 
 it('gives up a mail that could not be sent, or was not sent in its 15 minutes', function () {
