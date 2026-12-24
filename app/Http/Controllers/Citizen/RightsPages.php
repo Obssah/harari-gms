@@ -33,7 +33,6 @@ final class RightsPages
             return response()->view('citizen.page', ['page' => null, 'pages' => $list], 404);
         }
 
-
         return response()->view('citizen.page', [
             'page' => $found + [
                 'blocks' => PageBlocks::parse($found['body']),
