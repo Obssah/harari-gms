@@ -512,7 +512,7 @@
     "filing.receipt.pin_hint": "Your PIN is not shown here or anywhere else. Keep it apart from the receipt code.",
     "filing.receipt.pdf": "Download the receipt (PDF)",
     "filing.receipt.next": "What happens next",
-    "filing.receipt.next_text": "An officer reads the grievance and routes it to the office that should answer. You can see where it stands at any time with the receipt code and PIN.",
+    "filing.receipt.next_text": "An officer reads your grievance and sends it to the office that must answer. You can see where it stands at any time with the receipt code and PIN.",
     "filing.receipt.see": "See your grievance now",
     "filing.receipt.done": "I have saved the receipt code",
     "filing.step.where": "Where and when",
@@ -899,5 +899,7 @@
     "filing.step_of": "Step :n of :total",
     "filing.send.title": "Choose a PIN and send",
     "filing.check.continue": "Continue to the last step",
-    "filing.where.careful": "A kebele or an exact day can narrow down who you are. If you want to stay anonymous, choose only the woreda, or leave both out."
+    "filing.where.careful": "A kebele or an exact day can narrow down who you are. If you want to stay anonymous, choose only the woreda, or leave both out.",
+    "filing.receipt.keep": "Write it down or download it now. With your PIN, it is the only way back to your grievance. This page shows the code for :minutes minutes.",
+    "filing.receipt.messages": "Messages from us"
 }

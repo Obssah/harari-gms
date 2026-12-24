@@ -1,10 +1,8 @@
 {{-- Screens A16 and A16b: open a grievance with its receipt code and PIN (issue #846; Q238), with a link to sign in for a grievance filed with a phone number (A05; issue #884). Neither is ever put back into the form. --}}
 <x-citizen.layout :title="__('track.title')" :band="true">
     <div class="wrap narrow">
-        <span class="card-icon"><x-citizen.icon name="lock" /></span>
         <h1>{{ __('track.title') }}</h1>
         <p>{{ __('track.lead') }}</p>
-        <p class="hint" data-track="sign-in">{{ __('track.sign_in_hint') }} <a href="{{ route('citizen.sign-in') }}">{{ __('track.sign_in_link') }}</a></p>
         @if ($errors->any())
             <div @class(['notice', 'notice-danger' => ! session('citizen_track_locked'), 'notice-warn' => session('citizen_track_locked')]) role="alert" data-track="error">
                 @foreach ($errors->all() as $message)
@@ -32,12 +30,11 @@
         @if ($checkNeeded)
             <script src="{{ \App\Support\Assets::url('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
         @endif
+        {{-- After the form, as plain text (ADR-0042; audit F9): what to do without the receipt, and the way in for a grievance filed with a phone number. --}}
         <div class="track-lost">
-            <span class="track-lost-icon"><x-citizen.icon name="key" /></span>
-            <div>
-                <h2>{{ __('track.lost') }}</h2>
-                <p>{{ __('track.lost_text') }}</p>
-            </div>
+            <h2>{{ __('track.lost') }}</h2>
+            <p>{{ __('track.lost_text') }}</p>
+            <p data-track="sign-in">{{ __('track.sign_in_hint') }} <a href="{{ route('citizen.sign-in') }}">{{ __('track.sign_in_link') }}</a></p>
         </div>
     </div>
 </x-citizen.layout>

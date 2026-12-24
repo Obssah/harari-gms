@@ -155,7 +155,9 @@ it('files an anonymous grievance on the web and gives the receipt once, never th
         ->and($found[1] ?? null)->not->toBeNull()
         ->and(ReceiptCode::fromInput($found[1]))->not->toBeNull()
         ->and($html)->toContain('<code translate="no">'.$case->notice_tag.'</code>')
-        ->toContain('<dd translate="no">'.$case->reference.'</dd>')
+        // One thing to keep: the grievance number is on the PDF and the track page, not here (ADR-0042; audit F6).
+        ->not->toContain($case->reference)
+        ->toContain(e(__('filing.receipt.keep', ['minutes' => FilingWizard::RECEIPT_MINUTES], 'en')))
         ->toContain('<a href="'.url('/en/track/case').'" data-filing="add-files">'.e(__('filing.receipt.files', [], 'en')).'</a>')
         ->not->toContain(FWZ_PIN);
 
