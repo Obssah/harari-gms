@@ -150,7 +150,7 @@ it('sends no copy once the filer has left the case, or the receipt screen has cl
 
     $this->flushSession();
     $this->post('/en/file/online/receipt/copy', ['channel' => 'sms', 'contact' => '0911223344'])
-        ->assertRedirect(route('citizen.filing.how'));
+        ->assertRedirect(route('citizen.filing.what'));
     expect(rcwCopies($case))->toBe([]);
 });
 
