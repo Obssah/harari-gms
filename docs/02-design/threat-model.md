@@ -664,3 +664,13 @@ Added 2026-12-25. §14 left two things for part 2: confirming an email address, 
 - **Paused e-mail** (D16). The citizen site promises no code while an administrator has paused e-mail (`citizen.email_open`); the sender sends none.
 - **An account with no confirmed address has no reset.** Its grievances stay reachable with each receipt code and PIN; the holder of the number takes the account back with an SMS code once SMS is connected (§14). This is said at sign-up (obssa, 2026-12-24).
 - **Not yet built:** the pages (part 2b), and changing the password or the address while signed in (part 2c).
+
+## 17. Photographs on the citizen site (issue #1131; ADR-0045)
+
+- **TM-17.1, a picture file can carry more than a picture.** A photograph taken from elsewhere can hold the camera's data, a place, a thumbnail of the uncropped picture or text in a comment. `tools/photos/prepare.py` copies only the pixels into a new image and saves that, so nothing of the original file but its picture reaches the site; a test looks for the marks of metadata in every served file. The originals are not in the repository.
+- **TM-17.2, nothing is loaded from another origin.** The pictures are files of this site under `public/img/harar/`, shown with `<img>` and `<picture>`; the content security policy (`img-src 'self' data: blob:`) is unchanged, and no request goes to Wikimedia when a citizen opens a page.
+- **TM-17.3, links that leave the site.** The "Photo credits" page links each picture's licence and its page on Wikimedia Commons, because the licence asks for both. They are the citizen site's only links to another origin. Each carries `rel="noopener noreferrer"`, so the other site learns neither the page the visitor came from nor gets a handle on the window, and the page says that the links lead elsewhere. No such link is on a page that shows a citizen's case. A test holds the list of outside addresses to exactly these.
+- **TM-17.4, a wrong or withdrawn licence.** Each picture's licence was read on its own Commons page on 2026-12-25 and recorded with author and source in `docs/13-ux-design/photo-credits.md`. A Creative Commons licence is not revocable for copies already taken under it; should a file prove to have been uploaded without the right to license it, the picture is removed from `App\Support\Photos` and its folder, and the hero falls back to the teal background it already has when the picture does not load. Likelihood low, impact low.
+- **TM-17.5, a person in a picture.** Only pictures with no recognisable face are used (rule 2 of the credits notes).
+- **TM-17.6, weight.** The hero picture is under 150 KB and is the one image asked for with high priority; the others load when they are reached. The page works without any of them.
+

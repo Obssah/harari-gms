@@ -122,6 +122,7 @@
                 @if ($statisticsShown)
                     <li><a href="{{ route('citizen.statistics') }}">{{ __('site.statistics_link') }}</a></li>
                 @endif
+                <li><a href="{{ route('citizen.credits') }}">{{ __('credits.title') }}</a></li>
             </ul>
         </div>
     </footer>

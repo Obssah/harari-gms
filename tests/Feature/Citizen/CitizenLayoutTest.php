@@ -131,15 +131,16 @@ it('opens the language list from the current language\'s name, with no script', 
         ->and($html)->toContain('<span class="languages-current">'.e(Locales::nativeName('am')).'</span>');
 });
 
-it('draws the home page\'s pictures in the page, hidden from screen readers, with sample values only; the one image is the emblem (ADR-0045)', function () {
+it('draws the home page\'s pictures in the page, hidden from screen readers, with sample values only; its images are the emblem and the photographs of Harar (ADR-0045; issue #1131)', function () {
     $html = (string) $this->get('/en')->assertOk()->getContent();
 
     expect($html)->toContain('<div class="hero-art" aria-hidden="true">')
-        ->and($html)->toContain('<svg class="scene hero-scene" viewBox="0 0 480 340" aria-hidden="true" focusable="false">')
+        ->and($html)->not->toContain('hero-scene')
         ->and(substr_count($html, '<svg class="spot"'))->toBe(4)
         ->and($html)->toContain(e(__('track.reference', ['reference' => 'GMS-2019-000123'], 'en')))
-        ->and(substr_count($html, '<img'))->toBe(2)
-        ->and(substr_count($html, '<img class="mark" src="'.Assets::url('img/emblem.svg').'" width="40" height="40" alt="">'))->toBe(2);
+        ->and(substr_count($html, '<img'))->toBe(7)
+        ->and(substr_count($html, '<img class="mark" src="'.Assets::url('img/emblem.svg').'" width="40" height="40" alt="">'))->toBe(3)
+        ->and(substr_count($html, '<img src="'.url('/img/harar').'/'))->toBe(4);
 });
 
 it('states the four promises of the Gate D home page', function () {

@@ -120,6 +120,8 @@ Route::prefix('{locale}')
     ->middleware([SetLocale::class, NoIndexOutsideProduction::class])
     ->group(function (): void {
         Route::view('/', 'citizen.home')->name('citizen.home');
+        // Who took the photographs of Harar, and under which licence (ADR-0045; issue #1131).
+        Route::view('photo-credits', 'citizen.photo-credits')->name('citizen.credits');
         Route::get('letters/{code}', LetterCheckPage::class)->where('code', '[0-9A-Za-z]{1,64}')->middleware('throttle:citizen-letter-check')->name('citizen.letters.check');
         // The page a walk-in desk's citizen display keeps open (issue #623; ADR-0030).
         Route::get('desk-display', DeskDisplayPage::class)->middleware('throttle:citizen-desk-display')->name('citizen.desk-display');

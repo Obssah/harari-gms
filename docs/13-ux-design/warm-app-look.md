@@ -70,3 +70,16 @@ The mockups are on the design canvas (page "Chosen: A + C"); the generator that 
 - **A menu below 76rem.** One teal button, "Menu" with three lines that turn into a cross. It opens a white panel under the bar: the three tasks as rows with an icon tile (teal, gold, coral), then Sign in and Create account side by side. It is a `<details>` element and works with no script; a tap outside lands on the button's backdrop and closes it; with the script, Escape closes it too.
 - **On a phone** the language button shows only the globe, the menu button only its icon, and under 24rem the region line of the wordmark is hidden from view (it stays for screen readers).
 - The strip with "Sign in" and "Create account" under the bar is gone: both are in the menu.
+
+## The home page after #1131 (2026-12-25)
+
+obssa asked for a home page that moves the visitor and shows what makes Harar its own, and on 2026-12-25 said to build it without waiting for a pick between the two mockups. Mockup A (the photograph hero) was built, because the answer on pictures was "real photos plus drawings". Mockup B (the drawn gate in front of a soft photograph) stays on the design canvas; the drawn scene's component (`components/citizen/scene.blade.php`) stays in the repository, unused, in case it is chosen later.
+
+- **Hero.** The wall of Harar Jugol lies behind the hero under the site's teal. On a wide screen it fills the hero and the words stand on its darker side; on a phone it is a band under the words. The headline is "Justice begins when you are heard." with the last word in gold; the line above it names the President's Office. Under the two actions is a way in for someone with an account. The phone picture and the receipt code stay beside the words from 56rem; the drawn gate scene is no longer shown.
+- **The plain statement of what the site is for** ("Report a problem with a public office, safely.") is now the page's title, and the lead under the headline still says it in full.
+- **Harar band.** A dark band across the page between "How it works" and the promises: three photographs (a gate, a traditional house, the wall), the heading "A walled city with open gates", four figures from UNESCO's World Heritage List (5 historic gates, 82 mosques, 102 shrines, 2006), and "What this portal stands for": peace, fairness, an open gate, after the dove, the scales and the gate the emblem shows.
+- **Credits.** The author and licence stand beside the pictures, and every page footer links a "Photo credits" page. `photo-credits.md` has the list and the rules.
+- **Without the picture.** With no connection, on paper, with forced colours or when more contrast is asked for, the hero shows the teal alone. The slow settling of the picture runs only where motion is not reduced.
+- **Two new icons**, a dove and a gate, drawn in the same line style as the others.
+- No script was added; the script budget of ADR-0021 is untouched.
+

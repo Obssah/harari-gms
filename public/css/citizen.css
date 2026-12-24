@@ -1561,6 +1561,136 @@ form[aria-busy="true"] button[data-label] { cursor: progress; opacity: .8; }
 @media print { .header-links, .menu { display: none; } }
 
 /*
+ * A01 with photographs (ADR-0045; issue #1131). The wall of Harar Jugol
+ * lies behind the hero under the site's teal, so the words keep their
+ * contrast whatever the picture shows; with no picture (no connection,
+ * print, forced colours, more contrast) the teal alone remains. On a
+ * narrow screen the picture is a band under the words; on a wide one it
+ * fills the hero and the words stand on its darker side.
+ */
+.hero-photo .wrap { max-width: 78rem; padding-block: var(--s6) 17rem; }
+.hero-backdrop { position: absolute; inset: auto 0 0; height: 19.5rem; -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 60%); mask-image: linear-gradient(to bottom, transparent 0%, #000 60%); }
+.hero-backdrop img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 40% 60%; }
+.hero-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(7 63 67 / .55) 0%, rgb(7 63 67 / .18) 100%); }
+.hero-photo p.eyebrow { font-size: 0.75rem; letter-spacing: .06em; background: rgb(4 41 44 / .72); }
+:lang(am) .hero-photo p.eyebrow, :lang(har) .hero-photo p.eyebrow { font-size: var(--fs-xs); letter-spacing: 0; }
+.hero-photo h1 { max-width: 12ch; font-size: clamp(2.5rem, 1.55rem + 4vw, 4rem); line-height: 1.06; letter-spacing: -.015em; text-shadow: 0 2px 24px rgb(4 41 44 / .5); }
+:lang(am) .hero-photo h1, :lang(har) .hero-photo h1 { max-width: 14ch; font-size: clamp(2.25rem, 1.5rem + 3.2vw, 3.5rem); line-height: 1.28; letter-spacing: 0; }
+.hero-mark { color: var(--gold-500); }
+.hero-photo p.hero-lead { color: #E3F0EE; }
+.hero p.hero-account { margin: var(--s4) 0 0; font-size: var(--fs-sm); color: #E3F0EE; }
+.hero-account a, .hero-credit a, .harar-credit a { font-weight: 700; color: #FFFFFF; }
+.hero-photo .hero-art { display: none; }
+.hero p.hero-credit {
+  position: absolute; inset-inline-end: var(--s4); bottom: calc(4rem + 12px); max-width: calc(100% - 2 * var(--s4)); margin: 0; padding: 5px 12px;
+  font-size: 0.75rem; line-height: 1.4; color: #E3F0EE; background: rgb(4 41 44 / .72); border-radius: 14px;
+}
+@media (min-width: 56rem) {
+  .hero-photo .wrap { padding-block: var(--s7) calc(var(--s7) + 5rem); }
+  .hero-photo .hero-grid { grid-template-columns: minmax(0, 1fr) 18rem; gap: var(--s6); }
+  .hero-backdrop { inset: 0; height: auto; -webkit-mask-image: none; mask-image: none; }
+  .hero-backdrop img { object-position: 30% 40%; }
+  .hero-backdrop::after {
+    background:
+      radial-gradient(35rem 35rem at 100% -10%, rgb(242 185 59 / .26), transparent 62%),
+      linear-gradient(100deg, rgb(4 41 44 / .96) 0%, rgb(7 63 67 / .90) 38%, rgb(7 63 67 / .46) 68%, rgb(7 63 67 / .16) 100%);
+  }
+  .hero-photo .hero-art { display: block; height: 32rem; }
+  .hero-photo .hero-phone { inset-inline-end: 1rem; top: 0; }
+  .hero-photo p.hero-float-code { display: none; }
+  .hero-photo p.hero-float-anon { inset-inline-end: -4px; bottom: 1.5rem; max-width: none; white-space: nowrap; }
+}
+@media (min-width: 72rem) {
+  .hero-photo .hero-grid { grid-template-columns: minmax(0, 1fr) 27rem; }
+  .hero-photo .hero-phone { inset-inline-end: 2rem; }
+  .hero-photo p.hero-float-code { display: grid; inset-inline-start: -4.75rem; top: 6.5rem; }
+  .hero-photo p.hero-float-anon { inset-inline-end: 0; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 56rem) {
+  .hero-backdrop img { animation: hero-settle 22s cubic-bezier(.2, .6, .2, 1) both; }
+}
+@keyframes hero-settle { from { transform: scale(1.09); } to { transform: scale(1); } }
+
+/* A01: Harar. A dark band across the page: three photographs, what the city is known for in four figures, and what the portal stands for. */
+.harar { position: relative; overflow: hidden; margin-top: var(--s7); padding-block: var(--s7); color: #FFFFFF; background: linear-gradient(180deg, #073F43 0%, #052E31 100%); }
+.harar::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(38rem 38rem at 105% -20%, rgb(242 185 59 / .16), transparent 62%), radial-gradient(30rem 30rem at -10% 110%, rgb(46 138 140 / .35), transparent 62%);
+}
+.harar .wrap { position: relative; display: grid; gap: var(--s6); max-width: 74rem; }
+.harar-top { display: grid; gap: var(--s6); align-items: center; }
+.harar-photos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s3); }
+.harar-photo { display: block; overflow: hidden; background: #0A5257; border: 4px solid #FFFFFF; border-radius: 22px; box-shadow: 0 18px 40px rgb(0 0 0 / .34); }
+.harar-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.harar-photo-gate { grid-column: 1 / -1; aspect-ratio: 800 / 469; }
+.harar-photo-house, .harar-photo-wall { aspect-ratio: 4 / 3; }
+.harar p.harar-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 var(--s4); padding: 6px 14px;
+  font-size: var(--fs-sm); font-weight: 700; color: var(--gold-500); background: rgb(242 185 59 / .16); border-radius: var(--r-pill);
+}
+.harar-eyebrow .icon { width: 18px; height: 18px; }
+.harar h2 { margin: 0 0 var(--s4); font-size: clamp(1.75rem, 1.3rem + 1.9vw, 2.625rem); line-height: 1.15; color: #FFFFFF; }
+:lang(am) .harar h2, :lang(har) .harar h2 { line-height: 1.35; }
+.harar p.harar-text { max-width: 38rem; margin: 0; font-size: 1.125rem; line-height: 1.7; color: #D5E7E6; }
+.harar-figures { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s4); margin: 0; padding: var(--s5) 0; border-block: 1px solid rgb(255 255 255 / .16); }
+.harar-figures li { display: grid; align-content: start; gap: 6px; }
+.harar-figures b { font-size: clamp(2.25rem, 1.7rem + 2.3vw, 3.5rem); font-weight: 800; line-height: 1; color: var(--gold-500); font-variant-numeric: tabular-nums; }
+.harar-figures span { font-size: var(--fs-sm); line-height: 1.45; color: #D5E7E6; }
+.harar-values { display: grid; gap: var(--s5); padding: 22px; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .14); border-radius: 26px; }
+.harar p.harar-values-head { display: flex; align-items: center; gap: 14px; max-width: none; margin: 0; }
+.harar-values-head .mark { width: 60px; height: 60px; padding: 2px; }
+.harar-values-head > span { display: grid; gap: 2px; }
+.harar-values-head b { font-size: 1.125rem; line-height: 1.3; }
+.harar-values-head span span { font-size: var(--fs-sm); line-height: 1.45; color: #CFE6E3; }
+.harar-values ul { list-style: none; display: grid; gap: var(--s4); margin: 0; padding: 0; }
+.harar-values li { display: flex; align-items: center; gap: 12px; font-size: 1.125rem; }
+.harar-values .tile { width: 50px; height: 50px; color: var(--gold-500); background: rgb(242 185 59 / .18); }
+.harar-values .tile .icon { width: 27px; height: 27px; }
+.harar p.harar-credit { max-width: none; margin: 0; font-size: var(--fs-xs); line-height: 1.6; color: #A9C9C6; }
+@media (min-width: 40rem) {
+  .harar-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .harar-figures li + li { padding-inline-start: var(--s5); border-inline-start: 1px solid rgb(255 255 255 / .16); }
+  .harar-figures li { padding-inline-end: var(--s4); }
+  .harar-values ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 60rem) {
+  .harar { padding-block: 4.5rem; }
+  .harar-top { grid-template-columns: 31rem minmax(0, 1fr); gap: 3.5rem; }
+  .harar-photos { display: block; position: relative; height: 27rem; }
+  .harar-photo { position: absolute; aspect-ratio: auto; }
+  .harar-photo-gate { inset-inline-start: 0; top: 0; width: 27rem; height: 18.75rem; }
+  .harar-photo-house { inset-inline-end: 0; top: 9.5rem; width: 13.75rem; height: 10.5rem; transform: rotate(3deg); }
+  .harar-photo-wall { inset-inline-start: 2.25rem; bottom: 0; width: 18rem; height: 10rem; transform: rotate(-3deg); }
+  .harar-values { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); align-items: center; padding: 26px 32px; }
+}
+main.has-hero > .harar + .wrap { padding-top: 0; }
+
+/* The photo credits page: each photograph with its author, licence and source. */
+.credits { list-style: none; display: grid; gap: var(--s5); margin: 0 0 var(--s5); padding: 0; }
+.credits li { display: grid; gap: var(--s4); padding: var(--s4); background: var(--surface); border-radius: 24px; box-shadow: var(--shadow-2); }
+.credits .photo { display: block; overflow: hidden; border-radius: 16px; }
+.credits .photo img { display: block; width: 100%; height: auto; }
+.credits h2 { margin: 0 0 var(--s2); font-size: var(--fs-lg); line-height: 1.35; }
+.credits p { margin: 0 0 var(--s1); }
+.page-body p.credits-note { margin: 0 0 var(--s2); }
+@media (min-width: 48rem) { .credits li { grid-template-columns: 20rem minmax(0, 1fr); align-items: center; gap: var(--s5); padding: var(--s5); } }
+@media (prefers-color-scheme: dark) { .credits li { box-shadow: 0 0 0 1px var(--line); } }
+@media (prefers-contrast: more) {
+  .hero-backdrop { display: none; }
+  .harar p.harar-text, .harar-figures span, .harar-values-head span span, .harar p.harar-credit, .hero p.hero-account, .hero p.hero-credit { color: #FFFFFF; }
+  .credits li, .harar-values { outline: 1px solid var(--line-strong); }
+}
+@media (forced-colors: active) { .hero-backdrop { display: none; } }
+@media print {
+  .hero-backdrop, .hero-credit, .harar-photos, .harar::before, .harar .tile, .harar-values-head .mark { display: none; }
+  .harar { padding-block: var(--s4); color: #000000; background: none; }
+  .harar h2, .harar p.harar-eyebrow, .harar p.harar-text, .harar-figures b, .harar-figures span, .harar-values-head span span, .harar p.harar-credit, .harar-credit a, .hero p.hero-account, .hero-account a, .hero-mark { color: #000000; }
+  .harar p.harar-eyebrow, .harar-values { background: none; }
+  .harar-values { border-color: #000000; }
+  .credits li { box-shadow: none; border: 1px solid #000000; }
+}
+
+/*
  * Paper (issue #918). Paper is white whatever the screen setting, and a
  * browser prints no backgrounds, so print takes the light colours and black
  * text, after the dark and "more contrast" blocks above. What the script adds

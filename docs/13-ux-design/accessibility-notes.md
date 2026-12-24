@@ -63,3 +63,13 @@
 | Focus ring on dark teal (non-text) | `#F2B93B` | `#073F43` | 6.54:1 | 3.0:1 | ✅ |
 | Input border (non-text) | `#87847A` | `#FFFFFF` | 3.74:1 | 3.0:1 | ✅ |
 | Input border on page bg (non-text) | `#87847A` | `#F6F3EA` | 3.37:1 | 3.0:1 | ✅ |
+
+## Photographs on the home page (issue #1131, 25 Dec 2026)
+
+- **The hero's photograph is decoration** (`alt=""`): the words in front of it carry the page. It lies under a teal layer of at least 90% where the headline, the lead and the actions stand (white on that layer stays above 7:1 whatever the picture shows), and the credit line has its own dark plate.
+- **The three photographs of the Harar band are described** in the page's language (`photo.gate`, `photo.house`, `photo.wall-road`), and each has its width and height in the markup, so the page does not jump while they load.
+- **Reduced motion:** the picture's slow settling runs only under `prefers-reduced-motion: no-preference`.
+- **More contrast, forced colours and print:** the hero's photograph is not shown; the band's texts go to white on the dark band, and to black on paper.
+- **The figures** are a list, each number followed by what it counts, so a screen reader says "82 mosques, three from the 10th century".
+- **Links that leave the site** are only on the credits page, and a sentence there says so.
+

@@ -105,6 +105,7 @@ it('shows every public screen in each language with no key', function (string $p
     'statistics A28' => ['/statistics', 200],
     'stories A28b' => ['/stories', 200],
     'open data A28c' => ['/open-data', 200],
+    'photo credits' => ['/photo-credits', 200],
     'letter check, unknown code' => ['/letters/NOSUCHLETTER', 404],
     'not found A31' => ['/no-such-page', 404],
 ]);
