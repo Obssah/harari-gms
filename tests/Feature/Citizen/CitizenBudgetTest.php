@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Assets;
+
 /*
 | The citizen site's speed budget (ADR-0021; issue #910): at most 50 KB of
 | compressed JavaScript on the filing flow, and the page language's font
@@ -27,7 +29,7 @@ it('loads only the site\'s own scripts on a citizen page', function () {
 
     preg_match_all('/<script\b[^>]*\ssrc="([^"]+)"/', $html, $sources);
     foreach ($sources[1] as $source) {
-        expect(in_array($source, [asset('js/citizen.js'), asset('js/proof-of-work.js')], true))->toBeTrue($source);
+        expect(in_array($source, [Assets::url('js/citizen.js'), Assets::url('js/proof-of-work.js')], true))->toBeTrue($source);
     }
 });
 

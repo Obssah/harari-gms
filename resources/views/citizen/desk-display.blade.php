@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ __('desk_display.title') }} · {{ __('brand.system') }}</title>
-    <link rel="stylesheet" href="{{ asset('css/citizen.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\Assets::url('css/citizen.css') }}">
     <x-locale-meta />
 </head>
 <body class="desk-screen">

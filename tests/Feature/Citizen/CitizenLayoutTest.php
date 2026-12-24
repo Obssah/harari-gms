@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Assets;
 use App\Support\Locale\Locales;
 use Illuminate\Testing\TestResponse;
 
@@ -21,7 +22,7 @@ it('frames the home page in every language: wordmark, danger strip, skip link an
     $this->get("/{$locale}")
         ->assertOk()
         ->assertSee('<html lang="'.$locale.'">', escape: false)
-        ->assertSee('<link rel="stylesheet" href="'.asset('css/citizen.css').'">', escape: false)
+        ->assertSee('<link rel="stylesheet" href="'.Assets::url('css/citizen.css').'">', escape: false)
         ->assertSee('<a class="skip" href="#main">', escape: false)
         ->assertSee('<main id="main" data-site="citizen"', escape: false)
         ->assertSee('href="'.url("/{$locale}/emergency").'"', escape: false)
@@ -45,7 +46,7 @@ it('needs no inline style or script, so the strict citizen CSP holds', function 
     // One script, from this site: it registers the offline page's service worker (A30; issue #904).
     preg_match_all('/<script\b[^>]*>/', $html, $scripts);
     expect($scripts[0])->toHaveCount(1)
-        ->and($scripts[0][0])->toStartWith('<script src="'.asset('js/citizen.js').'" nonce="')
+        ->and($scripts[0][0])->toStartWith('<script src="'.Assets::url('js/citizen.js').'" nonce="')
         ->and($html)->not->toMatch('#<script\b[^>]*>[^<]+</script>#');
 
     expect($html)->not->toContain('<style')

@@ -3,6 +3,7 @@
 use App\Actions\Citizen\ProofOfWork;
 use App\Domain\Intake\ReceiptCode;
 use App\Http\Controllers\Citizen\FilingWizard;
+use App\Support\Assets;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -79,7 +80,7 @@ it('starts with how to be known: two choices, signing in said to come later, not
         ->toContain('data-mode="identified"')
         ->toContain('<li data-step="how" aria-current="step">')
         ->toContain('<li data-step="what" aria-current="false">')
-        ->not->toMatch('#<script(?! src="'.preg_quote(asset('js/citizen.js'), '#').'")#');
+        ->not->toMatch('#<script(?! src="'.preg_quote(Assets::url('js/citizen.js'), '#').'")#');
 
     // The later steps send the filer back to the first one they have not done.
     $this->get('/en/file/online/what')->assertRedirect('/en/file/online');
@@ -203,7 +204,7 @@ it('asks for the proof-of-work check while it is on, then files with a solved on
     expect(fwzCases())->toBe($before)
         ->and($html)->toContain('data-proof-of-work="'.url('api/v1/challenge').'"')
         ->toContain('<input type="hidden" name="altcha" value="">')
-        ->toMatch('#<script src="'.preg_quote(asset('js/proof-of-work.js'), '#').'" nonce="[A-Za-z0-9]+" defer></script>#');
+        ->toMatch('#<script src="'.preg_quote(Assets::url('js/proof-of-work.js'), '#').'" nonce="[A-Za-z0-9]+" defer></script>#');
 
     $challenge = app(ProofOfWork::class)->challenge();
     $solved = null;

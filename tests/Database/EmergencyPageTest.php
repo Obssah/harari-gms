@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Assets;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -68,7 +69,7 @@ it('keeps the language switcher on the same page in every shown language', funct
 
 it('frames the letter check page in the citizen layout too', function () {
     empGet('/am/letters/ABCDEF0123456789ABCD')->assertNotFound()
-        ->assertSee('<link rel="stylesheet" href="'.asset('css/citizen.css').'">', escape: false)
+        ->assertSee('<link rel="stylesheet" href="'.Assets::url('css/citizen.css').'">', escape: false)
         ->assertSee('<a href="'.url('/en/letters/ABCDEF0123456789ABCD').'" lang="en"', escape: false)
         ->assertSee(__('api.letter.not_found', [], 'am'));
 });

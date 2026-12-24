@@ -83,12 +83,12 @@ assets_served() {
         code="$(fetch "$base" "$path")"
         [ "$code" = "200" ] || fail "$page links $path, which returned $code"
         type="$(header content-type)"
-        case "$path:$type" in
+        case "${path%%\?*}:$type" in
             *.css:text/css*|*.js:*javascript*) ;;
             *) fail "$page links $path, served as '$type'";;
         esac
         count=$((count + 1))
-    done < <(grep -oE "(href|src)=\"$base/[^\"?#]+\.(css|js)" "$work/page" | sed -E "s#^(href|src)=\"$base##" | sort -u)
+    done < <(grep -oE "(href|src)=\"$base/[^\"?#]+\.(css|js)(\?[^\"#]*)?" "$work/page" | sed -E "s#^(href|src)=\"$base##" | sort -u)
     [ "$count" -gt 0 ] || fail "$page links no stylesheet or script of its own"
     pass "$page: its $count stylesheets and scripts are served as files"
 }

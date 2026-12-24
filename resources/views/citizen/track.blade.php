@@ -30,7 +30,7 @@
             <button class="button" type="submit" data-checking="{{ __('track.checking') }}">{{ __('track.open') }}</button>
         </form>
         @if ($checkNeeded)
-            <script src="{{ asset('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
+            <script src="{{ \App\Support\Assets::url('js/proof-of-work.js') }}" nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" defer></script>
         @endif
         <div class="track-lost">
             <span class="track-lost-icon"><x-citizen.icon name="key" /></span>
