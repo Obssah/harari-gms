@@ -2,7 +2,7 @@
 // public/js/citizen.js and public/sw.js, keep no receipt, PIN or draft on the device.
 //
 // A small server on 127.0.0.1 (a secure context, so the service worker runs) serves the real
-// scripts, stylesheet and fonts from public/, an offline page per language, and two synthetic
+// scripts, stylesheet, fonts and emblem from public/, an offline page per language, and two synthetic
 // pages shaped as the Laravel ones are: a receipt page and the track form, both sent with the
 // headers App\Http\Middleware\NoStore sends, as Symfony writes them (CitizenNoStoreRoutesTest
 // holds the two to each other). The browser then:
@@ -33,6 +33,7 @@ const FILES = {
   '/fonts/noto-sans-ethiopic-ethiopic-700-normal.woff2': 'font/woff2',
   '/fonts/noto-sans-latin-400-normal.woff2': 'font/woff2',
   '/fonts/noto-sans-latin-700-normal.woff2': 'font/woff2',
+  '/img/emblem.svg': 'image/svg+xml',
 };
 // As resources/views/components/citizen/layout.blade.php loads the script.
 const SCRIPT = '<script src="/js/citizen.js" defer data-sw="/sw.js?locales=' + LOCALES.join(',')
