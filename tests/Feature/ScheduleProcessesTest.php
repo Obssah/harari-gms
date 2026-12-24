@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 | run only its own share, and nothing else may run any of it.
 */
 
-const SPR_SENDER = ['gms:notices-send', 'gms:otp-send', 'gms:receipt-copies-send', 'gms:sms-replies-send', 'gms:staff-alerts-send', 'gms:staff-invitations-send'];
+const SPR_SENDER = ['gms:account-mails-send', 'gms:notices-send', 'gms:otp-send', 'gms:receipt-copies-send', 'gms:sms-replies-send', 'gms:staff-alerts-send', 'gms:staff-invitations-send'];
 
 /** @return array<string, list<string>> the commands each process would run now */
 function sprRuns(): array

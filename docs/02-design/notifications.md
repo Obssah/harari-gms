@@ -262,3 +262,21 @@ Added 2026-12-24.
 
 - **Making an account or signing in with a password sends nothing.** No SMS and no email: §9 applies only to the code by SMS, which stays a second way in while SMS is open (§13).
 - **Part 2 of #1118 adds email codes:** to confirm an address and to reset a forgotten password. They will follow §9's shape (6 digits, one use, a few tries, limits per address and per day), go through the email gateway, obey the email pause on the Channels page, and hold the code and nothing else. Until then no code goes by email.
+
+## 15. Account mails: the codes and the notice (issue #1127; ADR-0046)
+
+Added 2026-12-25. This is what §14 said part 2 would add.
+
+| Mail | When | Holds |
+|---|---|---|
+| Confirm your address | A signed-in citizen asks to confirm the address on their account | A 6-digit code |
+| Password reset code | Someone asks to reset the password of an account that has a confirmed address | A 6-digit code |
+| Password changed | A reset set a new password | No code; says the account was signed out everywhere and what to do if it was not them |
+
+- **By e-mail only**, through the email gateway (§7), from the generic sender name. There is no SMS version until SMS is connected (Q13).
+- **A code** is 6 digits, works once, for 15 minutes and 5 tries. One address gets 3 codes an hour and 10 a day; 2000 codes a day in all. It is in the body, never the subject.
+- **Sent every minute** by `gms:account-mails-send` on the sender. A mail that fails is given up, not retried: a retry would come too late, and the citizen asks again. A code not sent within its 15 minutes is given up.
+- **Paused e-mail** (D16): the site promises no code, and the sender sends none.
+- **Quiet hours and discreet mode do not apply:** the citizen just asked, as for an OTP (§9). The notice of a changed password is a security notice and goes at once.
+- **Texts** come from the language files (`mail.account.confirm.*`, `mail.account.reset.*`, `mail.account.changed.*`), in the language the citizen was using, down the usual fallback. They are not D08 templates yet: an administrator cannot edit them on the staff site (Q303).
+- **Nothing about a grievance** is in any of them, and nothing is kept of the text once sent.

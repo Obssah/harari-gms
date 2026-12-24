@@ -278,3 +278,13 @@ Added 2026-12-24, before the feature is switched on, as action 9 asks for each n
 - **Unchanged:** no IP address or device detail is kept; anonymous and confidential filing need no account; data stays in Ethiopia; nothing goes to another company.
 - **Staging:** testers may type their own email address to receive a code (part 2). That is real data on a test site, by obssa's decision of 2026-12-24; everything else on staging stays synthetic.
 - **⚠ needs legal confirmation:** whether an account with a password changes anything in the notice a citizen is owed under Proclamation No. 1321/2024 (LQ-01). The built-in privacy page now names the address and the password.
+
+## 13. Codes by e-mail for a citizen account (issue #1127; ADR-0046)
+
+Added 2026-12-25, before the feature is switched on.
+
+- **What is new about a person:** nothing is collected that §12 did not name. The address a citizen gave is now used: a code is sent to it when they ask to confirm it or to reset a forgotten password, and a notice when a reset changed the password.
+- **What is kept:** for each mail, the account, the purpose, the time, and a keyed hash of the code, for 2 days. Not the address (the sender reads the account's own sealed copy) and not the text.
+- **Who processes it:** the mail server named in §7 of notifications.md. On staging that is the hosting account's own mail service, and testers type their own addresses (obssa, 2026-12-24).
+- **Risks to people, and the answers** (threat model §16): someone with a person's mailbox could reset their password (a reset needs an address the person confirmed; it ends every sign-in and sends a notice); someone could make the site send codes to a person (3 an hour and 10 a day for one address); the reset could tell who has an account (it answers the same for everyone).
+- **⚠ needs legal confirmation:** nothing new beyond LQ-01.

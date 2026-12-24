@@ -19,6 +19,8 @@ final class CitizenChannels
 {
     private ?bool $smsOpen = null;
 
+    private ?bool $emailOpen = null;
+
     public function smsOpen(): bool
     {
         return $this->smsOpen ??= DB::scalar('SELECT citizen.sms_open()') === true;
@@ -31,6 +33,22 @@ final class CitizenChannels
     {
         if (! $this->smsOpen()) {
             throw new ChannelPaused('An administrator has paused sms; the citizen site sends nothing by it.');
+        }
+    }
+
+    /** Whether email is open: not paused on the Channels page (citizen.email_open; ADR-0046; issue #1127). */
+    public function emailOpen(): bool
+    {
+        return $this->emailOpen ??= DB::scalar('SELECT citizen.email_open()') === true;
+    }
+
+    /**
+     * @throws ChannelPaused while email is paused: no code by e-mail is promised
+     */
+    public function assertEmailOpen(): void
+    {
+        if (! $this->emailOpen()) {
+            throw new ChannelPaused('An administrator has paused email; the citizen site sends no code by it.');
         }
     }
 

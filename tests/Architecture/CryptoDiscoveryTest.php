@@ -31,6 +31,8 @@ const CDR_INVENTORY = [
     // The desk display's token, and a check that its public key is a valid P-256 key.
     'app/Actions/Citizen/CitizenDeskDisplay.php' => ['openssl_pkey_get_public', 'random_bytes'],
     'app/Actions/Citizen/FaydaSignIn.php' => ['KeyManager'],
+    // The six-digit code sent to an account's email address, and its keyed hash (ADR-0046; issue #1127).
+    'app/Actions/Citizen/MailCodes.php' => ['KeyManager', 'random_int'],
     // The six-digit phone code (TM-3.5).
     'app/Actions/Citizen/PhoneSignIn.php' => ['KeyManager', 'random_int'],
     // The proof-of-work salt and secret number (ADR-0014).

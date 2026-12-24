@@ -927,5 +927,11 @@
     "account.sign_in.sms_way": "",
     "site.sign_in": "",
     "site.create_account": "",
-    "brand.office": ""
+    "brand.office": "",
+    "mail.account.confirm.subject": "",
+    "mail.account.confirm.text": "",
+    "mail.account.reset.subject": "",
+    "mail.account.reset.text": "",
+    "mail.account.changed.subject": "",
+    "mail.account.changed.text": ""
 }
