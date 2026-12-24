@@ -20,6 +20,9 @@ use Illuminate\Support\HtmlString;
  * - Noto Sans and Noto Sans Ethiopic from public/fonts, no web font CDN.
  * - The regional emblem beside the name (ADR-0045), served from this
  *   site as public/img/emblem.svg.
+ * - A photograph of a gate of Harar Jugol beside the sign-in card
+ *   (ADR-0045; issue #1137), served from this site as the citizen site's
+ *   own file under public/img/harar.
  * - public/css/console.css, a plain stylesheet: no build step, served from
  *   'self' under the staff CSP.
  */
@@ -97,6 +100,11 @@ final class ConsoleTheme
                 fn (): HtmlString => new HtmlString(app()->environment('staging') && config('gms.test_banner')
                     ? '<p class="test-banner" role="note">'.e(__('site.test_banner')).'</p>'
                     : ''),
+            )
+            // Beside the sign-in card on a wide screen: a gate of Harar Jugol, the emblem and the office's name (issue #1137).
+            ->renderHook(
+                PanelsRenderHook::SIMPLE_LAYOUT_START,
+                fn (): View => view('filament.gate'),
             )
             // Under the sign-in form: who may sign in, and that it is recorded (1B-3.6b sign-in audit events).
             ->renderHook(

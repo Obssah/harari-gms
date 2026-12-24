@@ -1,7 +1,6 @@
 {{-- The code that confirms the account's email address (ADR-0046; issue #1135), after sign-up with an address or from the account page. The address is shown with its name part hidden, to its signed-in holder only. "Later" is allowed: the account works without a confirmed address, but that address then opens nothing. --}}
 <x-citizen.layout :title="__('account.email.confirm_title')" :band="true">
-    <div class="wrap narrow auth-card">
-        <span class="card-art card-art-teal"><x-citizen.spot name="account" /></span>
+    <div class="wrap narrow auth-card has-side">
         <h1>{{ __('account.email.confirm_title') }}</h1>
         @if ($made)
             <p class="notice notice-ok" role="status" data-account="made">{{ __('account.email.made') }}</p>
@@ -24,5 +23,6 @@
         </form>
         <p class="auth-again"><a href="{{ route('citizen.account') }}" data-account="later">{{ __('account.email.later') }}</a></p>
         <p class="hint auth-note">{{ __('account.email.spam') }}</p>
+        <x-citizen.auth-side />
     </div>
 </x-citizen.layout>

@@ -142,6 +142,40 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 }
 .fi-simple-header .fi-logo { margin-inline: auto; }
 .fi-simple-header-heading { color: var(--jg-teal-900); }
+/* Beside the card from 64rem (issue #1137): a gate of Harar Jugol under the teal, the emblem and the office's name. */
+.console-gate { display: none; }
+@media (min-width: 64rem) {
+  /* The arches are drawn under the card's half, not under the whole page. */
+  .fi-simple-layout { position: relative; padding-inline-start: min(42vw, 38rem); background-origin: content-box; background-attachment: scroll; }
+  .console-gate {
+    display: flex; flex-direction: column; justify-content: flex-end;
+    position: absolute; inset-block: 0; inset-inline-start: 0; width: min(42vw, 38rem);
+    overflow: hidden; isolation: isolate; padding: 3rem;
+    color: #FFFFFF; background: var(--jg-teal-900); border-inline-end: 4px solid var(--jg-gold-500);
+  }
+  .console-gate-photo { position: absolute; inset: 0; z-index: 0; }
+  .console-gate-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  .console-gate::after {
+    content: ""; position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(0deg, rgb(5 52 58 / .98) 0, rgb(5 52 58 / .95) 19rem, rgb(5 52 58 / .6) 23rem, rgb(5 52 58 / 0) 30rem);
+  }
+  .console-gate-body, .console-gate-credit { position: relative; z-index: 2; }
+  .console-gate-mark { width: 4.5rem; height: 4.5rem; padding: 2px; background: #FFFFFF; border-radius: 50%; box-shadow: 0 6px 20px rgb(0 0 0 / .35); }
+  .console-gate-region { margin: 1.25rem 0 0; font-size: .8125rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--jg-gold-500); }
+  .console-gate-office { margin: .25rem 0 0; font-size: 2rem; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
+  .console-gate-system { margin: .375rem 0 0; font-size: 1.0625rem; color: #D5E7E5; }
+  .console-gate-values { display: flex; flex-wrap: wrap; gap: .625rem; margin: 1.5rem 0 0; padding: 1.25rem 0 0; list-style: none; border-top: 1px solid rgb(255 255 255 / .22); }
+  .console-gate-values li { display: inline-flex; align-items: center; gap: .5rem; padding: .375rem .875rem .375rem .5rem; border-radius: 999px; font-size: .875rem; font-weight: 600; background: rgb(255 255 255 / .1); }
+  .console-gate-values .icon { width: 1.5rem; height: 1.5rem; flex: none; color: var(--jg-gold-500); }
+  .console-gate-credit { margin: 1.5rem 0 0; font-size: .6875rem; color: #BFD5D3; }
+}
+@media (min-width: 64rem) and (forced-colors: active) {
+  .console-gate-photo, .console-gate::after { display: none; }
+}
+@media print {
+  .console-gate { display: none; }
+  .fi-simple-layout { padding-inline-start: 0; }
+}
 /* ADR-0040: on staging only. */
 .test-banner {
   margin: 0; padding: .5rem 1rem; background: #FFD43B; color: #111111;

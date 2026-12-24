@@ -1002,5 +1002,6 @@
     "account.email.ended": "",
     "account.email.taken": "",
     "account.email.confirmed": "",
-    "account.email.spam": ""
+    "account.email.spam": "",
+    "photo.gate_tall": ""
 }

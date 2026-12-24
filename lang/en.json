@@ -1002,5 +1002,6 @@
     "account.email.ended": "That code can no longer be used. Ask for a new one.",
     "account.email.taken": "This email address is already confirmed on another account, so it cannot be confirmed here.",
     "account.email.confirmed": "Your email address is confirmed.",
-    "account.email.spam": "No email? Look in the spam folder. You can ask for a new code from your account page."
+    "account.email.spam": "No email? Look in the spam folder. You can ask for a new code from your account page.",
+    "photo.gate_tall": "The top of a gate of Harar Jugol: white battlements and an arch against a blue sky"
 }

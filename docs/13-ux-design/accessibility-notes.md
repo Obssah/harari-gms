@@ -94,3 +94,12 @@
 - **Timing (2.2.1):** a code works for 15 minutes, a security limit the page states; when it is over the page says so and offers a new code, and nothing else is lost.
 - **Language:** all four files hold the new keys; Afaan Oromoo and Harari are empty until the translators supply them and fall back as usual.
 - **Still to do:** a browser check with a screen reader, with the rest of #1036.
+
+## The panel beside the account forms and the staff sign-in (issue #1137, 25 Dec 2026)
+
+- **Reading order (1.3.2):** on the citizen pages the panel comes after the form in the page, so a screen reader and the keyboard meet the heading and the form first; only the stylesheet stands it beside or above the card.
+- **Text on a photograph (1.4.3):** every word on the panel sits on the teal layer, not on the picture: white and gold on teal at 95% or more are above 7:1 and 5:1. The credit on the phone banner has its own dark chip.
+- **The picture has a description** in the page's language (`photo.gate_tall`); the emblem beside the office's name is decorative there, as in the header.
+- **Reflow (1.4.10):** at 320 px the banner is 10.5rem tall and the form is unchanged below it.
+- **Forced colours:** the picture and the teal layer are removed and the panel keeps its text with a border. **More contrast:** the layer is solid and all text white. **Reduced motion:** the picture does not move. **Print:** the panel is left out.
+- **Staff sign-in:** the panel is shown from 64rem only and holds no link or control, so the focus order of the sign-in form is unchanged.

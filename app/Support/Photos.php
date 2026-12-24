@@ -57,6 +57,16 @@ final class Photos
             'width' => 640,
             'height' => 500,
         ],
+        // The top of the same gate, upright, beside the account forms and the staff sign-in (issue #1137).
+        'gate-tall' => [
+            'author' => 'Sailko',
+            'licence' => 'CC BY 3.0',
+            'licence_url' => 'https://creativecommons.org/licenses/by/3.0/',
+            'source' => 'https://commons.wikimedia.org/wiki/File:Harar,_porta_shoa,_01.jpg',
+            'widths' => [720],
+            'width' => 720,
+            'height' => 877,
+        ],
     ];
 
     /** The address of one file of a photograph, with its version: 'webp' or 'jpg'. */

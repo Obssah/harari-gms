@@ -96,3 +96,14 @@ obssa asked for better selection buttons, radio buttons, the file picker and but
 - **Buttons.** The page's action is teal with a soft shadow (gold on the filing steps, as before); a quiet action is a tinted pill; a removal is a red outline that fills on hover.
 - **Kept working:** keyboard focus is one ring around the whole pill or card; with forced colours the browser's own radio buttons, checkboxes and lists come back; more contrast darkens the edges; paper prints a chosen mark in black.
 
+
+## Account pages and the staff sign-in after #1137 (2026-12-25)
+
+obssa asked on 2026-12-24 that the sign-in page be its own and show Harar, and on 2026-12-25 said to build without waiting.
+
+- **Citizen account pages** (sign in, create account, forgotten password, new password, email confirmation, the way to Fayda): the card carries a panel with the top of a gate of Harar Jugol under the site's teal, the regional emblem, "Harari People's Regional State, President's Office", the home page's headline and three of its promises. From 60rem the panel stands at the card's side (25rem wide) and the card widens to 66rem; below that it is a banner along the card's top with the emblem and the office's name only.
+- **The drawing at the top of these cards is gone** from these pages: the photograph takes its place. The drawings stay on the track, receipt and letter cards (ADR-0044 holds there).
+- **Nothing in a form changed:** no field, text, order or button.
+- **Staff and admin sign-in:** from 64rem the page is split. The left side is the same photograph under teal with the emblem, the office's name, the portal's name and the three words the citizen site stands for (peace, fairness, an open gate); the right side keeps the teal with the arches and the card. Below 64rem the page is as before.
+- **Words reused, none new** but the picture's description (`photo.gate_tall`).
+- **Checked in a browser** from the saved live pages with the new stylesheet: citizen sign-in and create account at 360, 390, 768, 1100, 1280 and 1440 px in English and Amharic; staff sign-in at 800, 1024 and 1440 px.

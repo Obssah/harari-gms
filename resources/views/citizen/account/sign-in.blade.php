@@ -1,7 +1,6 @@
 {{-- Screen A05: sign in with a phone number or a confirmed email address and the account's password (ADR-0046; issue #1118), with a phone code as a second way while SMS is open (issue #884; Q145, Q147, Q257), or with Fayda when it is set up (issue #888; Q259). While an administrator has paused SMS the page offers no code and says nothing of SMS (D16; issue #1108). Nothing typed is put back into the form. A raised card on the band, the code in a large field and Fayda in its own panel (design refresh, issue #996). --}}
 <x-citizen.layout :title="__('account.sign_in.title')" :band="true">
-    <div class="wrap narrow auth-card">
-        <span class="card-art card-art-teal"><x-citizen.spot name="account" /></span>
+    <div class="wrap narrow auth-card has-side">
         <h1>{{ __('account.sign_in.title') }}</h1>
         @if (session('status'))
             <p class="notice notice-ok" role="status" data-account="signed-out">{{ session('status') }}</p>
@@ -88,5 +87,6 @@
             </form>
             <p class="auth-again"><a href="{{ route('citizen.sign-in') }}">{{ __('account.sign_in.new_code') }}</a></p>
         @endif
+        <x-citizen.auth-side />
     </div>
 </x-citizen.layout>

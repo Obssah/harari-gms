@@ -1,7 +1,6 @@
 {{-- A forgotten password, step 2 (ADR-0046; issue #1135): the 6-digit code from the email and a new password. The page does not say whether a code was sent. Neither the code nor the password is put back after a refusal. --}}
 <x-citizen.layout :title="__('account.reset.title')" :band="true">
-    <div class="wrap narrow auth-card">
-        <span class="card-art card-art-gold"><x-citizen.spot name="account" /></span>
+    <div class="wrap narrow auth-card has-side">
         <h1>{{ __('account.reset.title') }}</h1>
         <p>{{ __('account.reset.lead') }}</p>
         @if ($errors->any())
@@ -28,5 +27,6 @@
             <button class="button" type="submit" data-checking="{{ __('track.checking') }}">{{ __('account.reset.submit') }}</button>
         </form>
         <p class="auth-again">{{ __('account.reset.again') }} <a href="{{ route('citizen.password.forgot') }}" data-account="new-code">{{ __('account.reset.again_link') }}</a></p>
+        <x-citizen.auth-side />
     </div>
 </x-citizen.layout>

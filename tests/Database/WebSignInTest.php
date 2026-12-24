@@ -69,10 +69,11 @@ it('shows the phone form, and sends the signed-out to it', function () {
     $this->get('/en/sign-in/code')->assertRedirect(route('citizen.sign-in'));
 });
 
-it('draws a picture at the top of the sign-in card, hidden from screen readers (ADR-0044)', function () {
+it('stands a gate of Harar beside the sign-in card in place of the drawing (ADR-0045; issue #1137)', function () {
     $page = (string) $this->get('/am/sign-in')->assertOk()->getContent();
 
-    expect($page)->toContain('<span class="card-art card-art-teal"><svg class="spot" viewBox="0 0 120 96" width="120" height="96" aria-hidden="true" focusable="false">')
+    expect($page)->toContain('<div class="auth-side" data-account="side">')
+        ->and($page)->not->toContain('class="card-art')
         ->and($page)->not->toContain('class="card-icon"')
         ->and($page)->not->toMatch('/\sstyle="/');
 });

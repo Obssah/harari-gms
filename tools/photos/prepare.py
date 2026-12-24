@@ -24,6 +24,8 @@ SOURCES = {
     'gate': ('Harar, porta shoa, 01.jpg', (0.10, 0.06, 0.90, 0.585), (800,), 72, 74),
     'house': ('Harar, casa tradizionale (anisa) 02.jpg', (0.12, 0.0, 0.88, 0.80), (640,), 66, 70),
     'wall-road': ('Harar, mura presso la porta sugudaat 01.jpg', (0.0, 0.0, 0.58, 0.68), (640,), 72, 74),
+    # The top of the gate, upright, beside the sign-in forms (issue #1137): cut above the street, so nobody is in it.
+    'gate-tall': ('Harar, porta shoa, 01.jpg', (0.27, 0.02, 0.71, 0.62), (720,), 64, 66),
 }
 
 

@@ -54,3 +54,11 @@ The tool needs Pillow. It prints each file's size; the test suite checks sizes, 
 Nothing is said about when the wall was built, because the sources read did not agree and UNESCO's page could not be opened. The emblem's dove, scales and gate are named as what the emblem shows; the page gives them no official meaning (Q02 asks the client for the emblem's usage rules and meanings).
 
 The Amharic wording of the home page's new texts and of the picture descriptions is the builders'; the client confirms it with the official names (Q04). Afaan Oromoo and Harari are left for the translators and fall back to English until then.
+
+## Added on 2026-12-25: the gate beside the sign-in forms (issue #1137)
+
+| Name | Shown on | What it shows | Author | Licence | Original (Wikimedia Commons) |
+|---|---|---|---|---|---|
+| `gate-tall` | Beside the citizen account forms (sign in, create account, forgotten password, email confirmation) and beside the staff and admin sign-in | The top of a gate of Harar Jugol: white battlements and an arch against a blue sky | Sailko | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Harar,_porta_shoa,_01.jpg |
+
+It is a second, upright crop of the file `gate` already comes from: 0.27, 0.02, 0.71, 0.62 (left, top, right, bottom, as shares of the original), 720 px wide, saved as `gate-tall-720.webp` (46 KB) and `gate-tall-720.jpg` (58 KB). The crop ends above the street, so nobody is in it (rule 2). The citizen pages name the author and the licence on the panel and link the credits page; the staff sign-in names the author, the licence and the licence's address as text, because the staff site has no credits page and no link that leaves it.

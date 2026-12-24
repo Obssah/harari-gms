@@ -1,7 +1,6 @@
 {{-- Create a citizen account (ADR-0046; issue #1118; Q302): a name, a phone number and a password, and an email address if the citizen gives one. No SMS code is asked while SMS is not connected. Only the name is put back into the form; the number, the address and the password never are. The same raised card as the sign-in page (ADR-0044). --}}
 <x-citizen.layout :title="__('account.create.title')" :band="true">
-    <div class="wrap narrow auth-card">
-        <span class="card-art card-art-teal"><x-citizen.spot name="account" /></span>
+    <div class="wrap narrow auth-card has-side">
         <h1>{{ __('account.create.title') }}</h1>
         <p>{{ __('account.create.lead') }}</p>
         @if ($errors->any())
@@ -47,5 +46,6 @@
         @endif
         <p class="auth-again">{{ __('account.create.have_account') }} <a href="{{ route('citizen.sign-in') }}" data-account="to-sign-in">{{ __('account.sign_in.sign_in') }}</a></p>
         <p class="hint auth-strip auth-strip-end"><span class="auth-strip-icon"><x-citizen.icon name="mask" /></span><span>{{ __('account.sign_in.anonymous_hint') }} <a href="{{ route('citizen.track') }}">{{ __('account.sign_in.track_link') }}</a></span></p>
+        <x-citizen.auth-side />
     </div>
 </x-citizen.layout>

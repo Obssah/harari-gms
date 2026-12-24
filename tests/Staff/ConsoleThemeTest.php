@@ -2,6 +2,7 @@
 
 use App\Filament\Support\ConsoleTheme;
 use App\Support\Assets;
+use App\Support\Photos;
 use Filament\Facades\Filament;
 use Filament\Support\Colors\Color;
 
@@ -53,6 +54,34 @@ it('puts the stylesheet, the mark and the staff-only note on the sign-in page', 
     foreach ($links[1] as $href) {
         expect($href)->toStartWith(rtrim(asset(''), '/').'/');
     }
+});
+
+it('stands a gate of Harar beside the sign-in card of both consoles, from this site (issue #1137)', function (string $path): void {
+    $html = (string) $this->get($path)->assertOk()->getContent();
+    $start = (int) strpos($html, '<div class="console-gate" data-console-gate>');
+    $gate = substr($html, $start, (int) strpos($html, 'class="fi-simple-main-ctn"') - $start);
+
+    expect($start)->toBeGreaterThan(0)
+        ->and($gate)->toContain('<source type="image/webp" srcset="'.Photos::srcset('gate-tall', 'webp').'"')
+        ->and($gate)->toContain('<img src="'.Photos::url('gate-tall', 720, 'jpg').'"')
+        ->and($gate)->toContain('loading="lazy"')
+        ->and($gate)->toContain('<p class="console-gate-region">'.e(__('brand.region')).'</p>')
+        ->and($gate)->toContain('<p class="console-gate-office">'.e(__('brand.office')).'</p>')
+        ->and($gate)->toContain('<p class="console-gate-credit">'.e(__('credits.by', ['author' => 'Sailko'])).', CC BY 3.0 (creativecommons.org/licenses/by/3.0)</p>')
+        ->and($gate)->not->toContain('<a ')
+        ->and($gate)->not->toMatch('/\sstyle="/');
+
+    preg_match_all('/\ssrc(?:set)?="([^"]*)"/', $gate, $loaded);
+    foreach ($loaded[1] as $addresses) {
+        foreach (explode(', ', $addresses) as $address) {
+            expect($address)->toStartWith(rtrim(asset(''), '/').'/');
+        }
+    }
+})->with(['/login', '/admin/login']);
+
+it('shows the gate from 64rem only, and not on paper', function (): void {
+    expect(cthCss())->toContain(".console-gate { display: none; }\n@media (min-width: 64rem) {")
+        ->toMatch('/@media print \{\s*\.console-gate \{ display: none; \}/');
 });
 
 it('names the admin console under the mark on /admin', function (): void {

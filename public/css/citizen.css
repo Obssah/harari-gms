@@ -1830,6 +1830,72 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
 }
 
 /*
+ * The account pages beside a gate of Harar (issue #1137; ADR-0045): the
+ * sign-in, create-account, forgotten-password and confirmation cards
+ * carry a panel with a photograph of the gate under the site's teal, the
+ * emblem, the office's name and three promises. On a phone it is a banner
+ * along the card's top; from 60rem it stands at the card's side. It comes
+ * last in the page, so the form is read first.
+ * ------------------------------------------------------------------ */
+.has-band > .wrap.narrow.auth-card.has-side { padding-top: calc(10.5rem + var(--card-pad)); }
+.auth-side {
+  position: absolute; inset: 0 0 auto 0; height: 10.5rem; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; justify-content: flex-end; padding: var(--s4) var(--card-pad);
+  color: #FFFFFF; background: var(--teal-900); border-radius: var(--r-xl) var(--r-xl) 0 0;
+}
+.auth-side .auth-photo { position: absolute; inset: 0; z-index: 0; }
+.auth-side .auth-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; }
+.auth-side::after {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgb(5 52 58 / .08) 0%, rgb(5 52 58 / .5) 48%, rgb(5 52 58 / .95) 100%);
+}
+.auth-side-body, .auth-side p.auth-side-credit { position: relative; z-index: 2; }
+.auth-side p.auth-side-brand { display: flex; align-items: center; gap: var(--s3); margin: 0; color: #FFFFFF; line-height: 1.25; }
+.auth-side-brand .mark { flex: none; width: 44px; height: 44px; box-shadow: 0 2px 10px rgb(0 0 0 / .35); }
+.auth-side-brand > span { display: grid; }
+.auth-side-region { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .04em; color: var(--gold-500); }
+.auth-side-brand b { font-size: var(--fs-lg); }
+.auth-side p.auth-side-line, .auth-side-points { display: none; }
+.auth-side p.auth-side-credit {
+  position: absolute; top: var(--s2); inset-inline-end: var(--s2); margin: 0; padding: 2px 10px;
+  font-size: 0.6875rem; line-height: 1.5; color: #FFFFFF; background: rgb(5 52 58 / .8); border-radius: var(--r-pill);
+}
+.auth-side-credit a { color: #FFFFFF; }
+@media (min-width: 34rem) {
+  .has-band > .wrap.narrow.auth-card.has-side { padding-top: calc(12.5rem + var(--card-pad)); }
+  .auth-side { height: 12.5rem; }
+  .auth-side .auth-photo img { object-position: 50% 31%; }
+}
+@media (min-width: 60rem) {
+  .has-band > .wrap.narrow.auth-card.has-side { max-width: 66rem; min-height: 40rem; padding-top: var(--card-pad); padding-inline-start: calc(25rem + var(--card-pad)); }
+  .auth-side { inset: 0 auto 0 0; width: 25rem; height: auto; padding: var(--s6); border-radius: var(--r-xl) 0 0 var(--r-xl); }
+  .auth-side .auth-photo img { object-position: 50% 0; }
+  .auth-side::after { background: linear-gradient(0deg, rgb(5 52 58 / .98) 0, rgb(5 52 58 / .95) 21.5rem, rgb(5 52 58 / .6) 25rem, rgb(5 52 58 / 0) 30rem); }
+  .auth-side-brand .mark { width: 56px; height: 56px; }
+  .auth-side p.auth-side-line { display: block; margin: var(--s4) 0 0; font-size: 1.75rem; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; color: #FFFFFF; text-wrap: balance; }
+  .auth-side-points { display: grid; gap: var(--s2); margin: var(--s4) 0 0; padding: var(--s4) 0 0; list-style: none; border-top: 1px solid rgb(255 255 255 / .22); }
+  .auth-side-points li { display: flex; align-items: center; gap: var(--s3); margin: 0; font-size: var(--fs-sm); color: #EAF4F3; }
+  .auth-side-points .icon { flex: none; width: 34px; height: 34px; padding: 7px; border-radius: 10px; color: var(--gold-500); background: rgb(255 255 255 / .1); }
+  .auth-side p.auth-side-credit { position: relative; top: auto; inset-inline-end: auto; align-self: flex-start; margin: var(--s4) 0 0; padding: 0; background: none; color: #CFE3E1; }
+  .auth-side-credit a { color: #CFE3E1; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 60rem) {
+  .auth-side .auth-photo img { animation: hero-settle 1.2s cubic-bezier(.2, .7, .2, 1) both; }
+}
+@media (prefers-contrast: more) {
+  .auth-side::after { background: rgb(5 52 58 / .9); }
+  .auth-side-region, .auth-side-points li, .auth-side p.auth-side-credit, .auth-side-credit a, .auth-side .hero-mark { color: #FFFFFF; }
+}
+@media (forced-colors: active) {
+  .auth-side { border: 1px solid CanvasText; }
+  .auth-side .auth-photo, .auth-side::after { display: none; }
+}
+@media print {
+  .auth-side { display: none; }
+  .has-band > .wrap.narrow.auth-card.has-side { min-height: 0; padding: 0; }
+}
+
+/*
  * Paper (issue #918). Paper is white whatever the screen setting, and a
  * browser prints no backgrounds, so print takes the light colours and black
  * text, after the dark and "more contrast" blocks above. What the script adds

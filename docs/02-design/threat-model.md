@@ -693,3 +693,12 @@ Added 2026-12-25. §16 built the codes; this section adds the pages a citizen us
 - **Paused e-mail** (D16): the reset page shows no form and says why; the account page shows no "send me a code" button; sign-up still makes the account.
 - **Open-redirects:** none of the new pages takes an address to go to from the request.
 - **Not yet built** (part 2c): changing the password or the address while signed in, adding an address to an account that has none, and the same steps in the API.
+
+## 19. The photograph beside the sign-in forms (issue #1137; ADR-0045)
+
+Added 2026-12-25. §17 holds for the new crop: pixels only, served from this site, credited.
+
+- **TM-19.1, the staff sites now show a picture file too.** It is the citizen site's own file under `public/img/harar/`, served from the staff host itself; the staff content security policy (`img-src 'self' data: blob:`) is unchanged and nothing is asked of another origin. A test holds every address in the panel to the site's own.
+- **TM-19.2, no new link out of the staff site.** The credit on the staff sign-in is text; the licence's address is written out, not linked.
+- **TM-19.3, the sign-in pages stay as light as before for a slow line.** The picture is 46 KB as WebP; on the staff sign-in it is fetched only when the panel is shown (from 64rem). The forms work without it.
+- **TM-19.4, nothing about the visitor is shown.** The panel is the same for everyone and holds no state, so it cannot tell a signed-in visitor from another.
