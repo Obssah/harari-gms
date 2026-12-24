@@ -1491,3 +1491,38 @@ form[aria-busy="true"] button[data-label] { cursor: progress; opacity: .8; }
 .recorder-time {
     font-variant-numeric: tabular-nums;
 }
+
+/*
+ * The account in the header, and a password field (ADR-0046; issue #1118):
+ * "Sign in" and "Create account" in the bar on a wide screen and as a strip
+ * under it on a narrow one; a password field with a show button beside it.
+ */
+.header-account { display: none; flex: none; align-items: center; gap: var(--s3); list-style: none; margin: 0; padding: 0; }
+.header-account a, .account-strip a {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--s4); white-space: nowrap;
+  color: var(--primary); border: 1px solid transparent; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 700; text-decoration: none;
+}
+.header-account a:hover, .header-account a:focus-visible { text-decoration: underline; }
+.header-account .header-create, .account-strip .header-create { color: #2B1D00; background: var(--gold-500); border-color: var(--gold-500); }
+.header-account .header-create:hover, .account-strip .header-create:hover { background: #F6C85E; border-color: #F6C85E; text-decoration: none; }
+.account-strip { display: flex; gap: var(--s2); width: 100%; margin: var(--s2) 0 0; }
+.account-strip a { flex: 1 1 0; min-width: 0; color: var(--ink); background: var(--surface); }
+@media (min-width: 68rem) {
+  .header-account { display: flex; }
+  .account-strip { display: none; }
+}
+.optional { color: var(--ink-2); font-weight: 400; }
+.password-row { display: flex; gap: var(--s2); align-items: stretch; }
+.password-row input { flex: 1 1 auto; min-width: 0; }
+.password-show {
+  flex: none; min-width: 4.5rem; min-height: var(--tap); padding: 0 var(--s3); cursor: pointer;
+  color: var(--primary); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md); font: inherit; font-size: var(--fs-sm); font-weight: 700;
+}
+.password-show[hidden] { display: none; }
+.password-show[aria-pressed="true"] { background: var(--teal-100); border-color: var(--primary); }
+.auth-other { margin: var(--s5) 0 0; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); }
+.auth-other summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--primary); font-weight: 700; }
+.auth-other[open] summary { margin-bottom: var(--s2); }
+.auth-other .form { margin-bottom: var(--s2); }
+.auth-strip-end { margin: var(--s5) 0 0; }
+@media print { .header-account, .account-strip, .password-show { display: none; } }

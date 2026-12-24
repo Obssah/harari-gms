@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Citizen;
 use App\Actions\Citizen\AccountSessions;
 use App\Actions\Citizen\CitizenChannels;
 use App\Actions\Citizen\FaydaSignIn;
+use App\Actions\Citizen\PasswordSignIn;
 use App\Actions\Citizen\PhoneSignIn;
 use App\Actions\Citizen\ProofOfWork;
 use App\Domain\Identity\OtpCodeEnded;
@@ -32,7 +33,7 @@ final class CitizenSignIn
     /** The session key that holds the open challenge and when it ends. */
     public const CHALLENGE = 'citizen_sign_in';
 
-    /** The flash key that tells the form to load the proof-of-work script. */
+    /** The flash key that tells a form to load the proof-of-work script: true for the code form, 'password' for the password form. */
     public const CHECK = 'citizen_sign_in_check';
 
     /** The flash key that says someone typed wrong codes before the right one. */
@@ -41,7 +42,7 @@ final class CitizenSignIn
     /** How long a code may be typed (seconds), as the API says. */
     public const CODE_SECONDS = 300;
 
-    /** GET /{locale}/sign-in: the phone number form, or My grievances once signed in. */
+    /** GET /{locale}/sign-in: the password form (and the code form while SMS is open), or My grievances once signed in. */
     public function phone(Request $request, AccountSessions $sessions, FaydaSignIn $fayda, CitizenChannels $channels): Response|RedirectResponse
     {
         if (SignedInAccount::token($request, $sessions) !== null) {
@@ -51,6 +52,7 @@ final class CitizenSignIn
         return response()->view('citizen.account.sign-in', [
             'step' => 'phone',
             'checkNeeded' => $request->session()->get(self::CHECK) === true,
+            'passwordCheck' => $request->session()->get(self::CHECK) === 'password',
             'faydaOffered' => $fayda->offered(web: true),
             'smsOpen' => $channels->smsOpen(),
         ]);
@@ -84,6 +86,38 @@ final class CitizenSignIn
         return redirect()->route('citizen.sign-in.code');
     }
 
+    /**
+     * POST /{locale}/sign-in/password: a phone number or a confirmed email
+     * address, and the account's password (ADR-0046; issue #1118). One
+     * answer for an unknown account, a wrong password and an account
+     * paused after 5 wrong tries. Nothing typed is put back into the form.
+     */
+    public function password(Request $request, PasswordSignIn $signIn, ProofOfWork $proofOfWork): RedirectResponse
+    {
+        $login = trim($request->string('login')->toString());
+        // A password is used as typed (ASVS V6.2.8).
+        $password = $request->string('password')->toString();
+        if ($login === '' || mb_strlen($login) > 254 || $password === '') {
+            return self::backToPassword(self::text('account.sign_in.login_needed'));
+        }
+
+        $edgeFlagged = strtolower($request->headers->get('X-Gms-Challenge') ?? '') === 'required';
+        if ($proofOfWork->required('sign-in', $edgeFlagged) && ! $proofOfWork->accept($request->string('altcha')->toString() ?: null)) {
+            return self::backToPassword(self::text('account.sign_in.check_needed'))->with(self::CHECK, 'password');
+        }
+
+        $session = $signIn->signIn($login, $password);
+        if ($session === null) {
+            return self::backToPassword(self::text('account.sign_in.wrong_password'));
+        }
+
+        $request->session()->forget(self::CHALLENGE);
+        $request->session()->regenerate();
+        $request->session()->put(SignedInAccount::SESSION, ['token' => $session->token, 'expires_at' => $session->expiresAt->getTimestamp()]);
+
+        return redirect()->route('citizen.account')->with(self::WARN, $session->failedTries > 0);
+    }
+
     /** GET /{locale}/sign-in/code: the code form while the challenge lasts. */
     public function code(Request $request): Response|RedirectResponse
     {
@@ -91,7 +125,7 @@ final class CitizenSignIn
             return redirect()->route('citizen.sign-in');
         }
 
-        return response()->view('citizen.account.sign-in', ['step' => 'code', 'checkNeeded' => false]);
+        return response()->view('citizen.account.sign-in', ['step' => 'code', 'checkNeeded' => false, 'passwordCheck' => false]);
     }
 
     /** POST /{locale}/sign-in/code: the code; a right one signs in. */
@@ -147,6 +181,11 @@ final class CitizenSignIn
         }
 
         return $held['id'];
+    }
+
+    private static function backToPassword(string $message): RedirectResponse
+    {
+        return redirect()->route('citizen.sign-in')->withErrors(['login' => $message]);
     }
 
     private static function backToPhone(string $message): RedirectResponse

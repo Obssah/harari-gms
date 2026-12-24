@@ -521,3 +521,22 @@ audit.events
 - **#18 Notifications (Lane 2):** the notice tag (§3.1), the outbox (§3.4) and the contact path (§4, §5.4).
 - **#19 i18n (Lane 2):** §1 (locale domain), §3.6 (`reference_translations`, `ui_translations`), §3.1 (`case_text_translations`), §7 (per-language normalisation). This is the proposal in my review of #27.
 - **Open:** Q19 (Harari letter folding), Q35 (exclusion depth), LQ-16 (retention periods).
+
+## 13. Citizen accounts with a password (issue #1118; ADR-0046)
+
+Added 2026-12-24. `identity.citizen_accounts` (§3) gains, by migration `2026_12_10_020100_add_account_passwords.php`:
+
+| Column | Holds | Protection |
+|---|---|---|
+| `password_hash`, `password_salt`, `password_set_at` | The SHA-256 of the password's verifier, its 16-byte salt, and when it was set. All three or none | The verifier is Argon2id keyed with `blind-index`; it is never stored (threat model §14, TM-14.2) |
+| `wrong_tries`, `paused_until` | Wrong passwords since the last right one; the end of a 15-minute pause | — |
+| `phone_verified_at` | When an SMS code proved the number; empty for an account made with a password until then. Back-filled from `verified_at` for accounts made by a code | — |
+| `email_lookup` | The address's blind index (`email:` and the address in lower case) | HMAC under `blind-index` |
+| `email_enc` | The address, for the account page | P2 (§5) |
+| `email_dek`, `email_sealed` | The address, for the sender | Sealed with `contact-kek` |
+| `email_verified_at` | When a code sent to the address confirmed it (part 2 of #1118) | — |
+
+- **One confirmed address, one account:** a unique index on `email_lookup` where `email_verified_at` is set. An unconfirmed address reserves nothing.
+- **`verified_at`** keeps its old meaning for Fayda accounts. For a phone account the proof of the number is now `phone_verified_at`.
+- **Retention** is the account's (§9): nothing new is kept longer. A take-back (ADR-0046) removes the password, the name and the address at once.
+- **No role reads these columns.** The citizen site reaches them only through `citizen.register_account`, `citizen.password_salt` and `citizen.sign_in_password`.

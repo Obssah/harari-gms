@@ -90,6 +90,15 @@ it('keeps the way to track and to the rights pages in the header of every page',
         ->and($html)->toContain('<li><a href="'.url('/am/rights').'">'.e(__('rights.title', [], 'am')).'</a></li>');
 });
 
+it('offers to sign in and to create an account on every page, in the bar and in the strip under it (ADR-0046)', function () {
+    $html = (string) $this->get('/am')->assertOk()->getContent();
+    $signIn = '<a href="'.url('/am/sign-in').'">'.e(__('site.sign_in', [], 'am')).'</a>';
+    $create = '<a class="header-create" href="'.url('/am/account/create').'">'.e(__('site.create_account', [], 'am')).'</a>';
+
+    expect($html)->toMatch('#<ul class="header-account" data-header="account">\s*<li>'.preg_quote($signIn, '#').'</li>\s*<li>'.preg_quote($create, '#').'</li>\s*</ul>#')
+        ->and($html)->toMatch('#<p class="account-strip" data-header="account-strip">\s*'.preg_quote($signIn, '#').'\s*'.preg_quote($create, '#').'\s*</p>#');
+});
+
 it('opens the language list from the current language\'s name, with no script', function () {
     $html = (string) $this->get('/am')->assertOk()->getContent();
 

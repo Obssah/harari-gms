@@ -11,14 +11,13 @@ use Illuminate\Support\Facades\DB;
  * site's Channels page (D16; issue #1108; Q100), through citizen.sms_open.
  * While an administrator has paused SMS, the site offers no sign-in by a
  * phone code, no receipt copy by SMS and no SMS for a case's updates, and
- * refuses them, so no citizen waits for a text that will not come. Email
- * and the receipt code and PIN are unchanged. Asked once per instance.
+ * refuses them, so no citizen waits for a text that will not come. Email,
+ * sign-in with a password (ADR-0046) and the receipt code and PIN are
+ * unchanged. Asked once per instance.
  */
 final class CitizenChannels
 {
     private ?bool $smsOpen = null;
-
-    public function __construct(private readonly FaydaSignIn $fayda) {}
 
     public function smsOpen(): bool
     {
@@ -54,9 +53,14 @@ final class CitizenChannels
         return $channel === 'sms' && ! $this->smsOpen();
     }
 
-    /** Whether there is any way to sign in on the web: a phone code or Fayda. */
+    /**
+     * Whether there is any way to sign in on the web. Always, since an
+     * account has a password (ADR-0046; issue #1118): before that it was a
+     * phone code or Fayda, and the links went away with SMS.
+     */
     public function signInOffered(): bool
     {
-        return $this->smsOpen() || $this->fayda->offered(web: true);
+        return true;
     }
+
 }

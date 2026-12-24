@@ -7,6 +7,7 @@ This notice explains what personal data the grievance service of the Harari Regi
 - What you write in your grievance, the files you add, and the messages between you and the office.
 - If you file confidentially: your name and, if you give them, a phone number or email address for updates. They are sealed: the officers handling your grievance do not see them.
 - If you file with your name, signed in: your phone number and the name on your account. The officers assigned to your grievance see them.
+- If you make an account: your name, your phone number and, if you add one, an email address. The email address is used only to send you codes and notices you ask for; officers do not see it. Your password is kept only in a protected form that cannot be read back.
 - Your PIN only in a protected form that cannot be read back. Nobody here can tell you what your PIN is.
 
 ## What we do not keep

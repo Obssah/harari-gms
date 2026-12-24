@@ -40,6 +40,7 @@ final class MyGrievancesPage
                 'filed' => $composer->day($case->filedAt->setTimezone(new DateTimeZone(EthiopianCalendar::timezone()))->format('Y-m-d'), $locale),
             ], $cases->list($token)),
             'warn' => $request->session()->get(CitizenSignIn::WARN) === true,
+            'made' => $request->session()->get(CitizenRegistration::MADE) === true,
         ]);
     }
 

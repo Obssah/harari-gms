@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\WalkInController;
 use App\Http\Controllers\Citizen\AccountDetailsPage;
 use App\Http\Controllers\Citizen\AppManifest;
 use App\Http\Controllers\Citizen\CitizenFaydaSignIn;
+use App\Http\Controllers\Citizen\CitizenRegistration;
 use App\Http\Controllers\Citizen\CitizenSignIn;
 use App\Http\Controllers\Citizen\DeskDisplayEnrol;
 use App\Http\Controllers\Citizen\DeskDisplayPage;
@@ -173,6 +174,10 @@ Route::prefix('{locale}')
             // Sign in with a phone code, and My grievances (screens A05, A25; issue #884; Q147, Q149, Q257).
             Route::get('sign-in', [CitizenSignIn::class, 'phone'])->name('citizen.sign-in');
             Route::post('sign-in', [CitizenSignIn::class, 'start'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.start');
+            // A password in place of a code, and a new account (ADR-0046; issue #1118).
+            Route::post('sign-in/password', [CitizenSignIn::class, 'password'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.password');
+            Route::get('account/create', [CitizenRegistration::class, 'form'])->name('citizen.account.create');
+            Route::post('account/create', [CitizenRegistration::class, 'send'])->middleware('throttle:citizen-sign-in')->name('citizen.account.create.send');
             Route::get('sign-in/code', [CitizenSignIn::class, 'code'])->name('citizen.sign-in.code');
             Route::post('sign-in/code', [CitizenSignIn::class, 'verify'])->middleware('throttle:citizen-sign-in')->name('citizen.sign-in.verify');
             // Sign in with Fayda on the web (issue #888; Q259): the flow, then the way to the Fayda site.

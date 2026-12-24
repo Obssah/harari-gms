@@ -22,11 +22,17 @@ final class NotBreachedPassword implements ValidationRule
             return;
         }
 
-        $list = self::list();
-
-        if (isset($list[$value]) || isset($list[mb_strtolower($value)])) {
+        if (self::listed($value)) {
             $fail(__('This password appears in lists of breached passwords. Choose a different one.'));
         }
+    }
+
+    /** Whether the password, as typed or in lower case, is in the list. */
+    public static function listed(#[SensitiveParameter] string $password): bool
+    {
+        $list = self::list();
+
+        return isset($list[$password]) || isset($list[mb_strtolower($password)]);
     }
 
     /**

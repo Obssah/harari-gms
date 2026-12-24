@@ -46,17 +46,21 @@ it('lets the citizen role ask whether SMS is open, and follows the pause', funct
 
     expect(DB::scalar('SELECT citizen.sms_open()'))->toBeFalse()
         ->and(app(CitizenChannels::class)->contactChannels())->toBe(['email'])
-        ->and(app(CitizenChannels::class)->signInOffered())->toBeFalse();
+        ->and(app(CitizenChannels::class)->signInOffered())->toBeTrue();
 });
 
-it('shows no phone form and starts no code on the web while SMS is paused, and again once resumed', function () {
+it('shows no phone form, says nothing of SMS and starts no code on the web while SMS is paused, and again once resumed', function () {
     spzPause(true);
 
+    // The password form stays (ADR-0046; issue #1118): an account does not need SMS.
     $page = (string) $this->get('/en/sign-in')->assertOk()->getContent();
-    expect($page)->toContain('data-account="sms-off"')
-        ->and($page)->toContain(e(__('account.sign_in.sms_off', [], 'en')))
+    expect($page)->toContain('data-account="password-form"')
+        ->and($page)->not->toContain('data-account="sms-way"')
         ->and($page)->not->toContain('data-account="phone-form"')
         ->and($page)->not->toContain('data-account="code-form"')
+        ->and($page)->not->toContain('data-account="sms-off"')
+        ->and($page)->not->toContain(e(__('account.sign_in.sms_off', [], 'en')))
+        ->and($page)->not->toContain(e(__('account.sign_in.sms_way', [], 'en')))
         ->and($page)->toContain(e(__('account.sign_in.track_link', [], 'en')));
 
     $this->post('/en/sign-in', ['phone' => SPZ_PHONE])
@@ -78,7 +82,7 @@ it('answers the app 503 for a phone code while SMS is paused', function () {
         ->assertJson(['message' => __('api.sms_off', [], 'en')]);
 });
 
-it('links to no sign-in and offers no SMS for updates while SMS is paused and Fayda is off', function () {
+it('keeps the links to sign in, and offers no SMS for updates, while SMS is paused', function () {
     expect((string) $this->get('/en/track')->getContent())->toContain('data-track="sign-in"');
     $how = (string) $this->get('/en/file/online')->getContent();
     expect($how)->toContain('data-filing="sign-in"')
@@ -86,9 +90,9 @@ it('links to no sign-in and offers no SMS for updates while SMS is paused and Fa
 
     spzPause(true);
 
-    expect((string) $this->get('/en/track')->assertOk()->getContent())->not->toContain('data-track="sign-in"');
+    expect((string) $this->get('/en/track')->assertOk()->getContent())->toContain('data-track="sign-in"');
     $how = (string) $this->get('/en/file/online')->assertOk()->getContent();
-    expect($how)->not->toContain('data-filing="sign-in"')
+    expect($how)->toContain('data-filing="sign-in"')
         ->and($how)->not->toContain('value="sms"')
         ->and($how)->toContain('name="contact_channel" value="email" checked');
 

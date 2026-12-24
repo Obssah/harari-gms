@@ -33,7 +33,7 @@
     </aside>
     <header class="site-header">
         <div class="wrap">
-            {{-- The header as one raised bar (ADR-0044; issue #1100): the wordmark, the two places a returning visitor wants, and the language menu. --}}
+            {{-- The header as one raised bar (ADR-0044; issue #1100): the wordmark, the two places a returning visitor wants, the account, and the language menu. --}}
             <div class="header-bar">
                 <a class="wordmark" href="{{ route('citizen.home') }}">
                     <x-citizen.mark />
@@ -46,6 +46,11 @@
                     <li><a href="{{ route('citizen.track') }}">{{ __('home.track') }}</a></li>
                     <li><a href="{{ route('citizen.rights') }}">{{ __('rights.title') }}</a></li>
                 </ul>
+                {{-- The account, in the bar on a wide screen (ADR-0046; issue #1118). Every page shows the same two links, so a page kept for offline use says nothing about who was signed in; "Sign in" leads on to My grievances for someone who already is. --}}
+                <ul class="header-account" data-header="account">
+                    <li><a href="{{ route('citizen.sign-in') }}">{{ __('site.sign_in') }}</a></li>
+                    <li><a class="header-create" href="{{ route('citizen.account.create') }}">{{ __('site.create_account') }}</a></li>
+                </ul>
                 @if ($offline)
                     {{-- Shown by citizen.js only where the browser can install the site, and never inside the installed app (issue #1110). --}}
                     <button class="install-button" type="button" hidden aria-expanded="false" aria-controls="install-panel" data-install>
@@ -54,6 +59,11 @@
                 @endif
                 <x-language-switcher />
             </div>
+            {{-- The same two links as a strip under the bar where the bar has no room for them. --}}
+            <p class="account-strip" data-header="account-strip">
+                <a href="{{ route('citizen.sign-in') }}">{{ __('site.sign_in') }}</a>
+                <a class="header-create" href="{{ route('citizen.account.create') }}">{{ __('site.create_account') }}</a>
+            </p>
             @if ($offline)
                 {{-- The same offer as a strip under the bar on a phone, where the bar has no room for words (issue #1110). --}}
                 <button class="install-strip" type="button" hidden aria-expanded="false" aria-controls="install-panel" data-install>

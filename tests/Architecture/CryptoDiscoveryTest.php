@@ -22,6 +22,8 @@ const CDR_INVENTORY = [
     'app/Actions/Audit/AnchorAuditChain.php' => ['KeyManager'],
     'app/Actions/Audit/CheckAnchorExport.php' => ['KeyManager'],
     'app/Actions/Audit/VerifyAuditChain.php' => ['KeyManager'],
+    // The blind indexes a citizen account is found by: its number and its email address (ADR-0046).
+    'app/Actions/Citizen/AccountKeys.php' => ['KeyManager'],
     // Session tokens for citizen accounts: 32 random bytes.
     'app/Actions/Citizen/AccountSessions.php' => ['random_bytes'],
     // The random object key of a stored evidence file.
@@ -46,6 +48,8 @@ const CDR_INVENTORY = [
     // The keyed hash of an SMS message id in the 24-hour replay record (ADR-0036 part a).
     'app/Actions/Sms/ReceiveSms.php' => ['KeyManager'],
     'app/Support/Messaging/SmsStopList.php' => ['KeyManager'],
+    // A citizen password's verifier: Argon2id by libsodium under a random salt, then keyed with blind-index (ADR-0046; threat model §14).
+    'app/Support/Auth/PasswordVerifier.php' => ['KeyManager', 'random_bytes', 'sodium_crypto_pwhash', 'sodium_memzero'],
     // A unique file name for the exported kit, not a secret.
     'app/Actions/Translation/ExportTranslationKit.php' => ['random_bytes'],
     // A unique temporary file name, not a secret.

@@ -9,6 +9,9 @@
         </div>
     </div>
     <div class="wrap page-body">
+        @if ($made)
+            <p class="notice notice-ok" role="status" data-account="made">{{ __('account.create.made') }}</p>
+        @endif
         @if ($warn)
             <p class="notice notice-warn" role="alert" data-account="failed-tries">{{ __('account.cases.failed_tries') }}</p>
         @endif

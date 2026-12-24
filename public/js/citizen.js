@@ -616,3 +616,23 @@
     });
     window.addEventListener('appinstalled', hideAll);
 })();
+
+/* Show or hide a typed password (ADR-0046; issue #1118). The button stays hidden without this script. */
+(function () {
+    'use strict';
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-show-password]'), function (button) {
+        var input = document.getElementById(button.getAttribute('aria-controls'));
+        var show = button.textContent;
+        if (!input) {
+            return;
+        }
+        button.hidden = false;
+        button.addEventListener('click', function () {
+            var shown = input.type === 'text';
+            input.type = shown ? 'password' : 'text';
+            button.setAttribute('aria-pressed', shown ? 'false' : 'true');
+            button.textContent = shown ? show : button.getAttribute('data-hide');
+        });
+    });
+})();

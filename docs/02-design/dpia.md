@@ -265,3 +265,16 @@ Likelihood (L) and severity (S) are rated 1–3. Residual is after the measures.
 | 9 | Re-run this DPIA before each new channel or AI capability (LEG-07) | DPO, Lane 1 | Ongoing |
 | 10 | Decide Q38 (hardware keys), Q39 (managed devices) and Q40 (custodians) | Client | Phase 1B |
 | 11 | Before `channel.sms_inbound` is turned on: a processing agreement with the aggregator that covers inbound content, keeps it in Ethiopia and deletes it within 24 hours of delivery; the short code (Q13, Q13a); counsel's answer on Q281 | Client, counsel | Before SMS filing goes live (ADR-0036 point 7) |
+
+## 12. Citizen accounts with a password (issue #1118; ADR-0046)
+
+Added 2026-12-24, before the feature is switched on, as action 9 asks for each new way in.
+
+- **What is new about a person:** an identified filer's account may now hold an **email address** (optional; P2 for the account page, sealed for the sender) and a **password**, kept only as a keyed, stretched hash that cannot be read back (threat model §14). The name on the account, optional before, is asked for at sign-up (Q151, Q302).
+- **Why:** to let a citizen file under their name and see their grievances while there is no SMS aggregator (Q13), and to reset a forgotten password by email. No other use: nothing is sent to the address but codes and notices the citizen asked for.
+- **Who sees it:** the address is shown to the citizen on their own account page, and read by the sender to send a code. Officers do not see it. The password is seen by nobody.
+- **How long:** as the account (§4.2 row "Name, phone, Fayda pairwise sub of an identified filer").
+- **New risks to people, and the answers** (threat model §14): a number typed at sign-up is not proved, so an officer could ring the wrong person (the "not proved" mark; the take-back by the holder of the number); sign-up tells whether a number has an account (accepted for now, TM-14.4; it tells nothing about anonymous or confidential filers); a reused password (the local breached-password list; the pause after 5 wrong tries).
+- **Unchanged:** no IP address or device detail is kept; anonymous and confidential filing need no account; data stays in Ethiopia; nothing goes to another company.
+- **Staging:** testers may type their own email address to receive a code (part 2). That is real data on a test site, by obssa's decision of 2026-12-24; everything else on staging stays synthetic.
+- **⚠ needs legal confirmation:** whether an account with a password changes anything in the notice a citizen is owed under Proclamation No. 1321/2024 (LQ-01). The built-in privacy page now names the address and the password.

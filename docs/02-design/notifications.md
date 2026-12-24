@@ -255,3 +255,10 @@ Added 2026-12-24. While an administrator has paused SMS on Admin → Channels (D
 | Contact for updates (A04, A23), web and app | Email only; SMS is refused |
 
 Email, the receipt code and PIN, and the notices already queued are unchanged; queued SMS notices wait until SMS is resumed.
+
+## 14. Accounts with a password: what is sent (issue #1118; ADR-0046)
+
+Added 2026-12-24.
+
+- **Making an account or signing in with a password sends nothing.** No SMS and no email: §9 applies only to the code by SMS, which stays a second way in while SMS is open (§13).
+- **Part 2 of #1118 adds email codes:** to confirm an address and to reset a forgotten password. They will follow §9's shape (6 digits, one use, a few tries, limits per address and per day), go through the email gateway, obey the email pause on the Channels page, and hold the code and nothing else. Until then no code goes by email.
