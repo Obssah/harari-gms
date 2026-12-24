@@ -83,3 +83,16 @@ obssa asked for a home page that moves the visitor and shows what makes Harar it
 - **Two new icons**, a dove and a gate, drawn in the same line style as the others.
 - No script was added; the script budget of ADR-0021 is untouched.
 
+## Form controls after #1133 (2026-12-25)
+
+obssa asked for better selection buttons, radio buttons, the file picker and buttons. The "Form controls" sheet of the mockups is now the stylesheet's rule for every form on the citizen site. No page's markup or order changed, and no script was added.
+
+- **The marks.** The radio button and the checkbox are drawn by the stylesheet at 24 px: a grey ring or box at rest, teal with a white dot or tick when chosen.
+- **Short answers** (yes or no, the language, a channel) are pills. The chosen one fills with teal and shows a tick.
+- **Longer choices** (the kind of grievance, a question's options, a consent sentence) are cards. The chosen one takes a teal edge and a tint, and its mark fills.
+- **The ways to be known** (A04) keep their icon tile; the mark moved to the card's far corner, and the chosen card has a teal edge and a soft ring.
+- **Fields and lists** are 52 px tall with a 1.5 px edge and rounder corners. A list has the site's own chevron in a teal disc. A wrong field has a red edge and a red tint, and its message starts with a warning sign.
+- **The file field** is a drop zone: a dashed teal frame on a tint, with the browser's own button drawn as an outline button. A file can be dropped on it; that is the browser's own behaviour and needs no script.
+- **Buttons.** The page's action is teal with a soft shadow (gold on the filing steps, as before); a quiet action is a tinted pill; a removal is a red outline that fills on hover.
+- **Kept working:** keyboard focus is one ring around the whole pill or card; with forced colours the browser's own radio buttons, checkboxes and lists come back; more contrast darkens the edges; paper prints a chosen mark in black.
+

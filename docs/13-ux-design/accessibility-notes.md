@@ -73,3 +73,14 @@
 - **The figures** are a list, each number followed by what it counts, so a screen reader says "82 mosques, three from the 10th century".
 - **Links that leave the site** are only on the credits page, and a sentence there says so.
 
+## Form controls (issue #1133, 25 Dec 2026)
+
+- **Still the browser's controls.** The drawn radio buttons, checkboxes, lists and file field are the native elements with their look replaced (`appearance: none`), so name, role, state, the keyboard and a screen reader are unchanged.
+- **Target size (2.5.8):** a pill is at least 48 px tall and the whole pill or card is the label; a field and a list are 52 px; the file button is 44 px.
+- **Non-text contrast (1.4.11):** the mark's ring at rest is `--ink-2` on the surface (above 6:1 in light and dark); the chosen fill is the site's teal on white (above 7:1); a chosen card has a teal edge as well as its tint.
+- **Not by colour alone (1.4.1):** the chosen state is a dot or a tick as well as a colour; an error has a sign before its message and a thicker edge as well as red.
+- **Focus (2.4.7, 2.4.11):** one 3 px ring in the focus colour around the whole pill or card, 2 px off it.
+- **Forced colours:** the browser's own controls are shown, because a drawn fill is replaced by the system's colours there; a chosen pill or card gets a `Highlight` outline.
+- **Reduced motion:** the marks change without the short scale.
+- **Checked in a browser** on the filing steps at 390 px and 1100 px, in each state (rest, chosen, error); the automated axe run on the Laravel pages is still to do with the rest of #1036.
+

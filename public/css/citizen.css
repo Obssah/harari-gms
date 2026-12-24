@@ -1691,6 +1691,125 @@ main.has-hero > .harar + .wrap { padding-top: 0; }
 }
 
 /*
+ * Form controls drawn to the mockup (issue #1133). The radio button and
+ * the checkbox are drawn in the site's teal; a short answer is a pill
+ * that fills when chosen; a longer choice is a card that takes a tint; a
+ * field is taller with a clear edge; a list has the site's own chevron;
+ * the file field is a drop zone with a real button. Each is still the
+ * browser's own control, so the keyboard, a screen reader and a file
+ * dropped on the field work as before, and nothing here needs script.
+ */
+main input[type="radio"], main input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; flex: none; display: inline-grid; place-content: center;
+  width: 1.5rem; height: 1.5rem; min-height: 0; margin: 0; padding: 0; cursor: pointer;
+  background: var(--surface); border: 2px solid var(--ink-2); border-radius: 50%;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+main input[type="checkbox"] { border-radius: 7px; }
+main input[type="radio"]::before, main input[type="checkbox"]::before { content: ""; background: var(--primary-ink); transform: scale(0); transition: transform .15s var(--ease); }
+main input[type="radio"]::before { width: .625rem; height: .625rem; border-radius: 50%; }
+main input[type="checkbox"]::before, .option:not(.option-wide) input[type="radio"]::before {
+  width: 1rem; height: 1rem; border-radius: 0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+main input[type="radio"]:checked, main input[type="checkbox"]:checked { background: var(--primary); border-color: var(--primary); }
+main input[type="radio"]:checked::before, main input[type="checkbox"]:checked::before { transform: scale(1); }
+main input[type="radio"]:hover, main input[type="checkbox"]:hover { border-color: var(--primary); }
+main input[type="radio"][aria-invalid="true"], main input[type="checkbox"][aria-invalid="true"] { border-color: var(--red-700); }
+
+/* A short answer: a pill, filled when it is the one chosen. A longer choice (.option-wide) or a tick: a card with a tint. */
+.options { gap: 10px; }
+.option { gap: 10px; min-height: 48px; padding: 9px 18px 9px 14px; font-weight: 600; line-height: 1.35; border: 1.5px solid var(--line-strong); border-radius: 24px; box-shadow: var(--shadow-1); }
+.option-wide { align-items: flex-start; padding: 12px 16px; border-radius: 16px; }
+.option-wide input { margin-top: 1px; }
+.option:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary), var(--shadow-1); }
+.option:not(.option-wide):has(input[type="radio"]:checked) { color: var(--primary-ink); background: var(--primary); box-shadow: 0 6px 16px rgb(11 94 99 / .24); }
+.option:not(.option-wide):has(input[type="radio"]:checked) input { background: transparent; border-color: transparent; }
+.option:has(input:focus-visible), .mode:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.option:has(input:focus-visible) input, .mode:has(input:focus-visible) input { outline: none; }
+.option:has(input[aria-invalid="true"]) { border-color: var(--red-700); background: var(--red-100); }
+
+/* The ways to be known (A04): the mark at the card's far corner, the chosen card with a teal edge. */
+.mode { padding: 18px; border-width: 1.5px; border-radius: 20px; }
+.mode-pick { justify-content: space-between; flex-direction: row-reverse; gap: var(--s3); }
+.mode-pick b { font-size: 1.0625rem; }
+.mode:has(input:checked) { border-width: 1.5px; box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px rgb(11 94 99 / .12), var(--shadow-2); }
+
+/* Fields: taller, a clear edge, a tint with an error. */
+.field input:not([type="radio"]):not([type="checkbox"]):not([type="file"]), .field select, .search-row input, .search-row select { min-height: 52px; padding-inline: 14px; border-width: 1.5px; border-radius: 14px; }
+.field textarea { padding: 12px 14px; border-width: 1.5px; border-radius: 14px; line-height: 1.55; }
+.field input[aria-invalid="true"], .field textarea[aria-invalid="true"], .field select[aria-invalid="true"] { border-width: 2px; background-color: var(--red-100); }
+.field ::placeholder { color: var(--ink-2); opacity: 1; }
+.error { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+.error::before {
+  content: ""; flex: none; width: 1.125rem; height: 1.125rem; margin-top: 2px; background: var(--red-700);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4 2.8 19.5h18.4z'/%3E%3Cpath d='M12 10v4.5M12 17.2v.1'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4 2.8 19.5h18.4z'/%3E%3Cpath d='M12 10v4.5M12 17.2v.1'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* A list: the site's own chevron in a teal disc, in place of the browser's arrow. */
+.field select, .search-row select {
+  -webkit-appearance: none; appearance: none; padding-inline-end: 52px; cursor: pointer; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23DCF1EF'/%3E%3Cpath d='m10.5 13.5 5.5 5.5 5.5-5.5' fill='none' stroke='%230B5E63' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-size: 30px 30px; background-position: right 11px center;
+}
+[dir="rtl"] .field select { background-position: left 11px center; }
+
+/* A file: a drop zone. The browser's own button is drawn as the site's second button; a file can also be dropped on the field. */
+.files input[type="file"], .field input[type="file"] {
+  width: 100%; min-width: 0; min-height: 5.5rem; padding: 20px 18px; font: inherit; font-size: var(--fs-sm); color: var(--ink-2); cursor: pointer;
+  background: var(--teal-100); border: 2px dashed var(--primary); border-radius: 20px;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+.files input[type="file"]:hover, .field input[type="file"]:hover { background: var(--surface); }
+.files input[type="file"][aria-invalid="true"], .field input[type="file"][aria-invalid="true"] { border-color: var(--red-700); background: var(--red-100); }
+input[type="file"]::file-selector-button {
+  min-height: 44px; margin-inline-end: 14px; padding: 0 20px; font: inherit; font-weight: 700; cursor: pointer;
+  color: var(--primary); background: var(--surface); border: 2px solid var(--primary); border-radius: var(--r-pill);
+}
+input[type="file"]:hover::file-selector-button { color: var(--primary-ink); background: var(--primary); }
+.upload-progress { -webkit-appearance: none; appearance: none; height: .75rem; overflow: hidden; background: var(--teal-100); border: 0; border-radius: var(--r-pill); }
+.upload-progress::-webkit-progress-bar { background: var(--teal-100); }
+.upload-progress::-webkit-progress-value { background: var(--primary); border-radius: var(--r-pill); }
+.upload-progress::-moz-progress-bar { background: var(--primary); border-radius: var(--r-pill); }
+
+/* Buttons: the page's action in teal on a light page (gold where a rule above says so), a quiet one as a tint, a removal as a red outline. */
+.button { min-height: 50px; padding: 0 26px; box-shadow: 0 6px 16px rgb(11 94 99 / .22); }
+.button-quiet { background: var(--teal-100); border-color: transparent; box-shadow: none; }
+.button-quiet:hover { background: var(--surface); border-color: var(--primary); box-shadow: none; }
+.button-danger { color: var(--red-700); background: var(--surface); border-color: var(--red-700); box-shadow: none; }
+.button-danger:hover { color: var(--surface); background: var(--red-700); box-shadow: none; }
+.button:disabled, .button[aria-disabled="true"] { box-shadow: none; }
+
+@media (prefers-color-scheme: dark) {
+  .option, .mode { box-shadow: none; }
+  .field select, .search-row select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23143A3D'/%3E%3Cpath d='m10.5 13.5 5.5 5.5 5.5-5.5' fill='none' stroke='%235CC9C9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .button, .option:not(.option-wide):has(input[type="radio"]:checked) { box-shadow: none; }
+}
+@media (prefers-contrast: more) {
+  main input[type="radio"], main input[type="checkbox"], .option, .mode { border-color: var(--ink); }
+  .files input[type="file"], .field input[type="file"] { background: var(--surface); }
+}
+@media (forced-colors: active) {
+  main input[type="radio"], main input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; }
+  main input[type="radio"]::before, main input[type="checkbox"]::before, .error::before { display: none; }
+  .option:has(input:checked), .mode:has(input:checked) { outline: 2px solid Highlight; }
+  .field select, .search-row select { -webkit-appearance: auto; appearance: auto; padding-inline-end: 14px; background-image: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main input[type="radio"], main input[type="checkbox"], main input[type="radio"]::before, main input[type="checkbox"]::before { transition: none; }
+}
+@media print {
+  .option, .mode, .button { box-shadow: none; }
+  main input[type="radio"], main input[type="checkbox"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; border-color: #000000; }
+  main input[type="radio"]:checked, main input[type="checkbox"]:checked { background: #000000; border-color: #000000; }
+  .option:not(.option-wide):has(input[type="radio"]:checked) { color: #000000; background: none; }
+  .option:not(.option-wide):has(input[type="radio"]:checked) input { background: #000000; }
+  .field select, .search-row select { background-image: none; }
+}
+
+/*
  * Paper (issue #918). Paper is white whatever the screen setting, and a
  * browser prints no backgrounds, so print takes the light colours and black
  * text, after the dark and "more contrast" blocks above. What the script adds
