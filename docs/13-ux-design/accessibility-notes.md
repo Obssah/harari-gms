@@ -67,7 +67,7 @@
 ## Photographs on the home page (issue #1131, 25 Dec 2026)
 
 - **The hero's photograph is decoration** (`alt=""`): the words in front of it carry the page. It lies under a teal layer of at least 90% where the headline, the lead and the actions stand (white on that layer stays above 7:1 whatever the picture shows), and the credit line has its own dark plate.
-- **The three photographs of the Harar band are described** in the page's language (`photo.gate`, `photo.house`, `photo.wall-road`), and each has its width and height in the markup, so the page does not jump while they load.
+- **The three photographs of the Harar band are described** in the page's language (`photo.gate`, `photo.house`, `photo.wall_road`), and each has its width and height in the markup, so the page does not jump while they load.
 - **Reduced motion:** the picture's slow settling runs only under `prefers-reduced-motion: no-preference`.
 - **More contrast, forced colours and print:** the hero's photograph is not shown; the band's texts go to white on the dark band, and to black on paper.
 - **The figures** are a list, each number followed by what it counts, so a screen reader says "82 mosques, three from the 10th century".
