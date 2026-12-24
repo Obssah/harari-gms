@@ -38,7 +38,13 @@ use RyanChandler\BladeCaptureDirective\BladeCaptureDirectiveServiceProvider;
 final class StaffSiteServiceProvider extends ServiceProvider
 {
     /**
-     * In the order the packages' own discovery would register them.
+     * Livewire comes after every Filament package, as package discovery
+     * would have it (by package name: filament/* before livewire/livewire).
+     * The order decides whether dialogs work: Livewire wires the component
+     * hooks it knows of once, when it boots, and Filament adds its own (the
+     * one that sends an action's dialog back to the browser) while it
+     * boots. With Livewire first, a click on an action was accepted and no
+     * dialog came back (issue #1120; StaffProvidersOrderTest).
      *
      * @var list<class-string<ServiceProvider>>
      */
@@ -47,7 +53,6 @@ final class StaffSiteServiceProvider extends ServiceProvider
         BladeHeroiconsServiceProvider::class,
         BladeCaptureDirectiveServiceProvider::class,
         PowerJoinsServiceProvider::class,
-        LivewireServiceProvider::class,
         SupportServiceProvider::class,
         ActionsServiceProvider::class,
         FormsServiceProvider::class,
@@ -58,6 +63,7 @@ final class StaffSiteServiceProvider extends ServiceProvider
         QueryBuilderServiceProvider::class,
         WidgetsServiceProvider::class,
         FilamentServiceProvider::class,
+        LivewireServiceProvider::class,
         StaffPanelProvider::class,
         AdminPanelProvider::class,
     ];
