@@ -64,9 +64,9 @@
         <div class="wrap">
             <div class="harar-top">
                 <div class="harar-photos">
-                    <x-citizen.photo class="harar-photo harar-photo-gate" name="gate" :alt="__('harar.photo.gate')" sizes="(max-width: 56rem) 92vw, 27rem" />
-                    <x-citizen.photo class="harar-photo harar-photo-house" name="house" :alt="__('harar.photo.house')" sizes="(max-width: 56rem) 46vw, 14rem" />
-                    <x-citizen.photo class="harar-photo harar-photo-wall" name="wall-road" :alt="__('harar.photo.wall')" sizes="(max-width: 56rem) 46vw, 18rem" />
+                    <x-citizen.photo class="harar-photo harar-photo-gate" name="gate" :alt="__('photo.gate')" sizes="(max-width: 56rem) 92vw, 27rem" />
+                    <x-citizen.photo class="harar-photo harar-photo-house" name="house" :alt="__('photo.house')" sizes="(max-width: 56rem) 46vw, 14rem" />
+                    <x-citizen.photo class="harar-photo harar-photo-wall" name="wall-road" :alt="__('photo.wall_road')" sizes="(max-width: 56rem) 46vw, 18rem" />
                 </div>
                 <div class="harar-words">
                     <p class="harar-eyebrow"><x-citizen.icon name="pin" /> {{ __('harar.eyebrow') }}</p>

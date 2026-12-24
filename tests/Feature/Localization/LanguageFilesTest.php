@@ -34,3 +34,12 @@ it('keeps the placeholders of the English text in every translation', function (
         expect($found[0])->toEqualCanonicalizing($expected[0], "{$locale}: {$key}");
     }
 })->with(['har', 'om', 'am']);
+
+it('names every key as the database will hold it: lower-case words joined by dots, no hyphen (config.ui_source_strings)', function () {
+    $odd = array_values(array_filter(
+        array_map(strval(...), array_keys(langFile('en'))),
+        fn (string $key): bool => preg_match('/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/', $key) !== 1 || strlen($key) > 160,
+    ));
+
+    expect($odd)->toBe([]);
+});

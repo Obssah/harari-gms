@@ -74,6 +74,12 @@ final class Photos
         ));
     }
 
+    /** The language-file key of what a photograph shows: its description for a screen reader and its title on the credits page. */
+    public static function key(string $name): string
+    {
+        return 'photo.'.str_replace('-', '_', $name);
+    }
+
     /** "Sailko, CC BY 3.0": the authors and licences of the photographs named, each pair once. */
     public static function credit(string ...$names): string
     {

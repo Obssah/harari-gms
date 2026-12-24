@@ -58,7 +58,7 @@ it('shows Harar in three photographs, each described in the page\'s language and
     foreach (['gate' => 'gate', 'house' => 'house', 'wall-road' => 'wall'] as $name => $class) {
         $photo = Photos::ALL[$name];
 
-        expect($html)->toMatch('#<picture class="photo harar-photo harar-photo-'.$class.'">\s*<source type="image/webp" srcset="'.preg_quote(Photos::srcset($name, 'webp'), '#').'" sizes="[^"]+">\s*<img src="'.preg_quote(Photos::url($name, $photo['width'], 'jpg'), '#').'" [^>]*width="'.$photo['width'].'" height="'.$photo['height'].'" alt="'.preg_quote(e(__('photo.'.$name, [], 'am')), '#').'" decoding="async" loading="lazy">#');
+        expect($html)->toMatch('#<picture class="photo harar-photo harar-photo-'.$class.'">\s*<source type="image/webp" srcset="'.preg_quote(Photos::srcset($name, 'webp'), '#').'" sizes="[^"]+">\s*<img src="'.preg_quote(Photos::url($name, $photo['width'], 'jpg'), '#').'" [^>]*width="'.$photo['width'].'" height="'.$photo['height'].'" alt="'.preg_quote(e(__(Photos::key($name), [], 'am')), '#').'" decoding="async" loading="lazy">#');
     }
     expect($html)->toContain(e(__('harar.credit', ['credit' => Photos::credit('gate', 'house', 'wall-road')], 'am')).' <a href="'.url('/am/photo-credits').'">');
 });
@@ -91,7 +91,7 @@ it('credits every photograph on its own page: what it shows, who took it, the li
         ->and($html)->toContain('<h1>'.e(__('credits.title', [], $locale)).'</h1>');
     foreach (Photos::ALL as $name => $photo) {
         expect($html)->toContain('<li data-photo="'.$name.'">')
-            ->and($html)->toContain('<h2>'.e(__('photo.'.$name, [], $locale)).'</h2>')
+            ->and($html)->toContain('<h2>'.e(__(Photos::key($name), [], $locale)).'</h2>')
             ->and($html)->toContain('<p>'.e(__('credits.by', ['author' => $photo['author']], $locale)).'</p>')
             ->and($html)->toContain('<a href="'.e($photo['licence_url']).'" rel="external noopener noreferrer">'.e($photo['licence']).'</a>')
             ->and($html)->toContain('<a href="'.e($photo['source']).'" rel="external noopener noreferrer">'.e(__('credits.source', [], $locale)).'</a>');

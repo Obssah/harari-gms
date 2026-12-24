@@ -11,9 +11,9 @@
         <ul class="credits">
             @foreach (\App\Support\Photos::ALL as $name => $photo)
                 <li data-photo="{{ $name }}">
-                    <x-citizen.photo :name="$name" :alt="__('photo.'.$name)" sizes="(max-width: 48rem) 92vw, 20rem" />
+                    <x-citizen.photo :name="$name" :alt="__(\App\Support\Photos::key($name))" sizes="(max-width: 48rem) 92vw, 20rem" />
                     <div>
-                        <h2>{{ __('photo.'.$name) }}</h2>
+                        <h2>{{ __(\App\Support\Photos::key($name)) }}</h2>
                         <p>{{ __('credits.by', ['author' => $photo['author']]) }}</p>
                         <p>{{ __('credits.licence') }} <a href="{{ $photo['licence_url'] }}" rel="external noopener noreferrer">{{ $photo['licence'] }}</a></p>
                         <p><a href="{{ $photo['source'] }}" rel="external noopener noreferrer">{{ __('credits.source') }}</a></p>
