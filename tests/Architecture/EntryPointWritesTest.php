@@ -10,9 +10,10 @@
 | builder, the connection, the schema builder and PDO out of them.
 |
 | The only write-named calls are the reviewed ones in EPW_ALLOWED: the
-| upload sweep deleting an old temporary file from its disk, and the
+| upload sweep deleting an old temporary file from its disk, the
 | staff session's last-seen time, which is the session's own and not
-| case data.
+| case data, and gms:pages:draft calling the CitizenPages action's own
+| save (issue #1112), which checks the role and keeps the draft.
 */
 
 /** The entry-point folders of architecture.md §4.1 rule 1 besides App\Filament. */
@@ -29,6 +30,7 @@ const EPW_WRITES = [
 
 /** The reviewed write-named calls, as "file: line". */
 const EPW_ALLOWED = [
+    'app/Console/Commands/PagesDraft.php: $pages->save($staff, $page, \'en\', $text[\'title\'], $text[\'body\']);',
     'app/Console/Commands/UploadTempSweep.php: if ($disk->lastModified($path) < $cutoff && $disk->delete($path)) {',
     'app/Http/Middleware/AuthenticateStaff.php: StaffSession::touch($request->session());',
     'app/Http/Middleware/AuthenticateStaff.php: app(StaffSessionRegistry::class)->touch($user->id, $request->session()->getId());',

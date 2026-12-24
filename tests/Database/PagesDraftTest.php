@@ -11,6 +11,11 @@ use Illuminate\Support\Facades\DB;
 | Synthetic staff only.
 */
 
+beforeEach(function () {
+    $this->granter = $this->staff('Granter Pdr');
+    $this->approver = $this->staff('Approver Pdr');
+});
+
 function pdrStaff(string $name, string $role, ?string $locale = null): StaffUser
 {
     $id = test()->staff($name);
@@ -55,6 +60,6 @@ it('saves only the pages asked for, and refuses an unknown page, an unknown addr
     $this->artisan('gms:pages:draft', ['email' => $owner->email, '--page' => ['nonsense']])->assertFailed();
     $this->artisan('gms:pages:draft', ['email' => 'nobody@staff.gms.invalid'])->assertFailed();
 
-    $officer = pdrStaff('Officer Pdr', 'officer');
+    $officer = pdrStaff('Officer Pdr', 'case_officer');
     $this->artisan('gms:pages:draft', ['email' => $officer->email])->assertFailed();
 });
