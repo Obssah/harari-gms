@@ -1,6 +1,6 @@
 # ADR-0039: Staging runs on the portals' shared cPanel account, with the account's own PostgreSQL 18 and Valkey, until a staging VM is paid for
 
-- **Status:** Accepted (obssa, 2026-12-23). It supersedes the **location** in ADR-0024's decision ("one small dedicated staging server"); the rest of ADR-0024 stands: synthetic data only, basic auth, the deploy after a green CI with release folders, the smoke test and the rollback, staging secrets never reused.
+- **Status:** Accepted (obssa, 2026-12-23). It supersedes the **location** in ADR-0024's decision ("one small dedicated staging server"); the rest of ADR-0024 stands: synthetic data only, basic auth, the deploy after a green CI with release folders, the smoke test and the rollback, staging secrets never reused. Basic auth superseded by [ADR-0040](0040-staging-open-without-basic-auth.md) (2026-12-24).
 - **Date:** 2026-12-23
 - **Deciders:** Obssa
 - **Related:** ADR-0003, ADR-0004, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0024; Q30; data-model.md §5.1, §10; threat model TM-1.1, TM-10.2; scripts/deploy/cpanel

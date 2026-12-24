@@ -145,6 +145,11 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 }
 .fi-simple-header .fi-logo { margin-inline: auto; }
 .fi-simple-header-heading { color: var(--jg-teal-900); }
+/* ADR-0040: on staging only. */
+.test-banner {
+  margin: 0; padding: .5rem 1rem; background: #FFD43B; color: #111111;
+  font-weight: 700; font-size: .875rem; text-align: center;
+}
 .console-auth-note {
   margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--jg-line);
   font-size: .8125rem; color: var(--jg-ink-2); text-align: center;

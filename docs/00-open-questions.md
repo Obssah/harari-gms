@@ -423,3 +423,9 @@ All are **⚠ needs legal confirmation**. Each one is set out in full, with its 
 `obssa` decided where staging runs for now. The rows above are not edited; this section records the change.
 
 - **Q30, for now: staging runs on the portals' shared cPanel account** (ADR-0039), with the account's own PostgreSQL 18 and Valkey, synthetic data only, behind basic auth, on two DNS-only names. It costs nothing more and is there today. Q30 itself **stays open**: a staging VM (where, and who pays) is still the target, and ADR-0039 is superseded when it exists. What staging there cannot do: ClamAV (evidence stays in quarantine), and the host's web server logs the address and user agent of every visitor (synthetic data and testers only).
+
+## Decisions of 2026-12-24 (obssa)
+
+`obssa` changed who can reach staging. The rows above are not edited; this section records the change.
+
+- **Staging is open without basic auth** (ADR-0040), so several people can test as different citizen and staff users. It stays out of search engines (`X-Robots-Tag: noindex, nofollow` on every page and file), and every page of both sites shows a test-site banner. Synthetic data only, as before. Accepted with it: the host's access log may now hold the address and user agent of members of the public who open staging.

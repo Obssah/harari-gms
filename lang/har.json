@@ -883,5 +883,6 @@
     "track.closure.redirected": "",
     "track.closure.not_accepted": "",
     "track.closure.withdrawn": "",
-    "track.closure.no_response": ""
+    "track.closure.no_response": "",
+    "site.test_banner": ""
 }

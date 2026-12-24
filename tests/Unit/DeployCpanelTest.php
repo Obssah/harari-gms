@@ -118,6 +118,7 @@ it('writes each site root and keeps the handler cPanel wrote', function () {
         ->and($staff)->toContain('Satisfy Any')
         ->and($staff)->not->toContain('sms/inbound')
         ->and($citizen)->toContain('RewriteRule ^api/v1/sms/inbound$ - [F]')
+        ->and($citizen)->toContain('Header always set X-Robots-Tag "noindex, nofollow"')
         ->and($citizen)->toContain('RewriteRule \.php$ - [R=404,L]')
         ->and($citizen)->toContain('RewriteRule ^(php\.ini|cgi-bin(/|$)) - [F]')
         ->and($citizen)->not->toContain('release rules')

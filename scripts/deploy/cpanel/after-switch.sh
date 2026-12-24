@@ -37,6 +37,8 @@ gms_htaccess_block() {
     echo '# BEGIN GMS (scripts/deploy/cpanel/after-switch.sh; ADR-0039). Rewritten on every release.'
     echo 'Options -Indexes +FollowSymLinks'
     echo 'DirectoryIndex index.php'
+    # Staging is never indexed, static files included (ADR-0024, ADR-0040); the app sends it on pages too.
+    echo 'Header always set X-Robots-Tag "noindex, nofollow"'
     if [ -f "$BASE/shared/htpasswd" ]; then
         echo 'AuthType Basic'
         echo 'AuthName "Staging"'

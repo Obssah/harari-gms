@@ -883,5 +883,6 @@
     "track.closure.redirected": "Closed: another body deals with this kind of grievance.",
     "track.closure.not_accepted": "Closed: the grievance could not be accepted.",
     "track.closure.withdrawn": "Closed: you withdrew the grievance.",
-    "track.closure.no_response": "Closed: we did not hear back from you in time."
+    "track.closure.no_response": "Closed: we did not hear back from you in time.",
+    "site.test_banner": "Test site. Do not enter real information: what you send here goes to no office."
 }

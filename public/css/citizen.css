@@ -96,6 +96,9 @@ code, .code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
 .danger-strip a { color: inherit; font-weight: 700; }
 @media (prefers-color-scheme: dark) { .danger-strip { color: #1B0306; } }
 
+/* ADR-0040: on staging only, above everything, in black on yellow so it is not taken for part of the service. */
+.test-banner { margin: 0; padding: var(--s2) var(--s3); background: #FFD43B; color: #111111; font-weight: 700; text-align: center; font-size: var(--fs-sm); }
+
 .site-header { background: var(--teal-900); color: #FFFFFF; }
 .site-header .wrap { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: center; justify-content: space-between; padding-block: var(--s3); }
 .wordmark { color: inherit; text-decoration: none; display: flex; flex-direction: column; min-height: var(--tap); justify-content: center; }

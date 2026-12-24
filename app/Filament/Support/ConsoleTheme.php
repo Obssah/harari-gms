@@ -89,6 +89,13 @@ final class ConsoleTheme
                 PanelsRenderHook::HEAD_END,
                 fn (): HtmlString => new HtmlString('<link rel="stylesheet" href="'.e(asset('css/console.css')).'">'),
             )
+            // ADR-0040: staging is open to anyone with the address, so every page says it is a test.
+            ->renderHook(
+                PanelsRenderHook::BODY_START,
+                fn (): HtmlString => new HtmlString(app()->environment('staging')
+                    ? '<p class="test-banner" role="note">'.e(__('site.test_banner')).'</p>'
+                    : ''),
+            )
             // Under the sign-in form: who may sign in, and that it is recorded (1B-3.6b sign-in audit events).
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
