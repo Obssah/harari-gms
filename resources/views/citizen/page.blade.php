@@ -36,7 +36,12 @@
                     @if ($page['lang'] !== app()->getLocale())
                         <p class="notice notice-info" data-page="language">{{ __('rights.not_translated') }}</p>
                     @endif
-                    <p class="hint doc-approved" data-page="approved"><x-citizen.icon name="check" />{{ __('rights.approved', ['date' => $page['approved']]) }}</p>
+                    @if ($page['built_in'])
+                        {{-- No approved version yet: the text that ships with the code, and the day it was checked (issue #1116). --}}
+                        <p class="hint doc-approved" data-page="built-in"><x-citizen.icon name="check" />{{ __('rights.built_in', ['date' => $page['approved']]) }}</p>
+                    @else
+                        <p class="hint doc-approved" data-page="approved"><x-citizen.icon name="check" />{{ __('rights.approved', ['date' => $page['approved']]) }}</p>
+                    @endif
                 @endif
             </div>
             @if ($pages !== [])

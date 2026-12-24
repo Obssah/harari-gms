@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Citizen;
 
-use App\Actions\Config\CitizenPages;
+use App\Actions\Config\PublishedPages;
 use App\Support\Letters\LetterComposer;
 use App\Support\Text\PageBlocks;
 use Illuminate\Http\Response;
@@ -13,17 +13,19 @@ use Illuminate\Http\Response;
  * shown in the page's language where an approved translation of the
  * current English exists, else in English with its own language (Q131).
  * The body is plain text; a blank line starts a new block, and a block
- * may be a heading or a list (PageBlocks; issue #1112). A page
- * with no approved English yet is a 404 that lists the pages there are.
+ * may be a heading or a list (PageBlocks; issue #1112). A page with no
+ * approved English yet shows the English text that ships with the code
+ * (PublishedPages; issue #1116); with neither, it is a 404 that lists
+ * the pages there are.
  */
 final class RightsPages
 {
-    public function index(CitizenPages $pages): Response
+    public function index(PublishedPages $pages): Response
     {
         return response()->view('citizen.rights', ['pages' => $pages->list(app()->getLocale())]);
     }
 
-    public function show(string $page, CitizenPages $pages, LetterComposer $composer): Response
+    public function show(string $page, PublishedPages $pages, LetterComposer $composer): Response
     {
         $locale = app()->getLocale();
         $found = $pages->show($page, $locale);

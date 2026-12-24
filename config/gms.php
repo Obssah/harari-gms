@@ -169,6 +169,19 @@ return [
     ],
 
     /*
+    |--------------------------------------------------------------------------
+    | Built-in page texts (issue #1116; Q301)
+    |--------------------------------------------------------------------------
+    |
+    | The citizen site's own pages (your rights, privacy, help and the
+    | others) show the English text that ships with the code until staff
+    | approve their own version, which then replaces it. False shows only
+    | what staff approved.
+    */
+
+    'built_in_pages' => (bool) env('GMS_BUILT_IN_PAGES', true),
+
+    /*
     | Adaptive proof-of-work on the citizen API (issue #390; ADR-0014; Q154).
     | mode: off, adaptive (on when a route's requests this minute go above
     | threshold_per_minute, or the edge sends X-Gms-Challenge: required) or

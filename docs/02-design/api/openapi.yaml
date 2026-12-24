@@ -565,17 +565,20 @@ paths:
     get:
       operationId: listCitizenPages
       tags: [reference]
-      summary: The site's own pages that have an approved text (screens A27, A29)
+      summary: The site's own pages that have a text (screens A27, A29)
       description: |
         Issue #342; Q131. Your rights, what counts as a grievance,
         whistleblower protection, privacy, help and accessibility, in the
-        site's order, once a language reviewer has approved the English.
-        Each title comes in the answer's language where an approved
-        translation of the current English exists, else in English, with
-        its own language. Caches may keep the answer for five minutes, one
-        copy per language.
+        site's order. Each title comes in the answer's language where an
+        approved translation of the current English exists, else in
+        English, with its own language. Issue #1116: a page with no
+        approved English yet comes as the English text that ships with
+        the code, with `built_in` true and `approved_on` the day that
+        text was checked; an installation may turn these off, and then
+        only approved pages are listed. Caches may keep the answer for
+        five minutes, one copy per language.
       x-status: live
-      x-action: App\Actions\Config\CitizenPages::list
+      x-action: App\Actions\Config\PublishedPages::list
       parameters:
         - $ref: '#/components/parameters/Lang'
       responses:
@@ -611,10 +614,12 @@ paths:
         with one item per line; the citizen site shows them so, and an
         app that does not may show them as plain text.
         `approved_on` is the day this text was approved (Addis Ababa
-        time). Caches may keep the answer for five minutes, one copy per
+        time). Issue #1116: with no approved English yet, the answer is
+        the English text that ships with the code, `built_in` is true
+        and `approved_on` is the day that text was checked. Caches may keep the answer for five minutes, one copy per
         language.
       x-status: live
-      x-action: App\Actions\Config\CitizenPages::show
+      x-action: App\Actions\Config\PublishedPages::show
       parameters:
         - name: page
           in: path
@@ -2772,7 +2777,7 @@ components:
 
     CitizenPageEntry:
       type: object
-      required: [page, title, lang, approved_on]
+      required: [page, title, lang, approved_on, built_in]
       properties:
         page:
           $ref: '#/components/schemas/CitizenPageKey'
@@ -2784,10 +2789,13 @@ components:
         approved_on:
           type: string
           format: date
+        built_in:
+          type: boolean
+          description: True for the text that ships with the code, shown until staff approve their own (issue #1116).
 
     CitizenPage:
       type: object
-      required: [page, title, body, lang, approved_on]
+      required: [page, title, body, lang, approved_on, built_in]
       properties:
         page:
           $ref: '#/components/schemas/CitizenPageKey'
@@ -2802,6 +2810,9 @@ components:
         approved_on:
           type: string
           format: date
+        built_in:
+          type: boolean
+          description: True for the text that ships with the code, shown until staff approve their own (issue #1116).
 
     OpenDataRow:
       type: object

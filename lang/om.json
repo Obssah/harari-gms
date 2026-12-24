@@ -896,5 +896,6 @@
     "site.install_ios": "",
     "site.install_mac": "",
     "site.install_go": "",
-    "site.install_close": ""
+    "site.install_close": "",
+    "rights.built_in": ""
 }

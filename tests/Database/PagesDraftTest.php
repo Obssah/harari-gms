@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\DB;
 */
 
 beforeEach(function () {
+    // Without the built-in texts, so a page is there only once its draft is approved.
+    config(['gms.built_in_pages' => false]);
     $this->granter = $this->staff('Granter Pdr');
     $this->approver = $this->staff('Approver Pdr');
 });

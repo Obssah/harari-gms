@@ -108,6 +108,8 @@ function cpgEnglish(string $page, string $title, string $body = CPG_EN_BODY): vo
 }
 
 beforeEach(function () {
+    // Only what staff approved; the built-in texts have their own file (BuiltInPagesTest).
+    config(['gms.built_in_pages' => false]);
     $this->granter = $this->staff('Granter Cpg');
     $this->approver = $this->staff('Approver Cpg');
     $this->translator = cpgStaff('Translator Am Cpg', 'translator', 'am');
@@ -403,15 +405,15 @@ it('serves the pages on the citizen API', function () {
 
     $list = $get('/api/v1/pages?lang=am');
     $list->assertOk()->assertExactJson(['pages' => [
-        ['page' => 'rights', 'title' => CPG_AM_TITLE, 'lang' => 'am', 'approved_on' => $today],
-        ['page' => 'privacy', 'title' => 'Privacy', 'lang' => 'en', 'approved_on' => $today],
+        ['page' => 'rights', 'title' => CPG_AM_TITLE, 'lang' => 'am', 'approved_on' => $today, 'built_in' => false],
+        ['page' => 'privacy', 'title' => 'Privacy', 'lang' => 'en', 'approved_on' => $today, 'built_in' => false],
     ]]);
     expect($list->headers->get('Content-Language'))->toBe('am')
         ->and($list->headers->get('Cache-Control'))->toContain('public')->toContain('max-age=300')
         ->and($list->headers->get('Vary'))->toContain('Accept-Language');
 
     $page = $get('/api/v1/pages/rights', ['Accept-Language' => 'am']);
-    $page->assertOk()->assertExactJson(['page' => 'rights', 'title' => CPG_AM_TITLE, 'body' => CPG_AM_BODY, 'lang' => 'am', 'approved_on' => $today]);
+    $page->assertOk()->assertExactJson(['page' => 'rights', 'title' => CPG_AM_TITLE, 'body' => CPG_AM_BODY, 'lang' => 'am', 'approved_on' => $today, 'built_in' => false]);
     expect($page->headers->get('Cache-Control'))->toContain('public')->toContain('max-age=300');
 
     $get('/api/v1/pages/rights?lang=om')->assertOk()->assertJsonPath('lang', 'en')->assertJsonPath('title', CPG_EN_TITLE);

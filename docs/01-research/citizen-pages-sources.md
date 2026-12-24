@@ -83,3 +83,7 @@ None of these appear on any page, because no source was found:
 - Whether the data protection officer is named or given a contact.
 - The right to petition in the Harari constitution (section 2).
 - The 30 + 30 day reply period (section 3).
+
+## 8. How the texts reach the site (issue #1116)
+
+Decided by obssa on 2026-12-24 (Q301): until staff approve their own version of a page, the site and the app show these English texts as they ship with the code, with the line "Checked on" and the day in `App\Support\Text\BuiltInPages::CHECKED_ON`. When a text or its sources change, change that day in the same pull request. `GMS_BUILT_IN_PAGES=false` shows only what staff approved.

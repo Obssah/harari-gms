@@ -1,7 +1,7 @@
 <?php
 
 use App\Actions\Config\CitizenPages;
-use App\Console\Commands\PagesDraft;
+use App\Support\Text\BuiltInPages;
 use App\Support\Text\PageBlocks;
 
 /*
@@ -12,7 +12,7 @@ use App\Support\Text\PageBlocks;
 */
 
 it('has an English text for every page, within the limits, with no markup or notes left in', function (string $page) {
-    $text = PagesDraft::text($page);
+    $text = BuiltInPages::text($page);
 
     expect($text)->not->toBeNull();
     /** @var array{title: string, body: string} $text */
@@ -23,3 +23,7 @@ it('has an English text for every page, within the limits, with no markup or not
         ->and($text['body'])->not->toMatch('/⚠|TODO|TBD|\[\s*[A-Z]/')
         ->and(collect(PageBlocks::parse($text['body']))->pluck('kind')->unique()->sort()->values()->all())->toBe(['h2', 'p', 'ul']);
 })->with(CitizenPages::PAGES);
+
+it('has no text for a name that is not a page file', function (string $name) {
+    expect(BuiltInPages::text($name))->toBeNull();
+})->with(['faq', '../en/rights', 'Rights', 'rights.txt', '']);

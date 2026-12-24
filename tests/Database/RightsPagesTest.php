@@ -37,6 +37,8 @@ function rgpGet(string $uri): TestResponse
 }
 
 beforeEach(function () {
+    // Only what staff approved; the built-in texts have their own file (BuiltInPagesTest).
+    config(['gms.built_in_pages' => false]);
     $this->granter = $this->staff('Granter Rtp');
     $this->approver = $this->staff('Approver Rtp');
     $this->owner = rgpStaff('Content Owner Rtp', 'content_owner');

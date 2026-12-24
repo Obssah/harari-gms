@@ -6,14 +6,15 @@ use App\Actions\Config\CitizenPages;
 use App\Domain\Config\CitizenPageNotNow;
 use App\Domain\Config\CitizenPageRefused;
 use App\Models\StaffUser;
+use App\Support\Text\BuiltInPages;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 
 /**
  * Saves the English texts of the citizen site's own pages (screens A27
- * and A29; issue #1112) as drafts, from resources/content/citizen-pages/en,
- * one file a page: the title on the first line, a blank line, then the
- * body, where a blank line starts a new paragraph.
+ * and A29; issue #1112) as drafts, from resources/content/citizen-pages/en
+ * (BuiltInPages): one file a page, the title on the first line, a blank
+ * line, then the body, where a blank line starts a new paragraph.
  *
  * The drafts are saved as the named content owner, exactly as on the
  * staff site's Citizen pages screen, and are not shown to citizens until
@@ -51,7 +52,7 @@ final class PagesDraft extends Command
 
         $saved = 0;
         foreach ($only === [] ? CitizenPages::PAGES : $only as $page) {
-            $text = self::text($page);
+            $text = BuiltInPages::text($page);
             if ($text === null) {
                 $this->line("{$page}: no file, skipped.");
 
@@ -72,21 +73,5 @@ final class PagesDraft extends Command
         $this->info("Saved {$saved} draft(s). A language reviewer for English, not the content owner, approves each on the Citizen pages screen.");
 
         return self::SUCCESS;
-    }
-
-    /**
-     * The title and body of a page's English file, or null when there is none.
-     *
-     * @return array{title: string, body: string}|null
-     */
-    public static function text(string $page): ?array
-    {
-        $path = resource_path('content/citizen-pages/en/'.$page.'.txt');
-        if (! is_file($path)) {
-            return null;
-        }
-        $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", (string) file_get_contents($path)), 2);
-
-        return ['title' => trim($lines[0]), 'body' => trim($lines[1] ?? '')];
     }
 }

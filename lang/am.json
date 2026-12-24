@@ -896,5 +896,6 @@
     "site.install_ios": "በአይፎን ወይም በአይፓድ፦ የ“Share” ቁልፉን ይንኩ፤ ከዚያም “Add to Home Screen” የሚለውን ይምረጡ።",
     "site.install_mac": "በማክ ላይ በሳፋሪ፦ የ“File” ምናሌን ይክፈቱ፤ ከዚያም “Add to Dock” የሚለውን ይምረጡ።",
     "site.install_go": "ጫን",
-    "site.install_close": "ዝጋ"
+    "site.install_close": "ዝጋ",
+    "rights.built_in": "የተረጋገጠበት ቀን፦ :date"
 }

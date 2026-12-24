@@ -896,5 +896,6 @@
     "site.install_ios": "On an iPhone or iPad: tap the Share button, then “Add to Home Screen”.",
     "site.install_mac": "In Safari on a Mac: open the File menu, then choose “Add to Dock”.",
     "site.install_go": "Install",
-    "site.install_close": "Close"
+    "site.install_close": "Close",
+    "rights.built_in": "Checked on :date"
 }
