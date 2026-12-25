@@ -241,3 +241,40 @@ it('opens each page to the roles in the table and to no other, so each refusal i
 
     expect($closed)->toBe($table);
 });
+
+it('names on each console home the roles that open each page, as the table has them', function (string $home) {
+    $wrong = [];
+    foreach ($home::groups() as $group => $pages) {
+        foreach ($pages as $page => $roles) {
+            $named = array_values(array_intersect($roles, PGA_ROLES));
+            $want = PGA_TABLE[class_basename($page)] ?? null;
+            sort($named);
+            if ($want !== null) {
+                sort($want);
+            }
+            if ($named !== $want) {
+                $wrong[] = "{$group}: ".class_basename($page);
+            }
+        }
+    }
+
+    expect($wrong)->toBe([]);
+})->with([StaffHome::class, AdminHome::class]);
+
+it('shows every page of both menus on a console home, so none is out of sight (issue #1159)', function () {
+    $mapped = [];
+    foreach ([StaffHome::class, AdminHome::class] as $home) {
+        foreach ($home::groups() as $pages) {
+            $mapped = [...$mapped, ...array_keys($pages)];
+        }
+    }
+
+    $missing = [];
+    foreach (pgaPages() as $page => $panel) {
+        if ($page::shouldRegisterNavigation() && ! in_array($page, PGA_OPEN, true) && ! in_array($page, $mapped, true)) {
+            $missing[] = $page;
+        }
+    }
+
+    expect($missing)->toBe([]);
+});

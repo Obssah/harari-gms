@@ -378,9 +378,18 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-home-bar-label { font-weight: 600; }
 .console-home-bar-value { color: var(--jg-ink-2); font-variant-numeric: tabular-nums; }
 .console-home-meter { width: 100%; height: .625rem; }
-.console-home-shortcuts { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); padding: 1.25rem; border-radius: var(--jg-radius); background-color: var(--jg-sand-50); border: 1px solid var(--jg-line); }
-.console-home-shortcut-title { margin: 0 0 .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--jg-gold-800); }
-.console-home-shortcut-group ul { display: grid; gap: .375rem; margin: 0; padding: 0; list-style: none; }
+.console-home-map { display: grid; gap: 1rem; padding: 1.25rem; border-radius: var(--jg-radius); background-color: var(--jg-sand-50); border: 1px solid var(--jg-line); }
+.console-home-map-title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--jg-ink); }
+.console-home-map-lead, .console-home-map-note { margin: 0; font-size: .875rem; color: var(--jg-ink-2); }
+.console-home-map-groups { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.console-home-map-group { padding: 1rem; border-radius: var(--jg-radius); background-color: var(--jg-surface); border: 1px solid var(--jg-line); }
+.console-home-map-group-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .5rem; margin: 0 0 .625rem; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--jg-gold-800); }
+.console-home-map-count { font-size: .75rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--jg-ink-2); }
+.console-home-map-group ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.console-home-map-page { display: grid; gap: .0625rem; padding-inline-start: .625rem; border-inline-start: 3px solid var(--jg-line); font-size: .875rem; }
+.console-home-map-page.is-open { border-inline-start-color: var(--jg-teal-500); font-weight: 600; }
+.console-home-map-label { color: var(--jg-ink-2); }
+.console-home-map-roles { font-size: .75rem; color: var(--jg-ink-2); }
 
 .dark .console-home-roles, .dark .console-home-tile-note, .dark .console-home-card-about, .dark .console-home-figure,
 .dark .console-home-empty, .dark .console-home-more, .dark .console-home-when, .dark .console-home-bar-value { color: #A9BBB9; }
@@ -391,8 +400,12 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .fi-section-content a.console-home-tile-link { color: inherit; }
 .dark .console-home-welcome { background-image: linear-gradient(135deg, rgb(77 184 181 / .14), rgb(255 255 255 / .02) 60%); }
 .dark .console-home-notice { background-color: rgb(242 185 59 / .1); border-color: rgb(242 185 59 / .3); color: #EAF1EF; }
-.dark .console-home-notice .console-home-card-title, .dark .console-home-shortcut-title { color: var(--jg-gold-500); }
-.dark .console-home-shortcuts { background-color: rgb(255 255 255 / .02); }
+.dark .console-home-notice .console-home-card-title, .dark .console-home-map-group-title { color: var(--jg-gold-500); }
+.dark .console-home-map { background-color: rgb(255 255 255 / .02); }
+.dark .console-home-map-group { background-color: rgb(255 255 255 / .03); }
+.dark .console-home-map-title { color: #EAF1EF; }
+.dark .console-home-map-lead, .dark .console-home-map-note, .dark .console-home-map-count, .dark .console-home-map-label, .dark .console-home-map-roles { color: #A9BBB9; }
+.dark .console-home-map-page.is-open { border-inline-start-color: #4DB8B5; }
 .dark .console-home-timeline li.console-home-unread { border-inline-start-color: #4DB8B5; }
 .dark .console-stat-danger { background-color: rgb(240 68 56 / .12); border-color: rgb(240 68 56 / .35); box-shadow: inset 0 3px 0 #F97066; }
 .dark .console-stat-danger .console-stat-count, .dark .console-home-figure-bad, .dark .console-home-figure-bad > span:first-child { color: #FDA29B; }

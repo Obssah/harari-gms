@@ -9,6 +9,9 @@ use App\Actions\Cases\OfficeHelp;
 use App\Actions\Identity\ListUnsealRequests;
 use App\Actions\Intake\CallBacks;
 use App\Filament\Admin\Pages\AdminHome;
+use App\Filament\Admin\Pages\AuditLogPage;
+use App\Filament\Admin\Pages\BreachRegisterPage;
+use App\Filament\Admin\Pages\SubjectRequestsPage;
 use App\Filament\Support\ConsoleHome;
 use App\Models\StaffUser;
 use BackedEnum;
@@ -158,7 +161,7 @@ class StaffHome extends Dashboard
                 'url' => NotificationsPage::getUrl(),
             ],
             'admin_url' => $adminRoles !== [] ? AdminHome::getUrl(panel: 'admin') : null,
-            'shortcuts' => ConsoleHome::shortcuts(self::groups()),
+            'map' => ConsoleHome::map(self::groups()),
         ];
     }
 
@@ -200,16 +203,39 @@ class StaffHome extends Dashboard
 
     /**
      * The menu's groups and their pages, in order, as in the Gate D
-     * prototype (Work, Oversight, Assurance).
+     * prototype (Work, Oversight, Assurance), each with the roles that open
+     * it (PageAccessRulesTest checks them). Assurance names the audit log
+     * and the data protection pages, which live in the admin console.
      *
-     * @return array<string, list<class-string<Page>>>
+     * @return array<string, array<class-string<Page>, list<string>>>
      */
     public static function groups(): array
     {
+        $reviewers = ['auditor', 'dpo'];
+
         return [
-            __('Work') => [MyWorkPage::class, QueuesPage::class, SearchPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, DeskFilingPage::class, CallBacksPage::class],
-            __('Oversight') => [ExecutiveDashboardPage::class, OfficeScorecardsPage::class, CorrectiveActionsPage::class, ScheduledReportsPage::class],
-            __('Assurance') => [UnsealPage::class],
+            __('Work') => [
+                MyWorkPage::class => MyWorkPage::ROLES,
+                QueuesPage::class => QueuesPage::ROLES,
+                SearchPage::class => QueuesPage::ROLES,
+                DeskFilingPage::class => DeskFilingPage::ROLES,
+                CallBacksPage::class => CallBacksPage::ROLES,
+                HelpRequestsPage::class => HelpRequestsPage::ROLES,
+                ConflictsPage::class => QueuesPage::ROLES,
+                TranslationRequestsPage::class => TranslationRequestsPage::ROLES,
+            ],
+            __('Oversight') => [
+                ExecutiveDashboardPage::class => ExecutiveDashboardPage::ROLES,
+                OfficeScorecardsPage::class => OfficeScorecardsPage::ROLES,
+                CorrectiveActionsPage::class => CorrectiveActionsPage::ROLES,
+                ScheduledReportsPage::class => ScheduledReportsPage::ROLES,
+            ],
+            __('Assurance') => [
+                AuditLogPage::class => $reviewers,
+                SubjectRequestsPage::class => $reviewers,
+                BreachRegisterPage::class => $reviewers,
+                UnsealPage::class => UnsealPage::ROLES,
+            ],
         ];
     }
 

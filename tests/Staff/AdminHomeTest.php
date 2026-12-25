@@ -122,7 +122,8 @@ it('shows an auditor the audit chain and nothing an administrator decides', func
         ->assertSee('Not checked yet')
         ->assertDontSee('Waiting for a decision')
         ->assertDontSee('Only one administrator is active')
-        ->assertDontSee('System health');
+        ->assertDontSee('checks passing')
+        ->assertDontSee('checks need attention');
 });
 
 it('shows a translator how far each language is translated', function () {
@@ -139,7 +140,7 @@ it('shows a translator how far each language is translated', function () {
 });
 
 it('groups the admin menu as the Gate D prototype does', function () {
-    expect(Filament::getPanel('admin')->getNavigationGroups())->toBe(['Organisation', 'Case configuration', 'Content & channels', 'Platform', 'Assurance']);
+    expect(Filament::getPanel('admin')->getNavigationGroups())->toBe(['Organisation', 'Case configuration', 'Content & channels', 'Platform', 'Assurance', 'Switch']);
 });
 
 it('splits the open requests into those the person may decide and those that wait for another administrator', function () {

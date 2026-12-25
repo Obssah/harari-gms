@@ -132,20 +132,7 @@
             </x-filament::section>
         @endif
 
-        @if ($home['shortcuts'] !== [])
-            <nav class="console-home-shortcuts" aria-label="{{ __('Shortcuts') }}">
-                @foreach ($home['shortcuts'] as $group)
-                    <div class="console-home-shortcut-group">
-                        <h2 class="console-home-shortcut-title">{{ $group['group'] }}</h2>
-                        <ul>
-                            @foreach ($group['links'] as $link)
-                                <li><a class="console-home-link" href="{{ $link['url'] }}">{{ $link['label'] }}</a></li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endforeach
-            </nav>
-        @endif
+        @include('filament.pages.partials.home-map', ['map' => $home['map']])
 
         <p class="console-home-actions">
             <a class="console-home-link" href="{{ $home['staff_url'] }}">{{ __('Go to the staff console') }}</a>

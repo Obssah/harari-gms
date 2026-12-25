@@ -48,6 +48,7 @@ use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -96,7 +97,16 @@ final class AdminPanelProvider extends PanelProvider
                     ->url(fn (): string => StaffHome::getUrl(panel: 'staff')),
             ])
             // The menu's groups in the order of the Gate D prototype's admin menu (issue #1155).
-            ->navigationGroups(['Organisation', 'Case configuration', 'Content & channels', 'Platform', 'Assurance'])
+            ->navigationGroups(['Organisation', 'Case configuration', 'Content & channels', 'Platform', 'Assurance', 'Switch'])
+            // The prototype's admin menu ends with the switch back to the
+            // staff console (issue #1159).
+            ->navigationItems([
+                NavigationItem::make('staff-console')
+                    ->label(fn (): string => __('Staff console'))
+                    ->icon('heroicon-o-briefcase')
+                    ->group('Switch')
+                    ->url(fn (): string => StaffHome::getUrl(panel: 'staff')),
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

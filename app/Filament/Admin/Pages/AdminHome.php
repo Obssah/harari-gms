@@ -169,7 +169,7 @@ class AdminHome extends Dashboard
             'coverage' => $coverage,
             'audit' => $audit,
             'staff_url' => StaffHome::getUrl(panel: 'staff'),
-            'shortcuts' => ConsoleHome::shortcuts(self::groups()),
+            'map' => ConsoleHome::map(self::groups()),
         ];
     }
 
@@ -207,18 +207,41 @@ class AdminHome extends Dashboard
 
     /**
      * The admin menu's groups and their pages, in order, as in the Gate D
-     * prototype (ADMIN_NAV), with Assurance for the auditors and the DPO.
+     * prototype (ADMIN_NAV), with Assurance for the auditors and the DPO,
+     * each page with the roles that open it (PageAccessRulesTest checks
+     * them).
      *
-     * @return array<string, list<class-string<Page>>>
+     * @return array<string, array<class-string<Page>, list<string>>>
      */
     public static function groups(): array
     {
+        $admin = ['administrator'];
+        $content = ['content_owner'];
+        $reviewers = ['auditor', 'dpo'];
+
         return [
-            __('Organisation') => [OrgDirectoryPage::class, GeographyPage::class, StaffAccountsPage::class, RoleRequestsPage::class, AccountRequestsPage::class, FactorResetsPage::class, OfficialsForFilersPage::class, WalkInLocationsPage::class, DeskDisplaysPage::class],
-            __('Case configuration') => [CategoriesPage::class, QuestionnairesPage::class, SlaPoliciesPage::class, HolidayCalendarPage::class, ReferralDirectoryPage::class, RootCausesPage::class, ShutdownsPage::class, RetentionPoliciesPage::class],
-            __('Content & channels') => [TemplatesPage::class, TranslationsPage::class, ChannelSettingsPage::class, HotlineNumbers::class],
-            __('Platform') => [FeatureFlagsPage::class, AiSwitchesPage::class, AiGovernancePage::class, SystemHealth::class],
-            __('Assurance') => [AuditIntegrity::class, AuditLogPage::class, BreachRegisterPage::class, SubjectRequestsPage::class, LegalHoldsPage::class, DeletionCertificatesPage::class],
+            __('Organisation') => [
+                OrgDirectoryPage::class => $content, GeographyPage::class => $content, StaffAccountsPage::class => $admin,
+                RoleRequestsPage::class => $admin, AccountRequestsPage::class => $admin, FactorResetsPage::class => $admin,
+                OfficialsForFilersPage::class => $admin, WalkInLocationsPage::class => $content, DeskDisplaysPage::class => $admin,
+            ],
+            __('Case configuration') => [
+                CategoriesPage::class => $content, QuestionnairesPage::class => $content, SlaPoliciesPage::class => $admin,
+                HolidayCalendarPage::class => $content, ReferralDirectoryPage::class => $content, RootCausesPage::class => $content,
+                ShutdownsPage::class => ['grievance_office_head', 'shutdown_deputy'], RetentionPoliciesPage::class => ['dpo'],
+            ],
+            __('Content & channels') => [
+                TemplatesPage::class => ['content_owner', 'translator', 'language_reviewer'], TranslationsPage::class => ['translator', 'language_reviewer'],
+                ChannelSettingsPage::class => $admin, HotlineNumbers::class => $admin,
+            ],
+            __('Platform') => [
+                FeatureFlagsPage::class => $admin, AiSwitchesPage::class => $admin, AiGovernancePage::class => ['administrator', 'dpo'],
+                AuditIntegrity::class => $reviewers, SystemHealth::class => $admin,
+            ],
+            __('Assurance') => [
+                AuditLogPage::class => $reviewers, BreachRegisterPage::class => $reviewers, SubjectRequestsPage::class => $reviewers,
+                LegalHoldsPage::class => $reviewers, DeletionCertificatesPage::class => $reviewers,
+            ],
         ];
     }
 

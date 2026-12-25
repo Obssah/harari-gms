@@ -9,7 +9,7 @@ use Filament\Pages\Page;
 /**
  * What the two console home pages share (issue #1155): the greeting by the
  * time of day in Addis Ababa, today in both calendars, the roles in words,
- * and the shortcuts a person may open, grouped as the menu is.
+ * and the map of the console, grouped as the menu is (issue #1159).
  */
 final class ConsoleHome
 {
@@ -75,26 +75,31 @@ final class ConsoleHome
     }
 
     /**
-     * The pages of $groups the person may open, as links, in menu order;
-     * a group with none is left out.
+     * Every page of $groups, in menu order: a link for each page the person
+     * may open, and for the others the roles that open them, so the
+     * console's whole map shows (issue #1159). Pages of the admin panel
+     * link there, whichever console shows the map.
      *
-     * @param  array<string, list<class-string<Page>>>  $groups  the menu group's name => its pages
-     * @return list<array{group: string, links: list<array{label: string, url: string}>}>
+     * @param  array<string, array<class-string<Page>, list<string>>>  $groups  the menu group's name => its pages and the roles that open each
+     * @return list<array{group: string, open: int, pages: list<array{label: string, url: ?string, roles: string}>}>
      */
-    public static function shortcuts(array $groups): array
+    public static function map(array $groups): array
     {
         $out = [];
         foreach ($groups as $group => $pages) {
-            $links = [];
-            foreach ($pages as $page) {
-                if ($page::canAccess()) {
-                    $label = $page::getNavigationLabel();
-                    $links[] = ['label' => is_string($label) ? $label : strip_tags($label->toHtml()), 'url' => $page::getUrl()];
-                }
+            $rows = [];
+            $open = 0;
+            foreach ($pages as $page => $roles) {
+                $label = $page::getNavigationLabel();
+                $may = $page::canAccess();
+                $open += $may ? 1 : 0;
+                $rows[] = [
+                    'label' => is_string($label) ? $label : strip_tags($label->toHtml()),
+                    'url' => $may ? $page::getUrl(panel: str_starts_with($page, 'App\\Filament\\Admin\\') ? 'admin' : 'staff') : null,
+                    'roles' => implode(', ', self::roles($roles)),
+                ];
             }
-            if ($links !== []) {
-                $out[] = ['group' => $group, 'links' => $links];
-            }
+            $out[] = ['group' => $group, 'open' => $open, 'pages' => $rows];
         }
 
         return $out;

@@ -29,7 +29,7 @@ final class AuditIntegrity extends Page
     protected static ?string $slug = 'audit-integrity';
 
     /** The menu group, as in the Gate D prototype (issue #1155). */
-    protected static string|UnitEnum|null $navigationGroup = 'Assurance';
+    protected static string|UnitEnum|null $navigationGroup = 'Platform';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-link';
 

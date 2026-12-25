@@ -158,19 +158,6 @@
             @include('filament.pages.partials.home-activity', ['activity' => $home['activity']])
         @endif
 
-        @if ($home['shortcuts'] !== [])
-            <nav class="console-home-shortcuts" aria-label="{{ __('Shortcuts') }}">
-                @foreach ($home['shortcuts'] as $group)
-                    <div class="console-home-shortcut-group">
-                        <h2 class="console-home-shortcut-title">{{ $group['group'] }}</h2>
-                        <ul>
-                            @foreach ($group['links'] as $link)
-                                <li><a class="console-home-link" href="{{ $link['url'] }}">{{ $link['label'] }}</a></li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endforeach
-            </nav>
-        @endif
+        @include('filament.pages.partials.home-map', ['map' => $home['map'], 'note' => __('The case workspace opens from a case in Queues, Search or My work.')])
     </div>
 </x-filament-panels::page>

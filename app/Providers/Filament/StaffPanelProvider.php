@@ -11,6 +11,8 @@ namespace App\Providers\Filament;
 
 use App\Actions\Access\AdminPanelAccess;
 use App\Filament\Admin\Pages\AdminHome;
+use App\Filament\Admin\Pages\AuditLogPage;
+use App\Filament\Admin\Pages\SubjectRequestsPage;
 use App\Filament\Auth\AcceptInvitation;
 use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
@@ -45,6 +47,7 @@ use Filament\Facades\Filament;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -109,7 +112,37 @@ final class StaffPanelProvider extends PanelProvider
                     }),
             ])
             // The menu's groups in the order of the Gate D prototype (issue #1155).
-            ->navigationGroups(['Work', 'Oversight', 'Assurance'])
+            ->navigationGroups(['Work', 'Oversight', 'Assurance', 'Switch'])
+            // The prototype's staff menu also names the audit log and data
+            // protection under Assurance, and ends with the switch to the
+            // admin console (issue #1159). Those pages live in the admin
+            // panel; each item shows only to those its page opens for.
+            ->navigationItems([
+                NavigationItem::make('audit-log')
+                    ->label(fn (): string => __('Audit log'))
+                    ->icon('heroicon-o-clipboard-document-list')
+                    ->group('Assurance')
+                    ->sort(10)
+                    ->url(fn (): string => AuditLogPage::getUrl(panel: 'admin'))
+                    ->visible(fn (): bool => AuditLogPage::canAccess()),
+                NavigationItem::make('data-protection')
+                    ->label(fn (): string => __('Data protection'))
+                    ->icon('heroicon-o-shield-check')
+                    ->group('Assurance')
+                    ->sort(11)
+                    ->url(fn (): string => SubjectRequestsPage::getUrl(panel: 'admin'))
+                    ->visible(fn (): bool => SubjectRequestsPage::canAccess()),
+                NavigationItem::make('admin-console')
+                    ->label(fn (): string => __('Admin console'))
+                    ->icon('heroicon-o-cog-6-tooth')
+                    ->group('Switch')
+                    ->url(fn (): string => AdminHome::getUrl(panel: 'admin'))
+                    ->visible(function (): bool {
+                        $user = Filament::auth()->user();
+
+                        return $user instanceof StaffUser && app(AdminPanelAccess::class)->allows($user);
+                    }),
+            ])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

@@ -1,5 +1,9 @@
 <?php
 
+use App\Filament\Admin\Pages\AuditLogPage;
+use App\Filament\Admin\Pages\SubjectRequestsPage;
+use App\Filament\Pages\DeskFilingPage;
+use App\Filament\Pages\MyWorkPage;
 use App\Filament\Pages\StaffHome;
 use App\Filament\Support\ConsoleHome;
 use App\Models\StaffUser;
@@ -150,7 +154,7 @@ it('tells someone with no role so in plain words, and shows no case data', funct
         ->assertSee('No case work is given to you yet')
         ->assertDontSee('Go to the admin console')
         ->assertDontSee('Needs action today')
-        ->assertDontSee('Shortcuts')
+        ->assertSee('Everything in this console')
         ->assertDontSee('GMS-2019-1155');
 });
 
@@ -173,17 +177,33 @@ it('offers no admin console in the user menu to someone the admin panel would re
     $this->actingAs($this->officer)->get('/')->assertOk()->assertDontSee('Admin console');
 });
 
-it('lists the person\'s shortcuts by menu group, only to pages they may open', function () {
+it('shows the whole staff menu on the home, a link for each page the person may open and the roles for the rest', function () {
     $this->actingAs($this->officer);
 
     Livewire::test(StaffHome::class)
-        ->assertSeeInOrder(['Shortcuts', 'Work', 'My work', 'Queues', 'Search', 'Oversight', 'Corrective actions'], false)
-        ->assertDontSee('File at the desk')
-        ->assertDontSee('Executive dashboard');
+        ->assertSeeInOrder(['Everything in this console', 'Work', 'My work', 'Queues', 'Search', 'File at the desk', 'for Intake clerk',
+            'Oversight', 'Executive dashboard', 'for President&#039;s Office viewer, Office head', 'Corrective actions',
+            'Assurance', 'Audit log', 'for Auditor, Data protection officer'], false)
+        ->assertSeeHtml('href="'.MyWorkPage::getUrl(panel: 'staff').'"')
+        ->assertDontSeeHtml('href="'.DeskFilingPage::getUrl(panel: 'staff').'"')
+        ->assertDontSeeHtml('href="'.AuditLogPage::getUrl(panel: 'admin').'"')
+        ->assertSee('The case workspace opens from a case in Queues, Search or My work.');
 });
 
-it('groups the staff menu as the Gate D prototype does', function () {
-    expect(Filament::getPanel('staff')->getNavigationGroups())->toBe(['Work', 'Oversight', 'Assurance']);
+it('links an auditor from the staff home and menu to the audit log in the admin console', function () {
+    StaffSession::start(session()->driver());
+    $this->actingAs($this->auditor);
+
+    Livewire::test(StaffHome::class)->assertSeeHtml('href="'.AuditLogPage::getUrl(panel: 'admin').'"');
+    $this->get('/')->assertOk()->assertSee('Audit log')->assertSee('Data protection');
+});
+
+it('shows the audit log and data protection in the staff menu only to those the pages open for', function () {
+    StaffSession::start(session()->driver());
+
+    $this->actingAs($this->officer)->get('/')->assertOk()
+        ->assertDontSeeHtml('href="'.AuditLogPage::getUrl(panel: 'admin').'"')
+        ->assertDontSeeHtml('href="'.SubjectRequestsPage::getUrl(panel: 'admin').'"');
 });
 
 it('greets by the hour in Addis Ababa, with the first name only', function () {
