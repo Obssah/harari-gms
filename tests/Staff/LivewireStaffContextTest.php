@@ -89,10 +89,8 @@ it('lets the staff member save their own two-factor secret from a Livewire updat
     $held = app(HeldStaffContext::class);
     $id = (string) $this->person->id;
     $fresh = (new Google2FA)->generateSecretKey();
-    $save = fn () => DB::update(
-        'UPDATE access.staff_users SET app_authentication_secret_enc = ?, mfa_confirmed_at = now(), updated_at = now() WHERE id = ?',
-        [$fresh, $id],
-    );
+    // The model's own save, as Filament calls it: the secret is sealed (P2) on the way in.
+    $save = fn () => StaffUser::query()->findOrFail($id)->saveAppAuthenticationSecret($fresh);
 
     // The staging 500: the same write with no app.staff_id is refused by the row policy.
     expect($this->isDenied(fn () => $this->asRole('gms_staff', null, $save)))->toBeTrue();
@@ -108,7 +106,8 @@ it('lets the staff member save their own two-factor secret from a Livewire updat
     });
 
     expect($response->getStatusCode())->toBe(200)
-        ->and(DB::scalar('SELECT app_authentication_secret_enc FROM access.staff_users WHERE id = ?', [$id]))->not->toBeNull();
+        ->and(DB::scalar('SELECT app_authentication_secret_enc FROM access.staff_users WHERE id = ?', [$id]))->toStartWith('p2v1.')
+        ->and(StaffUser::query()->findOrFail($id)->app_authentication_secret_enc)->toBe($fresh);
 });
 
 it('keeps the setting after a good update and drops it after a failed one', function () {
