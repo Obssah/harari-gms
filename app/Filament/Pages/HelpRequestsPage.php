@@ -20,6 +20,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use LogicException;
+use UnitEnum;
 
 /**
  * Help requests to the person's offices (FM-042; issue #528; Q132), over
@@ -44,6 +45,9 @@ final class HelpRequestsPage extends Page implements HasTable
     protected string $view = 'filament.pages.help-requests';
 
     protected static ?string $slug = 'help-requests';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Work';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-lifebuoy';
 

@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use LogicException;
+use UnitEnum;
 
 /**
  * C02 My work (staff-console-map.md §2; issue #452), over ShowMyWork
@@ -30,6 +31,9 @@ final class MyWorkPage extends Page
     protected string $view = 'filament.pages.my-work';
 
     protected static ?string $slug = 'my-work';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Work';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-briefcase';
 

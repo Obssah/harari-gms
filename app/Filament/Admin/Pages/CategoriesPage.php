@@ -24,6 +24,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D03, the category tree (staff-console-map.md §5; Q94; issue #434), over
@@ -48,6 +49,9 @@ final class CategoriesPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.categories';
 
     protected static ?string $slug = 'categories';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Case configuration';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 

@@ -25,6 +25,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D01 part c, the walk-in locations (staff-console-map.md §5; Q135;
@@ -47,6 +48,9 @@ final class WalkInLocationsPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.walk-in-locations';
 
     protected static ?string $slug = 'walk-in-locations';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-map-pin';
 

@@ -23,6 +23,7 @@ use Filament\Tables\Table;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use LogicException;
+use UnitEnum;
 
 /**
  * The executive dashboard (screen C17; issue #550), over
@@ -47,6 +48,9 @@ final class ExecutiveDashboardPage extends Page implements HasTable
     protected string $view = 'filament.pages.executive-dashboard';
 
     protected static ?string $slug = 'executive-dashboard';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Oversight';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chart-bar';
 

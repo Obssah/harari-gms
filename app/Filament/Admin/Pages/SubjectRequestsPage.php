@@ -32,6 +32,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use InvalidArgumentException;
 use LogicException;
+use UnitEnum;
 
 /**
  * C21, the register of data-subject requests (staff-console-map.md §4;
@@ -53,6 +54,9 @@ final class SubjectRequestsPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.subject-requests';
 
     protected static ?string $slug = 'subject-requests';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Assurance';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-identification';
 

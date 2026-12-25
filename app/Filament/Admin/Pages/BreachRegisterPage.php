@@ -28,6 +28,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use LogicException;
+use UnitEnum;
 
 /**
  * C21, the breach register (staff-console-map.md §4; DPIA §9; LEG-08 to
@@ -49,6 +50,9 @@ final class BreachRegisterPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.breach-register';
 
     protected static ?string $slug = 'breaches';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Assurance';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shield-exclamation';
 

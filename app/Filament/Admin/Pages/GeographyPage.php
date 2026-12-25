@@ -22,6 +22,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Livewire\Attributes\Locked;
+use UnitEnum;
 
 /**
  * D02, the geography (staff-console-map.md §5; issue #426), over
@@ -42,6 +43,9 @@ final class GeographyPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.geography';
 
     protected static ?string $slug = 'geography';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-map';
 

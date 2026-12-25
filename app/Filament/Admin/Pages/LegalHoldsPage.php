@@ -33,6 +33,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use InvalidArgumentException;
 use LogicException;
+use UnitEnum;
 
 /**
  * C21, legal holds (staff-console-map.md §4; data-model.md §9; Q47; Q172;
@@ -54,6 +55,9 @@ final class LegalHoldsPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.legal-holds';
 
     protected static ?string $slug = 'legal-holds';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Assurance';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-lock-closed';
 

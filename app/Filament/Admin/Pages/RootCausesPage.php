@@ -21,6 +21,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * The root-cause list (staff-console-map.md C16; F40; issue #522; Q114),
@@ -41,6 +42,9 @@ final class RootCausesPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.root-causes';
 
     protected static ?string $slug = 'root-causes';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Case configuration';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-tag';
 

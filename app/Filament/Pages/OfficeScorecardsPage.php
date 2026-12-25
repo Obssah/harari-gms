@@ -21,6 +21,7 @@ use Filament\Tables\Table;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use LogicException;
+use UnitEnum;
 
 /**
  * Office scorecards (screen C18; issue #554), over ShowOfficeScorecards
@@ -44,6 +45,9 @@ final class OfficeScorecardsPage extends Page implements HasTable
     protected string $view = 'filament.pages.office-scorecards';
 
     protected static ?string $slug = 'office-scorecards';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Oversight';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-building-office';
 

@@ -9,6 +9,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Actions\Access\AdminPanelAccess;
+use App\Filament\Admin\Pages\AdminHome;
 use App\Filament\Auth\AcceptInvitation;
 use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
@@ -26,6 +28,7 @@ use App\Filament\Pages\OfficeScorecardsPage;
 use App\Filament\Pages\QueuesPage;
 use App\Filament\Pages\ScheduledReportsPage;
 use App\Filament\Pages\SearchPage;
+use App\Filament\Pages\StaffHome;
 use App\Filament\Pages\TranslationRequestsPage;
 use App\Filament\Pages\UnsealPage;
 use App\Filament\Support\ConsoleTheme;
@@ -35,15 +38,15 @@ use App\Http\Middleware\AuthenticateStaff;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SetStaffContext;
+use App\Models\StaffUser;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\Facades\Filament;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -88,14 +91,25 @@ final class StaffPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class, OfficeScorecardsPage::class, ScheduledReportsPage::class, DeskFilingPage::class, NotificationsPage::class, CallBacksPage::class])
+            ->pages([StaffHome::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class, OfficeScorecardsPage::class, ScheduledReportsPage::class, DeskFilingPage::class, NotificationsPage::class, CallBacksPage::class])
             ->userMenuItems([
                 Action::make('my-sessions')
                     ->label(fn (): string => __('My sessions'))
                     ->icon('heroicon-o-computer-desktop')
                     ->url(fn (): string => MySessions::getUrl()),
+                // The switch between the consoles (Gate D prototype), for those the admin panel admits (issue #1155).
+                Action::make('admin-console')
+                    ->label(fn (): string => __('Admin console'))
+                    ->icon('heroicon-o-cog-6-tooth')
+                    ->url(fn (): string => AdminHome::getUrl(panel: 'admin'))
+                    ->visible(function (): bool {
+                        $user = Filament::auth()->user();
+
+                        return $user instanceof StaffUser && app(AdminPanelAccess::class)->allows($user);
+                    }),
             ])
-            ->widgets([AccountWidget::class])
+            // The menu's groups in the order of the Gate D prototype (issue #1155).
+            ->navigationGroups(['Work', 'Oversight', 'Assurance'])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

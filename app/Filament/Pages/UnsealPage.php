@@ -30,6 +30,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Livewire\Attributes\Locked;
 use LogicException;
+use UnitEnum;
 
 /**
  * Unseal requests (screen C12, part a; issue #544; domain-model.md §4.2;
@@ -61,6 +62,9 @@ final class UnsealPage extends Page implements HasTable
     protected string $view = 'filament.pages.unseal';
 
     protected static ?string $slug = 'unseal';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Assurance';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-lock-open';
 

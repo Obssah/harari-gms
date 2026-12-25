@@ -31,6 +31,7 @@ use Filament\Tables\Table;
 use InvalidArgumentException;
 use LogicException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use UnitEnum;
 
 /**
  * Scheduled reports (screen C19; issue #556), over ScheduledReports
@@ -55,6 +56,9 @@ final class ScheduledReportsPage extends Page implements HasTable
     protected string $view = 'filament.pages.scheduled-reports';
 
     protected static ?string $slug = 'reports';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Oversight';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-chart-bar';
 

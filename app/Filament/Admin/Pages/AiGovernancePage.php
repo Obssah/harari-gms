@@ -20,6 +20,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
+use UnitEnum;
 
 /**
  * D15, AI governance (staff-console-map.md §5, §7; ADR-0012 rule 7; DPIA
@@ -50,6 +51,9 @@ final class AiGovernancePage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.ai-governance';
 
     protected static ?string $slug = 'ai-governance';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Platform';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-scale';
 

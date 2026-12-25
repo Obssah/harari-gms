@@ -20,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * Hotline and emergency numbers (screens A01, A02b, B04; next to D16;
@@ -37,6 +38,9 @@ final class HotlineNumbers extends Page implements HasTable
     protected string $view = 'filament.admin.pages.hotline-numbers';
 
     protected static ?string $slug = 'hotlines';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Content & channels';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-phone';
 

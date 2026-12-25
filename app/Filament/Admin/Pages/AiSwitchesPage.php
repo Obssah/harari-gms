@@ -19,6 +19,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D13 AI kill switches (staff-console-map.md §5; ADR-0012 rule 1; Q93;
@@ -41,6 +42,9 @@ final class AiSwitchesPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.ai-switches';
 
     protected static ?string $slug = 'ai-switches';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Platform';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cpu-chip';
 

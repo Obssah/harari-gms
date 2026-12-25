@@ -21,6 +21,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D13 feature flags (staff-console-map.md §5; Q93; issue #410). Every
@@ -39,6 +40,9 @@ final class FeatureFlagsPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.feature-flags';
 
     protected static ?string $slug = 'feature-flags';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Platform';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-flag';
 

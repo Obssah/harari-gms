@@ -20,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D16 Channels (staff-console-map.md §5; notifications.md §2, §7; Q100;
@@ -38,6 +39,9 @@ final class ChannelSettingsPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.channel-settings';
 
     protected static ?string $slug = 'channels';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Content & channels';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-left-right';
 
@@ -157,7 +161,8 @@ final class ChannelSettingsPage extends Page implements HasTable
         ConsoleChange::run($action, $change, [ChannelChangeRefused::class]);
     }
 
-    private static function channelName(string $channel): string
+    /** A channel key in words; the admin home shows it too (issue #1155). */
+    public static function channelName(string $channel): string
     {
         return match ($channel) {
             'sms' => __('SMS'),

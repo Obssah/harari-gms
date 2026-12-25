@@ -18,6 +18,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use LogicException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use UnitEnum;
 
 /**
  * C21, the deletion certificates (staff-console-map.md §4 "RetentionRuns";
@@ -36,6 +37,9 @@ final class DeletionCertificatesPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.deletion-certificates';
 
     protected static ?string $slug = 'deletion-certificates';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Assurance';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-check';
 

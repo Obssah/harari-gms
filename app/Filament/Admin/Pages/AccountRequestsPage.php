@@ -20,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * New staff accounts, D11/D12 (ASVS V6.4.1; ADR-0033; Q224; issue #793),
@@ -42,6 +43,9 @@ final class AccountRequestsPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.account-requests';
 
     protected static ?string $slug = 'account-requests';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-envelope';
 

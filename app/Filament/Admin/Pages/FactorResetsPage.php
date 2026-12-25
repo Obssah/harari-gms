@@ -20,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * Sign-in resets, D12 (ASVS V6.4.4; ADR-0034; Q229; issue #803), over
@@ -44,6 +45,9 @@ final class FactorResetsPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.factor-resets';
 
     protected static ?string $slug = 'sign-in-resets';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-key';
 

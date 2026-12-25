@@ -36,6 +36,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use UnitEnum;
 
 /**
  * D14, the translation editor (staff-console-map.md §5, §7; i18n.md §4;
@@ -79,6 +80,9 @@ final class TranslationsPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.translations';
 
     protected static ?string $slug = 'translations';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Content & channels';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-language';
 

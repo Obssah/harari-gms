@@ -7,6 +7,7 @@ use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
 use App\Filament\Support\StepUpCode;
 use BackedEnum;
 use Filament\Pages\Page;
+use UnitEnum;
 
 /**
  * D18 system health (staff-console-map.md §5; Q106; issue #412), for an
@@ -21,6 +22,9 @@ final class SystemHealth extends Page
     protected string $view = 'filament.admin.pages.system-health';
 
     protected static ?string $slug = 'system-health';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Platform';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-heart';
 

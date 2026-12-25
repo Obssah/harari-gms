@@ -29,6 +29,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D11 part b and D12 (staff-console-map.md §5; data model §3.7; Q92,
@@ -55,6 +56,9 @@ final class StaffAccountsPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.staff-accounts';
 
     protected static ?string $slug = 'staff-accounts';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
 

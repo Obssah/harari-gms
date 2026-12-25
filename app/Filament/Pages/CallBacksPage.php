@@ -23,6 +23,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Livewire\Attributes\Locked;
 use LogicException;
+use UnitEnum;
 
 /**
  * Call-backs asked for by text (screen C14; ADR-0036 point 4; part c2;
@@ -46,6 +47,9 @@ final class CallBacksPage extends Page implements HasTable
     protected string $view = 'filament.pages.call-backs';
 
     protected static ?string $slug = 'call-backs';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Work';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-phone-arrow-up-right';
 

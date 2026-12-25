@@ -11,6 +11,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use UnitEnum;
 
 /**
  * D17 audit integrity (staff-console-map.md §5; data-model.md §8; Q90;
@@ -26,6 +27,9 @@ final class AuditIntegrity extends Page
     protected string $view = 'filament.admin.pages.audit-integrity';
 
     protected static ?string $slug = 'audit-integrity';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Assurance';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-link';
 

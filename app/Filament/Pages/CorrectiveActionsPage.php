@@ -26,6 +26,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use LogicException;
+use UnitEnum;
 
 /**
  * C16, corrective actions, part a (staff-console-map.md C16,
@@ -56,6 +57,9 @@ final class CorrectiveActionsPage extends Page implements HasTable
     private ?array $managed = null;
 
     protected static ?string $slug = 'corrective-actions';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Oversight';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-wrench-screwdriver';
 

@@ -22,6 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D09, the referral directory (staff-console-map.md §5; issue #424), over
@@ -44,6 +45,9 @@ final class ReferralDirectoryPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.referral-directory';
 
     protected static ?string $slug = 'referral-directory';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Case configuration';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-arrow-top-right-on-square';
 

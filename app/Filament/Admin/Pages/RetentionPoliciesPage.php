@@ -20,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D10, the retention policies (staff-console-map.md §5, §7; DPIA §5;
@@ -40,6 +41,9 @@ final class RetentionPoliciesPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.retention-policies';
 
     protected static ?string $slug = 'retention-policies';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Case configuration';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-archive-box';
 

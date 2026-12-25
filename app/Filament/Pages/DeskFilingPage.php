@@ -42,6 +42,7 @@ use JsonException;
 use Livewire\Attributes\Locked;
 use LogicException;
 use RuntimeException;
+use UnitEnum;
 
 /**
  * Filing at the desk (screen C14; issue #568; Q83; ADR-0027, proposed;
@@ -77,6 +78,9 @@ final class DeskFilingPage extends Page
     protected string $view = 'filament.pages.desk-filing';
 
     protected static ?string $slug = 'desk';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Work';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-inbox-arrow-down';
 

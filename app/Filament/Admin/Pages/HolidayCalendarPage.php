@@ -23,6 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D07 holiday calendar (staff-console-map.md §5; sla-escalation.md §6;
@@ -48,6 +49,9 @@ final class HolidayCalendarPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.holiday-calendar';
 
     protected static ?string $slug = 'holidays';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Case configuration';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-calendar-days';
 

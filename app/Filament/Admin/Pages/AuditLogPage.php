@@ -28,6 +28,7 @@ use InvalidArgumentException;
 use JsonException;
 use Livewire\Attributes\Locked;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use UnitEnum;
 
 /**
  * C20 audit log (staff-console-map.md C20; domain-model.md §7 Auditor;
@@ -49,6 +50,9 @@ final class AuditLogPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.audit-log';
 
     protected static ?string $slug = 'audit-log';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Assurance';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-queue-list';
 

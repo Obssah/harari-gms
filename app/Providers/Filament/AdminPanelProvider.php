@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Admin\Pages\AccountRequestsPage;
+use App\Filament\Admin\Pages\AdminHome;
 use App\Filament\Admin\Pages\AiGovernancePage;
 use App\Filament\Admin\Pages\AiSwitchesPage;
 use App\Filament\Admin\Pages\AuditIntegrity;
@@ -34,6 +35,7 @@ use App\Filament\Admin\Pages\TemplatesPage;
 use App\Filament\Admin\Pages\TranslationsPage;
 use App\Filament\Admin\Pages\WalkInLocationsPage;
 use App\Filament\Auth\Login;
+use App\Filament\Pages\StaffHome;
 use App\Filament\Support\ConsoleTheme;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\AuditDeniedStaffRequests;
@@ -41,14 +43,13 @@ use App\Http\Middleware\AuthenticateStaff;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SetStaffContext;
+use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -86,8 +87,16 @@ final class AdminPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([Dashboard::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, AccountRequestsPage::class, FactorResetsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, DeskDisplaysPage::class, CategoriesPage::class, QuestionnairesPage::class, TemplatesPage::class, RetentionPoliciesPage::class, AiGovernancePage::class, TranslationsPage::class, RootCausesPage::class, AuditLogPage::class, BreachRegisterPage::class, SubjectRequestsPage::class, LegalHoldsPage::class, DeletionCertificatesPage::class, OfficialsForFilersPage::class])
-            ->widgets([AccountWidget::class])
+            ->pages([AdminHome::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, AccountRequestsPage::class, FactorResetsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, DeskDisplaysPage::class, CategoriesPage::class, QuestionnairesPage::class, TemplatesPage::class, RetentionPoliciesPage::class, AiGovernancePage::class, TranslationsPage::class, RootCausesPage::class, AuditLogPage::class, BreachRegisterPage::class, SubjectRequestsPage::class, LegalHoldsPage::class, DeletionCertificatesPage::class, OfficialsForFilersPage::class])
+            // The switch back to the staff console (Gate D prototype; issue #1155).
+            ->userMenuItems([
+                Action::make('staff-console')
+                    ->label(fn (): string => __('Staff console'))
+                    ->icon('heroicon-o-briefcase')
+                    ->url(fn (): string => StaffHome::getUrl(panel: 'staff')),
+            ])
+            // The menu's groups in the order of the Gate D prototype's admin menu (issue #1155).
+            ->navigationGroups(['Organisation', 'Case configuration', 'Content & channels', 'Platform', 'Assurance'])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

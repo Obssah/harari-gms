@@ -21,6 +21,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Livewire\Attributes\Locked;
+use UnitEnum;
 
 /**
  * The citizen displays of the walk-in desks (C14; ADR-0030, proposed;
@@ -51,6 +52,9 @@ final class DeskDisplaysPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.desk-displays';
 
     protected static ?string $slug = 'desk-displays';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-tablet';
 

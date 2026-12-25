@@ -20,6 +20,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\RateLimiter;
 use LogicException;
+use UnitEnum;
 
 /**
  * C04 Search (staff-console-map.md §2; issue #456), over SearchCases (#242,
@@ -46,6 +47,9 @@ final class SearchPage extends Page implements HasTable
     protected string $view = 'filament.pages.search';
 
     protected static ?string $slug = 'search';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Work';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-magnifying-glass';
 

@@ -18,6 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use UnitEnum;
 
 /**
  * D01, the officials filers may name (screen A09; ADR-0035; Q264): every
@@ -38,6 +39,9 @@ final class OfficialsForFilersPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.officials-for-filers';
 
     protected static ?string $slug = 'officials-for-filers';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-identification';
 

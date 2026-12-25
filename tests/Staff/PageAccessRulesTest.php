@@ -1,13 +1,14 @@
 <?php
 
+use App\Filament\Admin\Pages\AdminHome;
 use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
 use App\Filament\Pages\MySessions;
 use App\Filament\Pages\NotificationsPage;
+use App\Filament\Pages\StaffHome;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
-use Filament\Pages\Dashboard;
 use Filament\Pages\Page;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
@@ -17,10 +18,12 @@ use PragmaRX\Google2FA\Google2FA;
 | Every page has its own access rule (staff-console-map.md §8 item 1;
 | issue #600). The GMS has no Filament resources: both panels are pages,
 | and each page decides who opens it in its own canAccess, or in a trait
-| such as DpoOnly. Four pages are open to every member of staff who has
-| signed in, and each shows them only their own things: the start page
-| with the account widget, My sessions, the profile and the notification
-| centre (#578), which links to a case only for someone who may open it.
+| such as DpoOnly. Five pages are open to every member of staff who has
+| signed in, and each shows them only their own things: the staff home
+| (#1155), whose parts each follow the rule of the page they come from,
+| My sessions, the profile and the notification centre (#578), which
+| links to a case only for someone who may open it. The admin home is
+| open to everyone the admin panel admits; the panel refuses the rest.
 | A page's actions are checked again by the database function the action
 | calls (item 3).
 |
@@ -31,7 +34,7 @@ use PragmaRX\Google2FA\Google2FA;
 */
 
 /** Pages open to every member of staff who has signed in. */
-const PGA_OPEN = [Dashboard::class, MySessions::class, EditProfile::class, NotificationsPage::class];
+const PGA_OPEN = [StaffHome::class, AdminHome::class, MySessions::class, EditProfile::class, NotificationsPage::class];
 
 /** Every role a member of staff can hold (domain-model.md §7). */
 const PGA_ROLES = [
@@ -145,7 +148,7 @@ beforeEach(function () {
     $this->approver = $this->staff('Approver Pga');
 });
 
-it('gives every page but the four open ones an access rule of its own', function () {
+it('gives every page but the open ones an access rule of its own', function () {
     $pages = pgaPages();
 
     $classes = [];

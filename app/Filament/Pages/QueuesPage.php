@@ -17,6 +17,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Pagination\LengthAwarePaginator;
 use LogicException;
+use UnitEnum;
 
 /**
  * C03 Queues (staff-console-map.md §2, §4; issue #454), over ListQueue
@@ -39,6 +40,9 @@ final class QueuesPage extends Page implements HasTable
     protected string $view = 'filament.pages.queues';
 
     protected static ?string $slug = 'queues';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Work';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-inbox-stack';
 

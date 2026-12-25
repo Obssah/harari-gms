@@ -25,6 +25,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Livewire\Attributes\Locked;
+use UnitEnum;
 
 /**
  * D01, the organisation directory (staff-console-map.md §5; issues #428,
@@ -46,6 +47,9 @@ final class OrgDirectoryPage extends Page implements HasTable
     protected string $view = 'filament.admin.pages.org-directory';
 
     protected static ?string $slug = 'org-directory';
+
+    /** The menu group, as in the Gate D prototype (issue #1155). */
+    protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
 
