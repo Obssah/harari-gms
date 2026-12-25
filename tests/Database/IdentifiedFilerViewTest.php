@@ -139,6 +139,18 @@ it('shows the filer to the assigned officer only while they act as a case office
         ->and(ifvViews())->toBe(0);
 });
 
+it('says whether an SMS code ever proved the filer\'s number', function () {
+    // An account made with a password: the number was typed, and nobody proved it (ADR-0046).
+    expect(ifvShow($this->officer)?->phoneProved)->toBeFalse();
+
+    DB::update('UPDATE identity.citizen_accounts SET phone_verified_at = clock_timestamp() WHERE id = ?', [$this->account]);
+
+    $filer = ifvShow($this->officer);
+    expect($filer?->phoneProved)->toBeTrue()
+        ->and($filer?->phone)->toBe(IFV_PHONE)
+        ->and(DB::selectOne("SELECT * FROM audit.events WHERE action = 'identified_filer.viewed' ORDER BY id DESC LIMIT 1")->data)->toBe('{}');
+});
+
 it('shows no contact for an account that has no phone number', function () {
     $fayda = (string) DB::scalar(
         "INSERT INTO identity.citizen_accounts (kind, fayda_sub_lookup, fayda_sub_enc, preferred_locale)

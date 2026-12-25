@@ -164,6 +164,28 @@ it('says when the filer gave no name', function () {
         ->and(strpos($html, 'No name given'))->toBeLessThan(strpos($html, SIF_PHONE));
 });
 
+it('marks a number that nobody proved, and one an SMS code proved', function () {
+    $this->actingAs($this->officer);
+
+    $html = sifModal(Livewire::test(CasePage::class, ['case' => $this->case]));
+    expect($html)->toContain('data-filer-phone="unproved"')
+        ->and($html)->toContain('Number not proved')
+        ->and($html)->toContain('No SMS code has proved that it is theirs, so it may belong to someone else.')
+        ->and($html)->not->toContain('Number proved by SMS code')
+        ->and(strpos($html, SIF_PHONE))->toBeLessThan(strpos($html, 'Number not proved'));
+
+    sifAsOwner(fn () => DB::update(
+        'UPDATE identity.citizen_accounts SET phone_verified_at = clock_timestamp() WHERE id = (SELECT filer_ref FROM cases.cases WHERE id = ?)',
+        [$this->case],
+    ));
+
+    $html = sifModal(Livewire::test(CasePage::class, ['case' => $this->case]));
+    expect($html)->toContain('data-filer-phone="proved"')
+        ->and($html)->toContain('Number proved by SMS code')
+        ->and($html)->not->toContain('Number not proved')
+        ->and($html)->not->toContain('it may belong to someone else');
+});
+
 it('offers no filer to anyone but the officer on an identified case', function () {
     $this->actingAs($this->officer);
     Livewire::test(CasePage::class, ['case' => $this->anonymous])->assertActionHidden('show_filer');

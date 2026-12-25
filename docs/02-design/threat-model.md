@@ -726,3 +726,11 @@ Added 2026-12-25. The account page ("Your name and sign-ins") gets two forms: on
 - **The new password** follows the same rules as at sign-up (8 to 128 characters, not in the list of leaked passwords) and may not be the current one. No password history is kept.
 - **Logs** (§9). New audit actions: `citizen_account.password_changed`, `citizen_account.email_changed`, `citizen_account.email_removed`, `citizen_account.email_refused`; `citizen_password.wrong` says when it was typed while signed in.
 - **Not yet built:** the same steps in the API; "Verify my phone" (waits for SMS).
+
+## 21. A filer's number that nobody proved, as officers see it (issue #1141; ADR-0046)
+
+Added 2026-12-25. §14 recorded that an account made with a password keeps a phone number nobody proved, and TM-14.5 promised that officers would see that mark (Q302). This section builds it.
+
+- **TM-21.1, a false number draws an officer into telling a stranger about a case (S, I).** Somebody makes an account with another person's number, or a mistyped one, and files under their name. The officer on the case opens "Show who filed" and calls the number. **Control:** the dialog marks the number "Number not proved" and tells the officer, in one sentence, that it was typed at sign-up, may belong to someone else, and that they should make sure they are speaking to the filer before sharing anything. A number an SMS code proved is marked so. The mark comes from the database (`cases.identified_filer`, column `phone_proved`), not from the page. **Residual:** medium until SMS is connected; the officer still has to check. **Tests:** `IdentifiedFilerViewTest` "says whether an SMS code ever proved the filer's number"; `CaseFilerPageTest` "marks a number that nobody proved, and one an SMS code proved".
+- **TM-21.2, the mark tells staff more about the filer than before (I).** It adds one fact, whether a code proved the number, to what the assigned officer already sees, behind the same rule (the officer on the open assignment only) and the same audit event. Nobody else sees it.
+- **Not covered here:** the name is as the citizen typed it, proved by nobody, as before (Q150). ⚠ What an officer must do to identify a caller is the office's procedure, not this system's; it should be written into the officers' handbook (Lane 2).

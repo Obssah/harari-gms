@@ -3074,3 +3074,10 @@ Migration `2026_12_10_020300_add_account_changes.php` (ADR-0046; threat model §
 - Not yet: the same steps in the API; "Verify my phone" (waits for SMS); a notice to the address an account had before (Q304).
 
 `tests/Database/AccountChangesTest.php` and `tests/Database/AccountChangePagesTest.php` cover it. `down()` drops the four functions and the index.
+
+## Whether the filer's number was proved (issue #1141)
+Migration `2026_12_10_020400_add_filer_number_proof.php` (ADR-0046; threat model §21; Q150, Q302):
+- **`cases.identified_filer(case, source IP)`** is made again with one more column, `phone_proved`: whether an SMS code ever proved the account's number (`identity.citizen_accounts.phone_verified_at` is set). Who may call it, who gets a row and the audit event (`identified_filer.viewed`, with no data) are unchanged.
+- **App:** `IdentifiedFiler::$phoneProved`; "Who filed this case" on the case page shows "Number not proved" with one sentence for the officer, or "Number proved by SMS code".
+
+`tests/Database/IdentifiedFilerViewTest.php` and `tests/Staff/CaseFilerPageTest.php` cover it. `down()` puts the function back as `2026_12_10_013000` made it.
