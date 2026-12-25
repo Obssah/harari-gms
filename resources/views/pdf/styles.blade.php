@@ -6,8 +6,8 @@
 body { font-family: 'Noto Sans', 'Noto Sans Ethiopic'; color: #1B2629; }
 table.lh { width: 100%; border-collapse: collapse; }
 .lh td { vertical-align: middle; padding: 0; }
-.lh-mark { width: 13mm; }
-.lh-mark img { width: 10.5mm; height: 10.5mm; }
+.lh-mark { width: 17mm; }
+.lh-mark img { width: 14mm; height: 14mm; }
 .lh-region { font-size: 7.5pt; font-weight: bold; letter-spacing: 1.4pt; text-transform: uppercase; color: #7A4E00; }
 .lh-system { font-size: 12.5pt; font-weight: bold; color: #073F43; line-height: 1.2; }
 .lh-aside { text-align: right; font-size: 8.5pt; line-height: 1.5; color: #4D5E63; }

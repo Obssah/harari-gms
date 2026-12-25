@@ -40,3 +40,10 @@ These are read from the supplied picture. They are the emblem's colours, not the
 - On a dark ground it sits on a white disc.
 - It is always beside the name of the service; its `alt` is empty for that reason.
 - When the client supplies the official vector (Q02), that file replaces `public/img/emblem.svg` and this page is brought up to date.
+
+## In printed documents (issue #1148, 2026-12-25)
+
+- The letterhead of every PDF sets `public/img/emblem.svg` inline (`resources/views/pdf/letterhead.blade.php`), so a new emblem file changes the sites and the printed documents together.
+- **Check the PDF renderer whenever the file, dompdf or php-svg-lib changes:** `php tools/emblem/check_pdf.php <out.pdf>`. It writes one page with the letterhead's emblem at 14 mm and the emblem at 80 mm twice, from the SVG and from `emblem-1024.png`. The two must look the same: every element there, in place and in its colour.
+- Checked on 2026-12-25 with dompdf 3.1.6 and php-svg-lib 1.0.2: the same to the eye; the emblem is drawn in under a tenth of a second on a laptop and adds about 24 KB to a PDF.
+- The file must stay paths only (`<svg>` and `<path>`): `tests/Database/PrintLetterheadTest.php` refuses anything else, because the PDF renderer reads it.

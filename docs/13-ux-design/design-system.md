@@ -77,3 +77,10 @@ A gold fill (`--gold-500`) with a 3 px `--ink` line: under a link, around a butt
 
 - `<x-citizen.mark>` now renders the regional emblem as an image (`public/img/emblem.svg`, 40 by 40, empty `alt`), not the gold tile with the gate arch. The `.mark-tile`, `.mark-arch`, `.mark-door` and `.mark-star` rules are gone.
 - The printed letter's letterhead still draws the gate mark (see ADR-0045).
+
+## Change on 2026-12-25: the printed letterhead carries the emblem (issue #1148; ADR-0045)
+
+- The shared letterhead of the four printed documents (the official letter, the receipt sheet, the paper form, a scheduled report) now sets the regional emblem where the gate mark stood: `public/img/emblem.svg`, inline, 14 mm high, in a 17 mm cell. The region, the system's name and the two rules are unchanged.
+- ADR-0045 had left the gate mark there "for now", until the PDF renderer was checked with the emblem's paths. It was checked on 2026-12-25 with the project's own versions (dompdf 3.1.6, php-svg-lib 1.0.2): the emblem from the SVG and from the PNG are the same to the eye at 14 mm and at 80 mm. `tools/emblem/check_pdf.php` makes that page again.
+- The gate mark is no longer drawn anywhere.
+- On a black-and-white printer the emblem prints in greys; its outlines are black, so it stays readable.

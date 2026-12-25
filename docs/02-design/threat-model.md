@@ -760,3 +760,11 @@ Added 2026-12-25. §14, §16 and §20 describe an account with a password on the
 - **Status codes.** On the signed-in steps 401 always means the session; a wrong current password or code is 403, so an app never mistakes it for a lost sign-in.
 - **Residual:** as §14: medium until SMS is connected, because a number is not proved at sign-up.
 - **Not yet built:** "Verify my phone" (waits for SMS).
+
+## 24. The emblem in printed documents (issue #1148; ADR-0045)
+
+Added 2026-12-25. The letterhead of the four PDFs now sets the regional emblem inline, where it drew the site's own gate mark.
+
+- **TM-24.1, the PDF renderer is made to read or run something through the picture (T, E).** The letterhead reads one file of the release, `public/img/emblem.svg`, and hands it to dompdf as a `data:` address; dompdf still reads no remote file and runs no script (`LetterPdf`). The file is the site's own, never a citizen's or a staff member's upload. **Control:** it must hold only `<svg>` and `<path>`: no script, no picture, no link, no entity and no `url()`. **Test:** `PrintLetterheadTest` "sets an emblem inline that is paths only: no script, no picture, no link and no text".
+- **TM-24.2, a wrong emblem on an official letter (R).** A letter with a misdrawn emblem would look forged. **Control:** the renderer was checked by eye against the PNG of the same drawing before this was built, and `tools/emblem/check_pdf.php` repeats the check when the file or the renderer changes. ⚠ The emblem is still the redraw of the picture obssa supplied; the official vector and its rules of use are the client's to give (Q02) before go-live.
+- **Cost:** about 24 KB more in each PDF and under a tenth of a second to draw, measured on a laptop.

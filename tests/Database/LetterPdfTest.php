@@ -104,7 +104,7 @@ it('prints every paragraph as issued, the code, the hash, the dates and the QR c
         expect($html)->toContain('<p lang="'.$paragraph['lang'].'">'.e($paragraph['text']));
     }
 
-    // The QR code sits in its own cell; the letterhead's mark is the other SVG image.
+    // The QR code sits in its own cell; the letterhead's emblem is the other SVG image.
     preg_match('/<td class="qr"><img src="data:image\/svg\+xml;base64,([^"]+)"/', $html, $qr);
     expect(base64_decode($qr[1], true))->toStartWith('<?xml')->toContain('<svg');
 });
