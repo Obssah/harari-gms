@@ -3,8 +3,9 @@
 /*
  * Ported from obssa/harari-ita-portal@9b1af658d063ceaf1f88be4afb55c678c845eb97:tests/Feature/Localization/FallbackTranslatorTest.php.
  * Changes: the GMS has no site.office string or Amharic framework files, so
- * those cases use strings set by the test or the GMS brand string
- * (port-list.md part 3).
+ * those cases use strings set by the test (port-list.md part 3). No case
+ * leans on a real key having no Harari: lang/har.json has texts since
+ * issue #1153.
  */
 
 use App\Support\Locale\FallbackTranslator;
@@ -33,7 +34,16 @@ it('is the translator the app uses', function () {
 });
 
 it('shows Amharic for Harari strings nobody has translated yet', function () {
-    expect(__('brand.system', [], 'har'))->toBe(__('brand.system', [], 'am'))
+    useStrings(['am' => ['t.only_am' => 'አማርኛ ብቻ'], 'har' => ['t.only_am' => '']]);
+
+    expect(__('t.only_am', [], 'har'))->toBe('አማርኛ ብቻ');
+});
+
+it('shows the Harari text once a string has one', function () {
+    useStrings(['am' => ['t.both' => 'አማርኛ'], 'har' => ['t.both' => 'Synthetic Harari']]);
+
+    expect(__('t.both', [], 'har'))->toBe('Synthetic Harari')
+        ->and(__('brand.system', [], 'har'))->not->toBe('')
         ->and(__('brand.system', [], 'har'))->not->toBe('brand.system');
 });
 
@@ -66,7 +76,9 @@ it('returns the key when no language has the string', function () {
 });
 
 it('does not fall back when asked not to', function () {
-    expect(app('translator')->get('brand.system', [], 'har', false))->toBe('brand.system');
+    useStrings(['am' => ['t.only_am' => 'አማርኛ ብቻ']]);
+
+    expect(app('translator')->get('t.only_am', [], 'har', false))->toBe('t.only_am');
 });
 
 it('falls back for Laravel framework messages too', function () {
@@ -82,8 +94,10 @@ it('keeps plural rules working through the fallback', function () {
 });
 
 it('remembers which strings were served from a fallback language', function () {
-    __('brand.system', [], 'har');
-    __('brand.system', [], 'am');
+    useStrings(['am' => ['t.only_am' => 'አማርኛ ብቻ']]);
 
-    expect(app('translator')->fallbacksUsed())->toBe(['har' => ['brand.system' => 'am']]);
+    __('t.only_am', [], 'har');
+    __('t.only_am', [], 'am');
+
+    expect(app('translator')->fallbacksUsed())->toBe(['har' => ['t.only_am' => 'am']]);
 });

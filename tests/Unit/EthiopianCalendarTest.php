@@ -75,7 +75,7 @@ it('formats dates in each language, as i18n.md section 6.1 shows', function (str
     'en' => ['en', 'Tikimt 9, 2019 EC', '19 Oct 2026'],
     'am' => ['am', 'ጥቅምት 9, 2019 ዓ.ም.', '19 ኦክቶ 2026'],
     'om' => ['om', 'Onkoloolessa 9, 2019 ALI', '19 Onk 2026'],
-    'har falls back to am' => ['har', 'ጥቅምት 9, 2019 ዓ.ም.', '19 ኦክቶ 2026'],
+    'har' => ['har', 'ጥቅምት 9, 2019 ሚላድ', '19 ኦክቶ 2026'],
 ]);
 
 it('names all thirteen Ethiopian months and twelve Gregorian months in every shipped language', function (string $locale) {

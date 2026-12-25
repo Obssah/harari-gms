@@ -17,10 +17,11 @@ it('serves the strings of the language in the path', function () {
         ->and(array_keys($response->json('strings')))->each->toMatch('/^(app|common|push|api)\./');
 });
 
-it('falls back for Harari strings not yet translated', function () {
+it('serves the Harari strings of lang/har.json, and Amharic for one Harari does not have', function () {
     $strings = $this->getJson('/api/v1/i18n/har')->assertOk()->json('strings');
 
-    expect($strings['common.month.ec.1'])->toBe('መስከረም');
+    expect($strings['api.pages.not_found'])->toBe(app('translator')->get('api.pages.not_found', [], 'har', false))
+        ->and($strings['api.pages.not_found'])->not->toBe(app('translator')->get('api.pages.not_found', [], 'am', false));
 });
 
 it('sends an ETag, and 304 when the app already has the strings', function () {

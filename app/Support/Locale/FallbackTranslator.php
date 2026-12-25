@@ -17,8 +17,9 @@ use Illuminate\Translation\Translator;
  * Two differences from the stock translator matter here:
  *  - JSON keys (all of our UI strings) fall back along the chain; Laravel
  *    itself only falls back for PHP group files.
- *  - Empty strings count as missing. Harari ships with every key present and
- *    empty, so without this the page would show raw keys.
+ *  - Empty strings count as missing. A key with no Harari (or Afaan Oromoo)
+ *    text yet is present and empty, so without this the page would show
+ *    raw keys.
  *
  * Strings served from a fallback locale are remembered for the request so
  * the admin and tests can see what is not translated yet.

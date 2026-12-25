@@ -118,7 +118,9 @@ it('shows each template in each language, with the text in force and the draft',
 
     Livewire::test(TemplatesPage::class)
         ->assertSeeInOrder(['citizen.notice.discreet', 'am', ':tag', TPG_AM, 'Approved, version 1', TPG_AM_NEXT, 'Version 2 · saved by you'])
-        ->assertSeeInOrder(['citizen.notice.discreet', 'har', ':tag', TPG_AM, 'Falls back to am'])
+        // Harari has its own text in the language file (issue #1153); Afaan Oromoo has none yet.
+        ->assertSeeInOrder(['citizen.notice.discreet', 'har', ':tag', app('translator')->get('notice.discreet', [], 'har', false), 'Language file'])
+        ->assertSeeInOrder(['citizen.notice.discreet', 'om', ':tag', 'Harari Service: you have a new message. Code :tag.', 'Falls back to en'])
         ->assertSeeInOrder(['citizen.notice.generic', 'en', ':tag :site', 'Language file'])
         ->assertSee('letter.t12')
         ->assertSeeInOrder(['citizen.notice.discreet', 'citizen.notice.generic', 'citizen.otp', 'citizen.receipt_copy', 'letter.']);
@@ -189,10 +191,11 @@ it('starts a new draft from the approved text, and says nothing changed when it 
         ->mountTableAction('saveDraft', 'citizen.notice.discreet:am')
         ->assertTableActionDataSet(['text' => TPG_AM])
         ->callMountedTableAction();
-    $this->actingAs(tpgOwner(fn (): StaffUser => tpgStaff('har.tpg@gms.invalid', 'translator', 'har')));
+    // Afaan Oromoo has no text of its own (it falls back to English), so its first draft starts empty.
+    $this->actingAs(tpgOwner(fn (): StaffUser => tpgStaff('om.tpg@gms.invalid', 'translator', 'om')));
     Livewire::test(TemplatesPage::class)
-        ->assertTableActionVisible('saveDraft', 'citizen.notice.discreet:har')
-        ->mountTableAction('saveDraft', 'citizen.notice.discreet:har')
+        ->assertTableActionVisible('saveDraft', 'citizen.notice.discreet:om')
+        ->mountTableAction('saveDraft', 'citizen.notice.discreet:om')
         ->assertTableActionDataSet(['text' => null]);
 
     expect(tpgNotices())->toBe(['Nothing changed'])

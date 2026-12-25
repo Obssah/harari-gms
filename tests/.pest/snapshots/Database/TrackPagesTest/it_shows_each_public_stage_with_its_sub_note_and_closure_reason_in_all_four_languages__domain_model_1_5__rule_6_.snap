@@ -13,8 +13,8 @@
             "text": "We have your grievance and a receipt was issued."
         },
         "har": {
-            "stage": "ደርሷል",
-            "text": "ቅሬታዎ ደርሶናል፤ ደረሰኝ ተሰጥቷል።"
+            "stage": "ቦረዳ",
+            "text": "ዚጋልኾ ቦረዳ፤ ተቀበዶት ተሰጣ።"
         }
     },
     "triage": {
@@ -31,8 +31,8 @@
             "text": "An officer checks it and sends it to the right office."
         },
         "har": {
-            "stage": "የመጀመሪያ ግምገማ",
-            "text": "አንድ ኃላፊ ይመረምረዋል፤ ወደ ትክክለኛው ተቋም ይልከዋል።"
+            "stage": "ዚሜገልታኝ አቤሐሶት",
+            "text": "አሐድ መስኡል ባሕሲ ያሻሐል፣ ኪም ሰሕ ዚታ ታእሲስ ዪገፍረሓል።"
         }
     },
     "assigned": {
@@ -49,8 +49,8 @@
             "text": "The responsible office is looking into it."
         },
         "har": {
-            "stage": "እየተጣራ ነው",
-            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።"
+            "stage": "መጥለልሌ ሐል",
+            "text": "መስኡሊያ ዛልባ ታእሲስቤ መጥለልቤ ሐል።"
         }
     },
     "investigation": {
@@ -67,8 +67,8 @@
             "text": "The responsible office is looking into it."
         },
         "har": {
-            "stage": "እየተጣራ ነው",
-            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።"
+            "stage": "መጥለልሌ ሐል",
+            "text": "መስኡሊያ ዛልባ ታእሲስቤ መጥለልቤ ሐል።"
         }
     },
     "awaiting_citizen": {
@@ -88,9 +88,9 @@
             "note": "We need information from you. Please answer the request below."
         },
         "har": {
-            "stage": "እየተጣራ ነው",
-            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።",
-            "note": "ከእርስዎ መረጃ እንፈልጋለን። እባክዎ ከታች ያለውን ጥያቄ ይመልሱ።"
+            "stage": "መጥለልሌ ሐል",
+            "text": "መስኡሊያ ዛልባ ታእሲስቤ መጥለልቤ ሐል።",
+            "note": "አኻኹቤ ማእሉማት ኒኸሻና። ተሐይቤ ዛል ሒብሪሌ ጀዋብ ኡሹ።"
         }
     },
     "on_hold": {
@@ -110,9 +110,9 @@
             "note": "Paused: another process must end first, such as a court case on the same matter. The time limit stops while it lasts."
         },
         "har": {
-            "stage": "እየተጣራ ነው",
-            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።",
-            "note": "ቆሟል፦ ሌላ ሂደት፣ ለምሳሌ በተመሳሳይ ጉዳይ ላይ ያለ የፍርድ ቤት ክርክር፣ መጀመሪያ መጠናቀቅ አለበት። እስከዚያ የጊዜ ገደቡ ይቆማል።"
+            "stage": "መጥለልሌ ሐል",
+            "text": "መስኡሊያ ዛልባ ታእሲስቤ መጥለልቤ ሐል።",
+            "note": "ቃነና፦ አላይ ሌጦት፣ ሚሳልሌ መሶልቤ ሐጃ ለአይቤ ዛል ፊርዲ ጋር ፈለማ፣ ሜገል መትከመል ሐልባ። ኢላ አዝዞ ቄስሲ ዚወቅቲ ሑዱድዞ ዪቃንናል።"
         }
     },
     "pending_approval": {
@@ -129,8 +129,8 @@
             "text": "The responsible office is looking into it."
         },
         "har": {
-            "stage": "እየተጣራ ነው",
-            "text": "ኃላፊነት ያለበት ተቋም እያጣራው ነው።"
+            "stage": "መጥለልሌ ሐል",
+            "text": "መስኡሊያ ዛልባ ታእሲስቤ መጥለልቤ ሐል።"
         }
     },
     "resolved": {
@@ -147,8 +147,8 @@
             "text": "A decision has been made. It is explained below."
         },
         "har": {
-            "stage": "ውሳኔ ተሰጥቷል",
-            "text": "ውሳኔ ተሰጥቷል። ከዚህ በታች ተብራርቷል።"
+            "stage": "ዌሰኖት ተሰጣ",
+            "text": "ዌሰኖት ተሰጣ። ዪ ተሐይቤ በያን ኻና።"
         }
     },
     "appeal": {
@@ -165,8 +165,8 @@
             "text": "Your appeal is being reviewed."
         },
         "har": {
-            "stage": "ይግባኝ",
-            "text": "ይግባኝዎ እየታየ ነው።"
+            "stage": "የትሔጅለኝ",
+            "text": "የትሔጅለኝኾ መትሔጃቤ ሐል።"
         }
     },
     "closed resolved": {
@@ -186,9 +186,9 @@
             "closure": "Closed after the decision."
         },
         "har": {
-            "stage": "ተዘግቷል",
-            "text": "ይህ ቅሬታ ተዘግቷል።",
-            "closure": "ከውሳኔው በኋላ ተዘግቷል።"
+            "stage": "ተቆፈላ",
+            "text": "ዪ ዚጋል ተቆፈላ።",
+            "closure": "ዌሰኖት ቤሔርሌ ተቆፈላ።"
         }
     },
     "closed appeal_dismissed": {
@@ -208,9 +208,9 @@
             "closure": "Closed after the appeal was decided."
         },
         "har": {
-            "stage": "ተዘግቷል",
-            "text": "ይህ ቅሬታ ተዘግቷል።",
-            "closure": "ይግባኙ ከተወሰነ በኋላ ተዘግቷል።"
+            "stage": "ተቆፈላ",
+            "text": "ዪ ዚጋል ተቆፈላ።",
+            "closure": "የትሔጅለኝዞ ኢስቲዌሰና ቤሔርሌ ተቆፈላ።"
         }
     },
     "closed redirected": {
@@ -230,9 +230,9 @@
             "closure": "Closed: another body deals with this kind of grievance."
         },
         "har": {
-            "stage": "ተዘግቷል",
-            "text": "ይህ ቅሬታ ተዘግቷል።",
-            "closure": "ተዘግቷል፦ ይህን ዓይነት ቅሬታ የሚያየው ሌላ አካል ነው።"
+            "stage": "ተቆፈላ",
+            "text": "ዪ ዚጋል ተቆፈላ።",
+            "closure": "ተቆፈላ፦ ዪ አይና ዚጋሉ ዪሒጅዛል አላይ ቃም ኢንታ።"
         }
     },
     "closed not_accepted": {
@@ -252,9 +252,9 @@
             "closure": "Closed: the grievance could not be accepted."
         },
         "har": {
-            "stage": "ተዘግቷል",
-            "text": "ይህ ቅሬታ ተዘግቷል።",
-            "closure": "ተዘግቷል፦ ቅሬታው ተቀባይነት ማግኘት አልቻለም።"
+            "stage": "ተቆፈላ",
+            "text": "ዪ ዚጋል ተቆፈላ።",
+            "closure": "ተቆፈላ፦ ዚጋልዞ ተቄበሎት መግኛ አልፈረካም።"
         }
     },
     "closed withdrawn": {
@@ -274,9 +274,9 @@
             "closure": "Closed: you withdrew the grievance."
         },
         "har": {
-            "stage": "ተዘግቷል",
-            "text": "ይህ ቅሬታ ተዘግቷል።",
-            "closure": "ተዘግቷል፦ ቅሬታውን አንስተዋል።"
+            "stage": "ተቆፈላ",
+            "text": "ዪ ዚጋል ተቆፈላ።",
+            "closure": "ተቆፈላ፦ ዚጋልዞው ሐፍ ኣሽኹ።"
         }
     },
     "closed no_response": {
@@ -296,9 +296,9 @@
             "closure": "Closed: we did not hear back from you in time."
         },
         "har": {
-            "stage": "ተዘግቷል",
-            "text": "ይህ ቅሬታ ተዘግቷል።",
-            "closure": "ተዘግቷል፦ በጊዜው ከእርስዎ ምላሽ አላገኘንም።"
+            "stage": "ተቆፈላ",
+            "text": "ዪ ዚጋል ተቆፈላ።",
+            "closure": "ተቆፈላ፦ ሚሻ ወቅቲቤ አኻኹ ገረብቤ ጀዋብ አለገኝናም።"
         }
     }
 }

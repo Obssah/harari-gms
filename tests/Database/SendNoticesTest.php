@@ -125,7 +125,7 @@ it('renders in the case locale, falling back to English while a text is not tran
 })->with([
     'am' => ['am', 'ሐረሪ GMS፦ ጉዳይዎ TAG አዲስ መረጃ አለው። gms.example.gov.et ይክፈቱ።'],
     'om, not yet translated' => ['om', 'Harari GMS: your case TAG has an update. Open the app or gms.example.gov.et to see it.'],
-    'har, not yet translated: Amharic' => ['har', 'ሐረሪ GMS፦ ጉዳይዎ TAG አዲስ መረጃ አለው። gms.example.gov.et ይክፈቱ።'],
+    'har' => ['har', 'ሀረሪ GMS፦ ሓጃኾ TAG ሐጂስ ማእሉማት ሐላ። gms.example.gov.et ኪፈቱ።'],
 ]);
 
 it('sends the discreet text in discreet mode, with no case word', function () {

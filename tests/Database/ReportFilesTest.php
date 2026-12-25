@@ -143,7 +143,7 @@ it('names the office of a one-office report and leaves out unknown build times',
     expect(rflLayout($report))->toMatchArray(['scope' => 'Office: Synthetic office A', 'facts' => null]);
 });
 
-it('prints an Amharic report in Amharic, and a Harari one through its fallback', function () {
+it('prints an Amharic report in Amharic, and a Harari one in Harari', function () {
     $am = rflLayout(rflReport('am'));
     $har = rflLayout(rflReport('har'));
 
@@ -152,8 +152,10 @@ it('prints an Amharic report in Amharic, and a Harari one through its fallback',
         ->and($am['rows'][1]['office'])->toBe('Synthetic office B (የተዘጋ ጽሕፈት ቤት)')
         ->and($am['scope'])->toBe('መላው ክልል')
         ->and($har['locale'])->toBe('har')
-        ->and($har['title'])->toBe($am['title'])
-        ->and($har['columns'])->toBe($am['columns']);
+        ->and($har['title'])->toBe(__('report.title', [], 'har'))
+        ->and($har['title'])->not->toBe($am['title'])
+        ->and($har['columns'][0])->toBe(__('report.col.office', [], 'har'))
+        ->and($har['scope'])->toBe(__('report.scope_region', [], 'har'));
 });
 
 it('refuses a snapshot it cannot print', function (Closure $spoil, string $message) {

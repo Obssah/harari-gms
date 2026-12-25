@@ -67,7 +67,7 @@ it('gives each field the key it has when filing, and nothing for a PIN', functio
         ->and(substr_count($html, '<div class="line"></div>'))->toBe(14 + 3 + 1 + 1 + 1 + 4);
 });
 
-it('prints every text in the form’s language, and Harari falls back as the site does', function () {
+it('prints every text in the form’s language, and Harari in its own texts as the site does', function () {
     $en = ppfLayout('en');
     $har = ppfLayout('har');
 
