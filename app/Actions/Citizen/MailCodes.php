@@ -20,6 +20,9 @@ final class MailCodes
 {
     public const TABLE = 'identity.account_mails';
 
+    /** How long a code may be typed (seconds), as the database says. */
+    public const SECONDS = 900;
+
     public function __construct(
         private readonly KeyManager $keys,
         private readonly VaultCipher $vault,

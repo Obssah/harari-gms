@@ -1026,5 +1026,6 @@
     "account.password.wrong": "",
     "account.password.paused": "",
     "account.password.same": "",
-    "account.password.changed": ""
+    "account.password.changed": "",
+    "api.account.email_nothing": ""
 }

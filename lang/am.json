@@ -1026,5 +1026,6 @@
     "account.password.wrong": "የአሁኑ የይለፍ ቃል ትክክል አይደለም። ከ5 የተሳሳቱ ሙከራዎች በኋላ መለያው ለ15 ደቂቃ ይቆማል።",
     "account.password.paused": "በጣም ብዙ የተሳሳቱ ሙከራዎች። 15 ደቂቃ ይጠብቁ፤ ከዚያ እንደገና ይሞክሩ።",
     "account.password.same": "አዲሱ የይለፍ ቃል ከአሁኑ ጋር አንድ ነው። ሌላ ይምረጡ።",
-    "account.password.changed": "የይለፍ ቃልዎ ተቀይሯል። ከሁሉም ቦታ ወጥተዋል። በአዲሱ የይለፍ ቃል ይግቡ።"
+    "account.password.changed": "የይለፍ ቃልዎ ተቀይሯል። ከሁሉም ቦታ ወጥተዋል። በአዲሱ የይለፍ ቃል ይግቡ።",
+    "api.account.email_nothing": "በመለያዎ ላይ ኮድ የሚጠብቅ የኢሜይል አድራሻ የለም።"
 }

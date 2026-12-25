@@ -39,6 +39,11 @@ The first routes are in `routes/citizen.php`, under `api/v1`, with no session, c
 | `signOut`, `listSignIns`, `endSignIn` | `POST /api/v1/sign-out`, `GET /api/v1/account/sign-ins`, `DELETE /api/v1/account/sign-ins/{signInId}` | Issue #376. `AccountSessions` over `citizen.end_account_session` and `citizen.list_sign_ins` (#374), with the session token as `Authorization: Bearer …`. No token, an unknown one and an ended one all answer 401, with the same body. Only times are shown, never a device or a place (ASVS V7.5). |
 | `listMyCases`; `fileCase` with `identified` | `GET /api/v1/account/cases`; `POST /api/v1/cases` | Issue #380. My grievances (A25) through `MyCases` over `citizen.account_cases`, and identified filing through `RegisterCase::handleIdentified` over `citizen.register_identified_case` (#378), with the session token as `Authorization: Bearer …`. Each case comes with an account proof for the case routes. Without a live sign-in both answer 401. |
 | `showAccountName`; `setAccountName` | `GET /api/v1/account/name`; `PUT /api/v1/account/name` | Issue #384. The name on the account through `AccountName` over `citizen.account_name` and `citizen.set_account_name`, with the session token as `Authorization: Bearer …`. `null` or an empty name clears it. Without a live sign-in both answer 401. |
+| `registerAccount` | `POST /api/v1/account` | Issue #1145 (ADR-0046). `AccountRegistration` over `citizen.register_account`: a name, a number and a password, an email address if given. 201 with the first sign-in; 409 when the number has an account; 422 for what cannot be used; held to the sign-in limit and its proof-of-work check. |
+| `signInWithPassword` | `POST /api/v1/sign-in/password` | Issue #1145. `PasswordSignIn` over `citizen.sign_in_password`: the number, or the confirmed address, and the password. One 401 for no account, a wrong password and a paused account. |
+| `startPasswordReset`, `finishPasswordReset` | `POST /api/v1/password-reset`, `/password-reset/finish` | Issue #1145. `PasswordReset` over `citizen.start_password_reset` and `citizen.reset_password`: 202 with a reset id for every `login`; the code from the email sets the new password and ends every sign-in. 503 while email is paused. |
+| `showAccountEmail`; `setAccountEmail`; `sendEmailCode`; `confirmAccountEmail` | `GET`, `PUT /api/v1/account/email`; `POST /api/v1/account/email/code`, `/account/email/confirm` | Issue #1145. `AccountEmail` and `AccountEmailChange`, with the session token as `Authorization: Bearer …`. The address is shown with its name part hidden. Another address, or none, asks the current password. |
+| `showAccountPassword`; `changeAccountPassword` | `GET`, `PUT /api/v1/account/password` | Issue #1145. `AccountPassword` over `citizen.own_password` and `citizen.change_password`: whether there is one, and changing it after the current one. 204 ends every sign-in, this token too. |
 
 Reference answers are `Cache-Control: public, max-age=300` with `Vary: Accept-Language`: they are the same for everyone who asks in one language.
 
@@ -85,3 +90,12 @@ Domain events are not on it: they are rows in the same transaction as the change
 A new queued job, a new sender or a new field on a message fails the test until the spec says so.
 
 **Checked against the standard** with the AsyncAPI parser (`@asyncapi/parser` 3) when it changes, run by hand for now, as for the OpenAPI spec.
+
+**An account with a password** (issue #1145; ADR-0046; threat model §14, §16, §20, §23). The app offers the same steps as the site, through the same actions and database functions.
+
+- **New account:** `registerAccount` answers the first sign-in. With an address, `email_confirmation` holds the id to send back with the code from the email to `confirmAccountEmail`; the account works without it.
+- **Sign-in:** `signInWithPassword` takes the mobile number, or the confirmed address, as `login`. A password is taken exactly as typed, like the PIN: the request does not trim it.
+- **Status codes on the signed-in steps:** 401 always means the session (no token, unknown or ended). A wrong current password, or a wrong code for the address, is 403 and counts as a try. 429 is a pause after 5 wrong passwords (15 minutes), a limit on codes or addresses, or the route's backstop limit; the message says which. 410 is a code that can no longer be used; 409 is nothing to do (the same address, an address another account confirmed first, no address waiting for a code).
+- **After `changeAccountPassword` and `finishPasswordReset`** every sign-in of the account has ended, so the app drops its token and signs in again.
+- **A forgotten password** can be reset only for an account with a confirmed address; `startPasswordReset` answers the same either way. While email is paused it answers 503.
+- **Nothing typed comes back:** no answer repeats a number, an address in full or a password.

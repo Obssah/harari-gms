@@ -31,6 +31,13 @@ const AII_INVALID = [
     'api.v1.sign-in.fayda.verify' => ['POST', '/api/v1/sign-in/fayda/verify', 'anyone', ['flow' => 'flow', 'code' => 'code', 'state' => ['not text']], 'state'],
     'api.v1.account.cases.identity' => ['POST', '/api/v1/account/cases/{case}/identity', 'account', ['proof' => ['not text']], 'proof'],
     'api.v1.account.name.set' => ['PUT', '/api/v1/account/name', 'account', ['name' => ['not text']], 'name'],
+    'api.v1.account.register' => ['POST', '/api/v1/account', 'anyone', ['name' => ['not text'], 'phone' => '+251911000829', 'password' => 'four synthetic test words'], 'name'],
+    'api.v1.sign-in.password' => ['POST', '/api/v1/sign-in/password', 'anyone', ['login' => ['+251911000828'], 'password' => 'four synthetic test words'], 'login'],
+    'api.v1.password-reset.start' => ['POST', '/api/v1/password-reset', 'anyone', ['login' => ['+251911000828']], 'login'],
+    'api.v1.password-reset.finish' => ['POST', '/api/v1/password-reset/finish', 'anyone', ['reset_id' => 'not-a-uuid', 'code' => '123456', 'password' => 'four synthetic test words'], 'reset_id'],
+    'api.v1.account.email.set' => ['PUT', '/api/v1/account/email', 'account', ['email' => ['not text']], 'email'],
+    'api.v1.account.email.confirm' => ['POST', '/api/v1/account/email/confirm', 'account', ['confirmation_id' => 'not-a-uuid', 'code' => '123456'], 'confirmation_id'],
+    'api.v1.account.password.set' => ['PUT', '/api/v1/account/password', 'account', ['password' => ['not text']], 'password'],
     'api.v1.cases.rate' => ['POST', '/api/v1/cases/{case}/rating', 'proof', ['score' => 9], 'score'],
     'api.v1.cases.appeal' => ['POST', '/api/v1/cases/{case}/appeal', 'proof', ['grounds_code' => 'not_a_ground'], 'grounds_code'],
     'api.v1.cases.evidence' => ['POST', '/api/v1/cases/{case}/evidence', 'proof', ['file' => 'not a file'], 'file'],
@@ -45,6 +52,7 @@ const AII_INVALID = [
 
 /** The writes that take no input: the path, the proof or the session is all they read. */
 const AII_NO_INPUT = [
+    'api.v1.account.email.code',
     'api.v1.account.sign-ins.end',
     'api.v1.cases.retaliation-checkins.choose',
     'api.v1.cases.withdraw',

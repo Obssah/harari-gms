@@ -1026,5 +1026,6 @@
     "account.password.wrong": "The current password is not right. After 5 wrong tries the account pauses for 15 minutes.",
     "account.password.paused": "Too many wrong tries. Wait 15 minutes, then try again.",
     "account.password.same": "The new password is the same as the current one. Choose a different one.",
-    "account.password.changed": "Your password is changed. You were signed out everywhere. Sign in with the new password."
+    "account.password.changed": "Your password is changed. You were signed out everywhere. Sign in with the new password.",
+    "api.account.email_nothing": "There is no email address waiting for a code on your account."
 }

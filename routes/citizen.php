@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AccountController;
+use App\Http\Controllers\Api\V1\AccountEmailController;
+use App\Http\Controllers\Api\V1\AccountPasswordController;
 use App\Http\Controllers\Api\V1\AppStringsController;
 use App\Http\Controllers\Api\V1\CaseController;
 use App\Http\Controllers\Api\V1\ChallengeController;
@@ -13,8 +15,10 @@ use App\Http\Controllers\Api\V1\OpenDataController;
 use App\Http\Controllers\Api\V1\OpenReceiptController;
 use App\Http\Controllers\Api\V1\PageController;
 use App\Http\Controllers\Api\V1\PaperFormController;
+use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\ReceiptSheetController;
 use App\Http\Controllers\Api\V1\ReferralController;
+use App\Http\Controllers\Api\V1\RegistrationController;
 use App\Http\Controllers\Api\V1\SignInController;
 use App\Http\Controllers\Api\V1\SmsInboundController;
 use App\Http\Controllers\Api\V1\StatisticsController;
@@ -307,6 +311,19 @@ Route::prefix('api/v1')
                 // The name on the account (issue #384): the citizen's own to set or clear.
                 Route::get('account/name', [AccountController::class, 'name'])->name('api.v1.account.name');
                 Route::put('account/name', [AccountController::class, 'setName'])->name('api.v1.account.name.set');
+                // An account with a password (ADR-0046; issue #1145): a new account, sign-in, a forgotten password.
+                // The three open steps count towards the sign-in proof-of-work check.
+                Route::post('account', RegistrationController::class)->middleware(RequireProofOfWork::class.':sign-in')->name('api.v1.account.register');
+                Route::post('sign-in/password', [SignInController::class, 'password'])->middleware(RequireProofOfWork::class.':sign-in')->name('api.v1.sign-in.password');
+                Route::post('password-reset', [PasswordResetController::class, 'start'])->middleware(RequireProofOfWork::class.':sign-in')->name('api.v1.password-reset.start');
+                Route::post('password-reset/finish', [PasswordResetController::class, 'finish'])->name('api.v1.password-reset.finish');
+                // The account's own email address and password, signed in.
+                Route::get('account/email', [AccountEmailController::class, 'show'])->name('api.v1.account.email');
+                Route::put('account/email', [AccountEmailController::class, 'set'])->name('api.v1.account.email.set');
+                Route::post('account/email/code', [AccountEmailController::class, 'sendCode'])->name('api.v1.account.email.code');
+                Route::post('account/email/confirm', [AccountEmailController::class, 'confirm'])->name('api.v1.account.email.confirm');
+                Route::get('account/password', [AccountPasswordController::class, 'show'])->name('api.v1.account.password');
+                Route::put('account/password', [AccountPasswordController::class, 'set'])->name('api.v1.account.password.set');
             });
 
             // The public check of a letter's code (issue #276): no proof, rate-limited.

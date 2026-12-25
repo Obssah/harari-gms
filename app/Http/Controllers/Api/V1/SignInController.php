@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Citizen\FaydaSignIn;
+use App\Actions\Citizen\PasswordSignIn;
 use App\Actions\Citizen\PhoneSignIn;
 use App\Domain\Identity\FaydaSignInFailed;
 use App\Domain\Identity\FaydaUnavailable;
@@ -25,6 +26,11 @@ use InvalidArgumentException;
  * and state from eSignet's return. A flow that cannot finish is a 401; a
  * site without Fayda answers 503, and so does a phone code while an
  * administrator has paused SMS (D16; issue #1108).
+ *
+ * Sign-in with a password (ADR-0046; issue #1145; threat model §14, §23):
+ * the phone number, or the confirmed email address, of the account. No
+ * account, a wrong password and an account paused after 5 wrong tries get
+ * the same 401, after the same work.
  */
 final class SignInController
 {
@@ -66,6 +72,28 @@ final class SignInController
 
         if ($session === null) {
             return NoStore::json(['message' => __('api.sign_in.wrong_code')], 401);
+        }
+
+        return NoStore::json([
+            'session' => $session->token,
+            'expires_at' => $session->expiresAt->format(DATE_RFC3339),
+            'failed_tries' => $session->failedTries,
+        ]);
+    }
+
+    /** POST /api/v1/sign-in/password (operation signInWithPassword). */
+    public function password(Request $request, PasswordSignIn $signIn): JsonResponse
+    {
+        /** @var array{login: string, password: string} $input */
+        $input = $request->validate([
+            'login' => ['required', 'string', 'max:254'],
+            // A password is used as typed (ASVS V6.2.8).
+            'password' => ['required', 'string'],
+        ]);
+
+        $session = $signIn->signIn($input['login'], $input['password']);
+        if ($session === null) {
+            return NoStore::json(['message' => __('account.sign_in.wrong_password')], 401);
         }
 
         return NoStore::json([

@@ -56,9 +56,9 @@ tags:
   - name: transparency
     description: Public statistics of screen A28, with small numbers hidden.
   - name: sign-in
-    description: Phone OTP sign-in for identified filers (threat model §5.3; Q145, Q147).
+    description: Sign-in for identified filers, by phone code or by password, and new accounts (threat model §5.3, §14; ADR-0046; Q145, Q147).
   - name: account
-    description: The signed-in citizen's own sign-ins (ASVS V7.5).
+    description: The signed-in citizen's own sign-ins, email address and password (ASVS V7.5; ADR-0046).
   - name: sms
     description: Text messages coming in from the SMS aggregator (ADR-0036). Not for the app.
 
@@ -2400,6 +2400,569 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /account:
+    post:
+      operationId: registerAccount
+      tags: [sign-in]
+      summary: Create an account with a password
+      description: |
+        A name, an Ethiopian mobile number and a password, and an email
+        address if the citizen gives one (ADR-0046). No SMS code is asked
+        while SMS is not connected: the number is kept as "not proved".
+        The password is 8 to 128 characters, any characters, and not in
+        the list of leaked passwords. The answer is the account's first
+        sign-in, as `signInWithPassword` gives it.
+        With an address, a 6-digit code to confirm it is sent at once and
+        `email_confirmation` carries what `confirmAccountEmail` needs; it
+        is null with no address, and when no code could be sent. Until it
+        is confirmed the address opens nothing.
+        The answer says when the number already has an account (409):
+        sign-up cannot hide that, so this operation is held to the sign-in
+        limit and its proof-of-work check (threat model §14).
+      x-status: live
+      x-action: App\Actions\Citizen\AccountRegistration::register
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/Altcha'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone, password]
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                  description: No control characters. The assigned officer sees it (Q150).
+                phone:
+                  type: string
+                  maxLength: 32
+                email:
+                  type: [string, 'null']
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  description: Used exactly as typed; never sent back.
+      responses:
+        '201':
+          description: The account is made and signed in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session, expires_at, email_confirmation]
+                properties:
+                  session:
+                    type: string
+                    pattern: '^[0-9a-f]{64}$'
+                  expires_at:
+                    type: string
+                    format: date-time
+                  email_confirmation:
+                    oneOf:
+                      - $ref: '#/components/schemas/EmailConfirmation'
+                      - type: 'null'
+        '409':
+          description: The number already has an account. Sign in instead.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: A name, number, address or password that cannot be used.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '428':
+          $ref: '#/components/responses/ProofNeeded'
+        '429':
+          description: The day's budget of new accounts is spent, or too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /sign-in/password:
+    post:
+      operationId: signInWithPassword
+      tags: [sign-in]
+      summary: Sign in with a phone number or email address and the password
+      description: |
+        `login` is the account's mobile number, or its **confirmed** email
+        address (anything with an `@`). A right password answers a session
+        token, **once**, as `verifyPhoneSignIn` does. `failed_tries` counts
+        the wrong passwords tried since the last sign-in (TM-3.3).
+        No account, a wrong password and an account paused for 15 minutes
+        after 5 wrong tries get the same 401, after the same work, so the
+        answer does not tell who has an account (ADR-0046; threat model
+        §14). Answers are `Cache-Control: no-store`.
+      x-status: live
+      x-action: App\Actions\Citizen\PasswordSignIn::signIn
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/Altcha'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login:
+                  type: string
+                  maxLength: 254
+                password:
+                  type: string
+                  description: Used exactly as typed; never sent back.
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session, expires_at, failed_tries]
+                properties:
+                  session:
+                    type: string
+                    pattern: '^[0-9a-f]{64}$'
+                  expires_at:
+                    type: string
+                    format: date-time
+                  failed_tries:
+                    type: integer
+                    minimum: 0
+        '401':
+          description: Not signed in. A wrong password counts as a try.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '428':
+          $ref: '#/components/responses/ProofNeeded'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /password-reset:
+    post:
+      operationId: startPasswordReset
+      tags: [sign-in]
+      summary: Ask for a code to reset a forgotten password
+      description: |
+        `login` is the account's mobile number or email address. Only an
+        account with a **confirmed** email address gets a 6-digit code, by
+        email, valid for 15 minutes and 5 tries; an address gets 3 codes an
+        hour and 10 a day. The answer is the same for every `login`: a
+        reset id, whether or not a code was sent (threat model §16). There
+        is no reset by SMS until SMS is connected; an account without a
+        confirmed address cannot be reset, and its cases stay reachable
+        with each receipt code and PIN.
+      x-status: live
+      x-action: App\Actions\Citizen\PasswordReset::start
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+        - $ref: '#/components/parameters/Altcha'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login]
+              properties:
+                login:
+                  type: string
+                  maxLength: 254
+      responses:
+        '202':
+          description: If the account can be reset, a code is on its way.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reset_id, expires_in]
+                properties:
+                  reset_id:
+                    type: string
+                    format: uuid
+                  expires_in:
+                    type: integer
+                    description: Seconds a code stays valid.
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '428':
+          $ref: '#/components/responses/ProofNeeded'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: An administrator has paused email on the Channels page (D16). Nothing was started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /password-reset/finish:
+    post:
+      operationId: finishPasswordReset
+      tags: [sign-in]
+      summary: Set a new password with the code from the email
+      description: |
+        The right code sets the new password, clears the wrong tries, ends
+        **every** sign-in of the account and sends a notice to its address.
+        The app then signs in with `signInWithPassword`. A wrong code, one
+        that has ended and an unknown `reset_id` get the same 401.
+      x-status: live
+      x-action: App\Actions\Citizen\PasswordReset::finish
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reset_id, code, password]
+              properties:
+                reset_id:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                  pattern: '^[0-9 ]{6,16}$'
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  description: Used exactly as typed; never sent back.
+      responses:
+        '204':
+          description: The new password is set. Every sign-in of the account has ended.
+        '401':
+          description: A wrong code (the try counts), or one that can no longer be used.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The code is not 6 digits, or the password cannot be used. Nothing was tried.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /account/email:
+    get:
+      operationId: showAccountEmail
+      tags: [account]
+      summary: The email address on the account, and whether it is confirmed
+      description: |
+        The address is shown with its name part hidden
+        (`f•••@example.org`), as on the site, so a session token that leaks
+        does not give it away. An address that is not confirmed opens
+        nothing: no sign-in by it and no password reset.
+      x-status: live
+      x-action: App\Actions\Citizen\AccountEmail::show
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: The address, or null for none.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountEmail'
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    put:
+      operationId: setAccountEmail
+      tags: [account]
+      summary: Give the account another email address, or none
+      description: |
+        `email: null` removes the address; then a forgotten password cannot
+        be reset. `current_password` is asked of an account that has a
+        password (`showAccountPassword`) and compared as at sign-in: a
+        wrong one counts, and every 5th pauses the account for 15 minutes.
+        A new address is **not confirmed**: its code is sent at once, as at
+        `registerAccount`. An account gets at most 3 new addresses a day.
+        Whether another account has the address is not said here; that
+        shows only when the code is typed (threat model §20).
+      x-status: live
+      x-action: App\Actions\Citizen\AccountEmailChange::change
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: [string, 'null']
+                  maxLength: 254
+                current_password:
+                  type: [string, 'null']
+                  description: Used exactly as typed; never sent back.
+      responses:
+        '200':
+          description: The address as it now is, not confirmed; or null once removed.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AccountEmail'
+                  - type: object
+                    required: [email_confirmation]
+                    properties:
+                      email_confirmation:
+                        oneOf:
+                          - $ref: '#/components/schemas/EmailConfirmation'
+                          - type: 'null'
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '403':
+          description: The current password is not right. The try counts, unless none was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: That is already the address on the account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Not an email address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: |
+            The account is paused after wrong passwords, its address was
+            changed too often today, or too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /account/email/code:
+    post:
+      operationId: sendEmailCode
+      tags: [account]
+      summary: Send a code to confirm the account's email address
+      description: |
+        A 6-digit code to the account's own, unconfirmed address: valid
+        for 15 minutes and 5 tries; an address gets 3 codes an hour and 10
+        a day. No body.
+      x-status: live
+      x-action: App\Actions\Citizen\AccountEmail::sendCode
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '202':
+          description: A code is on its way.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailConfirmation'
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '409':
+          description: The account has no address, or its address is already confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too many codes for this address or today, or too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: An administrator has paused email on the Channels page (D16). Nothing was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /account/email/confirm:
+    post:
+      operationId: confirmAccountEmail
+      tags: [account]
+      summary: Confirm the account's email address with the code
+      description: |
+        The right code confirms the address: the citizen can then sign in
+        with it and reset a forgotten password by it. The database
+        compares the code and counts the tries.
+      x-status: live
+      x-action: App\Actions\Citizen\AccountEmail::confirm
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmation_id, code]
+              properties:
+                confirmation_id:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                  pattern: '^[0-9 ]{6,16}$'
+      responses:
+        '200':
+          description: The address is confirmed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [confirmed]
+                properties:
+                  confirmed:
+                    type: boolean
+                    const: true
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '403':
+          description: A wrong code. The try counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Another account confirmed this address first, so it cannot be confirmed here.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: The code can no longer be used. Ask for a new one with `sendEmailCode`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The code is not 6 digits (not counted as a try), or the id is not a UUID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /account/password:
+    get:
+      operationId: showAccountPassword
+      tags: [account]
+      summary: Whether the account has a password
+      description: |
+        An account made with an SMS code has none until its holder sets
+        one; `changeAccountPassword` then asks for no current password.
+      x-status: live
+      x-action: App\Actions\Citizen\AccountPassword::has
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      responses:
+        '200':
+          description: Whether there is one.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [has_password]
+                properties:
+                  has_password:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    put:
+      operationId: changeAccountPassword
+      tags: [account]
+      summary: Change the account's password, or set its first one
+      description: |
+        `current_password` is compared as at sign-in: a wrong one counts,
+        and every 5th pauses the account for 15 minutes. The new password
+        follows the rules of `registerAccount` and may not be the current
+        one. A changed password ends **every** sign-in of the account,
+        this session too, and a notice goes to its confirmed email
+        address: the app signs in again with `signInWithPassword`.
+      x-status: live
+      x-action: App\Actions\Citizen\AccountPassword::change
+      security:
+        - session: []
+      parameters:
+        - $ref: '#/components/parameters/Lang'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                current_password:
+                  type: [string, 'null']
+                  description: Used exactly as typed; never sent back. Not needed for an account with no password.
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  description: Used exactly as typed; never sent back.
+      responses:
+        '204':
+          description: The password is changed. Every sign-in of the account has ended, this one too.
+        '401':
+          $ref: '#/components/responses/SignedOut'
+        '403':
+          description: The current password is not right. The try counts, unless none was sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: The new password cannot be used, or is the current one. Nothing was tried.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: The account is paused after wrong passwords, or too many requests.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /sms/inbound:
     post:
       operationId: receiveSms
@@ -2485,8 +3048,9 @@ components:
       type: http
       scheme: bearer
       description: |
-        The `session` from `verifyPhoneSignIn`: 64 hex characters, shown
-        once. Without it, or with an ended one, the answer is 401 (Q147).
+        The `session` from `verifyPhoneSignIn`, `signInWithPassword` or
+        `registerAccount`: 64 hex characters, shown once. Without it, or
+        with an ended one, the answer is 401 (Q147).
 
   parameters:
     Lang:
@@ -3411,6 +3975,29 @@ components:
           type: [string, 'null']
           maxLength: 100
           description: The name the citizen gave their account (Q151), or null for none.
+    AccountEmail:
+      type: object
+      required: [email, confirmed]
+      properties:
+        email:
+          type: [string, 'null']
+          description: |
+            The account's email address with its name part hidden
+            (`f•••@example.org`), or null for none (ADR-0046).
+        confirmed:
+          type: boolean
+          description: Whether a code sent to the address confirmed it.
+    EmailConfirmation:
+      type: object
+      required: [confirmation_id, expires_in]
+      properties:
+        confirmation_id:
+          type: string
+          format: uuid
+          description: Send it back with the code to `confirmAccountEmail`.
+        expires_in:
+          type: integer
+          description: Seconds the code stays valid.
     Letter:
       type: object
       required: [id, kind, locale, issued_on, verify_code, content_sha256, current, content]
