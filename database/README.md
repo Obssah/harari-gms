@@ -3127,3 +3127,40 @@ Migration `2026_12_10_020700_create_category_changes.php` (staff-console-map.md 
 | `InvalidArgumentException` | No category, one the citizen site does not offer, or a reason outside 10–2000 characters |
 
 `tests/Database/CaseCategoryTest.php` and `tests/Staff/CaseCategoryPageTest.php` cover it. `down()` drops the function, the triggers and the table.
+
+## Demo data on staging (issue #1165)
+`php artisan gms:demo-data` (`App\Console\Commands\DemoData`, over `App\Actions\Demo\FillDemoData` and `App\Actions\Demo\DemoCaseWork`; ADR-0048) fills a staging installation with demo case work, so that a visitor who uses the demo sign-in finds queues, cases in many states, notes, messages, tasks and numbers. No migration: it adds no table or function and writes no row itself. Everything is done as the demo accounts, through the actions the staff pages use, so every database rule applies and every change is audited under the demo account that made it.
+
+- **Where:** staging, local or testing only; it refuses on production. Run it with the staff site's settings (`staff.env`), as the staff pages run, after `gms:demo-staff`; it refuses while a demo account it needs is missing or disabled. It asks before it changes anything; `--yes` goes ahead without asking.
+- **Categories:** the demo content owner adds the eight top-level `demo_*` categories that are missing: water supply, land and building permits, health services, roads and transport, electricity, education, civil registration, and other public services. Each is offered to citizens. Four are routed to their synthetic office (`O-WATER`, `O-LAND`, `O-HEALTH`, `O-PRES`) where the directory has it; the others have no routing office. A category that exists is kept as it is.
+- **Case work:** the test cases are those the demo triage officer and the demo case officers find in their queues. A case's plan comes from its number, the last six digits of its reference; a case with a higher number is left alone. A step is taken only when the case is where the step starts, and a state change only when the case page offers it to that account, in the role it offers.
+
+| Case | Plan | Ends in |
+|---|---|---|
+| 1, 2 | none | `registered`, for triage |
+| 3 | triage officer: start triage, set the category (health services), internal note | `triage` |
+| 4 | triage officer: start triage, set the category (land), route to `O-LAND` | `assigned` |
+| 5 | as 4; the land case officer accepts it, adds an internal note and a message to the citizen | `investigation` |
+| 6 | as 4 but water, to `O-WATER`; the water case officer accepts it, adds an internal note and a task, and proposes a resolution; the water supervisor returns the proposal (`needs_detail`) | `investigation` |
+| 7 | as 6 to the acceptance; the officer asks the citizen a question (T7) | `awaiting_citizen` |
+| 8 | as 6 to the acceptance; the officer asks for a hold (statutory process, review in 14 days) and the supervisor approves it | `on_hold` |
+| 9 | as 6 to the acceptance; an internal note, and a proposed resolution | `pending_approval` |
+| 10 | as 6 to the acceptance; a message and a proposed resolution, which the supervisor approves with a step-up | `resolved` |
+
+- **Step-up:** the approval's step-up is filled in as a demo session's dialog shows it (ADR-0048): the account's current authenticator code, checked as usual (`GrantStepUp`). When a visitor has just used that code for the same account, the command waits for the next one and tries once more.
+- **`--more[=N]`:** afterwards, the demo intake clerk files N new test grievances at their desk (5 when no number is given; 1 to 50): assisted channel, English, no category, no phone. They stay `registered`. Their PIN is random and never shown, so nobody opens them on the citizen site. They take the next numbers (11 and up on staging), so they have no plan and a later run leaves them new.
+- **Texts:** every text the command files (descriptions, notes, messages, the question, the hold reason, the task, the proposals) is synthetic and starts with `(TEST)`. The category names are plain.
+- **Dashboards:** at the end it rebuilds `analytics.case_facts` where its database role may. Only the worker's may, so with the staff site's settings it says to run `gms:analytics-refresh` with the worker's settings; otherwise the facts catch up at the nightly refresh.
+- **Notices:** messages, the question, the hold and the state changes queue the usual notices to a filer who chose a channel. The desk filings choose none; a test case filed on the citizen site with an address gets them.
+- **Safe to run again:** a case past a step is left as it is, and a note, message, task, question, hold request or proposal is never added twice. A refusal stops only that case's plan; the output says why, without the SQL or its values.
+- **Output:** the categories (made or kept), a line per case (reference, state before and after, what was done), the references filed, and the dashboards line. No address, phone number, secret or code.
+
+```bash
+ssh -t deploy@staging 'bash -c ". /srv/gms/current/scripts/deploy/lib.sh && artisan_as staff /srv/gms/current gms:demo-data"'
+ssh -t deploy@staging 'bash -c ". /srv/gms/current/scripts/deploy/lib.sh && artisan_as staff /srv/gms/current gms:demo-data --more=10"'
+ssh -t deploy@staging 'bash -c ". /srv/gms/current/scripts/deploy/lib.sh && artisan_as worker /srv/gms/current gms:analytics-refresh"'
+```
+
+On the cPanel staging (`scripts/deploy/cpanel/README.md`), set `PHP_BIN` and `GMS_DEPLOY_BASE` as there and use `~/gms/current` for `/srv/gms/current`.
+
+`tests/Staff/DemoDataTest.php` covers it.
