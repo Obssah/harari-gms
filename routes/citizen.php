@@ -66,6 +66,7 @@ use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RequireProofOfWork;
 use App\Http\Middleware\SetApiLanguage;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\SignedInHeader;
 use App\Support\Locale\Locales;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
@@ -150,7 +151,8 @@ Route::prefix('{locale}')
         Route::get('open-data', [TransparencyPages::class, 'openData'])->name('citizen.open-data');
         // Track a grievance with its receipt and PIN (screens A16, A16b, A17; issue #846; Q238).
         // The proofs stay in the server-side session; every page is no-store.
-        Route::middleware(NoStore::class)->group(function (): void {
+        // A signed-in visitor's header says so on these pages only (SignedInHeader; issue #1143).
+        Route::middleware([NoStore::class, SignedInHeader::class])->group(function (): void {
             // File a grievance on this site (screens A04, A06-A08, A10, A11, A13-A15; issues #862, #864, #866; Q246-Q248).
             // The draft and the receipt stay in the server-side session; sending is held to the API's filing limit.
             Route::get('file/online', [FilingWizard::class, 'how'])->name('citizen.filing.how');

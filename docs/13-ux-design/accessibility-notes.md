@@ -113,3 +113,11 @@
 - **Removing the address** is a second, quieter button with its consequence in words beside it; it does not ask the browser to fill the address field first (`formnovalidate`).
 - **After a changed password** the sign-in page says in a status line that the password is changed and that every device was signed out.
 - **Nothing typed is put back** after a refusal: neither password, nor the new address.
+
+## The header for a signed-in visitor (issue #1143, 25 Dec 2026)
+
+- **Where the two links were, a signed-in visitor finds "My grievances" and "Sign out"**, in the same place and the same order, in the bar on a wide screen and at the foot of the phone menu (3.2.3, 3.2.4). "Sign in" and "Create account" are not shown beside them.
+- **"Sign out" is a real button in a form**, not a link: it changes something, so it is sent by POST and a keyboard, a switch or a screen reader reaches and names it as a button. It needs no script.
+- **Target size (2.5.8):** 44 px high in the bar, 48 px in the phone menu, as the links it replaces.
+- **Focus and forced colours:** the button takes the site's focus ring; in forced-colours mode it gets a visible border.
+- **Only on pages that are sent fresh each time** (the filing steps, tracking, the account pages, sign-in). The home page, the rights pages and the other pages a phone may keep show "Sign in" and "Create account" to everyone; "Sign in" there leads a signed-in visitor straight to My grievances.

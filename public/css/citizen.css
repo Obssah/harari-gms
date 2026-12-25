@@ -1900,6 +1900,18 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
 .account-change .form > .hint { flex: 1 1 100%; margin: 0; }
 .account-email .email-row + .account-change, .account-email [data-account="no-email"] + .account-change { margin-top: var(--s3); }
 
+/* A signed-in visitor's header: My grievances, and Sign out as a button (issue #1143). */
+.header-account form, .menu-account form { margin: 0; }
+.header-account button, .menu-account button {
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  color: var(--primary); background: none; border-radius: var(--r-pill); font: inherit; font-size: var(--fs-sm); font-weight: 700;
+}
+.header-account button { min-height: 44px; padding: 0 var(--s4); white-space: nowrap; border: 1px solid transparent; }
+.header-account button:hover, .header-account button:focus-visible { text-decoration: underline; }
+.menu-account button { width: 100%; min-height: 48px; padding: var(--s1) var(--s3); border: 1px solid var(--line-strong); line-height: 1.25; }
+.menu-account button:hover { border-color: var(--primary); }
+@media (forced-colors: active) { .header-account button, .menu-account button { border-color: ButtonText; } }
+
 /*
  * Paper (issue #918). Paper is white whatever the screen setting, and a
  * browser prints no backgrounds, so print takes the light colours and black

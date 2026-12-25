@@ -42,7 +42,7 @@
                         <span class="wordmark-name">{{ __('brand.system') }}</span>
                     </span>
                 </a>
-                {{-- The bar on a wide screen (issue #1129): the three tasks, each on one line, then the account (ADR-0046). Every page shows the same links, so a page kept for offline use says nothing about who was signed in; "Sign in" leads on to My grievances for someone who already is. --}}
+                {{-- The bar on a wide screen (issue #1129): the three tasks, each on one line, then the account (ADR-0046). A page kept for offline use shows the same links to everyone, so it says nothing about who was signed in; "Sign in" leads on to My grievances for someone who already is. --}}
                 @php($here = match (true) {
                     request()->routeIs('citizen.file', 'citizen.filing.*') => 'file',
                     request()->routeIs('citizen.track', 'citizen.track.*') => 'track',
@@ -56,9 +56,21 @@
                         <li><a href="{{ route('citizen.rights') }}"@if ($here === 'rights') aria-current="page"@endif>{{ __('site.nav_rights') }}</a></li>
                     </ul>
                 </nav>
+                {{-- A signed-in visitor, on the pages that are never stored (SignedInHeader; issue #1143): My grievances and Sign out. Every other page shows the two links to everyone. --}}
+                @php($signedIn = request()->attributes->get(\App\Http\Middleware\SignedInHeader::ATTRIBUTE) === true)
                 <ul class="header-account" data-header="account">
-                    <li><a href="{{ route('citizen.sign-in') }}">{{ __('site.sign_in') }}</a></li>
-                    <li><a class="header-create" href="{{ route('citizen.account.create') }}">{{ __('site.create_account') }}</a></li>
+                    @if ($signedIn)
+                        <li><a class="header-create" href="{{ route('citizen.account') }}" data-header="my-grievances">{{ __('account.cases.title') }}</a></li>
+                        <li>
+                            <form method="post" action="{{ route('citizen.sign-out') }}" data-header="sign-out">
+                                @csrf
+                                <button type="submit">{{ __('account.sign_out') }}</button>
+                            </form>
+                        </li>
+                    @else
+                        <li><a href="{{ route('citizen.sign-in') }}">{{ __('site.sign_in') }}</a></li>
+                        <li><a class="header-create" href="{{ route('citizen.account.create') }}">{{ __('site.create_account') }}</a></li>
+                    @endif
                 </ul>
                 @if ($offline)
                     {{-- Shown by citizen.js only where the browser can install the site, and never inside the installed app (issue #1110). --}}
@@ -76,10 +88,20 @@
                             <li><a href="{{ route('citizen.track') }}"@if ($here === 'track') aria-current="page"@endif><x-citizen.icon name="track" /> <span>{{ __('home.track') }}</span></a></li>
                             <li><a href="{{ route('citizen.rights') }}"@if ($here === 'rights') aria-current="page"@endif><x-citizen.icon name="rights" /> <span>{{ __('rights.title') }}</span></a></li>
                         </ul>
-                        <p class="menu-account">
-                            <a href="{{ route('citizen.sign-in') }}">{{ __('site.sign_in') }}</a>
-                            <a class="header-create" href="{{ route('citizen.account.create') }}">{{ __('site.create_account') }}</a>
-                        </p>
+                        @if ($signedIn)
+                            <div class="menu-account">
+                                <a class="header-create" href="{{ route('citizen.account') }}">{{ __('account.cases.title') }}</a>
+                                <form method="post" action="{{ route('citizen.sign-out') }}">
+                                    @csrf
+                                    <button type="submit">{{ __('account.sign_out') }}</button>
+                                </form>
+                            </div>
+                        @else
+                            <p class="menu-account">
+                                <a href="{{ route('citizen.sign-in') }}">{{ __('site.sign_in') }}</a>
+                                <a class="header-create" href="{{ route('citizen.account.create') }}">{{ __('site.create_account') }}</a>
+                            </p>
+                        @endif
                     </nav>
                 </details>
             </div>
