@@ -3081,3 +3081,13 @@ Migration `2026_12_10_020400_add_filer_number_proof.php` (ADR-0046; threat model
 - **App:** `IdentifiedFiler::$phoneProved`; "Who filed this case" on the case page shows "Number not proved" with one sentence for the officer, or "Number proved by SMS code".
 
 `tests/Database/IdentifiedFilerViewTest.php` and `tests/Staff/CaseFilerPageTest.php` cover it. `down()` puts the function back as `2026_12_10_013000` made it.
+
+## A one-time second administrator (issue #1157)
+Migration `2026_12_10_020500_create_second_admin.php` (ADR-0047; Q301):
+- **`access.account_requests.decided_by_installation`:** true for the one request decided by the disabled installation account. A partial unique index (`account_requests_installation_once`) allows one such row, ever. The decision check now asks for a step-up on every decision except that one, which must be an approval (`account_requests_installation_approves`).
+- **`access.sole_administrator()`:** the one active administrator, or NULL when there are none or several.
+- **`access.second_admin_requests()`:** that administrator's pending account requests, for the command to name.
+- **`access.approve_second_admin(request, token_hash, wrapped_dek, contact_enc, token_enc)`:** refuses (`55000`) once it has run, without the installation account, unless exactly one administrator is active, for a request that is not that administrator's own, or for an address with an account; `P0002` for no such pending request. It makes the account with no password and its 24-hour invitation, approves the request with the installation account, gives the role `administrator` for the region (granted by the administrator who asked, approved by the installation account), refreshes the scopes and audits `access.second_admin_created` (no address).
+- All three functions are revoked from `PUBLIC` and granted to nobody: only a session that may take the owner role (the migrator's) calls them, through `php artisan gms:second-admin` (`App\Actions\Access\ApproveSecondAdmin`).
+
+`tests/Database/SecondAdminTest.php` covers it. `down()` drops the functions, the index, the column and the new check, and puts the old decision check back.

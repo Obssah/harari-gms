@@ -778,3 +778,12 @@ Added 2026-12-25. Every staff request runs with `app.staff_id` set from the sign
 - **TM-25.3, a failed update leaves half its writes (T).** A 500 or a throw rolls the whole update back, the setting with it. **Test:** "keeps the setting after a good update and drops it after a failed one".
 - **Why the tests did not see it.** Database tests run inside one outer transaction, where a local setting survives the end of a savepoint, so `app.staff_id` was still there when the component ran. The new test checks the transaction level the component runs at as well as the setting.
 - **Residual:** low.
+
+## 26. The one-time second administrator (issue #1157; ADR-0047)
+
+Added 2026-12-25. With one administrator, nothing under the two-person rule can be decided (Q301). `gms:second-admin` decides the one administrator's own account request, once, with the disabled installation account, and makes the account an administrator with the usual invitation.
+
+- **TM-26.1, an administrator made without a second person (E).** The approver is the installation account, not a person. **Control:** owner-only (no runtime role may call the function), only while exactly one administrator is active, once ever (a unique index), for a request that carries the real administrator's step-up, and audited as `access.second_admin_created`, with the installation account named in the role and the request. **Test:** "runs once: never again, even when the installation is back to one administrator"; "is the owner's alone".
+- **TM-26.2, the operator learns the new administrator's password (I).** No password is typed: the account gets a sealed 24-hour invitation, as in D12, and sets its own. **Test:** "decides the one administrator's own request … with an invitation" checks there is no password and the sealed address.
+- **TM-26.3, the exception widens the decision check (T).** Every other decision of an account request still needs a step-up. **Test:** "still needs a step-up for every other decision of an account request".
+- **Residual:** low. Whoever holds the migrator's settings can already change the schema.

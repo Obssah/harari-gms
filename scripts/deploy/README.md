@@ -132,6 +132,22 @@ ssh -t deploy@staging 'bash -c ". /srv/gms/current/scripts/deploy/lib.sh && arti
 
 **Tested by:** `tests/Database/FirstAdminTest.php` (issue #791; Q223).
 
+### The second administrator
+With one administrator nothing under the two-person rule can be decided (Q301; ADR-0047). Once, ever:
+
+1. The administrator asks for the new account on the staff site: Admin → Account requests, with the person's name and work email address.
+2. The operator runs, with the migrator's settings:
+
+```bash
+ssh -t deploy@staging 'bash -c ". /srv/gms/current/scripts/deploy/lib.sh && artisan_as migrator /srv/gms/current gms:second-admin"'
+```
+
+- It shows the request, with the address only in part, and asks for a yes.
+- It refuses unless exactly one administrator is active, and it never runs a second time.
+- The sender e-mails the new administrator a link valid 24 hours; they set their own password and an authenticator app.
+
+**Tested by:** `tests/Database/SecondAdminTest.php` (issue #1157).
+
 ## The staging workflow
 `.github/workflows/deploy-staging.yml` runs the steps above after CI is green on `main`, or by hand. Until the staging server exists (Q30) it does nothing: the job runs only once the repository variable `STAGING_HOST` is set.
 

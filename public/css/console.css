@@ -333,6 +333,10 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-stat-danger .console-stat-count { color: #B42318; }
 .console-home-tile-link { height: 100%; text-decoration: none; color: inherit; transition: transform .15s ease, box-shadow .15s ease; }
 .console-home-tile-link:hover { transform: translateY(-1px); box-shadow: var(--jg-raise); }
+/* Inside a section the console's own link style (underlined, bold) would win; these are tiles and arrows, not inline links. */
+.fi-section-content a.console-home-tile-link { color: inherit; font-weight: inherit; text-decoration-line: none; }
+.fi-section-content a.console-home-link { text-decoration-line: none; }
+.fi-section-content a.console-home-link:hover { text-decoration-line: underline; }
 .console-home-tile-link:focus-visible, .console-home-card-link:focus-visible, .console-home-link:focus-visible, .console-home-button:focus-visible { outline: 3px solid var(--jg-gold-500); outline-offset: 2px; }
 .console-home-tile-note { font-size: .75rem; color: var(--jg-ink-2); }
 .console-home-grid { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); }
@@ -384,6 +388,7 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-home-card { color: #EAF1EF; }
 .dark .console-home-card-title, .dark .console-home-figure > span:first-child { color: #EAF1EF; }
 .dark .console-home-link, .dark .console-home-ref { color: #84CFCB; }
+.dark .fi-section-content a.console-home-tile-link { color: inherit; }
 .dark .console-home-welcome { background-image: linear-gradient(135deg, rgb(77 184 181 / .14), rgb(255 255 255 / .02) 60%); }
 .dark .console-home-notice { background-color: rgb(242 185 59 / .1); border-color: rgb(242 185 59 / .3); color: #EAF1EF; }
 .dark .console-home-notice .console-home-card-title, .dark .console-home-shortcut-title { color: var(--jg-gold-500); }

@@ -77,6 +77,7 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0044](0044-warm-app-look.md) | The citizen site takes the warm app look chosen from the mockups: option A mixed with option C | Accepted |
 | [0045](0045-regional-emblem-and-photographs.md) | The sites carry the regional emblem, redrawn as a vector from the picture supplied; free-licence photographs of Harar are allowed (supersedes two rules of ADR-0044) | Accepted |
 | [0046](0046-citizen-accounts-with-a-password.md) | A citizen account has a password until SMS is connected, and after; the number stays "not proved" until a code proves it | Accepted |
+| [0047](0047-one-time-second-administrator.md) | A one-time second administrator: the one administrator's own account request, decided by the installation account with `gms:second-admin` | Accepted |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 
