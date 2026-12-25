@@ -14,6 +14,7 @@ use App\Models\StaffUser;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Dashboard;
+use Filament\Pages\Page;
 use LogicException;
 
 /**
@@ -188,15 +189,11 @@ class StaffHome extends Dashboard
             $rows[] = ['reference' => (string) $row['reference'], 'url' => (string) $row['url'], 'what' => (string) $row['state'], 'when' => (string) $row['since'], 'badge' => __('Escalated :level', ['level' => (string) $row['level']]), 'tone' => 'info'];
         }
 
-        $seen = [];
-        $rows = array_values(array_filter($rows, function (array $row) use (&$seen): bool {
-            if (isset($seen[$row['reference']])) {
-                return false;
-            }
-            $seen[$row['reference']] = true;
-
-            return true;
-        }));
+        $once = [];
+        foreach ($rows as $row) {
+            $once[$row['reference']] ??= $row;
+        }
+        $rows = array_values($once);
 
         return ['rows' => array_slice($rows, 0, self::ROWS), 'more' => max(0, count($rows) - self::ROWS)];
     }
@@ -205,7 +202,7 @@ class StaffHome extends Dashboard
      * The menu's groups and their pages, in order, as in the Gate D
      * prototype (Work, Oversight, Assurance).
      *
-     * @return array<string, list<class-string<\Filament\Pages\Page>>>
+     * @return array<string, list<class-string<Page>>>
      */
     public static function groups(): array
     {
