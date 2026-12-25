@@ -103,3 +103,13 @@
 - **Reflow (1.4.10):** at 320 px the banner is 10.5rem tall and the form is unchanged below it.
 - **Forced colours:** the picture and the teal layer are removed and the panel keeps its text with a border. **More contrast:** the layer is solid and all text white. **Reduced motion:** the picture does not move. **Print:** the panel is left out.
 - **Staff sign-in:** the panel is shown from 64rem only and holds no link or control, so the focus order of the sign-in form is unchanged.
+
+## Changing the password and the address on the account page (issue #1139, 25 Dec 2026)
+
+- **Three password fields on one page, each with its own label and its own "Show" button** (`aria-controls` names the field; `aria-pressed` says whether it is shown). The buttons stay hidden without script.
+- **Autocomplete (1.3.5):** `current-password`, `new-password` and `email`, so a password manager fills the right field and offers to save the new one.
+- **Errors (3.3.1, 3.3.3):** each message sits under its own field, is tied to it with `aria-describedby`, marks it `aria-invalid` and is announced (`role="alert"`). A wrong current password says how many tries there are before the wait.
+- **The form for another address is a `<details>`** with a text summary ("Change or remove the address", or "Add an email address"); it opens by itself when it holds an error, so the message is never hidden.
+- **Removing the address** is a second, quieter button with its consequence in words beside it; it does not ask the browser to fill the address field first (`formnovalidate`).
+- **After a changed password** the sign-in page says in a status line that the password is changed and that every device was signed out.
+- **Nothing typed is put back** after a refusal: neither password, nor the new address.

@@ -1,4 +1,4 @@
-{{-- Screens A25, A26: the name on the account and its sign-ins (issue #890; Q151, Q147, Q260). No token or phone number is shown. Header band, the name and the sign-ins each in a card, each sign-in as a row with a device icon (design refresh, issue #996). --}}
+{{-- Screens A25, A26: the name on the account, its email address, its password and its sign-ins (issues #890, #1135, #1139; Q151, Q147, Q260). No token or phone number is shown. Header band, the name and the sign-ins each in a card, each sign-in as a row with a device icon (design refresh, issue #996). --}}
 <x-citizen.layout :title="__('account.details.title')">
     <div class="page-head">
         <div class="wrap">
@@ -62,6 +62,73 @@
                     <p class="notice notice-warn" data-account="email-off">{{ __('account.email.off') }}</p>
                 @endif
             @endif
+            {{-- Another address, or none (issue #1139). The current password is asked; neither it nor the address is put back. --}}
+            <details class="auth-other account-change" data-account="email-change" @if ($errors->has('new_email') || $errors->has('email_password')) open @endif>
+                <summary>{{ $email === null ? __('account.email.add') : __('account.email.change') }}</summary>
+                <form class="form" method="post" action="{{ route('citizen.account.email.change') }}" data-account="email-change-form">
+                    @csrf
+                    <div class="field">
+                        <label for="new-email">{{ __('account.email.new') }}</label>
+                        <p class="hint" id="new-email-hint">{{ __('account.email.new_hint') }}</p>
+                        <input id="new-email" name="new_email" type="email" required maxlength="254" autocomplete="email" aria-describedby="{{ $errors->has('new_email') ? 'new-email-hint new-email-error' : 'new-email-hint' }}" @error('new_email') aria-invalid="true" @enderror>
+                        @error('new_email')
+                            <p class="error" id="new-email-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    @if ($hasPassword)
+                        <div class="field">
+                            <label for="email-password">{{ __('account.password.current') }}</label>
+                            <div class="password-row">
+                                <input id="email-password" name="email_password" type="password" required maxlength="128" autocomplete="current-password" @error('email_password') aria-invalid="true" aria-describedby="email-password-error" @enderror>
+                                <button class="password-show" type="button" hidden aria-pressed="false" aria-controls="email-password" data-show-password data-hide="{{ __('account.create.hide') }}">{{ __('account.create.show') }}</button>
+                            </div>
+                            @error('email_password')
+                                <p class="error" id="email-password-error" role="alert">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+                    <button class="button" type="submit">{{ __('account.email.save') }}</button>
+                    @if ($email !== null)
+                        <button class="button button-quiet" type="submit" name="remove" value="1" formnovalidate data-account="email-remove">{{ __('account.email.remove') }}</button>
+                        <p class="hint">{{ __('account.email.remove_hint') }}</p>
+                    @endif
+                </form>
+            </details>
+        </div>
+        {{-- The account's password (issue #1139). A changed password ends every sign-in; neither password is put back. --}}
+        <div class="account-password account-card" id="password" data-account="password">
+            <div class="kind-head">
+                <span class="kind-icon"><x-citizen.icon name="key" /></span>
+                <h2>{{ __('account.password.title') }}</h2>
+            </div>
+            <p class="hint" data-account="{{ $hasPassword ? 'has-password' : 'no-password' }}">{{ $hasPassword ? __('account.password.hint') : __('account.password.none') }}</p>
+            <form class="form" method="post" action="{{ route('citizen.account.password') }}" data-account="password-form">
+                @csrf
+                @if ($hasPassword)
+                    <div class="field">
+                        <label for="current-password">{{ __('account.password.current') }}</label>
+                        <div class="password-row">
+                            <input id="current-password" name="current_password" type="password" required maxlength="128" autocomplete="current-password" @error('current_password') aria-invalid="true" aria-describedby="current-password-error" @enderror>
+                            <button class="password-show" type="button" hidden aria-pressed="false" aria-controls="current-password" data-show-password data-hide="{{ __('account.create.hide') }}">{{ __('account.create.show') }}</button>
+                        </div>
+                        @error('current_password')
+                            <p class="error" id="current-password-error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
+                <div class="field">
+                    <label for="new-password">{{ __('account.password.new') }}</label>
+                    <p class="hint" id="new-password-hint">{{ __('account.create.password_hint') }}</p>
+                    <div class="password-row">
+                        <input id="new-password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" aria-describedby="{{ $errors->has('password') ? 'new-password-hint new-password-error' : 'new-password-hint' }}" @error('password') aria-invalid="true" @enderror>
+                        <button class="password-show" type="button" hidden aria-pressed="false" aria-controls="new-password" data-show-password data-hide="{{ __('account.create.hide') }}">{{ __('account.create.show') }}</button>
+                    </div>
+                    @error('password')
+                        <p class="error" id="new-password-error" role="alert">{{ $message }}</p>
+                    @enderror
+                </div>
+                <button class="button" type="submit">{{ $hasPassword ? __('account.password.submit') : __('account.password.submit_first') }}</button>
+            </form>
         </div>
         <div class="sign-ins account-card" id="sign-ins" data-account="sign-ins">
             <div class="kind-head">

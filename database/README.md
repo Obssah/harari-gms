@@ -3061,3 +3061,16 @@ Migration `2026_12_10_020200_create_account_mails.php` (ADR-0046; threat model ย
 - Not yet: the pages (part 2b); changing the password or the address while signed in (part 2c).
 
 `tests/Database/AccountMailsTest.php` covers it. `down()` drops the functions and the table.
+
+## Citizen accounts with a password, part 2c: changes while signed in (issue #1139)
+Migration `2026_12_10_020300_add_account_changes.php` (ADR-0046; threat model ยง20; Q304):
+- **`identity.check_account_password(account, verifier, now)`**, for no role: compares the current password of an account as `citizen.sign_in_password` does. `right`; `wrong` (counted on the account; every 5th pauses it for 15 minutes; a missing verifier is wrong too); `paused` (not compared); `none` (the account has no password). The count and the pause are the same ones sign-in uses.
+- **`citizen.own_password(session hash)`**, for `gms_citizen`: whether the signed-in account has a password, and its salt; no row without a live sign-in.
+- **`citizen.change_password(session hash, current verifier, salt, verifier, language)`**: `changed`, `wrong`, `paused` or `ended` (no live sign-in). An account with no password (made with an SMS code) sets its first one with nothing asked. A change sets the new verifier, clears the wrong tries and the pause, ends every sign-in of the account (`ended`), this one too, and queues a `password_changed` notice when the account has a confirmed address.
+- **`citizen.set_account_email(session hash, current verifier, lookup, P2 copy, key, sealed copy)`**: another address, or none when the four are null. `set` (the address is not confirmed), `removed`, `same` (nothing changed; a confirmed address stays confirmed), `limit`, `wrong`, `paused` or `ended`. The current password is checked first when the account has one. `limit`: the account asked for confirmation codes to 3 other addresses in the last 24 hours. Whether another account has the address is not answered here; `citizen.confirm_account_email` answers `taken` when the code is typed.
+- **Index** `account_mails_account_idx` on `identity.account_mails (account_id, requested_at)`, for that limit.
+- **Audit:** `citizen_account.password_changed` (`{"first": true|false}`), `citizen_account.email_changed` (`{"first": true|false, "was_confirmed": true|false}`), `citizen_account.email_removed` (`{"was_confirmed": true|false}`), `citizen_account.email_refused`; `citizen_password.wrong` gains `"signed_in": true` when the wrong password was typed on the account page. Never the address or the password.
+- **App:** `App\Actions\Citizen\AccountPassword` (`has`, `current`, `change`) and `AccountEmailChange` (`change`). Web: `AccountPasswordPage` (`POST /{locale}/account/password`) and `AccountEmailPage::change` (`POST /{locale}/account/email/change`), both under the sign-in limit and sent with `no-store`.
+- Not yet: the same steps in the API; "Verify my phone" (waits for SMS); a notice to the address an account had before (Q304).
+
+`tests/Database/AccountChangesTest.php` and `tests/Database/AccountChangePagesTest.php` cover it. `down()` drops the four functions and the index.

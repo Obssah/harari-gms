@@ -1895,6 +1895,11 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
   .has-band > .wrap.narrow.auth-card.has-side { min-height: 0; padding: 0; }
 }
 
+/* Another password and another address on the account page (issue #1139). */
+.account-change { margin-top: var(--s4); }
+.account-change .form > .hint { flex: 1 1 100%; margin: 0; }
+.account-email .email-row + .account-change, .account-email [data-account="no-email"] + .account-change { margin-top: var(--s3); }
+
 /*
  * Paper (issue #918). Paper is white whatever the screen setting, and a
  * browser prints no backgrounds, so print takes the light colours and black

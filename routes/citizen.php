@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\StoryController;
 use App\Http\Controllers\Api\V1\WalkInController;
 use App\Http\Controllers\Citizen\AccountDetailsPage;
 use App\Http\Controllers\Citizen\AccountEmailPage;
+use App\Http\Controllers\Citizen\AccountPasswordPage;
 use App\Http\Controllers\Citizen\AppManifest;
 use App\Http\Controllers\Citizen\CitizenFaydaSignIn;
 use App\Http\Controllers\Citizen\CitizenPasswordReset;
@@ -202,6 +203,9 @@ Route::prefix('{locale}')
             Route::post('account/email/code', [AccountEmailPage::class, 'send'])->middleware('throttle:citizen-sign-in')->name('citizen.account.email.send');
             Route::get('account/email', [AccountEmailPage::class, 'code'])->name('citizen.account.email');
             Route::post('account/email', [AccountEmailPage::class, 'confirm'])->middleware('throttle:citizen-sign-in')->name('citizen.account.email.confirm');
+            // Another address or none, and another password, while signed in; the current password is asked (ADR-0046; issue #1139).
+            Route::post('account/email/change', [AccountEmailPage::class, 'change'])->middleware('throttle:citizen-sign-in')->name('citizen.account.email.change');
+            Route::post('account/password', AccountPasswordPage::class)->middleware('throttle:citizen-sign-in')->name('citizen.account.password');
             Route::post('account/sign-ins/{signIn}/end', [AccountDetailsPage::class, 'end'])->whereUuid('signIn')->name('citizen.account.sign-ins.end');
             Route::get('track/case', TrackedCasePage::class)->name('citizen.track.case');
             Route::post('track/leave', LeaveTrackedCase::class)->name('citizen.track.leave');

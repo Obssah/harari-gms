@@ -298,3 +298,13 @@ Added 2026-12-25, before the feature is switched on.
 - **What the browser's session holds:** the id of the mail and the time its code ends. Not the number, the address, the code or the password.
 - **Risks to people, and the answers** (threat model §18): the reset page could tell who has an account (it answers the same for every number and address); somebody else at the same computer could read what was typed (nothing typed is put back, and the pages are not stored).
 - **⚠ needs legal confirmation:** nothing new beyond LQ-01.
+
+## 15. Changing the password and the address of an account (issue #1139; ADR-0046)
+
+Added 2026-12-25. No new personal data and no new purpose.
+
+- **Rectification and erasure by the person themselves:** the holder of an account can now replace its email address or take it away on the account page, as they already can with the name. The address the account had before is not kept.
+- **What is asked:** the current password, compared in the database. It is not kept, put back into the page or logged.
+- **What the audit log holds:** that the password or the address changed, and whether the old address had been confirmed. Never an address.
+- **Risks to people, and the answers** (threat model §20): somebody with a borrowed phone could take the account over (the current password is asked); the holder might not learn of a change (a notice goes to the confirmed address; an account with no confirmed address gets none, Q304).
+- **⚠ needs legal confirmation:** nothing new beyond LQ-01.

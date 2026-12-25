@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\AccountEmail;
 use App\Actions\Citizen\AccountName;
+use App\Actions\Citizen\AccountPassword;
 use App\Actions\Citizen\AccountSessions;
 use App\Actions\Citizen\CitizenChannels;
 use App\Domain\Identity\AccountSessionRow;
@@ -25,7 +26,8 @@ use InvalidArgumentException;
  *   filed under it see (Q150), to set, change or clear;
  * - the account's email address with its name part hidden, whether it is
  *   confirmed, and a button to send the code that confirms it (ADR-0046;
- *   issue #1135);
+ *   issue #1135); a form to give the account another address, or none,
+ *   and one to change its password (issue #1139);
  * - the account's live sign-ins, this browser's marked, each other one
  *   with a button to end it, for a phone that was lost or shared.
  *
@@ -38,7 +40,7 @@ final class AccountDetailsPage
     public const NAME_MAX = 100;
 
     /** GET /{locale}/account/details */
-    public function __invoke(Request $request, AccountSessions $sessions, AccountName $names, AccountEmail $emails, CitizenChannels $channels, LetterComposer $composer): Response|RedirectResponse
+    public function __invoke(Request $request, AccountSessions $sessions, AccountName $names, AccountEmail $emails, AccountPassword $passwords, CitizenChannels $channels, LetterComposer $composer): Response|RedirectResponse
     {
         $token = SignedInAccount::token($request, $sessions);
         if ($token === null) {
@@ -48,6 +50,7 @@ final class AccountDetailsPage
         try {
             $name = $names->show($token);
             $email = $emails->show($token);
+            $hasPassword = $passwords->has($token);
         } catch (NotSignedIn) {
             return redirect()->route('citizen.sign-in');
         }
@@ -60,6 +63,7 @@ final class AccountDetailsPage
             'email' => $email['email'] === null ? null : AccountEmailPage::masked($email['email']),
             'emailConfirmed' => $email['confirmed'],
             'emailOpen' => $channels->emailOpen(),
+            'hasPassword' => $hasPassword,
             'signIns' => array_map(fn (AccountSessionRow $row): array => [
                 'id' => $row->sessionId,
                 'started' => $day($row->createdAt),

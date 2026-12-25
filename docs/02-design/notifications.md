@@ -289,3 +289,12 @@ Added 2026-12-25.
 - **The password reset code** is asked for from "Forgot your password?" under the sign-in form, with the account's phone number or its confirmed address.
 - **While e-mail is paused** neither is offered: the reset page and the account page say so, and no mail is queued.
 - **What the pages promise:** "it works for 15 minutes" and "a code takes 5 tries", as the database holds them (§15). They tell the citizen to look in the spam folder.
+
+### 15.2 The notice after a password change on the account page (issue #1139)
+
+Added 2026-12-25.
+
+- **The same notice as after a reset** (`password_changed`, `mail.account.changed.*`) is queued when the holder changes the password on "Your name and sign-ins", in the language of the page. Its words already fit: the password was changed and the account was signed out on every device.
+- **Only to a confirmed address.** An account with no address, or one nobody confirmed, gets no notice.
+- **A new address gets its confirmation code at once** (§15, the same mail and limits). While e-mail is paused the address is saved and the page says that it is not confirmed yet.
+- **No mail goes to the address an account had before** when the address is changed or removed (Q304).

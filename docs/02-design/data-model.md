@@ -555,3 +555,12 @@ Added 2026-12-25. New table `identity.account_mails`, by migration `2026_12_10_0
 
 - **Retention:** 2 days, for the limits; then `gms:otp-tidy` deletes the row.
 - **No role reads the table.** The citizen site and the sender reach it only through the functions in `database/README.md`.
+
+## 15. Changes to a citizen account while signed in (issue #1139; ADR-0046)
+
+Added 2026-12-25. No new table and no new column. Migration `2026_12_10_020300_add_account_changes.php` adds the functions by which the signed-in holder changes what §13 holds:
+
+- **The password:** `citizen.change_password` replaces `password_hash` and `password_salt` after the current password was right, and clears `wrong_tries` and `paused_until`. The old verifier is not kept; there is no password history.
+- **The address:** `citizen.set_account_email` replaces `email_lookup`, `email_enc`, `email_dek` and `email_sealed` together and empties `email_verified_at`, or empties all five. The address the account had before is not kept anywhere.
+- **Index** `account_mails_account_idx` on `identity.account_mails (account_id, requested_at)`: the codes one account asked for in a day, for the limit on new addresses.
+- **Retention** is unchanged (§9, §14).

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Citizen;
 
 use App\Actions\Citizen\AccountEmail;
+use App\Actions\Citizen\AccountEmailChange;
 use App\Actions\Citizen\AccountSessions;
+use App\Domain\Identity\InvalidAccountField;
 use App\Domain\Identity\MailCodeLimitReached;
 use App\Domain\Identity\NotSignedIn;
 use App\Domain\Messaging\ChannelPaused;
@@ -17,6 +19,10 @@ use InvalidArgumentException;
  * (ADR-0046; issue #1135; threat model §16): a code is sent to the
  * account's own address, and the right code confirms it. Until then the
  * address opens nothing: no sign-in by it and no password reset.
+ *
+ * The account's holder can also give it another address, or none (issue
+ * #1139; threat model §20): the current password is asked, the new
+ * address is not confirmed, and its code is sent at once.
  *
  * The page shows the address with its name part hidden, to its own
  * signed-in holder only. The session holds only the mail's id and when
@@ -113,6 +119,57 @@ final class AccountEmailPage
             AccountEmail::CONFIRMED => self::toDetails()->with('status', self::text('account.email.confirmed')),
             AccountEmail::TAKEN => self::toDetails()->withErrors(['email' => self::text('account.email.taken')]),
             default => self::toDetails()->withErrors(['email' => self::text('account.email.ended')]),
+        };
+    }
+
+    /** POST /{locale}/account/email/change: another address for the account, or none; the current password is asked. */
+    public function change(Request $request, AccountSessions $sessions, AccountEmailChange $changes, AccountEmail $emails): RedirectResponse
+    {
+        $token = SignedInAccount::token($request, $sessions);
+        if ($token === null) {
+            return redirect()->route('citizen.sign-in');
+        }
+
+        $remove = $request->boolean('remove');
+        $address = $remove ? null : trim($request->string('new_email')->toString());
+        if ($address !== null && ($address === '' || mb_strlen($address) > 254)) {
+            return self::toDetails()->withErrors(['new_email' => self::text('account.email.invalid')]);
+        }
+
+        try {
+            // A password is used as typed (ASVS V6.2.8). Neither it nor the address is put back.
+            $result = $changes->change($token, $request->string('email_password')->toString(), $address);
+        } catch (InvalidAccountField) {
+            return self::toDetails()->withErrors(['new_email' => self::text('account.email.invalid')]);
+        }
+
+        if ($result === AccountEmailChange::SET) {
+            $request->session()->forget(self::CONFIRM);
+            try {
+                $mail = $emails->sendCode($token, app()->getLocale());
+            } catch (ChannelPaused|MailCodeLimitReached|NotSignedIn) {
+                $mail = null;
+            }
+            if ($mail === null) {
+                // The address is on the account; its code can be asked for from the account page.
+                return self::toDetails()->with('status', self::text('account.email.saved'));
+            }
+            self::hold($request, $mail);
+
+            return redirect()->route('citizen.account.email');
+        }
+        if ($result === AccountEmailChange::REMOVED) {
+            $request->session()->forget(self::CONFIRM);
+
+            return self::toDetails()->with('status', self::text('account.email.removed'));
+        }
+
+        return match ($result) {
+            AccountEmailChange::SAME => $remove ? self::toDetails() : self::toDetails()->withErrors(['new_email' => self::text('account.email.same')]),
+            AccountEmailChange::LIMIT => self::toDetails()->withErrors(['new_email' => self::text('account.email.change_limit')]),
+            AccountEmailChange::WRONG => self::toDetails()->withErrors(['email_password' => self::text('account.password.wrong')]),
+            AccountEmailChange::PAUSED => self::toDetails()->withErrors(['email_password' => self::text('account.password.paused')]),
+            default => redirect()->route('citizen.sign-in'),
         };
     }
 
