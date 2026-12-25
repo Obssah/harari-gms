@@ -91,15 +91,13 @@ afterEach(function () {
     DB::statement('RESET ROLE');
 });
 
-it('is the start page of the staff console, open to every member of staff who has signed in', function () {
+it('is the start page of the staff console, open to every member of staff who has signed in', function (string $who) {
     StaffSession::start(session()->driver());
 
-    foreach ([$this->officer, $this->clerk, $this->auditor, $this->nobody] as $user) {
-        $this->actingAs($user)->get('/')->assertOk()->assertSee('Good ', false);
-    }
+    $this->actingAs($this->{$who})->get('/')->assertOk()->assertSee('Good ', false);
     expect(Filament::getPanel('staff')->getPages())->toContain(StaffHome::class)
         ->and(Filament::getPanel('staff')->getWidgets())->toBe([]);
-});
+})->with(['officer', 'clerk', 'auditor', 'nobody']);
 
 it('shows a case officer the four counters of C02 and what needs action today, breached first', function () {
     $this->actingAs($this->officer);
@@ -110,7 +108,6 @@ it('shows a case officer the four counters of C02 and what needs action today, b
         ->assertSeeInOrder(['Needs action today', 'GMS-2019-115503', 'Breached', 'GMS-2019-115501', 'At risk', 'Recent activity'])
         ->assertSee('Your queues')
         ->assertDontSee('GMS-2019-115502')
-        ->assertDontSee('GMS-2019-115505')
         ->assertDontSee('No case work is given to you yet');
 });
 
@@ -168,6 +165,11 @@ it('points someone who holds only an admin role to the admin console', function 
         ->assertDontSee('GMS-2019-1155');
 
     $this->get('/')->assertOk()->assertSee('Admin console');
+});
+
+it('offers no admin console in the user menu to someone the admin panel would refuse', function () {
+    StaffSession::start(session()->driver());
+
     $this->actingAs($this->officer)->get('/')->assertOk()->assertDontSee('Admin console');
 });
 

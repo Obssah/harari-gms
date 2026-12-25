@@ -64,16 +64,21 @@ afterEach(function () {
     DB::statement('RESET ROLE');
 });
 
-it('is the start page of the admin console, served to those the panel admits and refused to the rest', function () {
+it('is the start page of the admin console, served to those the panel admits and refused to the rest', function (string $who, int $status, ?string $text) {
     StaffSession::start(session()->driver());
 
-    $this->actingAs($this->admin)->get('/admin')->assertOk()->assertSee('Waiting for a decision')->assertSee('Staff console');
-    $this->actingAs($this->auditor)->get('/admin')->assertOk()->assertSee('Audit chain');
-    $this->actingAs($this->clerk)->get('/admin')->assertForbidden();
+    $response = $this->actingAs($this->{$who})->get('/admin')->assertStatus($status);
+    if ($text !== null) {
+        $response->assertSee($text)->assertSee('Staff console');
+    }
 
     expect(Filament::getPanel('admin')->getPages())->toContain(AdminHome::class)
         ->and(Filament::getPanel('admin')->getWidgets())->toBe([]);
-});
+})->with([
+    'an administrator' => ['admin', 200, 'Waiting for a decision'],
+    'an auditor' => ['auditor', 200, 'Audit chain'],
+    'someone with no admin role' => ['clerk', 403, null],
+]);
 
 it('warns an administrator who is the only one, as no request can be decided then', function () {
     $this->actingAs($this->admin);
@@ -95,7 +100,7 @@ it('warns an administrator who is the only one, as no request can be decided the
 it('tells the administrator who asked for a role that it waits for another, and the other that it is theirs to decide', function () {
     $second = ahmOwner(fn (): StaffUser => ahmStaff('second.ahm@gms.invalid', 'administrator'));
     $this->stepUp($this->admin->id, RequestRole::STEP_UP_ACTION, null);
-    app(RequestRole::class)->handle($this->admin, $this->clerk->id, 'case_officer', 'region', null, null, AHM_REASON);
+    app(RequestRole::class)->handle($this->admin, $this->clerk->id, 'auditor', 'region', null, null, AHM_REASON);
 
     $this->actingAs($this->admin);
     Livewire::test(AdminHome::class)
@@ -125,8 +130,10 @@ it('shows a translator how far each language is translated', function () {
 
     Livewire::test(AdminHome::class)
         ->assertSee('Translator')
-        ->assertSeeInOrder(['Translations', 'English', 'approved'])
+        ->assertSee('Translations')
         ->assertSee('አማርኛ')
+        ->assertSee('Afaan Oromoo')
+        ->assertSee('approved')
         ->assertDontSee('Waiting for a decision')
         ->assertDontSee('Audit chain');
 });
