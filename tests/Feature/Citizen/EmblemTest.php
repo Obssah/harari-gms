@@ -55,6 +55,7 @@ it('keeps the emblem for the offline page', function () {
 
 it('names the emblem as the tab icon on the citizen pages and in both staff consoles (issue #1161)', function () {
     $citizen = (string) $this->get('/en')->assertOk()->getContent();
+    $this->bootAsSite('staff');
     $staff = (string) $this->get('/login')->assertOk()->getContent();
 
     expect($citizen)->toContain('<link rel="icon" href="'.asset('favicon.ico').'" sizes="48x48">')
