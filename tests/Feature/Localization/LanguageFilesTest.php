@@ -2,8 +2,8 @@
 
 /*
 | The language files (i18n.md §8): every key in lang/en.json is in all four
-| files. A Harari value stays empty until a human translator supplies it;
-| an empty value falls back (har → am → en).
+| files. A Harari or Afaan Oromoo value stays empty until a human translator
+| supplies it; an empty value falls back (har → am → en; om → en).
 */
 
 function langFile(string $locale): array

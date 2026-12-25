@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
 /*
 | Templates, part b: the approved templates are the texts in force (D08;
 | issue #266; Q99). Synthetic staff, names and texts; the Amharic stands in
-| for a human translator's work.
+| for a human translator's work. The Harari is the text of lang/har.json
+| (issue #1153).
 */
 
 const TIF_EN_GENERIC = 'Harari GMS: your case :tag has an update. Open the app to see it.';
@@ -46,7 +47,7 @@ beforeEach(function () {
 
 it('renders a notice from the approved template of its locale, else the language file, down the fallback chain', function () {
     expect(tifRender('citizen.notice.discreet', 'am'))->toBe('የሐረሪ አገልግሎት፦ አዲስ መልእክት አለዎት። ኮድ K7QF።')
-        ->and(tifRender('citizen.notice.discreet', 'har'))->toBe('የሐረሪ አገልግሎት፦ አዲስ መልእክት አለዎት። ኮድ K7QF።')
+        ->and(tifRender('citizen.notice.discreet', 'har'))->toBe('ዚሀረሪ ኢባሮት፦ ሐጂስ ሉኽ ሐለኹ። ኮድ K7QF።')
         ->and(tifRender('citizen.notice.generic', 'om'))->toBe('Harari GMS: your case K7QF has an update. Open the app or gms.example.test to see it.');
 
     tifVersion('citizen.notice.discreet', 'am', 1, TIF_AM_DISCREET);
@@ -54,10 +55,11 @@ it('renders a notice from the approved template of its locale, else the language
     tifVersion('citizen.notice.generic', 'om', 1, 'Harari GMS: dhimmi :tag haaraa qaba. :site ilaali.');
 
     expect(tifRender('citizen.notice.discreet', 'am'))->toBe('የሐረሪ አገልግሎት፦ አዲስ መልእክት አለ። ኮድ K7QF።')
-        ->and(tifRender('citizen.notice.discreet', 'har'))->toBe('የሐረሪ አገልግሎት፦ አዲስ መልእክት አለ። ኮድ K7QF።')
+        // Harari has its own text in the language file, which comes before the Amharic template.
+        ->and(tifRender('citizen.notice.discreet', 'har'))->toBe('ዚሀረሪ ኢባሮት፦ ሐጂስ ሉኽ ሐለኹ። ኮድ K7QF።')
         ->and(tifRender('citizen.notice.discreet', 'en'))->toBe('Harari Service: you have a new message. Code K7QF.')
         ->and(tifRender('citizen.notice.generic', 'om'))->toBe('Harari GMS: dhimmi K7QF haaraa qaba. gms.example.test ilaali.')
-        ->and(tifRender('citizen.notice.generic', 'har'))->toBe('ሐረሪ GMS፦ ጉዳይዎ K7QF አዲስ መረጃ አለው። gms.example.test ይክፈቱ።')
+        ->and(tifRender('citizen.notice.generic', 'har'))->toBe('ሀረሪ GMS፦ ሓጃኾ K7QF ሐጂስ ማእሉማት ሐላ። gms.example.test ኪፈቱ።')
         ->and(tifRender('citizen.notice.generic', 'en'))->toBe('Harari GMS: case K7QF has news. See gms.example.test.');
 });
 
@@ -83,7 +85,7 @@ it('renders a staff alert from the approved template, and lets the worker read i
     tifVersion('staff.alert', 'om', 1, 'Harari GMS: dhimmoota :count qabda.');
 
     expect(app(StaffAlertRenderer::class)->render('om', 12))->toBe('Harari GMS: dhimmoota 12 qabda.')
-        ->and(app(StaffAlertRenderer::class)->render('har', 3))->toBe('ሐረሪ GMS፦ ትኩረት የሚሹ 3 ጉዳዮች አሉዎት።')
+        ->and(app(StaffAlertRenderer::class)->render('har', 3))->toBe('ሀረሪ GMS፦ ቤጆት ዪኸሽዛሉ 3 ሐጃች ሐለኹ።')
         ->and($this->asRole('gms_worker', null, fn () => app(StaffAlertRenderer::class)->render('om', 2)))->toBe('Harari GMS: dhimmoota 2 qabda.')
         ->and($this->asRole('gms_worker', null, fn () => tifRender('citizen.notice.generic', 'en')))
         ->toBe('Harari GMS: your case K7QF has an update. Open the app or gms.example.test to see it.');

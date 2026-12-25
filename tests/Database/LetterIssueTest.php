@@ -97,6 +97,16 @@ function ltiText(string $key, string $locale, array $values = []): string
     return strtr($line, array_combine(array_map(fn (string $k): string => ":{$k}", array_keys($values)), $values));
 }
 
+/** Empties a Harari text of the language file for this test, so that its fallback shows (i18n.md §2). */
+function ltiNoHarari(string $key): void
+{
+    $translator = app('translator');
+    $translator->load('*', '*', 'har');
+    $loaded = (fn () => $this->loaded)->call($translator);
+    $loaded['*']['*']['har'][$key] = '';
+    $translator->setLoaded($loaded);
+}
+
 function ltiDayOf(string $case, string $sql = 'state_changed_at'): string
 {
     return (string) DB::scalar("SELECT sla.local_day({$sql})::text FROM cases.cases c WHERE c.id = ?", [$case]);
@@ -136,7 +146,9 @@ it('issues a due letter as the worker, from the texts in force, frozen with its 
         ->and(ltiContent($letters[0])['paragraphs'][0]['text'])->toContain(' EC');
 });
 
-it('writes a Harari letter in the Harari texts that are approved, and says which paragraphs fall back to Amharic', function () {
+it('writes a Harari letter in the Harari texts in force, and says which paragraphs fall back to Amharic', function () {
+    // The opening has no Harari here, so it falls back; the closing has only a draft template, so its language file text is used.
+    ltiNoHarari('letter.opening');
     $case = ltiCase('HR-2026-LTI02', 'har', 'awaiting_citizen');
     ltiForce($case, 'closed', 'no_response');
     $day = ltiDayOf($case);
@@ -155,7 +167,7 @@ it('writes a Harari letter in the Harari texts that are approved, and says which
         ->and(ltiContent($letters[0])['paragraphs'])->toBe([
             ['lang' => 'am', 'text' => ltiText('letter.opening', 'am', ['reference' => 'HR-2026-LTI02', 'date' => ltiDay($day, 'har')])],
             ['lang' => 'har', 'text' => 'Synthetic placeholder: Harari closing text.'],
-            ['lang' => 'am', 'text' => 'Synthetic placeholder: an approved Amharic closing.'],
+            ['lang' => 'har', 'text' => ltiText('letter.closing', 'har')],
         ]);
 });
 

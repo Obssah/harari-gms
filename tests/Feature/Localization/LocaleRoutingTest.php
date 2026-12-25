@@ -69,7 +69,14 @@ it('serves the home page in every language with the right lang attribute', funct
         ->assertSee(__('brand.system', [], $locale));
 })->with(['en', 'am', 'om', 'har']);
 
-it('shows Amharic on the Harari page until Harari is translated, never raw keys', function () {
+it('shows Amharic on the Harari page for a text Harari does not have, never raw keys', function () {
+    // lang/har.json has texts since issue #1153: empty one for this test, so the fallback shows.
+    $translator = app('translator');
+    $translator->load('*', '*', 'har');
+    $loaded = (fn () => $this->loaded)->call($translator);
+    $loaded['*']['*']['har']['brand.system'] = '';
+    $translator->setLoaded($loaded);
+
     $this->get('/har')
         ->assertOk()
         ->assertSee(__('brand.system', [], 'am'))

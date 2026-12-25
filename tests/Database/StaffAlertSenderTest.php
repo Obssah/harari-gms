@@ -350,7 +350,7 @@ it('lets only the worker claim and record', function () {
         ->and($callers('messaging.record_staff_alert_attempt(uuid, text, boolean, text, text)'))->toBe(['gms_worker']);
 });
 
-it('sends each due email alert with only the count, in the chosen language with its fallback', function () {
+it('sends each due email alert with only the count, in the chosen language', function () {
     $en = sasStaff('English Officer Sas');
     $am = sasStaff('Amharic Officer Sas', locale: 'am');
     $har = sasStaff('Harari Officer Sas', locale: 'har');
@@ -362,7 +362,7 @@ it('sends each due email alert with only the count, in the chosen language with 
     expect($sent)->toBe([
         [$alerts[0], $en->email, 'Harari GMS: you have 3 cases that need attention.', false],
         [$alerts[1], $am->email, 'ሐረሪ GMS፦ ትኩረት የሚሹ 1 ጉዳዮች አሉዎት።', false],
-        [$alerts[2], $har->email, 'ሐረሪ GMS፦ ትኩረት የሚሹ 12 ጉዳዮች አሉዎት።', false],
+        [$alerts[2], $har->email, 'ሀረሪ GMS፦ ቤጆት ዪኸሽዛሉ 12 ሐጃች ሐለኹ።', false],
     ]);
     expect(DB::scalar("SELECT count(*) FROM messaging.staff_alerts WHERE status = 'sent' AND provider = 'fake'"))->toBe(3);
 });

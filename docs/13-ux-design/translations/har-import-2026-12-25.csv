@@ -1,0 +1,1050 @@
+﻿key,English,Amharic,Harari as delivered,Harari as stored,What changed
+account.cases.failed_tries,"Someone tried to sign in to this account with a wrong password or code before you did. If it was not you, keep your password and your phone safe.",ከእርስዎ በፊት አንድ ሰው በተሳሳተ የይለፍ ቃል ወይም ኮድ ወደዚህ መለያ ለመግባት ሞክሯል። እርስዎ ካልሆኑ የይለፍ ቃልዎንና ስልክዎን በጥንቃቄ ይያዙ።,መቦአኾ ቤቀድሌ አሐድ ኡሱእ ዪ ሒልቂቤ ኸጠእ ዚታ ኮድ ከተባ፡፡ አኻኹ አልኻንኹጊር መውጠእቤ ሲልኪኾው አማንቤ ለሐዱ፡፡,,NOT USED: the Amharic changed since the kit (now speaks of a password)
+account.cases.file,File a new grievance under your name,በስምዎ አዲስ ቅሬታ ያቅርቡ,ሱምኾቤ ሐጂስ ዚጋል አቅሪቡ,ሱምኾቤ ሐጂስ ዚጋል አቅሪቡ,
+account.cases.filed,Filed on :date,የገባበት ቀን፦ :date,ዚቦኣቤው አያም፤ date,ዚቦኣቤው አያም፦ :date,"the placeholder was typed as “፤ date”: written as “፦ :date”, as the Amharic has it"
+account.cases.hint,Only grievances filed with your name and this phone number are listed here.,እዚህ የሚዘረዘሩት በስምዎና በዚህ ስልክ ቁጥር የገቡ ቅሬታዎች ብቻ ናቸው።,ዪ ዙርዙርቤ ዚቀረባ ሱምዋ ዪ ሲልኪቤ ዚቦኡ ዚጋላች ሙጥጢንተዩ፡፡,ዪ ዙርዙርቤ ዚቀረባ ሱምዋ ዪ ሲልኪቤ ዚቦኡ ዚጋላች ሙጥጢንተዩ።,“፡፡” written as “።”
+account.cases.none,No grievance is filed with this account yet. A grievance filed anonymously or with a receipt only is opened with its receipt code and PIN.,በዚህ መለያ እስካሁን የገባ ቅሬታ የለም። ያለ ስም ወይም በደረሰኝ ብቻ የገባ ቅሬታ በደረሰኝ ኮዱና በፒኑ ይከፈታል።,ዪ መላይቲቤ ኢላ አኽኻእ ዚቦኣ ዚጋል ኤሉም፡፡ ሱም ቢላይ አዊኑም ተቀበዶት ሙጥጢቤ ዚቦኣ ዚጋል ተቀበዶት ኮድዋ ፒንዞቤ ዪትከፈታል፡፡,ዪ መላይቲቤ ኢላ አኽኻእ ዚቦኣ ዚጋል ኤሉም። ሱም ቢላይ አዊኑም ተቀበዶት ሙጥጢቤ ዚቦኣ ዚጋል ተቀበዶት ኮድዋ ፒንዞቤ ዪትከፈታል።,“፡፡” written as “።”
+account.cases.open,Open,ክፈት,ኪፈት,ኪፈት,
+account.cases.title,My grievances,የእኔ ቅሬታዎች,ኣን ዛጥ ዚጋል,ኣን ዛጥ ዚጋል,
+account.create.email,Email address,የኢሜይል አድራሻ,,,Not in the delivery
+account.create.email_hint,Add one so that you can reset your password if you forget it.,የይለፍ ቃልዎን ከረሱ ዳግም ለማስጀመር እንዲችሉ ያክሉ።,,,Not in the delivery
+account.create.email_invalid,"Enter an email address like name@example.com, or leave it empty.",እንደ name@example.com ያለ የኢሜይል አድራሻ ያስገቡ፣ ወይም ባዶ ይተዉት።,,,Not in the delivery
+account.create.have_account,Already have an account?,መለያ አለዎት?,,,Not in the delivery
+account.create.hide,Hide,ደብቅ,,,Not in the delivery
+account.create.lead,With an account you can file under your own name and see all your grievances in one place.,በመለያ በራስዎ ስም ማቅረብና ሁሉንም ቅሬታዎችዎን በአንድ ቦታ ማየት ይችላሉ።,,,Not in the delivery
+account.create.limit,No new accounts can be made right now. Please try again tomorrow.,አሁን አዲስ መለያ መፍጠር አይቻልም። እባክዎ ነገ እንደገና ይሞክሩ።,,,Not in the delivery
+account.create.made,Your account is ready. You are signed in.,መለያዎ ተዘጋጅቷል። ገብተዋል።,,,Not in the delivery
+account.create.name,Full name,ሙሉ ስም,,,Not in the delivery
+account.create.name_hint,The officers who handle a grievance you file under your name see it.,በስምዎ ያቀረቡትን ቅሬታ የሚይዙ ባለሙያዎች ያዩታል።,,,Not in the delivery
+account.create.no_email,"Without an email address, a forgotten password cannot be reset for now. Your grievances stay open to you with the receipt code and PIN.",ያለ ኢሜይል አድራሻ የተረሳ የይለፍ ቃል ለጊዜው ዳግም ማስጀመር አይቻልም። ቅሬታዎችዎን በደረሰኝ ኮድና በፒን መክፈት ይችላሉ።,,,Not in the delivery
+account.create.optional,optional,አማራጭ,,,Not in the delivery
+account.create.password,Password,የይለፍ ቃል,,,Not in the delivery
+account.create.password_breached,This password is in lists of passwords that have leaked. Choose a different one.,ይህ የይለፍ ቃል ከወጡ የይለፍ ቃላት ዝርዝር ውስጥ አለ። ሌላ ይምረጡ።,,,Not in the delivery
+account.create.password_hint,At least 8 characters. A few words you can remember work well.,ቢያንስ 8 ቁምፊዎች። የሚያስታውሷቸው ጥቂት ቃላት ጥሩ ናቸው።,,,Not in the delivery
+account.create.password_length,Choose a password of 8 to 128 characters.,ከ8 እስከ 128 ቁምፊዎች ያለው የይለፍ ቃል ይምረጡ።,,,Not in the delivery
+account.create.show,Show,አሳይ,,,Not in the delivery
+account.create.submit,Create account,መለያ ፍጠር,,,Not in the delivery
+account.create.taken,This phone number already has an account. Sign in instead.,ይህ ስልክ ቁጥር መለያ አለው። በምትኩ ይግቡ።,,,Not in the delivery
+account.create.title,Create your account,መለያ ይፍጠሩ,,,Not in the delivery
+account.details.back,Back to My grievances,ወደ «የእኔ ቅሬታዎች» ይመለሱ,ኪም ‹‹ኣን ዛጥ ዚጋልች›› ጊረግቡ,ኪም «ኣን ዛጥ ዚጋልች» ጊረግቡ,‹‹ ›› written as « »
+account.details.clear,Remove the name,ስሙን ያስወግዱ,ሱምዞው ፈታሕ ኡሹ,ሱምዞው ፈታሕ ኡሹ,
+account.details.elsewhere,Another phone or browser,ሌላ ስልክ ወይም አሳሽ,አላይ ሲልኪ አዊኑም ዪፋጭዛል,አላይ ሲልኪ አዊኑም ዪፋጭዛል,
+account.details.end,End this sign-in,ይህን መግቢያ ያቋርጡ,ዪ ቡእቲው ቀርጠእ ኡሹ,ዪ ቡእቲው ቀርጠእ ኡሹ,
+account.details.ended,That sign-in is ended.,ያ መግቢያ ተቋርጧል።,ያእ ቡእቲ ቀርጠእ ባያ፡፡,ያእ ቡእቲ ቀርጠእ ባያ።,“፡፡” written as “።”
+account.details.ends,ends :date,የሚያበቃው :date,ዪትቦረድባዛል፤ date,ዪትቦረድባዛል :date,the placeholder was typed as “፤ date”: written as “:date”
+account.details.lead,"The name officers see on grievances you file under your name, and the phones and browsers where you are signed in.",በስምዎ ባቀረቧቸው አቤቱታዎች ላይ ኃላፊዎች የሚያዩት ስም፣ እና የገቡባቸው ስልኮችና አሳሾች።,ሱምኾቤ ዘቀረብኹዩ ዋያች ለአይቤ መስኡላች ዪሒጆዛል ሱም፣ ዋ ዚቦኡቦ ሲልኪያችዋ ዪፋጭዛላች፡፡,ሱምኾቤ ዘቀረብኹዩ ዋያች ለአይቤ መስኡላች ዪሒጆዛል ሱም፣ ዋ ዚቦኡቦ ሲልኪያችዋ ዪፋጭዛላች።,“፡፡” written as “።”
+account.details.link,Your name and where you are signed in,ስምዎና የገቡባቸው ቦታዎች,ሱምኾዋ ዚቦኡቦ አትታያች,ሱምኾዋ ዚቦኡቦ አትታያች,
+account.details.name,Name on your account,በመለያዎ ላይ ያለው ስም,መላይቲኾ ለአይቤ ዛል ሱም,መላይቲኾ ለአይቤ ዛል ሱም,
+account.details.name_cleared,The name is removed from your account.,ስሙ ከመለያዎ ተወግዷል።,ሱምዞው መላይቲዞቤ ፈታሕ ባያ፡፡,ሱምዞው መላይቲዞቤ ፈታሕ ባያ።,“፡፡” written as “።”
+account.details.name_hint,The officers assigned to a grievance you filed under your name see this name and your phone number. Grievances filed anonymously or confidentially do not show it.,በስምዎ ላቀረቡት ቅሬታ የተመደቡ ኃላፊዎች ይህን ስምና ስልክ ቁጥርዎን ያያሉ። ማንነትን ሳይገልጹ ወይም በምስጢር የቀረቡ ቅሬታዎች አያሳዩትም።,ሱምኾቤ ዚቀረቦ ዚጋልሌ ዚትረመዱ መስኡላች ዪ ሱም ዋ ሒልቂው ዪሒጃሉ፡፡ ማንነት ዘልገለጡቤ አዊኑም ሲርሪቤ ዚቀረቡ ዘጋላቹ ያራሜል፡፡,ሱምኾቤ ዚቀረቦ ዚጋልሌ ዚትረመዱ መስኡላች ዪ ሱም ዋ ሒልቂው ዪሒጃሉ። ማንነት ዘልገለጡቤ አዊኑም ሲርሪቤ ዚቀረቡ ዘጋላቹ ያራሜል።,“፡፡” written as “።”
+account.details.name_invalid,"Write a name of up to 100 letters, without special characters.",እስከ 100 ፊደል ያለው ስም ያለ ልዩ ምልክቶች ይጻፉ።,ኢላ 100 ሐርፊ ዛላ ሱም ሉይ አስጣች ቢላይ ኪተቡ፡፡,ኢላ 100 ሐርፊ ዛላ ሱም ሉይ አስጣች ቢላይ ኪተቡ።,“፡፡” written as “።”
+account.details.name_label,Your name,ስምዎ,ሱምኾ,ሱምኾ,
+account.details.name_saved,The name is saved.,ስሙ ተቀምጧል።,ሱምዞ ተጌባ፡፡,ሱምዞ ተጌባ።,“፡፡” written as “።”
+account.details.no_name,There is no name on your account.,በመለያዎ ላይ ስም የለም።,መላይቲኾ ለአይቤ ሱም ኤሉም፡፡,መላይቲኾ ለአይቤ ሱም ኤሉም።,“፡፡” written as “።”
+account.details.not_found,That sign-in had already ended.,ያ መግቢያ ቀድሞውኑ አብቅቷል።,ያእ ቡእቲ ተቅዲምዞቤ ተቦረዳ፡፡,ያእ ቡእቲ ተቅዲምዞቤ ተቦረዳ።,“፡፡” written as “።”
+account.details.save,Save the name,ስሙን ያስቀምጡ,ሱምዞው ኡርዱ,ሱምዞው ኡርዱ,
+account.details.sign_ins,Where you are signed in,የገቡባቸው ቦታዎች,ዚቦኡቦ አትታያች,ዚቦኡቦ አትታያች,
+account.details.sign_ins_hint,"If you see a sign-in you do not know, or you lost a phone, end it here. To end this one, sign out.",የማያውቁት መግቢያ ካዩ ወይም ስልክ ከጠፋብዎ እዚህ ያቋርጡት። ይህን ለማቋረጥ ይውጡ።,ዘዩቆ ቡእቲው ሪኡጊር አዊኑም ሲልኪ ተጠመሰቤኹጊር ኢድዴቤ ቀርጠእ ኡሹ፡፡ ዪው ቀርጠእ ሞሻሌ የውጠኡ፡፡,ዘዩቆ ቡእቲው ሪኡጊር አዊኑም ሲልኪ ተጠመሰቤኹጊር ኢድዴቤ ቀርጠእ ኡሹ። ዪው ቀርጠእ ሞሻሌ የውጠኡ።,“፡፡” written as “።”
+account.details.started,Started :date,የተጀመረው :date,ዚትቴገሌው፤ date,ዚትቴገሌው :date,the placeholder was typed as “፤ date”: written as “:date”
+account.details.this_browser,This browser,ይህ አሳሽ,ዪ ዪፋጭዛል,ዪ ዪፋጭዛል,
+account.details.title,Your name and sign-ins,ስምዎና መግቢያዎችዎ,ሱምኾ ዋ ቡእቲያችኾ,ሱምኾ ዋ ቡእቲያችኾ,
+account.details.used,last used :date,መጨረሻ የተጠቀሙት :date,ኣኺር ዚትናፋኡቦ፤ date,ኣኺር ዚትናፋኡቦ :date,the placeholder was typed as “፤ date”: written as “:date”
+account.email.add,Add an email address,የኢሜይል አድራሻ ያክሉ,,,Not in the delivery
+account.email.change,Change or remove the address,አድራሻውን ይቀይሩ ወይም ያስወግዱ,,,Not in the delivery
+account.email.change_limit,The address of this account was changed too often today. Try again tomorrow.,የዚህ መለያ አድራሻ ዛሬ ብዙ ጊዜ ተቀይሯል። ነገ እንደገና ይሞክሩ።,,,Not in the delivery
+account.email.confirm_lead,We sent a 6-digit code to :address. It works for 15 minutes.,ባለ 6 አሃዝ ኮድ ወደ :address ልከናል። ለ15 ደቂቃ ይሠራል።,,,Not in the delivery
+account.email.confirm_submit,Confirm,አረጋግጥ,,,Not in the delivery
+account.email.confirm_title,Confirm your email address,የኢሜይል አድራሻዎን ያረጋግጡ,,,Not in the delivery
+account.email.confirmed,Your email address is confirmed.,የኢሜይል አድራሻዎ ተረጋግጧል።,,,Not in the delivery
+account.email.confirmed_chip,Confirmed,ተረጋግጧል,,,Not in the delivery
+account.email.ended,That code can no longer be used. Ask for a new one.,ያ ኮድ ከእንግዲህ መጠቀም አይቻልም። አዲስ ይጠይቁ።,,,Not in the delivery
+account.email.hint,A confirmed email address lets you sign in with it and reset a forgotten password.,የተረጋገጠ የኢሜይል አድራሻ በእሱ ለመግባትና የተረሳ የይለፍ ቃል ለማደስ ያስችልዎታል።,,,Not in the delivery
+account.email.invalid,Enter an email address like name@example.com.,እንደ name@example.com ያለ የኢሜይል አድራሻ ያስገቡ።,,,Not in the delivery
+account.email.later,Do this later,በኋላ አደርገዋለሁ,,,Not in the delivery
+account.email.limit,No new code can be sent to this address right now. Try again in an hour.,አሁን ወደዚህ አድራሻ አዲስ ኮድ መላክ አይቻልም። ከአንድ ሰዓት በኋላ እንደገና ይሞክሩ።,,,Not in the delivery
+account.email.made,Your account is ready. You are signed in. One more step: confirm your email address.,መለያዎ ተዘጋጅቷል። ገብተዋል። አንድ እርምጃ ይቀራል፦ የኢሜይል አድራሻዎን ያረጋግጡ።,,,Not in the delivery
+account.email.new,New email address,አዲስ የኢሜይል አድራሻ,,,Not in the delivery
+account.email.new_hint,"We send a 6-digit code to the new address. Until you type it, the address is not confirmed.",ወደ አዲሱ አድራሻ ባለ 6 አሃዝ ኮድ እንልካለን። ኮዱን እስኪያስገቡ ድረስ አድራሻው አይረጋገጥም።,,,Not in the delivery
+account.email.none,There is no email address on your account. A forgotten password cannot be reset for now.,በመለያዎ ላይ የኢሜይል አድራሻ የለም። የተረሳ የይለፍ ቃል ለጊዜው ማደስ አይቻልም።,,,Not in the delivery
+account.email.off,"Email is off for now, so no code can be sent. Try again later.",ኢሜይል ለጊዜው ተዘግቷል፤ ስለዚህ ኮድ መላክ አይቻልም። ቆይተው እንደገና ይሞክሩ።,,,Not in the delivery
+account.email.remove,Remove the address,አድራሻውን ያስወግዱ,,,Not in the delivery
+account.email.remove_hint,"Without an email address, a forgotten password cannot be reset for now.",ያለ ኢሜይል አድራሻ የተረሳ የይለፍ ቃል ለጊዜው ማደስ አይቻልም።,,,Not in the delivery
+account.email.removed,The email address is removed from your account.,የኢሜይል አድራሻው ከመለያዎ ተወግዷል።,,,Not in the delivery
+account.email.same,That is already the address on your account.,ይህ አድራሻ አስቀድሞ በመለያዎ ላይ አለ።,,,Not in the delivery
+account.email.save,Save the address,አድራሻውን ያስቀምጡ,,,Not in the delivery
+account.email.saved,"The address is saved, but it is not confirmed yet. Ask for a code to confirm it.",አድራሻው ተቀምጧል፤ ግን ገና አልተረጋገጠም። ለማረጋገጥ ኮድ ይጠይቁ።,,,Not in the delivery
+account.email.send,Send me a code to confirm it,ለማረጋገጥ ኮድ ላኩልኝ,,,Not in the delivery
+account.email.spam,No email? Look in the spam folder. You can ask for a new code from your account page.,ኢሜይል አልደረሰም? የአይፈለጌ መልእክት (spam) ማህደሩን ይመልከቱ። ከመለያ ገጽዎ አዲስ ኮድ መጠየቅ ይችላሉ።,,,Not in the delivery
+account.email.taken,"This email address is already confirmed on another account, so it cannot be confirmed here.",ይህ የኢሜይል አድራሻ በሌላ መለያ ላይ ተረጋግጧል፤ ስለዚህ እዚህ ማረጋገጥ አይቻልም።,,,Not in the delivery
+account.email.title,Email address,የኢሜይል አድራሻ,,,Not in the delivery
+account.email.unconfirmed,"Until you confirm this address, you cannot sign in with it or reset your password by it.",ይህን አድራሻ እስኪያረጋግጡ ድረስ በእሱ መግባት ወይም የይለፍ ቃልዎን ማደስ አይችሉም።,,,Not in the delivery
+account.email.unconfirmed_chip,Not confirmed,አልተረጋገጠም,,,Not in the delivery
+account.email.wrong,That code is not right. A code takes 5 tries.,ኮዱ ትክክል አይደለም። አንድ ኮድ 5 ሙከራዎችን ይቀበላል።,,,Not in the delivery
+account.eyebrow,Your account,የእርስዎ መለያ,አኻኹ ዛጥ መላይቲ,አኻኹ ዛጥ መላይቲ,
+account.fayda.back,Sign in with your phone instead,በምትኩ በስልክዎ ይግቡ,ሒጋኝዞቤ ሲልኪኾቤ ቦኡ,ሒጋኝዞቤ ሲልኪኾቤ ቦኡ,
+account.fayda.cancelled,"The Fayda sign-in was stopped. Start again, or sign in with your phone.",በፋይዳ መግባቱ ተቋርጧል። እንደገና ይጀምሩ፤ ወይም በስልክዎ ይግቡ።,ፋይዳቤ መቦኣ ቀርጠእ ባያ፡፡ ሐጂስቤ ሲልኪኾቤ ኤግሉ፤ አዊኑም ሲልኪኾቤ ቦኡ፡፡,ፋይዳቤ መቦኣ ቀርጠእ ባያ። ሐጂስቤ ሲልኪኾቤ ኤግሉ፤ አዊኑም ሲልኪኾቤ ቦኡ።,“፡፡” written as “።”
+account.fayda.go,Go to Fayda,ወደ ፋይዳ ይሂዱ,ኪም ፋይዳ ሌጡ,ኪም ፋይዳ ሌጡ,
+account.fayda.lead,"If you have a Fayda national ID, you can sign in with it instead of a phone code. You confirm who you are on the Fayda site, then come back here.",የፋይዳ ብሔራዊ መታወቂያ ካለዎት በስልክ ኮድ ፋንታ በእሱ መግባት ይችላሉ። ማንነትዎን በፋይዳ ገጽ ላይ አረጋግጠው ወደዚህ ይመለሳሉ።,ፋይዳ መትታወቅቲ ሐለኹጊር ሲልኪ ኮድ አትታይቤ አዝዞቤ መቦኣ ዪትፈረካል፡፡ ማንነትኾው ፋይዳ ሰፍሓ ለአይቤ የቂን ሞሻቤ ኪም ዪ ኩፎኝ ዪርገብጋሉ፡፡,ፋይዳ መትታወቅቲ ሐለኹጊር ሲልኪ ኮድ አትታይቤ አዝዞቤ መቦኣ ዪትፈረካል። ማንነትኾው ፋይዳ ሰፍሓ ለአይቤ የቂን ሞሻቤ ኪም ዪ ኩፎኝ ዪርገብጋሉ።,“፡፡” written as “።”
+account.fayda.leaving,"You are going to the Fayda national ID site to confirm who you are. When you are done there, it sends you back here.",ማንነትዎን ለማረጋገጥ ወደ ፋይዳ ብሔራዊ መታወቂያ ገጽ እየሄዱ ነው። እዚያ ሲጨርሱ ወደዚህ ይመልስዎታል።,ማንነትኾው የቂን ሞሻሌ ኪም ፋይዳ መትታወቅቲ ሰፍሓ መሌጣቤ ሐሉ፡፡ አዝዞደቤ ዘቦረዱሳ ኪም ዪኩፎኝ ዪርገብገኾሖል፡፡,ማንነትኾው የቂን ሞሻሌ ኪም ፋይዳ መትታወቅቲ ሰፍሓ መሌጣቤ ሐሉ። አዝዞደቤ ዘቦረዱሳ ኪም ዪኩፎኝ ዪርገብገኾሖል።,“፡፡” written as “።”
+account.fayda.leaving_hint,This link works for 10 minutes. Check that the address in your browser is the Fayda site before you type anything there.,ይህ ማገናኛ ለ10 ደቂቃ ይሠራል። እዚያ ምንም ከመጻፍዎ በፊት በአሳሽዎ ያለው አድራሻ የፋይዳ ገጽ መሆኑን ያረጋግጡ።,ዪ መትራእቲ 10 ደቂቃሌ ዪደልጋል፡፡ አዝዞደቤ አሐድ ሺኢም መክተብኾ ቤቀድ መፋጫኾ ለአይቤ ዛል ሚቅዳቅ ፋይዳ ሰፍሓ መኽናዞው የቂን ኡሹ፡፡,ዪ መትራእቲ 10 ደቂቃሌ ዪደልጋል። አዝዞደቤ አሐድ ሺኢም መክተብኾ ቤቀድ መፋጫኾ ለአይቤ ዛል ሚቅዳቅ ፋይዳ ሰፍሓ መኽናዞው የቂን ኡሹ።,“፡፡” written as “።”
+account.fayda.start,Continue with Fayda,በፋይዳ ይቀጥሉ,ፋይዳቤ ኪሌቀድ ሌጡ,ፋይዳቤ ኪሌቀድ ሌጡ,
+account.fayda.title,Sign in with Fayda,በፋይዳ ይግቡ,ፋይዳቤ ቦኡ,ፋይዳቤ ቦኡ,
+account.fayda.use_name,Use the name Fayda confirms on my account,ፋይዳ ያረጋገጠውን ስሜን በመለያዬ ላይ ተጠቀሙ,ፋይዳ የቂን ዛሼው ሱሜው መላይቲኤ ለአይቤ ተናፋኡ፡፡,ፋይዳ የቂን ዛሼው ሱሜው መላይቲኤ ለአይቤ ተናፋኡ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+account.fayda.use_name_hint,"Without this, Fayda tells us only that you are the same person each time, not your name. Officers assigned to a grievance you file under your name see the name on your account.",ይህን ካልመረጡ ፋይዳ የሚነግረን በየጊዜው ያው ሰው መሆንዎን ብቻ ነው፤ ስምዎን አይደለም። በስምዎ ላቀረቡት ቅሬታ የተመደቡ ኃላፊዎች በመለያዎ ላይ ያለውን ስም ያያሉ።,ዪው አልመለሑጊር ፋይዳ ዪምደነዛል ሚሻ ወቅቲቤ አዝዞ ኡሱእ መኽናኾው ሙጥጢንታ፤ ሱምኾው አልታም፡፡ ሱምኾቤ ዘቀረብኾ ዚጋልሌ ዚትረመዱ መስኡላች መላይቲኾ ለአይቤ ዛል ሱሚ ዪሒጃሉ፡፡,ዪው አልመለሑጊር ፋይዳ ዪምደነዛል ሚሻ ወቅቲቤ አዝዞ ኡሱእ መኽናኾው ሙጥጢንታ፤ ሱምኾው አልታም። ሱምኾቤ ዘቀረብኾ ዚጋልሌ ዚትረመዱ መስኡላች መላይቲኾ ለአይቤ ዛል ሱሚ ዪሒጃሉ።,“፡፡” written as “።”
+account.forgot.back,Back to sign in,ወደ መግቢያ ይመለሱ,,,Not in the delivery
+account.forgot.email_off,Password reset by email is off for now. Your grievances stay open to you with the receipt code and PIN.,በኢሜይል የይለፍ ቃል ማደስ ለጊዜው ተዘግቷል። ቅሬታዎችዎን በደረሰኝ ኮድና በፒን መክፈት ይችላሉ።,,,Not in the delivery
+account.forgot.lead,Write the phone number or the email address of your account. We send a 6-digit code to the email address confirmed on it.,የመለያዎን ስልክ ቁጥር ወይም የኢሜይል አድራሻ ይጻፉ። በመለያዎ ላይ ወደተረጋገጠው የኢሜይል አድራሻ ባለ 6 አሃዝ ኮድ እንልካለን።,,,Not in the delivery
+account.forgot.link,Forgot your password?,የይለፍ ቃልዎን ረሱ?,,,Not in the delivery
+account.forgot.login_needed,Write the phone number or the email address of your account.,የመለያዎን ስልክ ቁጥር ወይም የኢሜይል አድራሻ ይጻፉ።,,,Not in the delivery
+account.forgot.no_email,An account without a confirmed email address cannot get a code for now. Your grievances stay open to you with the receipt code and PIN.,የተረጋገጠ የኢሜይል አድራሻ የሌለው መለያ ለጊዜው ኮድ ማግኘት አይችልም። ቅሬታዎችዎን በደረሰኝ ኮድና በፒን መክፈት ይችላሉ።,,,Not in the delivery
+account.forgot.submit,Send me a code,ኮድ ላኩልኝ,,,Not in the delivery
+account.forgot.title,Reset your password,የይለፍ ቃልዎን ያድሱ,,,Not in the delivery
+account.password.changed,Your password is changed. You were signed out everywhere. Sign in with the new password.,የይለፍ ቃልዎ ተቀይሯል። ከሁሉም ቦታ ወጥተዋል። በአዲሱ የይለፍ ቃል ይግቡ።,,,Not in the delivery
+account.password.current,Current password,የአሁኑ የይለፍ ቃል,,,Not in the delivery
+account.password.hint,"Change the password you sign in with. After that you are signed out everywhere, and you sign in again with the new password.",የሚገቡበትን የይለፍ ቃል ይቀይሩ። ከዚያ በኋላ ከሁሉም ቦታ ይወጣሉ፤ በአዲሱ የይለፍ ቃልም እንደገና ይገባሉ።,,,Not in the delivery
+account.password.new,New password,አዲስ የይለፍ ቃል,,,Not in the delivery
+account.password.none,Your account has no password yet. Set one to sign in with your phone number and a password. After that you sign in again.,መለያዎ ገና የይለፍ ቃል የለውም። በስልክ ቁጥርዎና በይለፍ ቃል ለመግባት አንድ ያዘጋጁ። ከዚያ በኋላ እንደገና ይገባሉ።,,,Not in the delivery
+account.password.paused,"Too many wrong tries. Wait 15 minutes, then try again.",በጣም ብዙ የተሳሳቱ ሙከራዎች። 15 ደቂቃ ይጠብቁ፤ ከዚያ እንደገና ይሞክሩ።,,,Not in the delivery
+account.password.same,The new password is the same as the current one. Choose a different one.,አዲሱ የይለፍ ቃል ከአሁኑ ጋር አንድ ነው። ሌላ ይምረጡ።,,,Not in the delivery
+account.password.submit,Change the password,የይለፍ ቃሉን ይቀይሩ,,,Not in the delivery
+account.password.submit_first,Set the password,የይለፍ ቃሉን ያዘጋጁ,,,Not in the delivery
+account.password.title,Password,የይለፍ ቃል,,,Not in the delivery
+account.password.wrong,The current password is not right. After 5 wrong tries the account pauses for 15 minutes.,የአሁኑ የይለፍ ቃል ትክክል አይደለም። ከ5 የተሳሳቱ ሙከራዎች በኋላ መለያው ለ15 ደቂቃ ይቆማል።,,,Not in the delivery
+account.reset.again,No code came?,ኮድ አልደረሰም?,,,Not in the delivery
+account.reset.again_link,Ask for a new one.,አዲስ ይጠይቁ።,,,Not in the delivery
+account.reset.code,The code from the email,ከኢሜይሉ የመጣው ኮድ,,,Not in the delivery
+account.reset.done,Your new password is saved. Sign in with it. You were signed out everywhere else.,አዲሱ የይለፍ ቃልዎ ተቀምጧል። በእሱ ይግቡ። ከሌሎች ቦታዎች ሁሉ ወጥተዋል።,,,Not in the delivery
+account.reset.ended,The time for that code is over. Ask for a new one.,የዚያ ኮድ ጊዜ አልፏል። አዲስ ይጠይቁ።,,,Not in the delivery
+account.reset.lead,"If that account has a confirmed email address, a 6-digit code is on its way to it. It works for 15 minutes. Look in the spam folder too.",ያ መለያ የተረጋገጠ የኢሜይል አድራሻ ካለው ባለ 6 አሃዝ ኮድ ወደ እሱ እየደረሰ ነው። ለ15 ደቂቃ ይሠራል። የአይፈለጌ መልእክት (spam) ማህደሩንም ይመልከቱ።,,,Not in the delivery
+account.reset.password,New password,አዲስ የይለፍ ቃል,,,Not in the delivery
+account.reset.submit,Save the new password,አዲሱን የይለፍ ቃል ያስቀምጡ,,,Not in the delivery
+account.reset.title,Choose a new password,አዲስ የይለፍ ቃል ይምረጡ,,,Not in the delivery
+account.reset.wrong,"That code is not right, or it can no longer be used. A code takes 5 tries and works for 15 minutes.",ኮዱ ትክክል አይደለም፣ ወይም ከእንግዲህ መጠቀም አይቻልም። አንድ ኮድ 5 ሙከራዎችን ይቀበላል፤ ለ15 ደቂቃም ይሠራል።,,,Not in the delivery
+account.sign_in.anonymous_hint,Filed without your name? You do not need to sign in.,ያለ ስምዎ አስገብተዋል? መግባት አያስፈልግዎትም።,ሱምኾ ቢላይ ኤሰብኹ? መቦኣ የትኺሸኹሜል፡፡,ሱምኾ ቢላይ ኤሰብኹ? መቦኣ የትኺሸኹሜል።,“፡፡” written as “።”
+account.sign_in.check_needed,"Many people are signing in right now. Wait a moment while your browser does a short check, then press the button again.",አሁን ብዙ ሰዎች እየገቡ ነው። አሳሽዎ አጭር ፍተሻ እስኪያደርግ ትንሽ ይጠብቁ፣ ከዚያ ቁልፉን እንደገና ይጫኑ።,አኽኻእ በጂሕ ኡሱኣች መቦኣቤ ሐሉ፡፡ ዪፋጭዛልኾ ሐጪር ተፍቲሽ ያሺ ቀስሲ ጠቅቀሾ ኤብቁ፤ ቤሔርዞ መፍቻሑ ሐጂስቤ ጤኑ፡፡,አኽኻእ በጂሕ ኡሱኣች መቦኣቤ ሐሉ። ዪፋጭዛልኾ ሐጪር ተፍቲሽ ያሺ ቀስሲ ጠቅቀሾ ኤብቁ፤ ቤሔርዞ መፍቻሑ ሐጂስቤ ጤኑ።,“፡፡” written as “።”
+account.sign_in.code,The code from the SMS,ከአጭር መልእክቱ የመጣው ኮድ,ሐጪር ሉኽዞቤ ዚዲጃ ኮድ,ሐጪር ሉኽዞቤ ዚዲጃ ኮድ,
+account.sign_in.code_lead,"If this number can sign in, a 6-digit code is on its way by SMS. It works for 5 minutes.",ይህ ቁጥር መግባት ከቻለ ባለ 6 አሃዝ ኮድ በአጭር መልእክት እየደረሰ ነው። ለ5 ደቂቃ ይሠራል።,ዪ ሒልቂ መቦኣ ፈረካጊር አቡ 6 ሒልቂ ሐጪር ሉኽ መቆረርቤ ሐል፡፡ 5 ደቂቃሌ ዪደልጋል፡፡,ዪ ሒልቂ መቦኣ ፈረካጊር አቡ 6 ሒልቂ ሐጪር ሉኽ መቆረርቤ ሐል። 5 ደቂቃሌ ዪደልጋል።,“፡፡” written as “።”
+account.sign_in.lead,We send a 6-digit code by SMS to your number.,ወደ ቁጥርዎ ባለ 6 አሃዝ ኮድ በአጭር መልእክት እንልካለን።,ሲልኪኾ ሒልቂቤ ኤሰብኹጊር ኩልሉ ዚጋላችኾው አሐድ አትታይቤ መሔጃሌ ቦኡ፡፡ ኪል ሒልቂዞ አቡ 6 ሒልቂ ሐጪር ሉኽ ኒገፍራና፡፡,,NOT USED: the Amharic changed since the kit
+account.sign_in.login,Phone number or email,ስልክ ቁጥር ወይም ኢሜይል,,,Not in the delivery
+account.sign_in.login_hint,"The mobile number of your account, like 0911 234 567. An email address works once it is confirmed on your account.",የመለያዎ ሞባይል ቁጥር፣ እንደ 0911 234 567። የኢሜይል አድራሻ በመለያዎ ላይ ከተረጋገጠ በኋላ ይሠራል።,,,Not in the delivery
+account.sign_in.login_needed,"Enter your phone number or email, and your password.",ስልክ ቁጥርዎን ወይም ኢሜይልዎን እና የይለፍ ቃልዎን ያስገቡ።,,,Not in the delivery
+account.sign_in.new_code,No code came? Ask for a new one.,ኮድ አልደረሰም? አዲስ ይጠይቁ።,ኮድ አልቦረዳሚ? ሐጂስ አትሔብሩ፡፡,ኮድ አልቦረዳሚ? ሐጂስ አትሔብሩ።,“፡፡” written as “።”
+account.sign_in.no_account,No account yet?,መለያ የለዎትም?,,,Not in the delivery
+account.sign_in.password_lead,Sign in to file under your own name and to see all your grievances in one place.,በራስዎ ስም ለማቅረብና ሁሉንም ቅሬታዎችዎን በአንድ ቦታ ለማየት ይግቡ።,,,Not in the delivery
+account.sign_in.phone,Mobile number,የሞባይል ቁጥር,ሞባይል ሒልቂ,ሞባይል ሒልቂ,
+account.sign_in.phone_hint,"An Ethiopian mobile number, like 0911 234 567.",እንደ 0911 234 567 ያለ የኢትዮጵያ ሞባይል ቁጥር።,0911 234 567 ዚታ ኢትዮጵያ ሞባይል ሒልቂ፡፡,0911 234 567 ዚታ ኢትዮጵያ ሞባይል ሒልቂ።,“፡፡” written as “።”
+account.sign_in.phone_needed,Write your mobile number.,የሞባይል ቁጥርዎን ይጻፉ።,ሞባይል ሒልቂኾው ኪተቡ።,ሞባይል ሒልቂኾው ኪተቡ።,
+account.sign_in.send_code,Send me a code,ኮድ ላኩልኝ,ኮድ ጊፈርሉኝ,ኮድ ጊፈርሉኝ,
+account.sign_in.sign_in,Sign in,ግባ,ቦእ,ቦእ,
+account.sign_in.sms_off,Sign-in with a code by SMS is off for now.,በአጭር መልእክት ኮድ መግባት ለጊዜው ተዘግቷል።,,,Not in the delivery
+account.sign_in.sms_way,Sign in with a code by SMS instead,በምትኩ በአጭር መልእክት ኮድ ይግቡ,,,Not in the delivery
+account.sign_in.title,Sign in,ይግቡ,ሲልኺኾቤ ቦኡ,,"NOT USED: the Amharic changed since the kit (""በስልክዎ ይግቡ"" is now ""ይግቡ"")"
+account.sign_in.track_link,Open it with your receipt code and PIN.,በደረሰኝ ኮድዎና በፒንዎ ይክፈቱት።,ተቀበዶት ኮድኾዋ ፒንኾው ኪፈቱ፡፡,ተቀበዶት ኮድኾዋ ፒንኾው ኪፈቱ።,“፡፡” written as “።”
+account.sign_in.wrong_password,"That phone number, email or password is not right. After 5 wrong tries, sign-in waits 15 minutes.",ስልክ ቁጥሩ፣ ኢሜይሉ ወይም የይለፍ ቃሉ ትክክል አይደለም። ከ5 የተሳሳቱ ሙከራዎች በኋላ መግባት ለ15 ደቂቃ ይቆማል።,,,Not in the delivery
+account.sign_out,Sign out,ውጣ,ዊጠእ,ዊጠእ,
+account.sign_out_hint,"Sign out when you finish, above all on a shared phone or computer.",ሲጨርሱ ይውጡ፣ በተለይ በጋራ ስልክ ወይም ኮምፒውተር ላይ።,ዘቦረድኹሳ ዊጡኡ፤ ኦርኩትሶም ዚዳይ ሲልኪ አዊኑም ኮምፒውተር ለአይቤ።,ዘቦረድኹሳ ዊጡኡ፤ ኦርኩትሶም ዚዳይ ሲልኪ አዊኑም ኮምፒውተር ለአይቤ።,
+account.signed_out,You are signed out.,ወጥተዋል።,ወጠእኹ።,ወጠእኹ።,
+api.account.email_nothing,There is no email address waiting for a code on your account.,በመለያዎ ላይ ኮድ የሚጠብቅ የኢሜይል አድራሻ የለም።,,,Not in the delivery
+api.account.sign_in_not_found,No such sign-in is open on your account.,በመለያዎ ላይ እንደዚህ ያለ ክፍት መግቢያ የለም።,መላይቲኾ ለአይቤ ዪኩት ዚታ ኩፉት ቡእቲ ኤሉም፡፡,መላይቲኾ ለአይቤ ዪኩት ዚታ ኩፉት ቡእቲ ኤሉም።,“፡፡” written as “።”
+api.account.signed_out,"You are not signed in, or your sign-in has ended. Sign in again with your phone number.",አልገቡም፣ ወይም መግቢያዎ አብቅቷል። በስልክ ቁጥርዎ እንደገና ይግቡ።,አልቦኡም፣ አዊኑም ቡእቲኾ ተቦረዳ፡፡ ሲልኪ ሒልቂኾቤ ሐጂስቤ ቦኡ፡፡,አልቦኡም፣ አዊኑም ቡእቲኾ ተቦረዳ። ሲልኪ ሒልቂኾቤ ሐጂስቤ ቦኡ።,“፡፡” written as “።”
+api.case.invalid,Something in this request is not right. Check it and try again.,በዚህ ጥያቄ ውስጥ ትክክል ያልሆነ ነገር አለ። አረጋግጠው እንደገና ይሞክሩ።,ዪ ሒብሪ ኡስጡቤ ሰሕ ዘልታ ሺኢ ሐል፡፡ የቂን ኡሹማ ሐጂስቤ ጌብቱ፡፡,ዪ ሒብሪ ኡስጡቤ ሰሕ ዘልታ ሺኢ ሐል። የቂን ኡሹማ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”
+api.case.not_found,No case was found. Open your receipt again with its PIN.,ምንም ጉዳይ አልተገኘም። ደረሰኝዎን በፒኑ እንደገና ይክፈቱ።,አሐድ ሓጃም አልቲረኸባም፡፡ ተቀበዶትኾው ፒንዞቤ ሐጂስቤ ኪፈቱ፡፡,አሐድ ሓጃም አልቲረኸባም። ተቀበዶትኾው ፒንዞቤ ሐጂስቤ ኪፈቱ።,“፡፡” written as “።”
+api.case.not_now,This cannot be done on this case now.,ይህ አሁን በዚህ ጉዳይ ላይ ሊደረግ አይችልም።,ዪ አኽኻእ ዪ ሓጃ ከአይቤ መኽና ዪፈርኩሜል፡፡,ዪ አኽኻእ ዪ ሓጃ ከአይቤ መኽና ዪፈርኩሜል።,“፡፡” written as “።”
+api.error.language,Unknown language. Use one of: :languages.,ያልታወቀ ቋንቋ። ከእነዚህ አንዱን ይጠቀሙ፦ :languages።,ዘልቲታወቃ ሉኃ። ሒይያችቤ አሐድዞው ተናፋኡ ፦ :languages።,ዘልቲታወቃ ሉኃ። ሒይያችቤ አሐድዞው ተናፋኡ፦ :languages።,space before a punctuation mark removed
+api.error.proof_needed,Solve the check and send again.,ማረጋገጫውን ፈትተው እንደገና ይላኩ።,መዬቀንቲዞው መፍታሕቤ ሐጂስቤ ጊፈሩ፡፡,መዬቀንቲዞው መፍታሕቤ ሐጂስቤ ጊፈሩ።,“፡፡” written as “።”
+api.error.too_many,Too many requests. Wait a moment and try again.,በጣም ብዙ ጥያቄዎች። ጥቂት ይጠብቁና እንደገና ይሞክሩ።,ፊዝቤ በጂሕ ሒብሪያች። ጢት ሜቀብቤ ሐጂስቤ ጌብቱ።,ፊዝቤ በጂሕ ሒብሪያች። ጢት ሜቀብቤ ሐጂስቤ ጌብቱ።,
+api.evidence.quota,No more files can be received today. Send the file again tomorrow; your case is not affected.,ዛሬ ተጨማሪ ፋይሎችን መቀበል አንችልም። ፋይሉን ነገ እንደገና ይላኩ፤ ጉዳይዎ አይነካም።,ሖጂ ዲባያ መለፋቹ መትቄበል ኒፈርኩሜና፡፡ መለፋዞው ጊሽ ሐጂስቤ ጊፈሩ፡፡ ሓጃኾ ዪትነከኡሜል፡፡,ሖጂ ዲባያ መለፋቹ መትቄበል ኒፈርኩሜና። መለፋዞው ጊሽ ሐጂስቤ ጊፈሩ። ሓጃኾ ዪትነከኡሜል።,“፡፡” written as “።”
+api.evidence.too_large,The file is larger than 5 MB.,ፋይሉ ከ5 ሜጋ ባይት ይበልጣል።,መለፋዞ 5 ሜጋ ባይትቤ ዪዛይዳል፡፡,መለፋዞ 5 ሜጋ ባይትቤ ዪዛይዳል።,“፡፡” written as “።”
+api.evidence.too_many,This case already has the most files allowed.,ይህ ጉዳይ የተፈቀደውን ከፍተኛ የፋይል ብዛት ይዟል።,ዪ ሓጃ ሩኽሳ ዚኻና ላቂ መለፍ ቢዝሓው ለሐዳ፡፡,ዪ ሓጃ ሩኽሳ ዚኻና ላቂ መለፍ ቢዝሓው ለሐዳ።,“፡፡” written as “።”
+api.evidence.type,"This type of file is not accepted. Send a PDF, a photo, a sound recording or an office document.",ይህ ዓይነት ፋይል ተቀባይነት የለውም። ፒዲኤፍ፣ ፎቶ፣ የድምፅ ቅጂ ወይም የቢሮ ሰነድ ይላኩ።,ዪ አይና መለፍ ተቄበሎት ኤላም፡፡ ፒዲኤፍ፣ ሱራ፣ ጠባ ሚቅዳሕ አዊኑም ቢሮዛጥ ሰነዱ ጊፈሩ፡፡,ዪ አይና መለፍ ተቄበሎት ኤላም። ፒዲኤፍ፣ ሱራ፣ ጠባ ሚቅዳሕ አዊኑም ቢሮዛጥ ሰነዱ ጊፈሩ።,“፡፡” written as “።”
+api.filing.answers,Some answers do not fit the questions. Load the questions again and check your answers.,አንዳንድ መልሶች ከጥያቄዎቹ ጋር አይስማሙም። ጥያቄዎቹን እንደገና ይጫኑ እና መልሶችዎን ያረጋግጡ።,ኢስአሐድ ጀዋባች ሒብሪዞ በሕ ዪትካሐሉሜል፡፡ ሒብሪያችዞው ሐጂስቤ ጤኑ፣ ጀዋባችኾው የቂን ኡሹ፡፡,ኢስአሐድ ጀዋባች ሒብሪዞ በሕ ዪትካሐሉሜል። ሒብሪያችዞው ሐጂስቤ ጤኑ፣ ጀዋባችኾው የቂን ኡሹ።,“፡፡” written as “።”
+api.filing.idempotency_key,"The Idempotency-Key header is 16 to 64 letters, digits, hyphens or underscores, such as a UUID.",የIdempotency-Key ራስጌ ከ16 እስከ 64 ፊደላት፣ አሃዞች፣ ሰረዞች ወይም የታች መስመሮች ነው፤ ለምሳሌ UUID።,ዚIdempotency-Key ኡሩስ ጌይ 16ቤ ኢላ 64 ሐርፊያች፣ ሒልቂያች፣ ሸጣች አዊኑም ተሐይ መስመራች ኢንታ፡፡ ሚሳልሌ UUID።,ዚIdempotency-Key ኡሩስ ጌይ 16ቤ ኢላ 64 ሐርፊያች፣ ሒልቂያች፣ ሸጣች አዊኑም ተሐይ መስመራች ኢንታ። ሚሳልሌ UUID።,“፡፡” written as “።”
+api.filing.idempotency_reused,This Idempotency-Key was already used for another filing. Use a new key for a new filing.,ይህ Idempotency-Key ለሌላ ማመልከቻ አስቀድሞ ጥቅም ላይ ውሏል። ለአዲስ ማመልከቻ አዲስ ቁልፍ ይጠቀሙ።,ዪ Idempotency-Key አላይ አርዶሓልሌ ተቅዲምቤ ዲላጋ ለአይቤ ዋላ፡፡ ሐጂስ አርዶሓልሌ ሐጂስ መፍቻሕ ተናፋኡ፡፡,ዪ Idempotency-Key አላይ አርዶሓልሌ ተቅዲምቤ ዲላጋ ለአይቤ ዋላ። ሐጂስ አርዶሓልሌ ሐጂስ መፍቻሕ ተናፋኡ።,“፡፡” written as “።”
+api.filing.identified_or_confidential,"Choose a named filing or a confidential one, not both.",በስምዎ የሚቀርብ ወይም ሚስጥራዊ ማመልከቻ ይምረጡ፤ ሁለቱንም አይደለም።,ሱምኾቤ ዪቀርቢዛል አዊኑም ሲርራ ዚታ አርዶሓሉ ሚለሑ፤ ኮኦትዞውም አልታም፡፡,ሱምኾቤ ዪቀርቢዛል አዊኑም ሲርራ ዚታ አርዶሓሉ ሚለሑ፤ ኮኦትዞውም አልታም።,“፡፡” written as “።”
+api.filing.identity,"Check the name, and the phone number or email address. A phone number is an Ethiopian mobile number, starting 09 or 07.",ስሙን፣ እና የስልክ ቁጥሩን ወይም የኢሜይል አድራሻውን ያረጋግጡ። የስልክ ቁጥሩ በ09 ወይም በ07 የሚጀምር የኢትዮጵያ ሞባይል ቁጥር ነው።,ሱምዞው፣ ዋ ሲልኪ ሒልቂዞው አዊኑም ኢሜይል ሚውዳቅውዞው ቂን ኡሹ። ሲልኪ ሒልቂዞ 09 አዊኑም 07ቤ ዪግሊዛል ኢትዮጵያ ሞባይል ሒልቂንታ።,ሱምዞው፣ ዋ ሲልኪ ሒልቂዞው አዊኑም ኢሜይል ሚውዳቅውዞው ቂን ኡሹ። ሲልኪ ሒልቂዞ 09 አዊኑም 07ቤ ዪግሊዛል ኢትዮጵያ ሞባይል ሒልቂንታ።,
+api.filing.party,"This office or official is not in the list. Choose them again from the list, or choose ""I don't know the name"".","ይህ ቢሮ ወይም ኃላፊ በዝርዝሩ ውስጥ የለም። ከዝርዝሩ እንደገና ይምረጡ፣ ወይም ""ስሙን አላውቀውም"" የሚለውን ይምረጡ።","ዪ ቢሮ አዊኑም መስኡል ዙርዙርዞ ኡስጡቤ ኤሉም፡፡ ዙርዙርዞቤ ሐጂስቤ ሚለሑ፡፡ አዊኑም ""ሱምዞው ኡቃሜኽ ዪልዛሉ ሚለሑ፡፡","ዪ ቢሮ አዊኑም መስኡል ዙርዙርዞ ኡስጡቤ ኤሉም። ዙርዙርዞቤ ሐጂስቤ ሚለሑ። አዊኑም ""ሱምዞው ኡቃሜኽ"" ዪልዛሉ ሚለሑ።",“፡፡” written as “።”; the closing quotation mark was missing
+api.filing.party_hint,"Describe the official only when you do not choose one from the list, in at most 300 characters.",ኃላፊውን የሚገልጹት ከዝርዝሩ ካልመረጡ ብቻ ነው፤ ቢበዛ በ300 ፊደላት ይጻፉ።,መስኡልዞው ዪገልጢዛል ዙርዙርቤ ዘልመለሑ ኻናጊር ሙጥጢንታ፤ ኃላፊውን በዘሐጊር 300 ሐርፊያቹ ኪተቡ፡፡,መስኡልዞው ዪገልጢዛል ዙርዙርቤ ዘልመለሑ ኻናጊር ሙጥጢንታ፤ ኃላፊውን በዘሐጊር 300 ሐርፊያቹ ኪተቡ።,“፡፡” written as “።”
+api.filing.pin,"Choose a PIN of 6 to 64 characters that is not a simple run or repeat, such as 123456 or 111111.",ከ6 እስከ 64 ቁምፊዎች ያሉት፣ እንደ 123456 ወይም 111111 ያለ ቀላል ተከታታይ ወይም ድግግሞሽ ያልሆነ ፒን ይምረጡ።,6ቤ ኢላ 64 ‹‹ቁምፊዎች›› ዛሎ፣ 123456ቤ አዊኑም 111111 ኩት ዚታ ሊሒም ተኽታታይ አዊኑም ዘልቲግራገባ ፒን ሚለሑ፡፡,6ቤ ኢላ 64 «ቁምፊዎች» ዛሎ፣ 123456ቤ አዊኑም 111111 ኩት ዚታ ሊሒም ተኽታታይ አዊኑም ዘልቲግራገባ ፒን ሚለሑ።,“፡፡” written as “።”; ‹‹ ›› written as « »
+api.filing.place,"This woreda, kebele or category is not known. Choose it again from the list.",ይህ ወረዳ፣ ቀበሌ ወይም ምድብ አልታወቀም። ከዝርዝሩ እንደገና ይምረጡ።,ዪ ወረዳ፣ ቀበሌ አዊኑም ሩሙድቲ አልታወቃም፡፡ ዙርዙርዞቤ ሐጂስቤ ሚለሑ፡ ፡,ዪ ወረዳ፣ ቀበሌ አዊኑም ሩሙድቲ አልታወቃም። ዙርዙርዞቤ ሐጂስቤ ሚለሑ።,“፡፡” written as “።”
+api.filing.still_filing,The filing sent with this Idempotency-Key is still being filed. Send it again in a moment: it will be filed only once.,በዚህ Idempotency-Key የተላከው ማመልከቻ አሁንም እየተመዘገበ ነው። ትንሽ ቆይተው እንደገና ይላኩት፤ አንድ ጊዜ ብቻ ይመዘገባል።,ዪ Idempotency-Key ዚትገፈራ አኽኻእዞም መትሴጀልቤ ሐል፡፡ ጢት ቀለሕ ባይቲቤ ሐጂስቤ ጊፈሩ፡፡ አሐድ ጊር ሙጥጢ ተስጂል ዩኹናል፡፡,ዪ Idempotency-Key ዚትገፈራ አኽኻእዞም መትሴጀልቤ ሐል። ጢት ቀለሕ ባይቲቤ ሐጂስቤ ጊፈሩ። አሐድ ጊር ሙጥጢ ተስጂል ዩኹናል።,“፡፡” written as “።”
+api.hotline.ambulance,Ambulance,አምቡላንስ,አምቡላንስ,አምቡላንስ,
+api.hotline.fire,Fire brigade,የእሳት አደጋ መከላከያ,ኢሳት ቂፊኝኛ መትኻተርቲ,ኢሳት ቂፊኝኛ መትኻተርቲ,
+api.hotline.gms,Grievance hotline,የቅሬታ ስልክ መስመር,ዚጋል ዛጥ ሲልኪ መስመር,ዚጋል ዛጥ ሲልኪ መስመር,
+api.hotline.police,Police,ፖሊስ,ፖሊስ,ፖሊስ,
+api.letter.not_found,No letter has this code. Check the code printed on the letter.,በዚህ ኮድ የተሰጠ ደብዳቤ የለም። በደብዳቤው ላይ የታተመውን ኮድ ያረጋግጡ።,ዪ ኮድቤ ዚትሰጣ መጥለሕቲ ኤሉም፡፡ መጥለሕቲዞ ለአይቤ ጠብኢ ዚኻና ኮዱ የቂን ኡሹ፡፡,ዪ ኮድቤ ዚትሰጣ መጥለሕቲ ኤሉም። መጥለሕቲዞ ለአይቤ ጠብኢ ዚኻና ኮዱ የቂን ኡሹ።,“፡፡” written as “።”
+api.message.too_many,You have sent the most messages allowed for one day. Try again tomorrow.,ለአንድ ቀን የተፈቀደውን ከፍተኛ የመልእክት ብዛት ልከዋል። ነገ እንደገና ይሞክሩ።,አሐድ ኤምሌ ሩኽሳ ዚኻና ላቂ ሉኽ ቢዝሓው ገፍራ፡፡ ጊሽ ሐጂስቤ ጌብቱ፡፡,አሐድ ኤምሌ ሩኽሳ ዚኻና ላቂ ሉኽ ቢዝሓው ገፍራ። ጊሽ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”
+api.open_data.not_found,No open-data release covers this month. Choose a month from the list.,ለዚህ ወር የተለቀቀ ክፍት መረጃ የለም። ከዝርዝሩ ውስጥ ወር ይምረጡ።,ዪ ወርሒቤ ዚትገፈራ ኩፉት ማእሉማት ኤሉም፡፡ ዙርዙርዞ ወርሒ ሚለሑ፡,ዪ ወርሒቤ ዚትገፈራ ኩፉት ማእሉማት ኤሉም። ዙርዙርዞ ወርሒ ሚለሑ።,“፡፡” written as “።”; “፡” at the end written as “።”
+api.pages.not_found,This page is not available yet. Choose a page from the list.,ይህ ገጽ ገና አልተዘጋጀም። ከዝርዝሩ ውስጥ ገጽ ይምረጡ።,ዪ ሰፍሓ ዊሊእ ጠብ አላያም፡፡ ዙርዙርዞ ኡስጡቤ ሰፍሓ ሚለሑ፡፡,ዪ ሰፍሓ ዊሊእ ጠብ አላያም። ዙርዙርዞ ኡስጡቤ ሰፍሓ ሚለሑ።,“፡፡” written as “።”
+api.receipt.failed_since_open,"Someone tried a wrong PIN for this receipt since you last opened it. If it was not you, keep your receipt and PIN where no one else can see them.",ይህን ደረሰኝ ለመጨረሻ ጊዜ ከከፈቱት በኋላ አንድ ሰው የተሳሳተ ፒን ሞክሯል። እርስዎ ካልሆኑ፣ ደረሰኝዎን እና ፒንዎን ሌላ ሰው በማያየው ቦታ ያስቀምጡ።,ዪ ተቀበዶቱ ኣኺርታኝ ጊርሌ ኢስከፈቱ ቤሔርሌ አሐድ ኡሱእ ኸጠእ ዚታ ፒን ጌበታ። አኻኹ አልኻኑጊር፣ ተቀበዶትኾዋ ፒንኾው አላይ ኡሱእ ዘይሪኣ አትታይቤ ኡርዱ፡፡,ዪ ተቀበዶቱ ኣኺርታኝ ጊርሌ ኢስከፈቱ ቤሔርሌ አሐድ ኡሱእ ኸጠእ ዚታ ፒን ጌበታ። አኻኹ አልኻኑጊር፣ ተቀበዶትኾዋ ፒንኾው አላይ ኡሱእ ዘይሪኣ አትታይቤ ኡርዱ።,“፡፡” written as “።”
+api.receipt.locked,Too many tries with this receipt. Try again later.,በዚህ ደረሰኝ በጣም ብዙ ሙከራዎች ተደርገዋል። ቆይተው እንደገና ይሞክሩ።,ዪ ተቀበዶትቤ በጂሕ ጊብታናቹ ኻኑ፡፡ ቀለሕ ባይቲቤ ሐጂስቤ ጌብቱ፡፡,ዪ ተቀበዶትቤ በጂሕ ጊብታናቹ ኻኑ። ቀለሕ ባይቲቤ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”
+api.receipt.mistyped,This receipt number is not right. Check each character and try again.,ይህ የደረሰኝ ቁጥር ትክክል አይደለም። እያንዳንዱን ቁምፊ አረጋግጠው እንደገና ይሞክሩ።,ዪ ተቀበዶት ሒልቂ ሰሕ አልታም፡፡ ኢስአሐድዞ ‹‹ቁምፊ››ው የቂን ሞሻቤ ሐጂስቤ ጌብቱ፡፡,ዪ ተቀበዶት ሒልቂ ሰሕ አልታም። ኢስአሐድዞ «ቁምፊ»ው የቂን ሞሻቤ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”; ‹‹ ›› written as « »
+api.receipt.refused,The receipt number or the PIN is not right.,የደረሰኝ ቁጥሩ ወይም ፒኑ ትክክል አይደለም።,ተቀበዶትዞ ሒልቂ አዊኑም ፒንዞ ሰሕ አልታም፡፡,ተቀበዶትዞ ሒልቂ አዊኑም ፒንዞ ሰሕ አልታም።,“፡፡” written as “።”
+api.request.idempotency_reused,This Idempotency-Key was already used for another request. Use a new key for each new request.,ይህ Idempotency-Key ለሌላ ጥያቄ አስቀድሞ ጥቅም ላይ ውሏል። ለእያንዳንዱ አዲስ ጥያቄ አዲስ ቁልፍ ይጠቀሙ።,ዪ Idempotency-Key አላይ ፋይዳሌ ተቅዲምቤ ዋላ፡፡ ኢስአሐድዞ ሐጂስ ሒብሪሌ ሐጂስ መፍቻሕ የትናፋኡ፡፡,ዪ Idempotency-Key አላይ ፋይዳሌ ተቅዲምቤ ዋላ። ኢስአሐድዞ ሐጂስ ሒብሪሌ ሐጂስ መፍቻሕ የትናፋኡ።,“፡፡” written as “።”
+api.request.still_running,The request sent with this Idempotency-Key is still being handled. Send it again in a moment: it will take effect only once.,በዚህ Idempotency-Key የተላከው ጥያቄ አሁንም እየተስተናገደ ነው። ትንሽ ቆይተው እንደገና ይላኩት፤ አንድ ጊዜ ብቻ ይፈጸማል።,ዪ Idempotency-Keyቤ ዚትገፈራ ሒብሪ አኽኻእዞም መትሶራቤ ሐል፡፡ ጢት ቀለሕ ባይቲቤ ሐጂስቤ የግፈሩ፤ አሐድ ጊር ሙጥጢ ዪትሜሐራል፡፡,ዪ Idempotency-Keyቤ ዚትገፈራ ሒብሪ አኽኻእዞም መትሶራቤ ሐል። ጢት ቀለሕ ባይቲቤ ሐጂስቤ የግፈሩ፤ አሐድ ጊር ሙጥጢ ዪትሜሐራል።,“፡፡” written as “።”
+api.sign_in.code,A code is 6 digits.,ኮዱ 6 አሃዞች ነው።,ኮድዞ 6 ሒልቂያች ኢንታ፡፡,ኮድዞ 6 ሒልቂያች ኢንታ።,“፡፡” written as “።”
+api.sign_in.code_ended,This code can no longer be used. Ask for a new code.,ይህን ኮድ ከአሁን በኋላ መጠቀም አይቻልም። አዲስ ኮድ ይጠይቁ።,ዪ ኮዱ አኽኻእ ቤሔር መትናፋእ ዪትፈረኩሜል፡፡ ሐጂስ ኮድ የትሔብሩ፡፡,ዪ ኮዱ አኽኻእ ቤሔር መትናፋእ ዪትፈረኩሜል። ሐጂስ ኮድ የትሔብሩ።,“፡፡” written as “።”
+api.sign_in.fayda_failed,The Fayda sign-in did not finish. Start again.,በፋይዳ መግባቱ አልተጠናቀቀም። እንደገና ይጀምሩ።,ፋይዳቤ መቦኣ አልቲቦረዳም፡፡ ሐጂስቤ ኤግሉ፡፡,ፋይዳቤ መቦኣ አልቲቦረዳም። ሐጂስቤ ኤግሉ።,“፡፡” written as “።”
+api.sign_in.fayda_unavailable,Sign-in with Fayda is not available yet. Sign in with your phone number.,በፋይዳ መግባት ገና አይገኝም። በስልክ ቁጥርዎ ይግቡ።,ፋይዳቤ መቦኣ ዊሊእ ዪትረኸቡሜል ሲልኪ ሒልቂኾቤ ቡኡ፡፡ ።,ፋይዳቤ መቦኣ ዊሊእ ዪትረኸቡሜል ሲልኪ ሒልቂኾቤ ቡኡ።,“፡፡” written as “።”; space before a punctuation mark removed; doubled full stop made one
+api.sign_in.limit,Too many codes were asked for this number. Wait and try again later.,ለዚህ ቁጥር በጣም ብዙ ኮዶች ተጠይቀዋል። ቆይተው እንደገና ይሞክሩ።,ዪ ሒልቂቤ በጂሕ ኮዳች ተሔበሩ፡፡ ቀለሕ ባይቲቤ ሐጂስቤ ጌብቱ፡፡,ዪ ሒልቂቤ በጂሕ ኮዳች ተሔበሩ። ቀለሕ ባይቲቤ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”
+api.sign_in.phone,"Enter an Ethiopian mobile number, starting 09 or 07.",በ09 ወይም በ07 የሚጀምር የኢትዮጵያ የሞባይል ቁጥር ያስገቡ።,09 አዊኑም 07ቤ ዪግሊዛል ኢትዮጵያ ሞባይል ሒልቂው ኤስቡ፡፡,09 አዊኑም 07ቤ ዪግሊዛል ኢትዮጵያ ሞባይል ሒልቂው ኤስቡ።,“፡፡” written as “።”
+api.sign_in.wrong_code,This code is not right. Check it and try again.,ይህ ኮድ ትክክል አይደለም። አረጋግጠው እንደገና ይሞክሩ።,ዪ ኮድ ሰሕ አልታም፡፤ የቂን ሞሻቤ ሐጂስቤ ጌብቱ፡፡,ዪ ኮድ ሰሕ አልታም። የቂን ሞሻቤ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”; “፡፤” written as “።”
+api.sms_off,Text messages are off for now. Try again later.,አጭር መልእክቶች ለጊዜው ተዘግተዋል። ቆይተው እንደገና ይሞክሩ።,,,Not in the delivery
+api.statistics.invalid,These statistics cover 1 to 24 complete months. Choose the months again.,እነዚህ ስታቲስቲክሶች ከ1 እስከ 24 የተጠናቀቁ ወራትን ይሸፍናሉ። ወራቱን እንደገና ይምረጡ።,ሒይያች ስታቲስቲክሳች 1ቤ ኢላ 24 ዚትከመሉ ወርሓቹ ዪጉልባሉ፡፡ ወርሓችዞው ሐጂስቤ ሚለሑ፡፡,ሒይያች ስታቲስቲክሳች 1ቤ ኢላ 24 ዚትከመሉ ወርሓቹ ዪጉልባሉ። ወርሓችዞው ሐጂስቤ ሚለሑ።,“፡፡” written as “።”
+api.statistics.off,The public statistics are not published yet.,የሕዝብ ስታቲስቲክስ ገና አልታተመም።,ዚኡምመት ስታቲስቲክስ ዊሊእ ጠብኢ አልኻናም፡፡,ዚኡምመት ስታቲስቲክስ ዊሊእ ጠብኢ አልኻናም።,“፡፡” written as “።”
+brand.office,President's Office,የፕሬዚዳንት ጽሕፈት ቤት,,,Not in the delivery
+brand.region,Harari People's Regional State,የሐረሪ ሕዝብ ክልላዊ መንግሥት,ሀረሪ ሑስኒ,,"NOT USED: the Amharic changed since the kit (""ሐረሪ ክልል"" is now ""የሐረሪ ሕዝብ ክልላዊ መንግሥት"")"
+brand.system,Public Grievance Portal,የሕዝብ ቅሬታ ማቅረቢያ መድረክ,ዚኡምመት ዚጋል ዪቀርቢባዛል አርረ,ዚኡምመት ዚጋል ዪቀርቢባዛል አርረ,
+calendar.datetime,":date, :time",:date፣ :time,:date፣ :time,:date፣ :time,
+calendar.dual,:primary (:secondary),:primary (:secondary),:primary (:secondary),:primary (:secondary),
+calendar.ethiopian.date,":month :day, :year EC",":month :day, :year ዓ.ም.",":month :day, :year ሚላድ",":month :day, :year ሚላድ",
+calendar.gregorian.date,:day :month :year,:day :month :year,:day :month :year,:day :month :year,
+common.month.ec.1,Meskerem,መስከረም,መስከረም,መስከረም,
+common.month.ec.10,Sene,ሰኔ,ሰኔ,ሰኔ,
+common.month.ec.11,Hamle,ሐምሌ,ሐምሌ,ሐምሌ,
+common.month.ec.12,Nehase,ነሐሴ,ነሐሴ,ነሐሴ,
+common.month.ec.13,Pagume,ጳጉሜን,ጳጉሜ,ጳጉሜ,
+common.month.ec.2,Tikimt,ጥቅምት,ጥቅምት,ጥቅምት,
+common.month.ec.3,Hidar,ኅዳር,ህዳር,ህዳር,
+common.month.ec.4,Tahsas,ታኅሣሥ,ታህሣሥ,ታህሣሥ,
+common.month.ec.5,Tir,ጥር,ጥር,ጥር,
+common.month.ec.6,Yekatit,የካቲት,የካቲት,የካቲት,
+common.month.ec.7,Megabit,መጋቢት,መጋቢት,መጋቢት,
+common.month.ec.8,Miyazya,ሚያዝያ,ሚያዝያ,ሚያዝያ,
+common.month.ec.9,Ginbot,ግንቦት,ግንቦት,ግንቦት,
+common.month.gc.1,Jan,ጃንዩ,ጃንዩ,ጃንዩ,
+common.month.gc.10,Oct,ኦክቶ,ኦክቶ,ኦክቶ,
+common.month.gc.11,Nov,ኖቬም,ኖቬም,ኖቬም,
+common.month.gc.12,Dec,ዲሴም,ዲሴም,ዲሴም,
+common.month.gc.2,Feb,ፌብሩ,ፌብሩ,ፌብሩ,
+common.month.gc.3,Mar,ማርች,ማርች,ማርች,
+common.month.gc.4,Apr,ኤፕሪ,ኤፕሪ,ኤፕሪ,
+common.month.gc.5,May,ሜይ,ሜይ,ሜይ,
+common.month.gc.6,Jun,ጁን,ጁን,ጁን,
+common.month.gc.7,Jul,ጁላይ,ጁላይ,ጁላይ,
+common.month.gc.8,Aug,ኦገስ,ኦገስ,ኦገስ,
+common.month.gc.9,Sep,ሴፕቴ,ሴፕቴ,ሴፕቴ,
+credits.by,Photo: :author,ፎቶ፦ :author,,,Not in the delivery
+credits.changes,"Changed for this site: cropped, made smaller and saved again.",ለዚህ ድረ-ገጽ የተደረጉ ለውጦች፦ ተከርክሟል፣ መጠኑ ተቀንሷል፣ እንደገና ተቀምጧል።,,,Not in the delivery
+credits.drawings,The drawings and icons on this site were made for it.,በዚህ ድረ-ገጽ ላይ ያሉት ሥዕሎችና ምልክቶች ለዚሁ ድረ-ገጽ የተሠሩ ናቸው።,,,Not in the delivery
+credits.lead,The photographs of Harar on this site were taken by photographers who share their work under a free licence. We thank them.,በዚህ ድረ-ገጽ ላይ ያሉት የሐረር ፎቶዎች ሥራቸውን በነፃ ፈቃድ በሚያጋሩ ፎቶ አንሺዎች የተነሱ ናቸው። እናመሰግናቸዋለን።,,,Not in the delivery
+credits.licence,Licence:,ፈቃድ፦,,,Not in the delivery
+credits.outside,The licence and Wikimedia Commons links lead to other websites.,የፈቃዱና የዊኪሚዲያ ኮመንስ ማስፈንጠሪያዎች ወደ ሌሎች ድረ-ገጾች ይወስዳሉ።,,,Not in the delivery
+credits.source,The original on Wikimedia Commons,ዋናው ፎቶ በዊኪሚዲያ ኮመንስ ላይ,,,Not in the delivery
+credits.title,Photo credits,የፎቶዎች ምንጭ,,,Not in the delivery
+desk_display.enrol.code,Set-up code,የማዘጋጃ ኮድ,ዚጠብቲ ጋር ኮድ,ዚጠብቲ ጋር ኮድ,
+desk_display.enrol.failed,That code did not work. Ask for a new code.,ኮዱ አልሰራም። አዲስ ኮድ ይጠይቁ።,ኮድዞ ዪደልጉሜል፡፤ ሐጂስ ኮድ አትሔበሩ፡፡,ኮድዞ ዪደልጉሜል። ሐጂስ ኮድ አትሔበሩ።,“፡፡” written as “።”; “፡፤” written as “።”
+desk_display.enrol.intro,This screen is not set up yet. An administrator gives you a one-time code. Type it here.,ይህ ስክሪን ገና አልተዘጋጀም። አስተዳዳሪው የአንድ ጊዜ ኮድ ይሰጥዎታል። እዚህ ያስገቡት።,ዪ ስክሪን ዊሊእ ጠብ አላያም፡፡ አትሒዳድሪዞ አሐድ ጊር ዛጥ ኮድ ዪስጠኾሖል‹፡፡ ኢድዴቤ ኤስቡ፡፡,ዪ ስክሪን ዊሊእ ጠብ አላያም። አትሒዳድሪዞ አሐድ ጊር ዛጥ ኮድ ዪስጠኾሖል። ኢድዴቤ ኤስቡ።,“፡፡” written as “።”; a stray “‹” removed
+desk_display.enrol.submit,Set up this screen,ይህን ስክሪን አዘጋጅ,ዪ ስክሪኑ ጠብ ኣኝ,ዪ ስክሪኑ ጠብ ኣኝ,
+desk_display.failed,The receipt could not be shown. Tell the person at the desk.,ደረሰኙን ማሳየት አልተቻለም። በዴስኩ ላለው ሰው ይንገሩ።,ተቀበዶትዞው መሔጃ አልቲፈረካም፡፡ ዴስኪዞቤ ዛል ኡሱእሌ ኤምዱ፡፡,ተቀበዶትዞው መሔጃ አልቲፈረካም። ዴስኪዞቤ ዛል ኡሱእሌ ኤምዱ።,“፡፡” written as “።”
+desk_display.lost,This screen is no longer set up. Ask an administrator for a new code.,ይህ ስክሪን ከእንግዲህ አልተዘጋጀም። ከአስተዳዳሪው አዲስ ኮድ ይጠይቁ።,ዪ ስክሪን ኢላ አኽኻእ ጠብ አላያም፡፡ አትሒዳድሪዞው ሐጂስ ኮድ አትሔብሩ፡፡,ዪ ስክሪን ኢላ አኽኻእ ጠብ አላያም። አትሒዳድሪዞው ሐጂስ ኮድ አትሔብሩ።,“፡፡” written as “።”
+desk_display.name,This screen: :name,ይህ ስክሪን፦ :name,ዪ ስክሪን፦ :name,ዪ ስክሪን፦ :name,
+desk_display.ready,Ready. Your receipt will show here.,ዝግጁ ነው። ደረሰኝዎ እዚህ ይታያል።,ጠይያር ኢንታ። ተቀበዶትኾ ኢድዴቤ ዪትሪኣል፡፡,ጠይያር ኢንታ። ተቀበዶትኾ ኢድዴቤ ዪትሪኣል።,“፡፡” written as “።”
+desk_display.receipt.clears,It clears by itself in 3 minutes.,በ3 ደቂቃ ውስጥ በራሱ ይጠፋል።,3 ደቂቃ ኡስጡቤ ሩሕዞሌ ወለም ዪላል፡፡,3 ደቂቃ ኡስጡቤ ሩሕዞሌ ወለም ዪላል።,“፡፡” written as “።”
+desk_display.receipt.done,I have it,ወስጃለሁ,ነሰእኹ,ነሰእኹ,
+desk_display.receipt.heading,Your receipt,የእርስዎ ደረሰኝ,አኻኹ ዛጥ ተቀበዶት,አኻኹ ዛጥ ተቀበዶት,
+desk_display.receipt.intro,"Write it down or take a photo of it now. With your PIN, it opens your complaint. It is shown only once.",አሁኑኑ ይጻፉት ወይም ፎቶ ያንሱት። ከፒንዎ ጋር ቅሬታዎን ይከፍታል። የሚታየው አንድ ጊዜ ብቻ ነው።,አኽኻእዞ ከተቡ አዊኑም ሱራ ሐፍ ኡሹ፡፡ ፒንኾ በሕ ዚጋልኾው ዪከፍታሉ፡፡ ዪትሪኣዛል አሐድ ጊር ሙጥጢንታ፡፡,አኽኻእዞ ከተቡ አዊኑም ሱራ ሐፍ ኡሹ። ፒንኾ በሕ ዚጋልኾው ዪከፍታሉ። ዪትሪኣዛል አሐድ ጊር ሙጥጢንታ።,“፡፡” written as “።”
+desk_display.title,Citizen display,የዜጎች ማሳያ,ዚመደኒያች ሞረእቲ,ዚመደኒያች ሞረእቲ,
+desk_display.unsupported,This browser cannot keep a key safely. Use the kiosk browser.,ይህ አሳሽ ቁልፉን በደህንነት ማስቀመጥ አይችልም። የኪዮስክ አሳሹን ይጠቀሙ።,ዪ ዪፋጭዛል መፍቻሑ አማንነትቤ ሞረድ ዪትፈረኩሜል ኪዮስክ ዪፋጭዛሉ ተናፋኡ፡፡,ዪ ዪፋጭዛል መፍቻሑ አማንነትቤ ሞረድ ዪትፈረኩሜል ኪዮስክ ዪፋጭዛሉ ተናፋኡ።,“፡፡” written as “።”
+emergency.eyebrow,Help now,አስቸኳይ እርዳታ,አትባልሊ ጊርጋራ።,አትባልሊ ጊርጋራ,"full stop at the end removed, as the Amharic has none"
+emergency.lead,"If someone is in danger, call now.",አንድ ሰው አደጋ ላይ ከሆነ አሁኑኑ ይደውሉ።,አሐድ ኡሱእ ቂፊኝኛ ለአይቤ ኻናጊር አኽኻእዞ ሲልኪ ኡሹ፡፡,አሐድ ኡሱእ ቂፊኝኛ ለአይቤ ኻናጊር አኽኻእዞ ሲልኪ ኡሹ።,“፡፡” written as “።”
+emergency.none,The numbers cannot be shown right now.,ቁጥሮቹ አሁን ሊታዩ አይችሉም።,ሒልቂያችዞ አኽኻእ ዪትሪኡሌ ዪፈርኩሜሉ፡፡,ሒልቂያችዞ አኽኻእ ዪትሪኡሌ ዪፈርኩሜሉ።,“፡፡” written as “።”
+emergency.other,Not an emergency?,አስቸኳይ ጉዳይ አይደለም?,አትባልሊ ሓጃ አልታም?,አትባልሊ ሓጃ አልታም?,
+emergency.title,Emergency and hotline numbers,የአደጋ ጊዜ እና የስልክ መስመሮች,ዚቂፊኝኛ ወቅቲ ዋ ሲልኪ መስመራች,ዚቂፊኝኛ ወቅቲ ዋ ሲልኪ መስመራች,
+emergency.unconfirmed,Not yet confirmed,ገና አልተረጋገጠም,ዊሊእ የቂን አልኻናም,ዊሊእ የቂን አልኻናም,
+file.choice.corruption,Corruption or a request for a bribe,ሙስና ወይም ጉቦ መጠየቅ,ፈሳድ አዊኑም ጉቦ መትሔበር,ፈሳድ አዊኑም ጉቦ መትሔበር,
+file.choice.corruption.also,Or go to the anti-corruption commission yourself,ወይም ራስዎ ወደ ፀረ ሙስና ኮሚሽን ይሂዱ,አዊኑም ሩሕኾቤ ኪም ዲድዲ ፈሳድ ሌጡ፡፡,አዊኑም ሩሕኾቤ ኪም ዲድዲ ፈሳድ ሌጡ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+file.choice.corruption.text,You can file it here. We may pass it to the anti-corruption commission.,እዚህ ማቅረብ ይችላሉ። ወደ ፀረ ሙስና ኮሚሽን ልናስተላልፈው እንችላለን።,ኢድዴቤ መቅረብ ዪትፈረካል፡፡ ኪም ዲድዲ ፈሳድ ኮሚሽን ሑሉፍ ሞሻሌ ኒፈርካና፡፡,ኢድዴቤ መቅረብ ዪትፈረካል። ኪም ዲድዲ ፈሳድ ኮሚሽን ሑሉፍ ሞሻሌ ኒፈርካና።,“፡፡” written as “።”
+file.choice.court,A matter already in court,አስቀድሞ በፍርድ ቤት ያለ ጉዳይ,ተቅዲምቤ ፈርዲ ጋርቤ ዛል ሓጃ,ተቅዲምቤ ፈርዲ ጋርቤ ዛል ሓጃ,
+file.choice.court.text,We cannot change a court's work. We will show you where to go.,የፍርድ ቤትን ሥራ መቀየር አንችልም። የት መሄድ እንዳለብዎ እናሳይዎታለን።,ፊርዲ ዲላጋው መናወጥ ኒፈርኩሜና፡፡ ኣይዴ መሌጣ ሐልበኹ ዪልዛሉ ናራኾሖና፡ ፡,ፊርዲ ዲላጋው መናወጥ ኒፈርኩሜና። ኣይዴ መሌጣ ሐልበኹ ዪልዛሉ ናራኾሖና።,“፡፡” written as “።”
+file.choice.danger,Someone is in danger now,አሁን አንድ ሰው አደጋ ላይ ነው,አኽኻእ አሐድ ኡሱእ ቂፊኝኛ ለአይቤ ሐል,አኽኻእ አሐድ ኡሱእ ቂፊኝኛ ለአይቤ ሐል,
+file.choice.danger.text,Call the emergency services first.,በመጀመሪያ የአደጋ ጊዜ አገልግሎት ይደውሉ።,ዚሜገልታኝ ዚቂፊኝና ወቅቲ ኢባሮትሌ ሲልኪ ኡሹ፡፡,ዚሜገልታኝ ዚቂፊኝና ወቅቲ ኢባሮትሌ ሲልኪ ኡሹ።,“፡፡” written as “።”
+file.choice.federal,A federal office,የፌዴራል ተቋም,ዚፌዴራል ታእሰሲ,ዚፌዴራል ታእሰሲ,
+file.choice.federal.text,We will show you the Ethiopian Institution of the Ombudsman.,የኢትዮጵያ እንባ ጠባቂ ተቋምን እናሳይዎታለን።,ዚኢትዮጵያ ኢቢእ ቄርሒ ታእሲሱ ናራኾሖና፡፡,ዚኢትዮጵያ ኢቢእ ቄርሒ ታእሲሱ ናራኾሖና።,“፡፡” written as “።”
+file.choice.office,"A regional, zone or woreda public office",የክልል፣ የዞን ወይም የወረዳ የመንግሥት ተቋም,ዚሑስኒ፣ ዞን አዊኑም ዚወረዳ ዚሑኩማ ታእሲስ,ዚሑስኒ፣ ዞን አዊኑም ዚወረዳ ዚሑኩማ ታእሲስ,
+file.choice.office.text,"Delay, refusal, unfair treatment or misconduct by staff. You can file it here.",መዘግየት፣ መከልከል፣ ኢፍትሐዊ አያያዝ ወይም የሠራተኛ ሥነ ምግባር ጉድለት። እዚህ ማቅረብ ይችላሉ።,ኪሌሔር መቅራ፣ መትኻተር፣ ዘልአድሊ ሊሓዶት አዊኑም ዚደልላጊ ሲና- አኽላቅ ቂብላን፡፡ ኢድዴቤ መቅረብ ዪፈርካሉ፡፡,ኪሌሔር መቅራ፣ መትኻተር፣ ዘልአድሊ ሊሓዶት አዊኑም ዚደልላጊ ሲና-አኽላቅ ቂብላን። ኢድዴቤ መቅረብ ዪፈርካሉ።,“፡፡” written as “።”; space after the hyphen removed
+file.choice.rights,A violation of human rights,የሰብዓዊ መብት ጥሰት,ኢንሳኒያ ሑቁቁ መዳረእ,ኢንሳኒያ ሑቁቁ መዳረእ,
+file.choice.rights.text,We will show you the human rights commission.,የሰብዓዊ መብቶች ኮሚሽንን እናሳይዎታለን።,ኢንሳኒያ ሑቁቃች ኮሚሽኑ ናራኾሖና፡፡,ኢንሳኒያ ሑቁቃች ኮሚሽኑ ናራኾሖና።,“፡፡” written as “።”
+file.choice.unsure,"Something else, or I am not sure",ሌላ ነገር፣ ወይም እርግጠኛ አይደለሁም,አላይ ሺኢ፣ አዊኑም የቂን አልተኙም፡፡,አላይ ሺኢ፣ አዊኑም የቂን አልተኙም,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+file.choice.unsure.text,"See every body that handles complaints, and what each one does.",ቅሬታዎችን የሚያስተናግዱ አካላትን ሁሉ እና እያንዳንዳቸው የሚሠሩትን ይመልከቱ።,ዚጋላቹ የሱርዛሉ ቃማች ኩልሉዋ ኢስአሐድዚዩ ዪደልጎዛሉ ሔጁ፡፡,ዚጋላቹ የሱርዛሉ ቃማች ኩልሉዋ ኢስአሐድዚዩ ዪደልጎዛሉ ሔጁ።,“፡፡” written as “።”
+file.danger,Is someone in danger now? Do not wait for this site.,አሁን አንድ ሰው አደጋ ላይ ነው? ይህን ገጽ አይጠብቁ።,አኽኻእ አሐድ ኡሱእ ቂፊኝኛ ለአይቤንታ? ዪ ሰፍሓው አቴብቁ፡፡,አኽኻእ አሐድ ኡሱእ ቂፊኝኛ ለአይቤንታ? ዪ ሰፍሓው አቴብቁ።,“፡፡” written as “።”
+file.eyebrow,Before you start,ከመጀመርዎ በፊት,ሜገልኾ ቤቀድሌ,ሜገልኾ ቤቀድሌ,
+file.here,You can file here,እዚህ ማቅረብ ይችላሉ,ኢድዴቤ መቅረብ ዪፈርካሉ,ኢድዴቤ መቅረብ ዪፈርካሉ,
+file.lead,Choose what best describes your problem. We will show you where to take it.,ችግርዎን በተሻለ የሚገልጸውን ይምረጡ። ወዴት እንደሚወስዱት እናሳይዎታለን።,ጪንቂኾው ዚጦኛ ኹንቲቤ ዪገልጢዛሉ ሚለሑ፡፡ ኣይ ተስታኹ ዪልዛሉ ናራኾሖና፡፡,ጪንቂኾው ዚጦኛ ኹንቲቤ ዪገልጢዛሉ ሚለሑ። ኣይ ተስታኹ ዪልዛሉ ናራኾሖና።,“፡፡” written as “።”
+file.title,Is this the right place?,ትክክለኛው ቦታ ነው?,ሰሕ አትታይ ኢንታ?,ሰሕ አትታይ ኢንታ?,
+file.ways.hotline,Call the grievance hotline:,የቅሬታ የስልክ መስመሩን ይደውሉ፦,ዚጋል ሲልኪ መስመሩ ሲልኪ ኡሹ፦,ዚጋል ሲልኪ መስመሩ ሲልኪ ኡሹ፦,
+file.ways.hotline_none,The grievance hotline cannot be shown right now.,የቅሬታ የስልክ መስመሩ አሁን ሊታይ አይችልም።,ዚጋል ሲልኪ መስመር አኽኻእ ዪትሪኢሌ ዪፈርኩሜል፡፡,ዚጋል ሲልኪ መስመር አኽኻእ ዪትሪኢሌ ዪፈርኩሜል።,“፡፡” written as “።”
+file.ways.lead,"You can file on this site now, or in one of the other ways below.",አሁን በዚህ ገጽ ላይ ወይም ከታች ካሉት ሌሎች መንገዶች በአንዱ ማቅረብ ይችላሉ።,አኽኻእ ዪ ሰፍሓ ለአይቤ አዊኑም ተሐይቤ ዛሉ አላይ ኡጋችቤ አሐድዞቤ መቅረብ ዪፈርካሉ፡፡,አኽኻእ ዪ ሰፍሓ ለአይቤ አዊኑም ተሐይቤ ዛሉ አላይ ኡጋችቤ አሐድዞቤ መቅረብ ዪፈርካሉ።,“፡፡” written as “።”
+file.ways.numbers,See the hotline numbers,የስልክ መስመሮቹን ይመልከቱ,ሲልኪ መስመራቹ ሔጁ፡፡,ሲልኪ መስመራቹ ሔጁ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+file.ways.online,File on this site,በዚህ ገጽ ያቅርቡ,ዪ ሰፍሓው አቅሪቡ,ዪ ሰፍሓው አቅሪቡ,
+file.ways.online_text,Write what happened and get your receipt at once. You can stay anonymous.,የሆነውን ይጻፉና ደረሰኝዎን ወዲያውኑ ያግኙ። ማንነትዎን ሳይገልጹ ማቅረብ ይችላሉ።,ዚኻናው የክተቡማ ተቀበዶትዞው ወቅተንዞ አግኙ፡፡ ማንነትኾው ዘልገለጥኹቤ መቅረብ ቲፈርካኹ፡፡,ዚኻናው የክተቡማ ተቀበዶትዞው ወቅተንዞ አግኙ። ማንነትኾው ዘልገለጥኹቤ መቅረብ ቲፈርካኹ።,“፡፡” written as “።”
+file.ways.paper,"Print the paper form, fill it in and hand it in at a kebele or woreda office.",የወረቀት ቅጹን አትመው፣ ሞልተው ለቀበሌ ወይም ለወረዳ ጽሕፈት ቤት ያስረክቡ።,ወረቃ ፎርሚው ጠብኢ ሞሻቤ፣ መምለእቤ ቀበሌ አዊኑም ወረዳ መክተባ ጋርሌ አቅቢዱ፡፡,ወረቃ ፎርሚው ጠብኢ ሞሻቤ፣ መምለእቤ ቀበሌ አዊኑም ወረዳ መክተባ ጋርሌ አቅቢዱ።,“፡፡” written as “።”
+file.ways.paper_link,The paper form (PDF),የወረቀት ቅጹ (PDF),ዚወረቃ ፎርሚ (PDF),ዚወረቃ ፎርሚ (PDF),
+file.ways.receipt,"Each way gives you a receipt code and PIN, so you can follow your grievance on this site.",እያንዳንዱ መንገድ የደረሰኝ ኮድ እና ፒን ይሰጥዎታል፤ ቅሬታዎን በዚህ ገጽ ላይ መከታተል ይችላሉ።,ኢስአሐድዞ ኡጋ ዚተቀበዶት ኮድ ዋ ፒን ዪትሰጠኾሖል፤ ዚጋልኾው ዪ ሰፍሓ ለአይቤ መትኺታተል ዪፈርካሉ፡፡,ኢስአሐድዞ ኡጋ ዚተቀበዶት ኮድ ዋ ፒን ዪትሰጠኾሖል፤ ዚጋልኾው ዪ ሰፍሓ ለአይቤ መትኺታተል ዪፈርካሉ።,“፡፡” written as “።”
+file.ways.title,How to file now,አሁን እንዴት ማቅረብ እንደሚቻል,አኽኻእ ሙንኩትቤ መቅረብ ዪትፈረክዛል መኽናዞው,አኽኻእ ሙንኩትቤ መቅረብ ዪትፈረክዛል መኽናዞው,
+file.ways.walk_in,"Go to a walk-in desk, where staff help you file:",ሠራተኞች እንዲያቀርቡ ወደሚረዱበት የአካል ማቅረቢያ ዴስክ ይሂዱ፦,ደልላጊያች የቀርቡኩት ኪም ጊርጋራ ዩኹንቦዛል ቃምሌ የቀርቡቦዛል ዴስክ ሌጡ፦,ደልላጊያች የቀርቡኩት ኪም ጊርጋራ ዩኹንቦዛል ቃምሌ የቀርቡቦዛል ዴስክ ሌጡ፦,
+filing.back,Back,ተመለስ,ጊረብጊ,ጊረብጊ,
+filing.back_to_ways,Other ways to file,ሌሎች የማቅረቢያ መንገዶች,አላይ የቀርቡቦዛል ኡጋች,አላይ የቀርቡቦዛል ኡጋች,
+filing.copy.already,A copy of this receipt was already asked for. Only one copy is sent.,የዚህ ደረሰኝ ቅጂ ቀደም ብሎ ተጠይቋል። የሚላከው አንድ ቅጂ ብቻ ነው።,ዪ ተቀበዶት ሚቅዳሕ ተቅዲምቤ ተሔበራ፡፡ ዪትገፈርዛል አሐድ ፎርሚ ሙጥጢንታ፡፡,ዪ ተቀበዶት ሚቅዳሕ ተቅዲምቤ ተሔበራ። ዪትገፈርዛል አሐድ ፎርሚ ሙጥጢንታ።,“፡፡” written as “።”
+filing.copy.channel,Send it by,የሚላክበት መንገድ,ዪትገፈርባዛል ኡጋ,ዪትገፈርባዛል ኡጋ,
+filing.copy.channel_needed,Choose SMS or email.,አጭር መልእክት ወይም ኢሜይል ይምረጡ።,ሐጪር ሉኽ አዊኑም ኢሜይል ሚለሑ።,ሐጪር ሉኽ አዊኑም ኢሜይል ሚለሑ።,
+filing.copy.contact_email,This is not an email address we can send to. Check it and try again.,ይህ ልንልክበት የምንችል የኢሜይል አድራሻ አይደለም። ያረጋግጡና እንደገና ይሞክሩ።,ዪው መግፈር ኒፈርካዛና ኢሜይል ሚውዳቅቤ አልታም። የቂን ሞሻቤ ሐጂስቤ ጌብቱ፡፡,ዪው መግፈር ኒፈርካዛና ኢሜይል ሚውዳቅቤ አልታም። የቂን ሞሻቤ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”
+filing.copy.contact_needed,Write the phone number or the email address.,ስልክ ቁጥሩን ወይም የኢሜይል አድራሻውን ይጻፉ።,ሲልኪ ሒልቂዞው አዊኑም ኢሜይል ሚቅዳቅዞው ኪተቡ።,ሲልኪ ሒልቂዞው አዊኑም ኢሜይል ሚቅዳቅዞው ኪተቡ።,
+filing.copy.contact_sms,"This is not a phone number we can send an SMS to. Write an Ethiopian mobile number, like 0911 234 567.",ይህ አጭር መልእክት ልንልክበት የምንችል ስልክ ቁጥር አይደለም። እንደ 0911 234 567 ያለ የኢትዮጵያ ሞባይል ቁጥር ይጻፉ።,ዪ ሐጪር ሉኹ መግፈር ኒፈርኪባዛና ሲልኪ ሒልቂ አልታም፡፡ 0911 234 567 ኩት ዚታ ኢትዮጵያ ሞባይል ሒልቂው ኪተቡ፡፡,ዪ ሐጪር ሉኹ መግፈር ኒፈርኪባዛና ሲልኪ ሒልቂ አልታም። 0911 234 567 ኩት ዚታ ኢትዮጵያ ሞባይል ሒልቂው ኪተቡ።,“፡፡” written as “።”
+filing.copy.not_now,"A copy cannot be sent for this grievance now. Save the code here, or download the receipt.",ለዚህ ቅሬታ አሁን ቅጂ መላክ አይቻልም። ኮዱን እዚህ ያስቀምጡ፣ ወይም ደረሰኙን ያውርዱ።,ዪ ዚጋልሌ አኽኻእ ሚቅዳሕ መግፈር ዪትፈረኩሜል፡፡ ኮድዞው ኢድዴቤ ኡርዱ፤አዊኑም ተቀበዶትዞው ኡርዱ፡፡,ዪ ዚጋልሌ አኽኻእ ሚቅዳሕ መግፈር ዪትፈረኩሜል። ኮድዞው ኢድዴቤ ኡርዱ፤ አዊኑም ተቀበዶትዞው ኡርዱ።,“፡፡” written as “።”; space put after a punctuation mark
+filing.copy.send,Send me a copy,ቅጂ ላኩልኝ,ሚቅዳሕ ጊፈርሉኝ,ሚቅዳሕ ጊፈርሉኝ,
+filing.copy.sent.email,"We will send one copy of the receipt code by email in the next few minutes. Save the code here as well, in case the message does not arrive.",የደረሰኙን ኮድ አንድ ቅጂ በሚቀጥሉት ጥቂት ደቂቃዎች ውስጥ በኢሜይል እንልካለን። መልእክቱ ባይደርስ እንኳ ኮዱን እዚህም ያስቀምጡ።,ተቀበዶትዞ ኮድ አሐድ ሚቅዳሕ ዪትኼተልዛሉ ጢት ደቂቃች ኡስጡቤ ኢሜይልቤ ኒገፍራና፡፡ ሉኽዞ አልቦረዳጊርዞ ኮድዞው ኢድዴቤ ኡርዱ፡፡ ።,ተቀበዶትዞ ኮድ አሐድ ሚቅዳሕ ዪትኼተልዛሉ ጢት ደቂቃች ኡስጡቤ ኢሜይልቤ ኒገፍራና። ሉኽዞ አልቦረዳጊርዞ ኮድዞው ኢድዴቤ ኡርዱ።,“፡፡” written as “።”; space before a punctuation mark removed; doubled full stop made one
+filing.copy.sent.sms,"We will send one copy of the receipt code by SMS in the next few minutes. Save the code here as well, in case the message does not arrive.",የደረሰኙን ኮድ አንድ ቅጂ በሚቀጥሉት ጥቂት ደቂቃዎች ውስጥ በአጭር መልእክት እንልካለን። መልእክቱ ባይደርስ እንኳ ኮዱን እዚህም ያስቀምጡ።,ተቀበዶትዞ ኮድ አሐድ ሚቅዳሕ ዪትኼተልዛሉ ጢት ደቂቃች ኡስጡቤ ኢሜይልቤ ኒገፍራና፡፡ ሉኽዞ አልቦረዳጊሩም ኮድዞው ኢድዴቤ ኡርዱ፡፡ ።,ተቀበዶትዞ ኮድ አሐድ ሚቅዳሕ ዪትኼተልዛሉ ጢት ደቂቃች ኡስጡቤ ኢሜይልቤ ኒገፍራና። ሉኽዞ አልቦረዳጊሩም ኮድዞው ኢድዴቤ ኡርዱ።,“፡፡” written as “።”; space before a punctuation mark removed; doubled full stop made one
+filing.copy.text,"We can send this receipt code once to a phone number or email address you give here. The address is kept sealed only until the copy is sent, then it is wiped.",ይህን የደረሰኝ ኮድ እዚህ ወደሚሰጡት ስልክ ቁጥር ወይም ኢሜይል አድራሻ አንድ ጊዜ መላክ እንችላለን። አድራሻው ቅጂው እስኪላክ ድረስ ብቻ ታሽጎ ይቀመጣል፤ ከዚያ ይጠፋል።,ዪ ተቀበዶት ኮድ ኢድዴቤ ዪትሰጥዛል ሲልኪ ሒልቂ አዊኑም ኢሜይል ሚውዳቅቤ አሐድ ጊር መግፈር ኒፈርካና፡፡ ሚውዳቅዞ ሚቅዳሕዞ ኢላ ዪትገፈር ቄስሲ ሙጥጢ ዪትቆፈሊማ ዪትጌባል፤ አዝዞ ቤሔርሌ ዪትጠመሳል፡፡,ዪ ተቀበዶት ኮድ ኢድዴቤ ዪትሰጥዛል ሲልኪ ሒልቂ አዊኑም ኢሜይል ሚውዳቅቤ አሐድ ጊር መግፈር ኒፈርካና። ሚውዳቅዞ ሚቅዳሕዞ ኢላ ዪትገፈር ቄስሲ ሙጥጢ ዪትቆፈሊማ ዪትጌባል፤ አዝዞ ቤሔርሌ ዪትጠመሳል።,“፡፡” written as “።”
+filing.copy.title,Get a copy by SMS or email,ቅጂ በአጭር መልእክት ወይም በኢሜይል ያግኙ,ሚቅዳሕ ሐጪር ሉኽቤ አዊኑም ኢሜይልቤ አግኙ,ሚቅዳሕ ሐጪር ሉኽቤ አዊኑም ኢሜይልቤ አግኙ,
+filing.copy.warn,"Anyone who can read that phone's messages or that email can find your receipt code there. Choose an address only you use, or skip this.",የዚያን ስልክ መልእክቶች ወይም የዚያን ኢሜይል ማንበብ የሚችል ማንኛውም ሰው የደረሰኝ ኮድዎን እዚያ ሊያገኘው ይችላል። እርስዎ ብቻ የሚጠቀሙበትን አድራሻ ይምረጡ፣ ወይም ይህን ይዝለሉት።,አዝዞ ሲልኪ ሉኻቹ አዊኑም አዝዞ ኢሜይሊው መቅረእ ዪፈርኪዛል አይዪ ኡሱኡም ተቀበዶት ኮድኾው አዝዞደቤ መግኛሌ ዪፈርካል፡፡ አኽኹ ሙጥጢ ቲትናፋእቦዛኹ ሚውዳቁ ሚለሑ፤ አዊኑም ዚዘለሎ፡፡,አዝዞ ሲልኪ ሉኻቹ አዊኑም አዝዞ ኢሜይሊው መቅረእ ዪፈርኪዛል አይዪ ኡሱኡም ተቀበዶት ኮድኾው አዝዞደቤ መግኛሌ ዪፈርካል። አኽኹ ሙጥጢ ቲትናፋእቦዛኹ ሚውዳቁ ሚለሑ፤ አዊኑም ዚዘለሎ።,“፡፡” written as “።”
+filing.how.contact,Phone number or email address,ስልክ ቁጥር ወይም ኢሜይል አድራሻ,ሲልኪ ሒልቂ አዊኑም ኢሜይል ሚውዳቅ,ሲልኪ ሒልቂ አዊኑም ኢሜይል ሚውዳቅ,
+filing.how.contact.email,Email,ኢሜይል,ኢሜይል,ኢሜይል,
+filing.how.contact.sms,Phone (SMS),ስልክ (አጭር መልእክት),ሲልኪ (ሐጪር ሉኽ),ሲልኪ (ሐጪር ሉኽ),
+filing.how.contact_channel,A copy of the receipt (optional),የደረሰኙ ቅጂ (አማራጭ),ተቀበዶትዞ ሚቅዳሕ (መትማለሕቲ),ተቀበዶትዞ ሚቅዳሕ (መትማለሕቲ),
+filing.how.contact_hint,We can send the receipt code to a phone or an email address. Leave the box below empty if you do not want a copy.,የደረሰኙን ኮድ ወደ ስልክ ወይም ኢሜይል አድራሻ መላክ እንችላለን። ቅጂ ካልፈለጉ ከታች ያለውን ሳጥን ባዶ ይተዉት።,ተቀበዶትዞ ኮዱ ኪም ሲልኪ ኢሜይል ሚውዳቅ መግፈር ኒፈርካና፡፡ ሚቅዳሕ አልኸሹጊር ሰንዱቅዞው ቆፍዞ ሒደጉ፡፡,ተቀበዶትዞ ኮዱ ኪም ሲልኪ ኢሜይል ሚውዳቅ መግፈር ኒፈርካና። ሚቅዳሕ አልኸሹጊር ሰንዱቅዞው ቆፍዞ ሒደጉ።,“፡፡” written as “።”
+filing.how.details,For a confidential grievance,ለምስጢራዊ ቅሬታ,ሲርሪ ዚታ ዚጋልሌ,ሲርሪ ዚታ ዚጋልሌ,
+filing.how.details_hint,Fill these in only if you chose confidential. They are sealed with the grievance.,እነዚህን የሚሞሉት በምስጢር ከመረጡ ብቻ ነው። ከቅሬታው ጋር ታሽገው ይቀመጣሉ።,ሒይያች ዪትመለኦዛል ሲርሪቤ ዚመለሑሳ ሙጥጢንታ፡፡ ዚጋልዞ በሕ ዪትቆፈሉማ ዪትጌባሉ፡፡,ሒይያች ዪትመለኦዛል ሲርሪቤ ዚመለሑሳ ሙጥጢንታ። ዚጋልዞ በሕ ዪትቆፈሉማ ዪትጌባሉ።,“፡፡” written as “።”
+filing.how.lead,"Choose what the office may know about you. You can add your name later, but you cannot take it back once given.",ቢሮው ስለ እርስዎ ምን ሊያውቅ እንደሚችል ይምረጡ። ስምዎን በኋላ ማከል ይችላሉ፤ አንዴ ከሰጡ ግን መመለስ አይችሉም።,ቢሮዞ አኻኹ ዛጡ ሚን ሞቃ ዪፈርካል ዪልዛሉ ሚለሑ፡፡ ሱምኾው አተሓሪ መድበል ቲፈርካኹ፡፡ አሐድ ጊር ሰጡጊር መርገገብ ዪፈርኩሜሉ፡፡,ቢሮዞ አኻኹ ዛጡ ሚን ሞቃ ዪፈርካል ዪልዛሉ ሚለሑ። ሱምኾው አተሓሪ መድበል ቲፈርካኹ። አሐድ ጊር ሰጡጊር መርገገብ ዪፈርኩሜሉ።,“፡፡” written as “።”
+filing.how.mode,How you file,እንዴት እንደሚያቀርቡ,ሙንኩትቤ የቀርባሉ,ሙንኩትቤ የቀርባሉ,
+filing.how.mode.anonymous,Anonymous,ማንነትን ሳይገልጹ,ማንነቱ ዘልገለጡቤ,ማንነቱ ዘልገለጡቤ,
+filing.how.mode.anonymous.text,"No one learns who you are. You follow your grievance with the receipt code and PIN only, so keep them safe.",ማንም ማንነትዎን አያውቅም። ቅሬታዎን የሚከታተሉት በደረሰኝ ኮዱና በፒኑ ብቻ ስለሆነ በጥንቃቄ ያስቀምጧቸው።,አሐድ ኡሱኡም ማንነትኾው ዩቁሜል፡፡ ዚጋልኾው ቲትኺታተሎዛኹ ተቀበዶት ኮድዋ ፒንዞ ሙጥጢቤ መኽናዞቤ አማንቤ ኡርዱዩ፡፡,አሐድ ኡሱኡም ማንነትኾው ዩቁሜል። ዚጋልኾው ቲትኺታተሎዛኹ ተቀበዶት ኮድዋ ፒንዞ ሙጥጢቤ መኽናዞቤ አማንቤ ኡርዱዩ።,“፡፡” written as “።”
+filing.how.mode.confidential,Confidential,በምስጢር,ሲርሪቤ,ሲርሪቤ,
+filing.how.mode.confidential.text,"You give your name, but it is sealed. Officers work on the grievance without seeing it; it is opened only with two approvals and a recorded reason.",ስምዎን ይሰጣሉ፤ ግን ታሽጎ ይቀመጣል። ኃላፊዎች ስምዎን ሳያዩ ቅሬታውን ያስተናግዳሉ፤ የሚከፈተው በሁለት ፈቃድና በተመዘገበ ምክንያት ብቻ ነው።,ሱምኾው ዪስጣሉ ላኪን ዪትቆፈሊማ ዪትጌባል፡፡ መስኡላች ሱምኾው ዘልሔጁቤ ዚጋልዞው የሱራሉ፣ ዪትከፈታዛል ኮኦት ሩኽሳዋ ተስጂል ዚናቤው ሰበብ ሙጥጢቤንታ፡፡,ሱምኾው ዪስጣሉ ላኪን ዪትቆፈሊማ ዪትጌባል። መስኡላች ሱምኾው ዘልሔጁቤ ዚጋልዞው የሱራሉ፣ ዪትከፈታዛል ኮኦት ሩኽሳዋ ተስጂል ዚናቤው ሰበብ ሙጥጢቤንታ።,“፡፡” written as “።”
+filing.how.mode.identified,"With your name, signed in",በስምዎ፣ ገብተው,ሱምኾቤ፣ መቦኣቤ,ሱምኾቤ፣ መቦኣቤ,
+filing.how.mode.identified.sign_in,"To file under your own name, sign in or create an account first. What you have written here is kept.",በራስዎ ስም ለማቅረብ መጀመሪያ ይግቡ ወይም መለያ ይፍጠሩ። እዚህ የጻፉት ይቀመጣል።,ሩሕኾ ሱምቤ መቅረብሌ ሜገል ሲልኪኾቤ ቦኡ፡፡ አዝዞደቤ ዚከተቦ ዪትጌበላል፡፡,,"NOT USED: the Amharic changed since the kit (now ""sign in or create an account"")"
+filing.how.mode.identified.signed_in,"Filed under the account you signed in with. The officers assigned to it see your phone number and the name on your account. You find it again in My grievances, or with the receipt code and PIN.",በገቡበት መለያ ስር ይቀርባል። የተመደቡት ኃላፊዎች ስልክ ቁጥርዎንና በመለያዎ ላይ ያለውን ስም ያያሉ። ቅሬታውን በ«የእኔ ቅሬታዎች» ወይም በደረሰኝ ኮዱና በፒኑ እንደገና ያገኙታል።,ዚቦኡቦ መላይቲ ተሐይቤ ዪቀርባል፡፡ ዚትረመዱ መስኡላች ሲልኪ ሒልቂኾ ዋ መላይቲኾ ለአይቤ ዛል ሱሙ ዪሒጃሉ፡፡ ዚጋልዞ «ኣንዛጥ ዚጋላች» አዊኑም ተቀበዶት ኮድዋ ፒንዞቤ ሐጂስቤ የገኞሖል፡ ፡,ዚቦኡቦ መላይቲ ተሐይቤ ዪቀርባል። ዚትረመዱ መስኡላች ሲልኪ ሒልቂኾ ዋ መላይቲኾ ለአይቤ ዛል ሱሙ ዪሒጃሉ። ዚጋልዞ «ኣንዛጥ ዚጋላች» አዊኑም ተቀበዶት ኮድዋ ፒንዞቤ ሐጂስቤ የገኞሖል።,“፡፡” written as “።”
+filing.how.mode.identified.text,"Signing in with your phone or Fayda is not yet on this site. You can file anonymously or confidentially now, and add your name to the grievance later.",በስልክዎ ወይም በፋይዳ መግባት በዚህ ገጽ ላይ ገና የለም። አሁን ማንነትዎን ሳይገልጹ ወይም በምስጢር ማቅረብና ስምዎን በኋላ ማከል ይችላሉ።,ሲልኪኾቤ አዊኑም ፋይዳቤ መቦኣ ዪ ሰፍሓ ለአይቤ ኤሉም፡፡ አኽኻእ ማንነትኾው ዘልገለጡቤ አዊኑም ሲርሪቤ መቅረብ ዋ ሱምኾው አተሓሪ መድበል ዪትፈረካሉ፡፡,ሲልኪኾቤ አዊኑም ፋይዳቤ መቦኣ ዪ ሰፍሓ ለአይቤ ኤሉም። አኽኻእ ማንነትኾው ዘልገለጡቤ አዊኑም ሲርሪቤ መቅረብ ዋ ሱምኾው አተሓሪ መድበል ዪትፈረካሉ።,“፡፡” written as “።”
+filing.how.name,Your name,ስምዎ,ሱምኾ,ሱምኾ,
+filing.how.name_needed,"Write your name for a confidential grievance, or choose anonymous.",ለምስጢራዊ ቅሬታ ስምዎን ይጻፉ፤ አለበለዚያ ማንነትን ሳይገልጹ የሚለውን ይምረጡ።,ሲርሪ ዚታ ዚጋልሌ ሱምኾው ኪተቡ፤ አልኻናጊር ማንነቱ ዘልቲገለጡቤ ዪልዛሉ ሚለሑ፡፡,ሲርሪ ዚታ ዚጋልሌ ሱምኾው ኪተቡ፤ አልኻናጊር ማንነቱ ዘልቲገለጡቤ ዪልዛሉ ሚለሑ።,“፡፡” written as “።”
+filing.how.represented,Filing for someone else? Their name,ለሌላ ሰው ነው የሚያቀርቡት? ስማቸው,አላይ ኡሱእሌንታ የቀርቦዛል? ሱምዚዩው,አላይ ኡሱእሌንታ የቀርቦዛል? ሱምዚዩው,
+filing.how.represented_hint,For example a family member or a person with a disability. Leave it empty if the grievance is your own.,ለምሳሌ የቤተሰብ አባል ወይም አካል ጉዳተኛ። ቅሬታው የእርስዎ ከሆነ ባዶ ይተዉት።,ሚሳልሌ ጋርሐዋዝ አግቡር አዊኑም ቃም ደረረኛ፡፡ ዚጋልዞ አኻኹዛጥ ኻናጊር ቆፍዞ ሒደጎ፡፡,ሚሳልሌ ጋርሐዋዝ አግቡር አዊኑም ቃም ደረረኛ። ዚጋልዞ አኻኹዛጥ ኻናጊር ቆፍዞ ሒደጎ።,“፡፡” written as “።”
+filing.how.sign_in_link,Sign in,ይግቡ,ሲልኪኾቤ ቦኡ,,"NOT USED: the Amharic changed since the kit (""በስልክዎ ይግቡ"" is now ""ይግቡ"")"
+filing.how.signed_out,"Your sign-in has ended. Sign in again to file under your name, or choose another way to file.",መግባትዎ አብቅቷል። በስምዎ ለማቅረብ እንደገና ይግቡ፤ ወይም ሌላ የማቅረቢያ መንገድ ይምረጡ።,መቦኣኾ ተቦረዳ‹‹ ሱምኾቤ መቅረብሌ ሐጂስቤ ቦኡ፤ አዊኑም አላይ የቀርቡቦዛል ኡጋው ሚለሑ፡፡,መቦኣኾ ተቦረዳ። ሱምኾቤ መቅረብሌ ሐጂስቤ ቦኡ፤ አዊኑም አላይ የቀርቡቦዛል ኡጋው ሚለሑ።,“፡፡” written as “።”; ‹‹ ›› written as « »; “‹‹” was typed where the Amharic has a full stop
+filing.how.title,How do you want to be known?,እንዴት መታወቅ ይፈልጋሉ?,ሙንኩትቤ መትታወቅ ቲኸሻኹ?,ሙንኩትቤ መትታወቅ ቲኸሻኹ?,
+filing.kind.category,Kind of grievance,የቅሬታው ዓይነት,ዚጋልዞ አይና,ዚጋልዞ አይና,
+filing.kind.changed,"That kind of grievance is no longer offered. Choose another, or let staff choose.",ያ የቅሬታ ዓይነት ከእንግዲህ አይቀርብም። ሌላ ይምረጡ፣ ወይም ሠራተኞች እንዲመርጡ ይተዉ።,ያእ ዚጋል አይና ዪ ቤሔርሌ ዪቀርቡሜል፡፡ አላይ ሚለሑ አዊኑም ደልላጊያች ዪመልሑኩት ሒደጉ፡፡,ያእ ዚጋል አይና ዪ ቤሔርሌ ዪቀርቡሜል። አላይ ሚለሑ አዊኑም ደልላጊያች ዪመልሑኩት ሒደጉ።,“፡፡” written as “።”
+filing.kind.invalid,"Choose one of the kinds in the list, or let staff choose.",ከዝርዝሩ ውስጥ አንዱን ዓይነት ይምረጡ፣ ወይም ሠራተኞች እንዲመርጡ ይተዉ።,ዙርዙርዞ ኡስጡቤ አሐድ አይናው ሚለሑ፤ አዊኑም ደልላጊያች ዪመልሑኩት ሒደጉ፡፡,ዙርዙርዞ ኡስጡቤ አሐድ አይናው ሚለሑ፤ አዊኑም ደልላጊያች ዪመልሑኩት ሒደጉ።,“፡፡” written as “።”
+filing.kind.lead,"This is optional. Choosing a kind can bring a few questions that help the right office act sooner. If you are not sure, staff will choose it.",ይህ አማራጭ ነው። ዓይነቱን መምረጥ ትክክለኛው ቢሮ በፍጥነት እንዲሠራ የሚረዱ ጥቂት ጥያቄዎችን ሊያመጣ ይችላል። እርግጠኛ ካልሆኑ ሠራተኞች ይመርጡታል።,ዪ መትማለሕቲንታ፡፡ አይናዞው መምለሕ ሰሕ ዚታ ቢሮ ፊጥናቤ ዪደልጊኩት ጊርጋራ ያሽዛሉ ጢት ሒብሪያቹ መዴጃሌ ዪፈርካል፡፡ የቂን አልኻንኹጊር ደልላጊች ዪመልሓሉ፡፡,ዪ መትማለሕቲንታ። አይናዞው መምለሕ ሰሕ ዚታ ቢሮ ፊጥናቤ ዪደልጊኩት ጊርጋራ ያሽዛሉ ጢት ሒብሪያቹ መዴጃሌ ዪፈርካል። የቂን አልኻንኹጊር ደልላጊች ዪመልሓሉ።,“፡፡” written as “።”
+filing.kind.none,I am not sure: let staff choose,እርግጠኛ አይደለሁም፤ ሠራተኞች ይምረጡ,የቂን አልተኙም ደልላጊያች የምለሑ,የቂን አልተኙም ደልላጊያች የምለሑ,
+filing.kind.none_review,Not chosen: staff will choose it,አልተመረጠም፤ ሠራተኞች ይመርጡታል,አልቲመለሓም፣ ደልላጊያች ዪመልሓሉ,አልቲመለሓም፣ ደልላጊያች ዪመልሓሉ,
+filing.kind.title,What kind of grievance is it?,ቅሬታው ምን ዓይነት ነው?,ዚጋልኾ ሚን አይናንታ?,ዚጋልኾ ሚን አይናንታ?,
+filing.language.am,Amharic,አማርኛ,አማርኛ,አማርኛ,
+filing.language.en,English,እንግሊዝኛ,እንግሊዝኛ,እንግሊዝኛ,
+filing.language.har,Harari,ሐረሪ,ሀረሪ,ሀረሪ,
+filing.language.om,Afaan Oromoo,አፋን ኦሮሞ,አፋን ኦሮሞ,አፋን ኦሮሞ,
+filing.language.und,"Another language, or not sure",ሌላ ቋንቋ፣ ወይም እርግጠኛ አይደለሁም,አላይ ሉኃ ፣ አዊኑም የቂን አልተኙም,አላይ ሉኃ፣ አዊኑም የቂን አልተኙም,space before a punctuation mark removed
+filing.next,Continue,ቀጥል,ኪሌቀድ ሌጥ,ኪሌቀድ ሌጥ,
+filing.official.change,Change the official,ኃላፊውን ይቀይሩ,መስኡሉ አናውጡ,መስኡሉ አናውጡ,
+filing.official.choose,"Choose an official, or ""I don't know the name"".","ኃላፊ ይምረጡ፣ ወይም ""ስሙን አላውቀውም"" የሚለውን ይምረጡ።",መስኡል ሚለሑ፣ አዊኑም ሱምዞው ኡቃሜኽ ዪልዛሉ ሚለሑ፡፡,"መስኡል ሚለሑ፣ አዊኑም ""ሱምዞው ኡቃሜኽ"" ዪልዛሉ ሚለሑ።","“፡፡” written as “።”; quotation marks put around the name of the choice, as the Amharic has them"
+filing.official.excluded,"An official you choose here, and their line manager, will not be able to see your grievance.",እዚህ የሚመርጡት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።,ሒይያች ዚትመለሑ መስኡልዋ ቁርራ አለቃዚዩ ዋይኾው መሔጃ ዪፈርኩሜሉ፡፡,ሒይያች ዚትመለሑ መስኡልዋ ቁርራ አለቃዚዩ ዋይኾው መሔጃ ዪፈርኩሜሉ።,“፡፡” written as “።”
+filing.official.hint,What you can tell us about them (optional),ስለ እርሳቸው ሊነግሩን የሚችሉት (አማራጭ),አዝዚዩ ዛጥቤ ዪምዱናሌ ዪፈርኮዛል (መትማለሕቲ),አዝዚዩ ዛጥቤ ዪምዱናሌ ዪፈርኮዛል (መትማለሕቲ),
+filing.official.hint_hint,"Only when you choose ""I don't know the name"". For example their job, or the desk or window where they work, in up to :max characters. Do not write your own name.","""ስሙን አላውቀውም"" ሲመርጡ ብቻ። ለምሳሌ ሥራቸውን ወይም የሚሠሩበትን ጠረጴዛ ወይም መስኮት፣ እስከ :max ፊደላት። የራስዎን ስም አይጻፉ።","""ሱምዞው ኡቃሜኽ "" ዚለመለሑሳ ሙጥጢ ። ሚሳልሌ ዲላጋዚዩው አዊኑም ዪደልጉቦዛል ሚዝ አዊኑም ሹብባኽ፣ ኢላ :max ሐርፊያች። ሱምኾው አይኪተቡ፡፡","""ሱምዞው ኡቃሜኽ"" ዚለመለሑሳ ሙጥጢ። ሚሳልሌ ዲላጋዚዩው አዊኑም ዪደልጉቦዛል ሚዝ አዊኑም ሹብባኽ፣ ኢላ :max ሐርፊያች። ሱምኾው አይኪተቡ።",“፡፡” written as “።”; space before a punctuation mark removed; space inside the quotation marks removed
+filing.official.label,Official,ኃላፊ,መስኡል,መስኡል,
+filing.official.lead,"Choose the official if you know them. If you do not know the name, or they are not in the list, choose ""I don't know the name"" and describe them if you can.","ኃላፊውን የሚያውቁት ከሆነ ይምረጡ። ስሙን ካላወቁ ወይም በዝርዝሩ ውስጥ ከሌለ ""ስሙን አላውቀውም"" የሚለውን ይምረጡ፤ ከቻሉም ይግለጹት።","መስኡልዞው ዩቅዛሉ ኻናጊር ሚለሑ፡፡ ሱምዞው አላቁጊር ዙርዙር ኡስጡቤ ዘሌል ኻናጊር ""ሱምዞው ኡቃሜኽ "" ዪልዛሉ ሚለሑ፤ ፈረክኹጊር በያን ኡሹ፡፡","መስኡልዞው ዩቅዛሉ ኻናጊር ሚለሑ። ሱምዞው አላቁጊር ዙርዙር ኡስጡቤ ዘሌል ኻናጊር ""ሱምዞው ኡቃሜኽ"" ዪልዛሉ ሚለሑ፤ ፈረክኹጊር በያን ኡሹ።",“፡፡” written as “።”; space inside the quotation marks removed
+filing.official.none_listed,"No officials of this office are listed yet. Choose ""I don't know the name"" and describe them if you can.","የዚህ ቢሮ ኃላፊዎች ገና አልተዘረዘሩም። ""ስሙን አላውቀውም"" የሚለውን ይምረጡ፤ ከቻሉም ይግለጹት።",ዪ ቢሮ መስኡላች ዊሊእ ዙርዙርዞቤ ኤሉም፡፡ ሱምዞው ኡቃሜኽ ዪልዛሉ ሚለሑ፤ ፈረክኹጊር በያን ኡሹ፡፡,"ዪ ቢሮ መስኡላች ዊሊእ ዙርዙርዞቤ ኤሉም። ""ሱምዞው ኡቃሜኽ"" ዪልዛሉ ሚለሑ፤ ፈረክኹጊር በያን ኡሹ።","“፡፡” written as “።”; quotation marks put around the name of the choice, as the Amharic has them"
+filing.official.not_known,Name not known,ስሙ አይታወቅም,ሱምዞ ዪትታወቁሜል,ሱምዞ ዪትታወቁሜል,
+filing.official.title,Which official is it about?,አቤቱታው የትኛውን ኃላፊ ይመለከታል?,ዋይዞ ኣይ መስኡሉ ዪነካል,ዋይዞ ኣይ መስኡሉ ዪነካል?,the question mark of the Amharic put at the end
+filing.official.unknown,"I don't know the name, or they are not in the list",ስሙን አላውቀውም፣ ወይም በዝርዝሩ ውስጥ የለም,ሱምዞው ኡቃሜኽ፣ አዊኑም ዙርዙርዞ ኡስጡቤ ኤሉም፡፡,ሱምዞው ኡቃሜኽ፣ አዊኑም ዙርዙርዞ ኡስጡቤ ኤሉም,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+filing.questions.change,Change the answers,መልሶቹን ይቀይሩ,ጀዋባችዞው የናውጡ,ጀዋባችዞው የናውጡ,
+filing.questions.changed,The questions for this kind of grievance have changed. Please answer them again.,ለዚህ የቅሬታ ዓይነት ያሉት ጥያቄዎች ተቀይረዋል። እባክዎ እንደገና ይመልሱ።,ዪ ዚጋል አይናሌ ዛሉ ሒብሪያች ተናወጡ፡፡ ሐጂስቤ ጀዋብ ኡሹ፡፡,ዪ ዚጋል አይናሌ ዛሉ ሒብሪያች ተናወጡ። ሐጂስቤ ጀዋብ ኡሹ።,“፡፡” written as “።”
+filing.questions.date_hint,By the Ethiopian calendar. Leave all three empty if you do not know the day.,በኢትዮጵያ የቀን አቆጣጠር። ቀኑን ካላወቁ ሦስቱንም ባዶ ይተዉ።,ኢትዮጵያቤ አያም ሒልቂቤ አያምዞው አላቁጊር ሺኢሽቲዞውም ቆፍቤ ሒደጉ፡፡,ኢትዮጵያቤ አያም ሒልቂቤ አያምዞው አላቁጊር ሺኢሽቲዞውም ቆፍቤ ሒደጉ።,“፡፡” written as “።”
+filing.questions.invalid,Choose one of the answers in the list.,ከዝርዝሩ ውስጥ አንዱን መልስ ይምረጡ።,ዙርዙርዞ ኡስጡቤ አሐድዞ ጀዋቡ ሚለሑ፡፡,ዙርዙርዞ ኡስጡቤ አሐድዞ ጀዋቡ ሚለሑ።,“፡፡” written as “።”
+filing.questions.lead,They help the office understand the grievance. Answer what you can.,ቢሮው ቅሬታውን እንዲረዳ ያግዛሉ። የሚችሉትን ይመልሱ።,ቢሮዞ ዚጋልዞው ዩቂኩት ጊርጋራ ያሻል፡፡ ዪፈርኮዛሉ ጀዋብ ዩሹ፡፡,ቢሮዞ ዚጋልዞው ዩቂኩት ጊርጋራ ያሻል። ዪፈርኮዛሉ ጀዋብ ዩሹ።,“፡፡” written as “።”
+filing.questions.no,No,አይ,ሜእ,ሜእ,
+filing.questions.office_none,"I do not know, or none of these",አላውቅም፣ ወይም ከእነዚህ አንዱም አይደለም,ኡቁሜኽ፣ አዊኑምም ሒይያችቤ አሐድዞም አልታም,ኡቁሜኽ፣ አዊኑምም ሒይያችቤ አሐድዞም አልታም,
+filing.questions.only_if,Answer this only if you answered “:answer” to “:question”.,ይህን የሚመልሱት “:question” ለሚለው “:answer” ብለው ከመለሱ ብቻ ነው።,ዪው ጀዋብ ያሾዛል “:question” ዪልዛልሌ “:answer” ባይቲቤ ጀዋብ ኣሹጊር ሙጥጢንታ፡፡,ዪው ጀዋብ ያሾዛል “:question” ዪልዛልሌ “:answer” ባይቲቤ ጀዋብ ኣሹጊር ሙጥጢንታ።,“፡፡” written as “።”
+filing.questions.optional,(optional),(አማራጭ),(መትማለሕቲ),(መትማለሕቲ),
+filing.questions.regional_offices,Regional offices,የክልል ቢሮዎች,ሑስኒ ቢሮያች,ሑስኒ ቢሮያች,
+filing.questions.required,Please answer this question.,እባክዎ ይህን ጥያቄ ይመልሱ።,ዪ ሒብሪሌ ጀዋብ ኡሹ,ዪ ሒብሪሌ ጀዋብ ኡሹ።,"full stop put at the end, as the Amharic has one"
+filing.questions.skip,I prefer not to answer,መመለስ አልፈልግም,ጀዋብ ሞሻ ኢኸሹሜኽ,ጀዋብ ሞሻ ኢኸሹሜኽ,
+filing.questions.title,A few questions,ጥቂት ጥያቄዎች,ጢት ሒብሪያች,ጢት ሒብሪያች,
+filing.questions.too_long,"This answer is too long. Shorten it, or say more in the description.",ይህ መልስ በጣም ረጅም ነው። ያሳጥሩት፣ ወይም በመግለጫው ውስጥ የበለጠ ይግለጹ።,ዪ ጀዋብ ፊዝቤ ጉዶር ኢንታ፡፡ አትሔጥሩ ፣አዊኑም መግለጥቲዞ ኡስጡቤ ዛዪድቤ በያን ኡሹ፡፡,ዪ ጀዋብ ፊዝቤ ጉዶር ኢንታ። አትሔጥሩ፣ አዊኑም መግለጥቲዞ ኡስጡቤ ዛዪድቤ በያን ኡሹ።,“፡፡” written as “።”; space before a punctuation mark removed; space put after a punctuation mark
+filing.questions.yes,Yes,አዎ,ኢ,ኢ,
+filing.receipt.account,This grievance is also in My grievances whenever you are signed in.,ይህ ቅሬታ በገቡ ቁጥር በ«የእኔ ቅሬታዎች» ውስጥም ይገኛል።,ዪ ዚጋል ዚቦእኹ ሒልቂቤ «ኣንዛጥ ዚጋላች» ኡስጡቤም ዪትረኸባል፡፡,ዪ ዚጋል ዚቦእኹ ሒልቂቤ «ኣንዛጥ ዚጋላች» ኡስጡቤም ዪትረኸባል።,“፡፡” written as “።”
+filing.receipt.account_link,Open My grievances,«የእኔ ቅሬታዎች»ን ይክፈቱ,«ኣንዛጥ ዚጋላች» ዪልዛሉ ኪፈቱ,«ኣንዛጥ ዚጋላች» ዪልዛሉ ኪፈቱ,
+filing.receipt.code,Receipt code,የደረሰኝ ኮድ,ተቀበዶትዞ ኮድ,ተቀበዶትዞ ኮድ,
+filing.receipt.done,I have saved the receipt code,የደረሰኝ ኮዱን አስቀምጫለሁ,ተቀበዶትዞ ኮዱ ኣረድኹ,ተቀበዶትዞ ኮዱ ኣረድኹ,
+filing.receipt.excluded,"The official you named, and their line manager, cannot see your grievance.",የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።,ዚትቄቀሉ መስኡልዋ ቁርራ አለቃዚዩ ዋያችኾው መሔጃ ዪፈርኩሜሉ፡፡,ዚትቄቀሉ መስኡልዋ ቁርራ አለቃዚዩ ዋያችኾው መሔጃ ዪፈርኩሜሉ።,“፡፡” written as “።”
+filing.receipt.files,Add photos or documents to your grievance,ፎቶዎችን ወይም ሰነዶችን ወደ አቤቱታዎ ያክሉ,ሱራች አዊኑም ሰነዳቹ ኪም ዋይኾ ዲበሉ,ሱራች አዊኑም ሰነዳቹ ኪም ዋይኾ ዲበሉ,
+filing.receipt.next,What happens next,ቀጥሎ ምን ይሆናል,ተኼታይቤ ሚን ዩኹናል,ተኼታይቤ ሚን ዩኹናል,
+filing.receipt.next_text,An officer reads the grievance and routes it to the office that should answer. You can see where it stands at any time with the receipt code and PIN.,አንድ ኃላፊ ቅሬታውን አንብቦ መልስ መስጠት ወዳለበት ቢሮ ይመራዋል። በደረሰኝ ኮዱና በፒኑ ያለበትን ደረጃ በማንኛውም ጊዜ ማየት ይችላሉ።,አሐድ መስኡል ዚጋዞው መቅረእቤ ጀዋብ መስጣ ዛልባ ቢሮሌ የቀነሐል፡፡ ተቀበዶትዞ ኮድዋ ፒንዞ ዛልባ ደረጃው አይዪ ወቅቲቤም መሔጃ ዪፈርካሉ፡፡,አሐድ መስኡል ዚጋዞው መቅረእቤ ጀዋብ መስጣ ዛልባ ቢሮሌ የቀነሐል። ተቀበዶትዞ ኮድዋ ፒንዞ ዛልባ ደረጃው አይዪ ወቅቲቤም መሔጃ ዪፈርካሉ።,“፡፡” written as “።”
+filing.receipt.pdf,Download the receipt (PDF),ደረሰኙን ያውርዱ (PDF),ተቀበዶትዞው ኡርዱ (PDF),ተቀበዶትዞው ኡርዱ (PDF),
+filing.receipt.pin_hint,Your PIN is not shown here or anywhere else. Keep it apart from the receipt code.,ፒንዎ እዚህም ሆነ ሌላ ቦታ አይታይም። ከደረሰኝ ኮዱ ለይተው ያስቀምጡት።,ፒንኾ ኢድዴቤም ኻና አላይ አትታይቤ ዪትሪኡሜል፡፡ ተቀበዶትኾ ኮድቤ መላያቤ ኡርዶ፡፤,ፒንኾ ኢድዴቤም ኻና አላይ አትታይቤ ዪትሪኡሜል። ተቀበዶትኾ ኮድቤ መላያቤ ኡርዶ።,“፡፡” written as “።”; “፡፤” at the end written as “።”
+filing.receipt.reference,Grievance number,የቅሬታ ቁጥር,ዚጋል ሒልቂ,ዚጋል ሒልቂ,
+filing.receipt.save,"Save this receipt code now: write it down, or download it. With your PIN it is the only way back to your grievance, and this page shows it only for a short time.",ይህን የደረሰኝ ኮድ አሁኑኑ ያስቀምጡ፦ ይጻፉት ወይም ያውርዱት። ከፒንዎ ጋር ወደ ቅሬታዎ የሚመለሱበት ብቸኛ መንገድ ነው፤ ይህ ገጽም የሚያሳየው ለአጭር ጊዜ ብቻ ነው።,ዪ ተቀበዶት ኮዱ አኽኻእ ኡርዱ፤ ኪተቦ አዊኑም ፒንኾ በሕ ኪም ዚጋልኾ ዪርገብጉቦዛል ኡጋንታ፤ ዪ ሰፍሓም ያራዛል ሐጪር ጊርሌ ሙጥጢንታ፡፡,ዪ ተቀበዶት ኮዱ አኽኻእ ኡርዱ፤ ኪተቦ አዊኑም ፒንኾ በሕ ኪም ዚጋልኾ ዪርገብጉቦዛል ኡጋንታ፤ ዪ ሰፍሓም ያራዛል ሐጪር ጊርሌ ሙጥጢንታ።,“፡፡” written as “።”
+filing.receipt.see,See your grievance now,ቅሬታዎን አሁን ይመልከቱ,ዚጋልኾው አኽኻእ ሔጁ,ዚጋልኾው አኽኻእ ሔጁ,
+filing.receipt.tag,Notice tag,የማስታወቂያ መለያ,ዚአትቴወቆት መላይቲ,ዚአትቴወቆት መላይቲ,
+filing.receipt.tag_hint,Every message we send about this grievance starts with the notice tag. A message without it is not from us.,ስለዚህ ቅሬታ የምንልከው እያንዳንዱ መልእክት በማስታወቂያ መለያው ይጀምራል። መለያው የሌለው መልእክት ከእኛ አይደለም።,ዪሌ ባይቲ ዚጋልኾው ኒገፍራዛና ኢስአሐድዞ ሉኽ አትቴወቆት መላይቲዞ ዪግላል፡፡ መላይቲዞ ዘሌላ ሉኽ ኢንናች ዘጥ አልታም፡፡,ዪሌ ባይቲ ዚጋልኾው ኒገፍራዛና ኢስአሐድዞ ሉኽ አትቴወቆት መላይቲዞ ዪግላል። መላይቲዞ ዘሌላ ሉኽ ኢንናች ዘጥ አልታም።,“፡፡” written as “።”
+filing.receipt.title,Your grievance is filed,ቅሬታዎ ቀርቧል,ዚጋልኾ ቀረባ,ዚጋልኾ ቀረባ,
+filing.review.cancel,Stop and forget this draft,አቁመው ይህን ረቂቅ ይርሱት,አቃንኑማ ዪ ጡሕኑኑ ሪሱኡ,አቃንኑማ ዪ ጡሕኑኑ ሪሱኡ,
+filing.review.change,Change “:step”,“:step”ን ይቀይሩ,“:step”ን የናውጡ,“:step”ን የናውጡ,
+filing.review.check_needed,The site is busy. Type your PIN again and send; your browser will do a short check first.,ገጹ ተጨናንቋል። ፒንዎን እንደገና ጽፈው ይላኩ፤ አሳሽዎ መጀመሪያ አጭር ማረጋገጫ ያደርጋል።,ሰፍሓዞ ተጭናነቃ፡፡ ፒንኾው ሐጂስቤ ኪተቡማ ጊፈሩ፡፡ ዪፋጭዛልኾ ሜገል ሐጪር መዬቀንቲ ያሻል፡፡,ሰፍሓዞ ተጭናነቃ። ፒንኾው ሐጂስቤ ኪተቡማ ጊፈሩ። ዪፋጭዛልኾ ሜገል ሐጪር መዬቀንቲ ያሻል።,“፡፡” written as “።”
+filing.review.consent,"I have read how my information is used, and what I wrote is true as far as I know.",መረጃዬ እንዴት ጥቅም ላይ እንደሚውል አንብቤአለሁ፤ የጻፍኩትም እስከማውቀው ድረስ እውነት ነው።,ማእሉማቴ ሙንኩትቤ ፋይዳ ለአይቤ ዩላል ዪልዛሉ ቀረእኾ፤ ዚከተብኾም ኡቃዛኽ ቄስሲቤ ሑልሉንታ፡፡,ማእሉማቴ ሙንኩትቤ ፋይዳ ለአይቤ ዩላል ዪልዛሉ ቀረእኾ፤ ዚከተብኾም ኡቃዛኽ ቄስሲቤ ሑልሉንታ።,“፡፡” written as “።”
+filing.review.consent_needed,Tick the box to say you have read how your information is used.,መረጃዎ እንዴት ጥቅም ላይ እንደሚውል ማንበብዎን ለማሳየት ሳጥኑን ምልክት ያድርጉ።,ማእሉማትኾ ሙንኩትቤ ፋይዳ ለአይቤ ዩላል ዪልዛሉ መቀረእኾው ሞረእሌ ሰንዱቅዞቤ አስጣ ኡሹ፡፡,ማእሉማትኾ ሙንኩትቤ ፋይዳ ለአይቤ ዩላል ዪልዛሉ መቀረእኾው ሞረእሌ ሰንዱቅዞቤ አስጣ ኡሹ።,“፡፡” written as “።”
+filing.review.failed,The grievance could not be sent. Nothing was filed. Please try again in a moment.,ቅሬታው ሊላክ አልቻለም። ምንም አልቀረበም። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።,ዚጋልዞው መትገፈርሌ አልፈረካም፡፡ አሐዱም አልቀረባም፡፡ ጢት ሜቀብቤ ሐጂስ ጌብቱ፡፡,ዚጋልዞው መትገፈርሌ አልፈረካም። አሐዱም አልቀረባም። ጢት ሜቀብቤ ሐጂስ ጌብቱ።,“፡፡” written as “።”
+filing.review.lead,Read it through. Nothing has been sent yet.,በደንብ ያንብቡት። እስካሁን ምንም አልተላከም።,አማንቤ የቀረኡ፡፡ ኢላ አኽኻእ አሐዱም አልቲገፈራም፡፡,አማንቤ የቀረኡ። ኢላ አኽኻእ አሐዱም አልቲገፈራም።,“፡፡” written as “።”
+filing.review.no,No,አይ,ሜእ,ሜእ,
+filing.review.no_contact,No copy,ቅጂ የለም,ሚቅዳሕ ኤሉም,ሚቅዳሕ ኤሉም,
+filing.review.not_given,Not given,አልተሰጠም,አልቲሰጣም,አልቲሰጣም,
+filing.review.page_old,"This page was out of date, so nothing was sent. Check it, type your PIN again and send.",ይህ ገጽ የቆየ ስለነበር ምንም አልተላከም። ገጹን ይመልከቱ፣ ፒንዎን እንደገና ይጻፉና ይላኩ።,ዪ ሰፍሓ ቀለሕ ዛያ ዚናራሌ ባይቲ አሐዱም አልቲገፈራም፡፡ ሰፍሓዞው ሔጁ፤ ፒንኾው ሐጂስቤ መክተብቤ ጊፈሩ፡፡,ዪ ሰፍሓ ቀለሕ ዛያ ዚናራሌ ባይቲ አሐዱም አልቲገፈራም። ሰፍሓዞው ሔጁ፤ ፒንኾው ሐጂስቤ መክተብቤ ጊፈሩ።,“፡፡” written as “።”
+filing.review.pin,PIN,ፒን,ፒን,ፒን,
+filing.review.pin_again,The same PIN again,ያንኑ ፒን እንደገና,ያእ ፒኑ ሐጂስቤ,ያእ ፒኑ ሐጂስቤ,
+filing.review.pin_hint,":min to :max characters, numbers or words; not a simple run or repeat such as 123456 or 111111.",ከ:min እስከ :max ፊደላት፣ ቁጥሮች ወይም ቃላት፤ እንደ 123456 ወይም 111111 ያለ ቀላል ተከታታይ ወይም ድግግሞሽ አይሁን።,:minቤ ኢላ :max ሐርፊያች፣ ሒልቂያች አዊኑም ጩቅቲያች፣ 123456 አዊኑም 111111 ዛል ሊሒም ተኽታታይ አዊኑም ዪትጊራገብዛል አይኹን፡፡,:minቤ ኢላ :max ሐርፊያች፣ ሒልቂያች አዊኑም ጩቅቲያች፣ 123456 አዊኑም 111111 ዛል ሊሒም ተኽታታይ አዊኑም ዪትጊራገብዛል አይኹን።,“፡፡” written as “።”
+filing.review.pin_lead,"With the receipt code you get next, this PIN lets you follow the grievance. No one can reset it, so choose one you will remember.",ቀጥሎ ከሚያገኙት የደረሰኝ ኮድ ጋር ይህ ፒን ቅሬታውን ለመከታተል ያስችልዎታል። ማንም እንደገና ሊያዘጋጅልዎ ስለማይችል የሚያስታውሱትን ይምረጡ።,ተኼታይቤ የገኞዛል ተቀበዶት ኮድ በሕ ዪ ፒን ዚጋልዞው መትኺታተልሌ የትፊርከኾሐል፡፡ አሐድ ኡሱኡም ሐጂስቤ ጠብ ያሽለኹሌ ዘይፈርኪ መኽናዞቤ ቀጠብ ያሾዛሉ የምለሑ፡፡,ተኼታይቤ የገኞዛል ተቀበዶት ኮድ በሕ ዪ ፒን ዚጋልዞው መትኺታተልሌ የትፊርከኾሐል። አሐድ ኡሱኡም ሐጂስቤ ጠብ ያሽለኹሌ ዘይፈርኪ መኽናዞቤ ቀጠብ ያሾዛሉ የምለሑ።,“፡፡” written as “።”
+filing.review.pin_mismatch,The two PINs are not the same. Type them again.,ሁለቱ ፒኖች አንድ አይደሉም። እንደገና ይጻፏቸው።,ኮኦትዞ ፒናች አሐድ አልተዩም ሐጂስቤ ኪተቡዩ፡፡,ኮኦትዞ ፒናች አሐድ አልተዩም ሐጂስቤ ኪተቡዩ።,“፡፡” written as “።”
+filing.review.pin_title,Choose a PIN,ፒን ይምረጡ,ፒን ሚለሑ,ፒን ሚለሑ,
+filing.review.privacy,"The grievance is used only to look into it and answer you, and kept only as long as the rules say. The privacy notice says who sees it and what your rights are.",ቅሬታው ጥቅም ላይ የሚውለው ለማጣራትና መልስ ለመስጠት ብቻ ሲሆን የሚቀመጠውም ደንቡ እስከሚፈቅደው ጊዜ ብቻ ነው። የግላዊነት ማስታወቂያው ማን እንደሚያየውና መብቶችዎ ምን እንደሆኑ ይገልጻል።,ዚጋልኾ ፋይዳ ለአይቤ ዩላዛል መጥለልሌዋ ጀዋብ መስጣሌ ሙጥጢ ዘልኻናቤ ዪትጌባዛሉም ሚርዋቅ ሩኽሳ ያሻዘል ወቅቲ ሙጥጢሌንታ፡፡ ዚኻድነት አትቴወቆትዞው ማን ዪሒጀሐል ዪልዛልዋ ሐቃችዞም ሚንታ ዪልዛሉ ዪገልጣል፡፡,ዚጋልኾ ፋይዳ ለአይቤ ዩላዛል መጥለልሌዋ ጀዋብ መስጣሌ ሙጥጢ ዘልኻናቤ ዪትጌባዛሉም ሚርዋቅ ሩኽሳ ያሻዘል ወቅቲ ሙጥጢሌንታ። ዚኻድነት አትቴወቆትዞው ማን ዪሒጀሐል ዪልዛልዋ ሐቃችዞም ሚንታ ዪልዛሉ ዪገልጣል።,“፡፡” written as “።”
+filing.review.privacy_title,How your information is used,መረጃዎ እንዴት ጥቅም ላይ እንደሚውል,ማእሉማትኾ ሙንኩትቤ ፋይዳ ለአይቤ ዩላል ዪልዛል,ማእሉማትኾ ሙንኩትቤ ፋይዳ ለአይቤ ዩላል ዪልዛል,
+filing.review.send,Send the grievance,ቅሬታውን ይላኩ,ዚጋልኾው ጊፈሩ,ዚጋልኾው ጊፈሩ,
+filing.review.still_sending,"Your grievance is still being sent. Wait a moment, then press “Send the grievance” again: it will be filed only once.",ቅሬታዎ አሁንም እየተላከ ነው። ትንሽ ይጠብቁ፣ ከዚያ «ቅሬታውን ይላኩ» የሚለውን እንደገና ይጫኑ፤ አንድ ጊዜ ብቻ ይመዘገባል።,ዚጋልኾ አኽኻእዞም መትገፈርቤ ሐል፡፡ ጢት ኤብቁ፤ አዝዞ ቤሔርሌ « ዚጋልኾው ጊፈሩ» ዪልዛሉ ሐጂስቤ ጤኑ፤ አሐድ ጊር ሙጥጥ ተስጂል ያሻል፡፡,ዚጋልኾ አኽኻእዞም መትገፈርቤ ሐል። ጢት ኤብቁ፤ አዝዞ ቤሔርሌ «ዚጋልኾው ጊፈሩ» ዪልዛሉ ሐጂስቤ ጤኑ፤ አሐድ ጊር ሙጥጥ ተስጂል ያሻል።,“፡፡” written as “።”; space inside the quotation marks removed
+filing.review.title,Check and send,አረጋግጠው ይላኩ,የቂን ሞሻቤ ጊፈሩ,የቂን ሞሻቤ ጊፈሩ,
+filing.review.yes,Yes,አዎ,ኢ,ኢ,
+filing.step,Step :n: :name,ደረጃ :n፦ :name,xደረጃ :n፦ :name,,"NOT USED: the Harari cell repeats the Amharic with a stray ""x"""
+filing.step.how,How you are known,እንዴት እንደሚታወቁ,ሙንኩትቤ ዪትታወቃሉ,ሙንኩትቤ ዪትታወቃሉ,
+filing.step.kind,What kind,የቅሬታው ዓይነት,ዚጋልዞ አይና,ዚጋልዞ አይና,
+filing.step.review,Check and send,አረጋግጠው ይላኩ,የቂን ሞሻቤ ጊፈሩ,የቂን ሞሻቤ ጊፈሩ,
+filing.step.what,What happened,የሆነው,ዚኻና,ዚኻና,
+filing.step.where,Where and when,የትና መቼ,ኣይደቤዋ መቺ,ኣይደቤዋ መቺ,
+filing.steps,Filing steps,የማቅረቢያ ደረጃዎች,የቀርቡቦዛል ደረጃች,የቀርቡቦዛል ደረጃች,
+filing.what.description,Your grievance,ቅሬታዎ,ዚጋልኾ,ዚጋልኾ,
+filing.what.description_hint,"Up to :max characters. If you file anonymously, leave out anything that would show who you are.",እስከ :max ፊደላት። ማንነትዎን ሳይገልጹ ካቀረቡ፣ ማንነትዎን የሚያሳይ ነገር አይጻፉ።,ኢላ :max ሐርፊያች ። ማንነትኾው ዘልገለጥቡ አቀረቡጊር፤ ማንነትኾው ያርዛል ሺኢው አትኪተቡ፡፡,ኢላ :max ሐርፊያች። ማንነትኾው ዘልገለጥቡ አቀረቡጊር፤ ማንነትኾው ያርዛል ሺኢው አትኪተቡ።,“፡፡” written as “።”; space before a punctuation mark removed
+filing.what.language,Language you wrote in,የጻፉበት ቋንቋ,ዚከተቡቦ ሉኃ,ዚከተቡቦ ሉኃ,
+filing.what.lead,"Tell it in your own words, in any language. Write what you saw or were told; you do not need to know which law applies.",በራስዎ ቃላት በማንኛውም ቋንቋ ይንገሩን። ያዩትን ወይም የተነገረዎትን ይጻፉ፤ የትኛው ሕግ እንደሚመለከተው ማወቅ አያስፈልግዎትም።,ሩኽኾዛጥ ቀውሊቤ አይዪ ሉኃቤም ኤምዱና፡፡ ዚሪኦው አዊኑም ዚትቴመዴኹው ኪተቡ፤ ኣይ ቃኑኑ ዪነካል ዪልዛሉ ሞቃ የትኺሸኹሜል፡፡,ሩኽኾዛጥ ቀውሊቤ አይዪ ሉኃቤም ኤምዱና። ዚሪኦው አዊኑም ዚትቴመዴኹው ኪተቡ፤ ኣይ ቃኑኑ ዪነካል ዪልዛሉ ሞቃ የትኺሸኹሜል።,“፡፡” written as “።”
+filing.what.prompt.want,What you would like to happen now.,አሁን እንዲሆን የሚፈልጉት።,አኽኻእ ዩኹኒኩት ዪኸሾዛል፡፡,አኽኻእ ዩኹኒኩት ዪኸሾዛል።,“፡፡” written as “።”
+filing.what.prompt.what,"What went wrong, and which office or service it was.",ምን እንደተበላሸና የትኛው ቢሮ ወይም አገልግሎት እንደነበር።,ሚንታ ዚበለላ ኣይ ቢሮ አዊኑም ኢባሮት ዚናራ መኽናዞው,ሚንታ ዚበለላ ኣይ ቢሮ አዊኑም ኢባሮት ዚናራ መኽናዞው።,"full stop put at the end, as the Amharic has one"
+filing.what.prompt.when,When and where it happened.,መቼና የት እንደሆነ።,መቺዋ ኣይዳቤኻና ዪልዛሉ፡፡,መቺዋ ኣይዳቤኻና ዪልዛሉ።,“፡፡” written as “።”
+filing.what.prompt.who,"Who was involved, if you know. Do not name people who only helped you.",ማን እንደተሳተፈ፣ ካወቁ። የረዱዎትን ሰዎች ብቻ በስም አይጥቀሱ።,ማንታ ዚትሳአዳ፣ አቁጊር፡፡ ጊርጋራ ዛሹኻቹ ኡሱኣቹ ሱምቤ አትቄቅሉ,ማንታ ዚትሳአዳ፣ አቁጊር። ጊርጋራ ዛሹኻቹ ኡሱኣቹ ሱምቤ አትቄቅሉ።,"“፡፡” written as “።”; full stop put at the end, as the Amharic has one"
+filing.what.title,What happened?,ምን ሆነ?,ሚን ኻና?,ሚን ኻና?,
+filing.what.urgent,Is it urgent?,አስቸኳይ ነው?,አትባልሊንታ?,አትባልሊንታ?,
+filing.what.urgent_hint,"For example losing a deadline, your home or a service you need now. If someone is in danger, call now:",ለምሳሌ የጊዜ ገደብ፣ ቤትዎን ወይም አሁን የሚያስፈልግዎትን አገልግሎት ማጣት። አንድ ሰው በአደጋ ላይ ከሆነ አሁኑኑ ይደውሉ፦,ሚሳልሌ ወቅቲ ሑዱድ፣ ጋርኾው አዊኑም አኽኻእ የትኺሸኹዛል ኢባሮቱ መቅበጥ፤ አሐድ ኡሱእ ቂፊኝኛ ለአይቤ ኻናጊር አኽኻእዞ ሲልኪ ኡሹ፡፡,ሚሳልሌ ወቅቲ ሑዱድ፣ ጋርኾው አዊኑም አኽኻእ የትኺሸኹዛል ኢባሮቱ መቅበጥ፤ አሐድ ኡሱእ ቂፊኝኛ ለአይቤ ኻናጊር አኽኻእዞ ሲልኪ ኡሹ፦,"“፡፡” written as “።”; the end written as “፦”, as the Amharic ends: the telephone numbers follow it"
+filing.what.urgent_yes,"Yes, waiting would cause serious harm",አዎ፣ መጠበቅ ከባድ ጉዳት ያስከትላል,ኢ፣ ሜቀብ ረዚን ደረር የትኺትላል,ኢ፣ ሜቀብ ረዚን ደረር የትኺትላል,
+filing.what.voice_later,"Once you have your receipt, you can add a voice note of up to :minutes minutes on your grievance's page.",ደረሰኝዎን ካገኙ በኋላ እስከ :minutes ደቂቃ የሚደርስ የድምፅ መልእክት በአቤቱታዎ ገጽ ላይ ማከል ይችላሉ።,ተቀበዶትኾው ኢሰገኝኹ ቤሔርሌ ኢላ :minutes ደቂቃ ዩኹንዛል ጠባ ሉኽ ዋይኾ ሰፍሓ ለአይቤ መድበል ዪፈርካሉ፡፡,ተቀበዶትኾው ኢሰገኝኹ ቤሔርሌ ኢላ :minutes ደቂቃ ዩኹንዛል ጠባ ሉኽ ዋይኾ ሰፍሓ ለአይቤ መድበል ዪፈርካሉ።,“፡፡” written as “።”
+filing.where.anonymous,"You are filing anonymously. A kebele or an exact day can narrow down who you are; choose only the woreda, or leave both out, if that worries you.",ማንነትዎን ሳይገልጹ እያቀረቡ ነው። ቀበሌ ወይም ትክክለኛ ቀን ማንነትዎን ሊያሳይ ይችላል፤ ይህ የሚያሳስብዎ ከሆነ ወረዳውን ብቻ ይምረጡ፣ ወይም ሁለቱንም ይተዉ።,ማንነትኾው ዘልገለጥኹቤ መቅረብቤ ሐልኹ፤ ቀበሌ አዊኑም ሰሕ ዚታ አያም ማንነትኾው ሞረእ ዪፈርካል፤ ዪ የትሒሳስበኹዛል ኻናጊር ወረዳዞ ሙጥጢው ሚለሑ፣ አዊኑም ኮኦትዞውም የሕደጉ፡፡,ማንነትኾው ዘልገለጥኹቤ መቅረብቤ ሐልኹ፤ ቀበሌ አዊኑም ሰሕ ዚታ አያም ማንነትኾው ሞረእ ዪፈርካል፤ ዪ የትሒሳስበኹዛል ኻናጊር ወረዳዞ ሙጥጢው ሚለሑ፣ አዊኑም ኮኦትዞውም የሕደጉ።,“፡፡” written as “።”
+filing.where.date,Day it happened,የሆነበት ቀን,ዚኻናቤው አያም,ዚኻናቤው አያም,
+filing.where.date_future,That day has not come yet. Choose today or an earlier day.,ያ ቀን ገና አልደረሰም። ዛሬን ወይም ከዚያ በፊት ያለ ቀን ይምረጡ።,ያእ አያም ዊሊእ አልቆረራም፡፡ ሖጂው አዊኑም አዝዞ ቤቀድሌ ዛል አያሙ ሚለሑ፡፡,ያእ አያም ዊሊእ አልቆረራም። ሖጂው አዊኑም አዝዞ ቤቀድሌ ዛል አያሙ ሚለሑ።,“፡፡” written as “።”
+filing.where.date_hint,By the Ethiopian calendar. Leave all three empty if you do not know the day.,በኢትዮጵያ ዘመን አቆጣጠር። ቀኑን ካላወቁ ሦስቱንም ባዶ ይተዉ።,ኢትዮጵያ ዘማን ሒልቂቤ፣ አያምዞው አላቁጊር ሺኢሽቲዞውም ቆፍዞ ሒደጉ፡፡,ኢትዮጵያ ዘማን ሒልቂቤ፣ አያምዞው አላቁጊር ሺኢሽቲዞውም ቆፍዞ ሒደጉ።,“፡፡” written as “።”
+filing.where.date_invalid,"Choose the day, the month and the year, and a day the month has, or leave all three empty.",ቀኑን፣ ወሩንና ዓመቱን ይምረጡ፤ ወሩ ያለውን ቀን ይምረጡ፤ አለበለዚያ ሦስቱንም ባዶ ይተዉ።,አያምዞው፣ ወርሒዞ ዋ አመትዞው ሚለሑ ፣ ወርሒዞ ዛላ አያሙ ሚለሑ፣ አልኻናጊር ሺኢሽቲዞውም ቆፍዞ ሒደጉ፡፡,አያምዞው፣ ወርሒዞ ዋ አመትዞው ሚለሑ፣ ወርሒዞ ዛላ አያሙ ሚለሑ፣ አልኻናጊር ሺኢሽቲዞውም ቆፍዞ ሒደጉ።,“፡፡” written as “።”; space before a punctuation mark removed
+filing.where.day,Day,ቀን,አያም,አያም,
+filing.where.lead,"Both are optional, but they help us send the grievance to the right office quickly.",ሁለቱም አማራጭ ናቸው፤ ግን ቅሬታውን በፍጥነት ወደ ትክክለኛው ቢሮ ለመላክ ይረዱናል።,ኮኦትዚዩም መትማለሕቲንተዩ፤ ላኪን ዚጋልዞው ፊጥናቤ ኪም ሰሕ ዚታ ቢሮ መግፈርሌ ጊርጋራ ያሹነሐል፡፡,ኮኦትዚዩም መትማለሕቲንተዩ፤ ላኪን ዚጋልዞው ፊጥናቤ ኪም ሰሕ ዚታ ቢሮ መግፈርሌ ጊርጋራ ያሹነሐል።,“፡፡” written as “።”
+filing.where.month,Month,ወር,ወርሒ,ወርሒ,
+filing.where.place,Place,ቦታ,አትታይ,አትታይ,
+filing.where.place_hint,"Choose the kebele, or the whole woreda if you do not know the kebele.",ቀበሌውን ይምረጡ፤ ቀበሌውን ካላወቁ መላውን ወረዳ ይምረጡ።,ቀበሌዞው ሚለሑ፤ ቀበሌዞው አላቁጊር ኩልሉ ወረዳው ሚለሑ፡፡,ቀበሌዞው ሚለሑ፤ ቀበሌዞው አላቁጊር ኩልሉ ወረዳው ሚለሑ።,“፡፡” written as “።”
+filing.where.place_none,"I prefer not to say, or I do not know",መናገር አልፈልግም፣ ወይም አላውቅም,መሴነን ኢኸሹሜኽ፤ አዊኑም ኡቁሜኽ፡፡,መሴነን ኢኸሹሜኽ፤ አዊኑም ኡቁሜኽ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+filing.where.title,Where and when did it happen?,የትና መቼ ሆነ?,አይዴዋ መቺ ኻና?,አይዴዋ መቺ ኻና?,
+filing.where.whole_woreda,Somewhere in :woreda,በ:woreda ውስጥ የሆነ ቦታ,:woreda ኡስጡቤ ዚኻና አትታይ,:woreda ኡስጡቤ ዚኻና አትታይ,
+filing.where.year,Year,ዓመት,አመት,አመት,
+filing.who.changed,"The office or official you chose is no longer in the list. Choose again, or choose ""I don't know the name"".","የመረጡት ቢሮ ወይም ኃላፊ ከአሁን በኋላ በዝርዝሩ ውስጥ የለም። እንደገና ይምረጡ፣ ወይም ""ስሙን አላውቀውም"" የሚለውን ይምረጡ።",ዚመለሖ ቢሮ አዊኑም መስኡል ዪ ቤሔርሌ ዙርዙርዞ ኡስጡቤ ኤሉም፡፡ ሐጂስቤ ሚለሑ፤ አዊኑም ሱምዞው ኡቃሜኽ›› ዪልዛሉ ሚለሑ።,"ዚመለሖ ቢሮ አዊኑም መስኡል ዪ ቤሔርሌ ዙርዙርዞ ኡስጡቤ ኤሉም። ሐጂስቤ ሚለሑ፤ አዊኑም ""ሱምዞው ኡቃሜኽ"" ዪልዛሉ ሚለሑ።",“፡፡” written as “።”; ‹‹ ›› written as « »; one quotation mark was missing; both written as the Amharic has them
+filing.who.office,Office it is about,የሚመለከተው ቢሮ,ዪነካዛል ቢሮ,ዪነካዛል ቢሮ,
+filing.who.office_hint,"Optional. If the grievance is about a public office or one of its officials, choose the office. You can then name the official on the next page.",አማራጭ ነው። አቤቱታው ስለ አንድ የመንግሥት ቢሮ ወይም ስለ ኃላፊዎቹ ከሆነ ቢሮውን ይምረጡ። በሚቀጥለው ገጽ ላይ ኃላፊውን መጥቀስ ይችላሉ።,መትማለሕቲንታ፡፡ዋይዞው አሐድ ሑኩማ ቢሮ አዊኑም መስኡላች ዛጥ ኻናጊር ቢሮዞው ሚለሑ፡፡ ዪትኼተልዛል ሰፍሓ ለአይቤ መስኡልዞው መቄቀል ዪፈርካሉ፡፡,መትማለሕቲንታ። ዋይዞው አሐድ ሑኩማ ቢሮ አዊኑም መስኡላች ዛጥ ኻናጊር ቢሮዞው ሚለሑ። ዪትኼተልዛል ሰፍሓ ለአይቤ መስኡልዞው መቄቀል ዪፈርካሉ።,“፡፡” written as “።”; space put after a punctuation mark
+filing.who.office_none,"It is not about one office, or I prefer not to say",ስለ አንድ ቢሮ አይደለም፣ ወይም መናገር አልፈልግም,አሐድ ቢሮ ዛጥ አልታም፤ አዊኑም መሴነን ኢኸሹሜኽ፡፡,አሐድ ቢሮ ዛጥ አልታም፤ አዊኑም መሴነን ኢኸሹሜኽ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+filing.who.office_unknown,This office is not in the list. Choose it again from the list.,ይህ ቢሮ በዝርዝሩ ውስጥ የለም። ከዝርዝሩ እንደገና ይምረጡ።,ዪ ዙርዙርዞ ኡስጡቤ ኤሉም፡፡ ዙርዞርቤ ሐጂስቤ ሚለሑ፡፡,ዪ ዙርዙርዞ ኡስጡቤ ኤሉም። ዙርዞርቤ ሐጂስቤ ሚለሑ።,“፡፡” written as “።”
+harar.credit,Photos: :credit.,ፎቶዎች፦ :credit።,,,Not in the delivery
+harar.eyebrow,Harar Jugol,ሐረር ጁገል,,,Not in the delivery
+harar.fairness,Fairness,ፍትሐዊነት,,,Not in the delivery
+harar.gates,historic gates,ታሪካዊ በሮች,,,Not in the delivery
+harar.listed,the year it joined UNESCO's World Heritage List,በዩኔስኮ የዓለም ቅርስ መዝገብ የተመዘገበችበት ዓመት (እ.ኤ.አ.),,,Not in the delivery
+harar.mosques,"mosques, three from the 10th century",መስጊዶች፤ ሦስቱ ከ10ኛው መቶ ክፍለ ዘመን,,,Not in the delivery
+harar.open,An open gate,ክፍት በር,,,Not in the delivery
+harar.peace,Peace,ሰላም,,,Not in the delivery
+harar.shrines,shrines,ቅዱሳን መካናት,,,Not in the delivery
+harar.source,"Figures: UNESCO World Heritage List, “Harar Jugol, the Fortified Historic Town”.","አኃዞቹ፦ የዩኔስኮ የዓለም ቅርስ መዝገብ፣ “Harar Jugol, the Fortified Historic Town”።",,,Not in the delivery
+harar.text,"Harar Jugol, the old walled city, is on UNESCO's World Heritage List. Its five historic gates still lead in from the old roads. This portal is one more gate: open to everyone, day and night.",ሐረር ጁገል፣ በግንብ የተከበበችው ጥንታዊት ከተማ፣ በዩኔስኮ የዓለም ቅርስ መዝገብ ላይ ተመዝግባለች። አምስቱ ታሪካዊ በሮቿ ዛሬም ከጥንታዊ መንገዶች ወደ ከተማዋ ያስገባሉ። ይህ መድረክ አንድ ተጨማሪ በር ነው፤ ለሁሉም፣ ቀንና ሌሊት ክፍት።,,,Not in the delivery
+harar.title,A walled city with open gates,በሮቿ ክፍት የሆኑ የግንብ ከተማ,,,Not in the delivery
+harar.values,What this portal stands for,ይህ መድረክ የቆመላቸው እሴቶች,,,Not in the delivery
+harar.values_text,"After the dove, the scales and the city gate on the region's emblem.",በክልሉ ዓርማ ላይ ካሉት ርግብ፣ ሚዛንና የከተማ በር የተወሰዱ።,,,Not in the delivery
+home.account,Already filed with an account?,በመለያዎ ቅሬታ አቅርበዋል?,,,Not in the delivery
+home.eyebrow,A free public service,ነፃ የሕዝብ አገልግሎት,ቢሊስ ዚኡምመት ኢባሮት,ቢሊስ ዚኡምመት ኢባሮት,
+home.file,File a grievance,ቅሬታ ያቅርቡ,ዚጋል አቅሪቡ,ዚጋል አቅሪቡ,
+home.file_text,"Anonymous, confidential or with your name.",ስም-አልባ፣ ሚስጥራዊ ወይም በስምዎ።,ሱም - ዘሌልባ፣ ሲርሪቤ አዊኑም ሱምኾቤ,ሱም-ዘሌልባ፣ ሲርሪቤ አዊኑም ሱምኾቤ።,"spaces around the hyphen removed; full stop put at the end, as the Amharic has one"
+home.headline,Justice begins when you are,ፍትሕ የሚጀምረው,,,Not in the delivery
+home.headline_mark,heard.,ሲደመጡ ነው።,,,Not in the delivery
+home.hero_credit,The wall of Harar Jugol. Photo: :credit,የሐረር ጁገል ግንብ። ፎቶ፦ :credit,,,Not in the delivery
+home.how,How it works,እንዴት እንደሚሠራ,ሙንኩትቤ ዪትደለጋል,ሙንኩትቤ ዪትደለጋል,
+home.how.1,Tell us what happened,የሆነውን ይንገሩን,ዚኻናው ኤምዱና,ዚኻናው ኤምዱና,
+home.how.1_text,"Choose the office, describe the problem and add files if you have them.",ተቋሙን ይምረጡ፣ ችግሩን ይግለጹ፣ ሰነዶች ካሉዎትም ያያይዙ።,ታእሲስዞው ሚለሑ፤ ጪንቂዞው በያን ኡሹ፤ ሰነዳች ሐለኹጊር አትላሕዱ፡፡,ታእሲስዞው ሚለሑ፤ ጪንቂዞው በያን ኡሹ፤ ሰነዳች ሐለኹጊር አትላሕዱ።,“፡፡” written as “።”
+home.how.2,Keep your receipt,ደረሰኝዎን ይያዙ,ተቀበዶትኾው ለሐዱ፡፡,ተቀበዶትኾው ለሐዱ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+home.how.2_text,You get a receipt code and a PIN. They are your way back to your case.,የደረሰኝ ኮድ እና ፒን ያገኛሉ። ወደ ጉዳይዎ የሚመለሱት በእነሱ ነው።,ዚተቀበዶት ኮድ ፒን የገኛሉ። ኪም ሓጃኾ ዪርገብጎዛል አዝዚያችቤንታ፡፡,ዚተቀበዶት ኮድ ፒን የገኛሉ። ኪም ሓጃኾ ዪርገብጎዛል አዝዚያችቤንታ።,“፡፡” written as “።”
+home.how.3,Follow it to the end,እስከ መጨረሻው ይከታተሉ,ኢላ ኣኺር የትኺታተሉ,ኢላ ኣኺር የትኺታተሉ,
+home.how.3_text,"See each step, answer the office's questions and rate the decision.",እያንዳንዱን ደረጃ ይመልከቱ፣ የተቋሙን ጥያቄዎች ይመልሱ፣ ውሳኔውንም ይገምግሙ።,ኢስአሐድዞ ደረጃው ሔጁ፤ ታእሲስዞ ሒብሪያቹ ጀዋብ ኡሹ፤ ዌሰኖትዞውም አቤሐሶት ኡሹ፡፡,ኢስአሐድዞ ደረጃው ሔጁ፤ ታእሲስዞ ሒብሪያቹ ጀዋብ ኡሹ፤ ዌሰኖትዞውም አቤሐሶት ኡሹ።,“፡፡” written as “።”
+home.lead,"Tell us when a public office delays, refuses or treats you unfairly. You can stay anonymous. You will get a receipt and can follow your case until it is resolved.",የመንግሥት ተቋም ሲያዘገይ፣ ሲከለክል ወይም ፍትሐዊ ያልሆነ አያያዝ ሲፈጽም ይንገሩን። ስምዎን ሳይገልጹ ማቅረብ ይችላሉ። ደረሰኝ ያገኛሉ፤ ጉዳይዎ እስኪፈታ ድረስ መከታተል ይችላሉ።,ዚሑኩማ ታእሲስ ቀለሕ ዘላያቤ፣ ዚኸተራሳ አዊኑም አድሊያ ዛልታ ሊሓዶት ዚትሜሐረሳ ኤምዱና፡፡ ሱምኾው ዘልገለጡቤ መቅረብ ዪፈርካሉ፡፡ ተቀበዶት የገኛሉ፣ ሐጃኾ ዪትፈታሒ ቄስሲ መትኺታተል ዪፈርካሉ፡፡,ዚሑኩማ ታእሲስ ቀለሕ ዘላያቤ፣ ዚኸተራሳ አዊኑም አድሊያ ዛልታ ሊሓዶት ዚትሜሐረሳ ኤምዱና። ሱምኾው ዘልገለጡቤ መቅረብ ዪፈርካሉ። ተቀበዶት የገኛሉ፣ ሐጃኾ ዪትፈታሒ ቄስሲ መትኺታተል ዪፈርካሉ።,“፡፡” written as “።”
+home.promise.anonymous,You can stay anonymous,ስምዎን ሳይገልጹ ማቅረብ ይችላሉ,ሱምኾው ዘልገለጡቤ መቅረብ ዪፈርካሉ፡፡,ሱምኾው ዘልገለጡቤ መቅረብ ዪፈርካሉ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+home.promise.anonymous_text,We do not record your IP address or your device.,የአይፒ አድራሻዎንም መሣሪያዎንም አንመዘግብም።,አይፒ ሚውዳቅኾውም ኢድዳኾውም ተስጂል ናሹሜና፡፡,አይፒ ሚውዳቅኾውም ኢድዳኾውም ተስጂል ናሹሜና።,“፡፡” written as “።”
+home.promise.appeal,You can appeal,ይግባኝ ማለት ይችላሉ,የትሔጅለኝ ባይቲ ዪፈርካሉ፡፡,የትሔጅለኝ ባይቲ ዪፈርካሉ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+home.promise.appeal_text,"If you are not satisfied with the decision, you can ask for a review once.",በውሳኔው ካልረኩ አንድ ጊዜ እንደገና እንዲታይ መጠየቅ ይችላሉ።,ዌሰኖትዞቤ ዘልረከሑ ኻናጊር ሐጂሰቤ ዪትሔጂኩት መትሔበር ዪፈርካሉ፡፡,ዌሰኖትዞቤ ዘልረከሑ ኻናጊር ሐጂሰቤ ዪትሔጂኩት መትሔበር ዪፈርካሉ።,“፡፡” written as “።”
+home.promise.blocked,The official you report will not see your case,የሚከሱት ኃላፊ ጉዳይዎን አያይም,ጎዝ የቀርቡቦዛል መስኡል ሓጃኾው ዪሒጁሜል,ጎዝ የቀርቡቦዛል መስኡል ሓጃኾው ዪሒጁሜል,
+home.promise.blocked_text,People named in a grievance are blocked from it.,በቅሬታ ውስጥ የተጠቀሱ ሰዎች ከጉዳዩ ይታገዳሉ።,ዚጋልዞ ኡስጡቤ ዚትቄቀሉ ኡሱኣች ሐጃዞቤ ዪትዴሻሉ ።,ዚጋልዞ ኡስጡቤ ዚትቄቀሉ ኡሱኣች ሐጃዞቤ ዪትዴሻሉ።,space before a punctuation mark removed
+home.promise.on_time,You get an answer on time,መልስ በጊዜው ያገኛሉ,ጀዋብዞው ሚሻ ወቅቲቤ የገኛሉ,ጀዋብዞው ሚሻ ወቅቲቤ የገኛሉ,
+home.promise.on_time_text,"Every case has a deadline. If it slips, it is escalated automatically.",እያንዳንዱ ጉዳይ የጊዜ ገደብ አለው። ካለፈ በራሱ ወደ ላይ ይሸጋገራል።,ኢስአሐድዞ ሓጃ ወቅቲ ሑዱድ ሐላ፡፡ ሑሉፍ ባያጊር ሩሕዞቤ ኪም ለአይ ዪትሚጃጃል፡፡,ኢስአሐድዞ ሓጃ ወቅቲ ሑዱድ ሐላ። ሑሉፍ ባያጊር ሩሕዞቤ ኪም ለአይ ዪትሚጃጃል።,“፡፡” written as “።”
+home.promises,Our promises to you,ለእርስዎ የምንገባው ቃል,አኻኹሌ ኑቡኣዛና አሕዲ,አኻኹሌ ኑቡኣዛና አሕዲ,
+home.rights,Your rights and policies,መብቶችዎ እና ፖሊሲዎች,ሑቁቃችኾዋ ፖሊሲያች,ሑቁቃችኾዋ ፖሊሲያች,
+home.rights_go,Read your rights,መብቶችዎን ያንብቡ,,,Not in the delivery
+home.rights_text,"How you are protected, what we can handle, and how we use your data.",እንዴት እንደሚጠበቁ፣ የምናስተናግዳቸው ጉዳዮች እና መረጃዎን እንዴት እንደምንጠቀም።,ሙንኩትቤ ዪብቃሉ፤ ነሱራዩዛና ሓጃችዋ ማእሉማታቹ ሙንኩትቤ ኒትናፈኣና፡፡,ሙንኩትቤ ዪብቃሉ፤ ነሱራዩዛና ሓጃችዋ ማእሉማታቹ ሙንኩትቤ ኒትናፈኣና።,“፡፡” written as “።”
+home.sample_code,HR7K · 4QXM · 92PD · TB6W,HR7K · 4QXM · 92PD · TB6W,HR7K · 4QXM · 92PD · TB6W,',"NOT USED: a sample code in Latin letters, the same in every language; nothing to translate"
+home.soon,Coming soon on this site.,በቅርቡ በዚህ ድረ-ገጽ ላይ ይቀርባል።,ቁርራቤ ዪ ዌብ ሳይትቤ ዪቀርባል፡፡,ቁርራቤ ዪ ዌብ ሳይትቤ ዪቀርባል።,“፡፡” written as “።”
+home.title,"Report a problem with a public office, safely.",በሕዝብ ተቋም ላይ ያለዎትን ችግር በደህንነት ያሳውቁ።,ዚኡምመት ታእሲስ ለአይ ዛለኹ ጪንቂው አማንነትቤ አትቴውቁ፡፡,ዚኡምመት ታእሲስ ለአይ ዛለኹ ጪንቂው አማንነትቤ አትቴውቁ።,“፡፡” written as “።”
+home.track,Track my grievance,ቅሬታዬን ይከታተሉ,ዚጋሌው ተኽታተሉ,ዚጋሌው ተኽታተሉ,
+home.track_text,Use your receipt code and PIN to see progress and reply to messages.,ሂደቱን ለማየትና መልዕክት ለመመለስ የደረሰኝ ኮድዎንና ፒንዎን ይጠቀሙ።,ሌጦትዞው መሔጃዋ ሉኽዞው መርገገብሌ ተቀበዶት ኮድዋ ፒንኾው ተናፋኡ፡፡,ሌጦትዞው መሔጃዋ ሉኽዞው መርገገብሌ ተቀበዶት ኮድዋ ፒንኾው ተናፋኡ።,“፡፡” written as “።”
+home.trust.anonymous,Anonymous if you wish,ከፈለጉ ስምዎን ሳይገልጹ,ኸሽኹጊር ሱምኾው ዘልገለጥኹቤ,ኸሽኹጊር ሱምኾው ዘልገለጥኹቤ,
+home.trust.ethiopia,Your data stays in Ethiopia,መረጃዎ በኢትዮጵያ ውስጥ ይቀመጣል,ማእሉማትኾ ኢትዮጵያ ኡስጡቤ ዪትጌባል,ማእሉማትኾ ኢትዮጵያ ኡስጡቤ ዪትጌባል,
+home.trust.no_trackers,No trackers or advertising,መከታተያም ማስታወቂያም የለም,መትኺታታልቲም አትቴወቆቱም ኤሉም,መትኺታታልቲም አትቴወቆቱም ኤሉም,
+letter.appeal_by,"If you disagree, you can appeal until :date. Open your case on the citizen site or in the app with your receipt and PIN.",ካልተስማሙ እስከ :date ድረስ ይግባኝ ማለት ይችላሉ። ደረሰኝዎንና ፒንዎን ተጠቅመው ጉዳይዎን በዜጎች ድረ ገጽ ወይም በመተግበሪያው ይክፈቱ።,አልቲካሐሉጊር ኢላ :date የትሔጅለኝ ባይቲ ዪፈርካሉ፡፡ ተቀበዶትኾ ኮድዋ ፒንኾው መትናፈእቤ ሓጃኾው መደኒያች ዌብ ሳይትቤ አዊኑም ኢሾትዋል ያሽቦዛልቤ ኪፈቱ፡፡,አልቲካሐሉጊር ኢላ :date የትሔጅለኝ ባይቲ ዪፈርካሉ። ተቀበዶትኾ ኮድዋ ፒንኾው መትናፈእቤ ሓጃኾው መደኒያች ዌብ ሳይትቤ አዊኑም ኢሾትዋል ያሽቦዛልቤ ኪፈቱ።,“፡፡” written as “።”
+letter.closing,Keep this letter. The code printed on it lets anyone check that it is genuine.,ይህንን ደብዳቤ ያስቀምጡ። በላዩ ላይ የታተመው ኮድ ማንም ሰው ደብዳቤው ትክክለኛ መሆኑን እንዲያረጋግጥ ያስችላል።,ዪ መጥለሕቲው ኡርዶ፡፡ ለአይዞቤ ጠብኢ ዚኻና ኮድ አይዪ ኡሱኡም መጥለሕቲዞ ሰሕ መኽናዞው የቂን ያሺኩት የትፊርካል፡፡,ዪ መጥለሕቲው ኡርዶ። ለአይዞቤ ጠብኢ ዚኻና ኮድ አይዪ ኡሱኡም መጥለሕቲዞ ሰሕ መኽናዞው የቂን ያሺኩት የትፊርካል።,“፡፡” written as “።”
+letter.opening,This letter is about your grievance :reference. It was written on :date.,ይህ ደብዳቤ ስለ ቅሬታዎ :reference ነው። የተጻፈው በ:date ነው።,ዪ መጥለሕቲ ዚጋልኾ :reference ኢንታ። ዚትከተቤው :date ኢንታ፡፡,ዪ መጥለሕቲ ዚጋልኾ :reference ኢንታ። ዚትከተቤው :date ኢንታ።,“፡፡” written as “።”
+letter.pdf.check,"To check that this letter is genuine, scan the code or open :url.",ይህ ደብዳቤ ትክክለኛ መሆኑን ለማረጋገጥ ኮዱን ይቃኙ ወይም :url ይክፈቱ።,ዪ መጥለሕቲ ሰሕ መኽናዞው የቂን ሞሻሌ ኮድዞው የሔጁ አዊኑም :url ኪፋቱ,ዪ መጥለሕቲ ሰሕ መኽናዞው የቂን ሞሻሌ ኮድዞው የሔጁ አዊኑም :url ኪፋቱ።,"full stop put at the end, as the Amharic has one"
+letter.pdf.date,Date: :date,ቀን፦ :date,አያም ፦ :date,አያም፦ :date,space before a punctuation mark removed
+letter.pdf.hash,Fingerprint of the letter's content (SHA-256): :hash,የደብዳቤው ይዘት አሻራ (SHA-256)፦ :hash,መጥለሕቲዞ ሊሕዳኝ አሻራ (SHA- 256)፦ :hash,መጥለሕቲዞ ሊሕዳኝ አሻራ (SHA-256)፦ :hash,a space inside “SHA-256” removed
+letter.pdf.in_language,(in :language),(በ:language),(:languageቤ),(:languageቤ),
+letter.pdf.reference,Reference: :reference,ማጣቀሻ፦ :reference,፦ :reference,',NOT USED: the cell holds only “፦ :reference”: the Harari word for “ማጣቀሻ” (reference) is missing
+letter.pdf.state,Harari People's National Regional State,የሐረሪ ሕዝብ ብሔራዊ ክልላዊ መንግሥት,ዚሀረሪ ኡምመት ሑስኒ ሑኩማ,ዚሀረሪ ኡምመት ሑስኒ ሑኩማ,
+letter.rate_by,"Please tell us how satisfied you are with how your grievance was handled, until :date. If you are not satisfied, you can then appeal.",ቅሬታዎ በተያዘበት መንገድ ምን ያህል እንደረኩ እስከ :date ድረስ ይንገሩን። ካልረኩ ከዚያ በኋላ ይግባኝ ማለት ይችላሉ።,ዚጋልኾ ዚትለሐደቤው ኡጋቤ ኣይቄስሲ ረከሕኹ ኢላ :date ኤምዱና። አልረከሕኹጊር የትሔጅለኝ ባይቲ ዪፈርካል፡፡,ዚጋልኾ ዚትለሐደቤው ኡጋቤ ኣይቄስሲ ረከሕኹ ኢላ :date ኤምዱና። አልረከሕኹጊር የትሔጅለኝ ባይቲ ዪፈርካል።,“፡፡” written as “።”
+letter.reasons,"The reasons, as the office wrote them:",ምክንያቶቹ፣ ጽሕፈት ቤቱ እንደጻፋቸው፦,ሰበባችዞ፤ መክተባ ጋርዞ ዚከተቤውኩትቤ ፦,ሰበባችዞ፤ መክተባ ጋርዞ ዚከተቤውኩትቤ፦,space before a punctuation mark removed
+letter.t12,A decision has been made on your grievance. What the office found:,በቅሬታዎ ላይ ውሳኔ ተሰጥቷል። ጽሕፈት ቤቱ ያገኘው፦,ዚጋልኾ ለአይቤ ዌሰኖት ተሰጣ፡፡ መክተባ ጋርዞ ዘገኜው፦,ዚጋልኾ ለአይቤ ዌሰኖት ተሰጣ። መክተባ ጋርዞ ዘገኜው፦,“፡፡” written as “።”
+letter.t12.corrective_action,What will be done:,የሚወሰደው እርምጃ፦,ዪነሳዛል ሚጅጃ,ዪነሳዛል ሚጅጃ፦,the “፦” of the Amharic put at the end: the action follows it
+letter.t17,Your appeal was upheld. Your case has been opened again and will be looked at anew.,ይግባኝዎ ተቀባይነት አግኝቷል። ጉዳይዎ እንደገና ተከፍቶ በአዲስ ይታያል።,የትሔጅለኝኾ ተቄበሎት አገኛ፡፡ ሓጃኾ ሐጂስቤ ዪትከፈቲማ ሐጂስቤ ዪትሔጃል፡፡,የትሔጅለኝኾ ተቄበሎት አገኛ። ሓጃኾ ሐጂስቤ ዪትከፈቲማ ሐጂስቤ ዪትሔጃል።,“፡፡” written as “።”
+letter.t18,Your appeal was not upheld. The earlier decision stands.,ይግባኝዎ ተቀባይነት አላገኘም። የቀድሞው ውሳኔ ጸንቶ ይቆያል።,የትሔጅለኝኾ ተቄበሎት አለገኛም፡፡ ቤቀድ ዛጥ ዌሰኖት ዪሰብቲማ ቀለሕ ዪላል፡፡,የትሔጅለኝኾ ተቄበሎት አለገኛም። ቤቀድ ዛጥ ዌሰኖት ዪሰብቲማ ቀለሕ ዪላል።,“፡፡” written as “።”
+letter.t20,"Your case was closed because we did not hear back from you in time. If you still need help, you can file again.",በጊዜው ከእርስዎ ምላሽ ስላላገኘን ጉዳይዎ ተዘግቷል። አሁንም እርዳታ ከፈለጉ እንደገና ማመልከት ይችላሉ።,ሚሻ ወቅቲቤ አኻኹ ገረብደሌ ጀዋብ አልመግኛዚኛቤ ሓጃኾ ተቆፈላ፡፡ አኽኻእዞም ጊርጋራ ኸሽኹጊር ሐጂስቤ አርዶሓል መቅረብ ቲፈርካኹ፡፡,ሚሻ ወቅቲቤ አኻኹ ገረብደሌ ጀዋብ አልመግኛዚኛቤ ሓጃኾ ተቆፈላ። አኽኻእዞም ጊርጋራ ኸሽኹጊር ሐጂስቤ አርዶሓል መቅረብ ቲፈርካኹ።,“፡፡” written as “።”
+letter.t4.not_accepted,We could not accept your grievance.,ቅሬታዎን መቀበል አልቻልንም።,ዚጋልኾው መትቄበል አልፈረክናም፡፡,ዚጋልኾው መትቄበል አልፈረክናም።,“፡፡” written as “።”
+letter.t4.redirected,"Your grievance is for another office to handle, so we have referred you to :referral. You can reach them at: :contact.",ቅሬታዎ በሌላ ተቋም የሚታይ ስለሆነ ወደ :referral መርተንዎታል። በዚህ ሊያገኟቸው ይችላሉ፦ :contact።,ዚጋልኾ አላይ ታእሲስቤ ዪትሔጅዛል መኽናዞቤ ኪም :referral ተቀነኣ፡፡ ዪቤ መግኛሌ ዪፈርካሉ፦ :contact።,ዚጋልኾ አላይ ታእሲስቤ ዪትሔጅዛል መኽናዞቤ ኪም :referral ተቀነኣ። ዪቤ መግኛሌ ዪፈርካሉ፦ :contact።,“፡፡” written as “።”
+letter.t4.referral_hours,Their opening hours: :hours.,የሥራ ሰዓታቸው፦ :hours።,ዲላጋ ሰኣዚኛ፦ :hours።,ዲላጋ ሰኣዚኛ፦ :hours።,
+letters.check.code,Code on the letter,በደብዳቤው ላይ ያለው ኮድ,መጥለሕቲዞ ለአይቤ ዛል ኮድ,መጥለሕቲዞ ለአይቤ ዛል ኮድ,
+letters.check.current,This is the newest copy of the letter.,ይህ የደብዳቤው የቅርብ ጊዜ ቅጂ ነው።,ዪ መጥለሕቲዞ ቁርራ ወቅቲ ሚቅዳሕ ኢንታ፡፡,ዪ መጥለሕቲዞ ቁርራ ወቅቲ ሚቅዳሕ ኢንታ።,“፡፡” written as “።”
+letters.check.found,A letter with this code was issued on :date.,ይህ ኮድ ያለው ደብዳቤ በ:date ተሰጥቷል።,ዪ ኮድ ዛላ መጥለሕቲ :dateቤ ተሰጣ፡፡,ዪ ኮድ ዛላ መጥለሕቲ :dateቤ ተሰጣ።,“፡፡” written as “።”
+letters.check.hash,Fingerprint of the letter's content (SHA-256): :hash,የደብዳቤው ይዘት አሻራ (SHA-256)፦ :hash,መጥለሕቲዞ ሊሕዳኝ አሻራ (SHA-256)፦ :hash,መጥለሕቲዞ ሊሕዳኝ አሻራ (SHA-256)፦ :hash,
+letters.check.replaced,A newer copy of this letter has been issued since. Ask the person who showed it to you for the newest copy.,ከዚህ በኋላ አዲስ የደብዳቤው ቅጂ ተሰጥቷል። ደብዳቤውን ያሳየዎትን ሰው የቅርብ ጊዜውን ቅጂ ይጠይቁ።,ዪ ቤሔርሌ ሐጂስ መጥለሕቲዞ ሚቅዳሕ ተሰጣ፡፡ መጥለሕቲዞው ዛረኤኹ ኡሱኡ ቁርራ ወቅቲ ዛጥ ሚቅዳሑ አትሔብሩ፡፡,ዪ ቤሔርሌ ሐጂስ መጥለሕቲዞ ሚቅዳሕ ተሰጣ። መጥለሕቲዞው ዛረኤኹ ኡሱኡ ቁርራ ወቅቲ ዛጥ ሚቅዳሑ አትሔብሩ።,“፡፡” written as “።”
+letters.check.title,Check a letter,ደብዳቤ ያረጋግጡ,መጥለሕቲዞው የቂን ኡሹ,መጥለሕቲዞው የቂን ኡሹ,
+mail.account.changed.subject,Your Harari GMS password was changed,የሐረሪ GMS የይለፍ ቃልዎ ተቀይሯል,,,Not in the delivery
+mail.account.changed.text,"The password of your Harari Public Grievance Portal account was just changed, and the account was signed out on every device.
+
+If this was not you, reset your password from the sign-in page now, and tell the office.","የሐረሪ የሕዝብ ቅሬታ ማቅረቢያ መድረክ መለያዎ የይለፍ ቃል አሁን ተቀይሯል፤ መለያውም ከሁሉም መሣሪያዎች ወጥቷል።
+
+ይህን ያደረጉት እርስዎ ካልሆኑ፣ ከመግቢያ ገጹ አሁኑኑ የይለፍ ቃልዎን ያድሱ፤ ለጽሕፈት ቤቱም ያሳውቁ።",,,Not in the delivery
+mail.account.confirm.subject,Confirm your email address for Harari GMS,ለሐረሪ GMS የኢሜይል አድራሻዎን ያረጋግጡ,,,Not in the delivery
+mail.account.confirm.text,"Your code to confirm this email address for your Harari Public Grievance Portal account: :code
+
+It works for 15 minutes. Never share it. No one from the office will ask you for it.
+
+If you did not make an account, ignore this e-mail.","ለሐረሪ የሕዝብ ቅሬታ ማቅረቢያ መድረክ መለያዎ ይህን የኢሜይል አድራሻ ለማረጋገጥ ኮድዎ፦ :code
+
+ለ15 ደቂቃ ይሠራል። ለማንም አያጋሩት። ከጽሕፈት ቤቱ ማንም ሰው ይህን ኮድ አይጠይቅዎትም።
+
+መለያ ካልፈጠሩ ይህን ኢሜይል ይተዉት።",,,Not in the delivery
+mail.account.reset.subject,Your Harari GMS password reset code,የሐረሪ GMS የይለፍ ቃል ማደሻ ኮድዎ,,,Not in the delivery
+mail.account.reset.text,"Your code to choose a new password for your Harari Public Grievance Portal account: :code
+
+It works for 15 minutes. Never share it. No one from the office will ask you for it.
+
+If you did not ask for this, ignore this e-mail. Your password stays as it is.","ለሐረሪ የሕዝብ ቅሬታ ማቅረቢያ መድረክ መለያዎ አዲስ የይለፍ ቃል ለመምረጥ ኮድዎ፦ :code
+
+ለ15 ደቂቃ ይሠራል። ለማንም አያጋሩት። ከጽሕፈት ቤቱ ማንም ሰው ይህን ኮድ አይጠይቅዎትም።
+
+ይህን ካልጠየቁ ይህን ኢሜይል ይተዉት። የይለፍ ቃልዎ እንዳለ ይቆያል።",,,Not in the delivery
+notice.discreet,Harari Service: you have a new message. Code :tag.,የሐረሪ አገልግሎት፦ አዲስ መልእክት አለዎት። ኮድ :tag።,ዚሀረሪ ኢባሮት፦ ሐጂስ ሉኽ ሐለኹ። ኮድ :tag።,ዚሀረሪ ኢባሮት፦ ሐጂስ ሉኽ ሐለኹ። ኮድ :tag።,
+notice.generic,Harari GMS: your case :tag has an update. Open the app or :site to see it.,ሐረሪ GMS፦ ጉዳይዎ :tag አዲስ መረጃ አለው። :site ይክፈቱ።,ሀረሪ GMS፦ ሓጃኾ :tag ሐጂስ ማእሉማት ሐላ፡፡ :site ኪፈቱ፡፡,ሀረሪ GMS፦ ሓጃኾ :tag ሐጂስ ማእሉማት ሐላ። :site ኪፈቱ።,“፡፡” written as “።”
+notice.otp,Harari GMS code: :code. It expires in 5 minutes. Never share it.,የሐረሪ GMS ኮድ፦ :code። በ5 ደቂቃ ውስጥ ጊዜው ያልፋል። ለማንም አያጋሩት።,ዚሀረሪ GMS ኮድ፦ :code። 5 ደቂቃ ኡስጡቤ ወቅቲዞ ሁሉፍ ዪላል፡፡ አሐድ ኡሱእሌም አትሲጡ፡፡,ዚሀረሪ GMS ኮድ፦ :code። 5 ደቂቃ ኡስጡቤ ወቅቲዞ ሁሉፍ ዪላል። አሐድ ኡሱእሌም አትሲጡ።,“፡፡” written as “።”
+notice.receipt_copy,Harari GMS receipt: :receipt. Keep it secret. You also need your PIN.,የሐረሪ GMS ደረሰኝ፦ :receipt። በሚስጥር ይያዙት፤ ፒንዎም ያስፈልጋል።,ዚሀረሪ GMS ተቀበዶት፦ :receipt። ሲርሪቤ ለሐዱ፤ ፒንኾም የትኺሻል፡፡,ዚሀረሪ GMS ተቀበዶት፦ :receipt። ሲርሪቤ ለሐዱ፤ ፒንኾም የትኺሻል።,“፡፡” written as “።”
+open_data.column.appeal_rate,"The share of the closed ones appealed, from 0 to 1.",ከተዘጉት ይግባኝ የቀረበባቸው ድርሻ፣ ከ0 እስከ 1።,ዚትቆፈላችቤ የትሔጅለኝ ዚቀረባቤያች ሲጃ ፣ 0ቤ ኢላ 1።,ዚትቆፈላችቤ የትሔጅለኝ ዚቀረባቤያች ሲጃ፣ 0ቤ ኢላ 1።,space before a punctuation mark removed
+open_data.column.closed_rate,"The share of them closed, from 0 to 1.",ከእነሱ የተዘጉት ድርሻ፣ ከ0 እስከ 1።,አዝዚያችቤ ዚትቆፈላች ሲጃ፣ 0ቤ ኢላ 1።,አዝዚያችቤ ዚትቆፈላች ሲጃ፣ 0ቤ ኢላ 1።,
+open_data.column.filed,Grievances filed in the month. Empty when under :k.,በወሩ የቀረቡ ቅሬታዎች። ከ:k በታች ሲሆን ባዶ ነው።,ሚሻ ወርሒቤ ዚቀረቡ ዚጋላች። :k ቤ ተሐይ ዚኻነሳ ቆፍ ኢንታ፡፡,ሚሻ ወርሒቤ ዚቀረቡ ዚጋላች። :k ቤ ተሐይ ዚኻነሳ ቆፍ ኢንታ።,“፡፡” written as “።”
+open_data.column.group,"The code of the woreda, category or channel; region for the whole region.",የወረዳው፣ የዓይነቱ ወይም የመንገዱ ኮድ፤ ለመላው ክልል region።,ወረዳዞ ዛጥ፣ አይና አዊኑም ኡጋዞ ኮድ፣ ኩልሉ ሑስኒ region።,ወረዳዞ ዛጥ፣ አይና አዊኑም ኡጋዞ ኮድ፣ ኩልሉ ሑስኒ region።,
+open_data.column.grouping,"How the row is grouped: region, woreda, category or channel.",ረድፉ የተመደበበት መንገድ፦ region (ክልል)፣ woreda (ወረዳ)፣ category (ዓይነት) ወይም channel (መንገድ)።,ተርተዞ ዚትረመዳቤው ኡጋ ፦ region (ሑስ)፣ woreda (ወረዳ)፣ category (አይና ) አዊኑም channel (ኡጋች)።,ተርተዞ ዚትረመዳቤው ኡጋ፦ region (ሑስ)፣ woreda (ወረዳ)፣ category (አይና) አዊኑም channel (ኡጋች)።,space before a punctuation mark removed; space inside the brackets removed
+open_data.column.mean_rating,"The average rating the filers gave, from 1 to 5.",አቅራቢዎቹ የሰጡት አማካይ ደረጃ፣ ከ1 እስከ 5።,አቅሪባችዞ ዚሰጦ ዚጉትቲ ደረጃ፣ 1 ቤ ኢላ 5።,አቅሪባችዞ ዚሰጦ ዚጉትቲ ደረጃ፣ 1 ቤ ኢላ 5።,
+open_data.column.median_days,The typical (median) number of days to close.,ለመዝጋት የወሰደው የተለመደ (መካከለኛ) የቀናት ብዛት።,መቆፈልሌ ዚነሰኤው ዚትለመዳ (ዚጉትቲ) አያማች ቢዝሓ፡፡,መቆፈልሌ ዚነሰኤው ዚትለመዳ (ዚጉትቲ) አያማች ቢዝሓ።,“፡፡” written as “።”
+open_data.column.name,"The woreda's or category's name in English, as it was when the month was released. Empty for the region and the channels.",የወረዳው ወይም የዓይነቱ ስም በእንግሊዝኛ፣ ወሩ ሲለቀቅ እንደነበረው። ለክልሉና ለመንገዶቹ ባዶ ነው።,ወረዳዞ ዛጥ አዊኑም አይናዞ ሱም እንግሊዝኛቤ፣ ወርሒዞ ዚትገፈራሳ ዚናራቤውኩትቤ፡፡ ሑስኒዞዋ ኡጋችሌ ቆፍ ኢንታ፡፡,ወረዳዞ ዛጥ አዊኑም አይናዞ ሱም እንግሊዝኛቤ፣ ወርሒዞ ዚትገፈራሳ ዚናራቤውኩትቤ። ሑስኒዞዋ ኡጋችሌ ቆፍ ኢንታ።,“፡፡” written as “።”
+open_data.column.on_time_rate,"The share of the closed ones closed in time, from 0 to 1.",ከተዘጉት በጊዜው የተዘጉት ድርሻ፣ ከ0 እስከ 1።,ዚትቆፈላች ኡስጡቤ ወቅቲዞቤ ዚትቆፈላች ሲጃ 0ቤ ኢላ 1።,ዚትቆፈላች ኡስጡቤ ወቅቲዞቤ ዚትቆፈላች ሲጃ 0ቤ ኢላ 1።,
+open_data.columns,What each column holds,እያንዳንዱ ዓምድ የያዘው,ኢስአሐድዞ ዚለሐዴው,ኢስአሐድዞ ዚለሐዴው,
+open_data.csv,Download :month as CSV,:month በCSV ያውርዱ,:month CSV ቤ ኡርዱ,:month CSV ቤ ኡርዱ,
+open_data.json,:month as JSON,:month በJSON,:month JSON ቤ,:month JSON ቤ,
+open_data.lead,Each month's statistics as files you can download and reuse: a CSV file for spreadsheets and a JSON file for programs. A month is released once it is complete and never changes after that.,የየወሩ ስታቲስቲክስ ሊያወርዱትና እንደገና ሊጠቀሙበት በሚችሉ ፋይሎች፦ ለተመን ሉሆች CSV ፋይል፣ ለፕሮግራሞች JSON ፋይል። አንድ ወር የሚለቀቀው ሲጠናቀቅ ነው፤ ከዚያ በኋላ አይለወጥም።,ሚሻ ወርሒቤ ስታቲስቲክስው ሞረድሌዋ ሐጂስቤ መትናፋእሌ ዪፈርኪዛሉ መለፋች፦ ቂማሌ CSV መለፍ፣ በርናሚጃችሌ JSON መለፍ። አሐድ ወርሒቤ ዪትገፈርዛል ዚትከመለሳንታ፤ አዝዞ ቤሔርሌ ዪትናወጡሜል፡፡,ሚሻ ወርሒቤ ስታቲስቲክስው ሞረድሌዋ ሐጂስቤ መትናፋእሌ ዪፈርኪዛሉ መለፋች፦ ቂማሌ CSV መለፍ፣ በርናሚጃችሌ JSON መለፍ። አሐድ ወርሒቤ ዪትገፈርዛል ዚትከመለሳንታ፤ አዝዞ ቤሔርሌ ዪትናወጡሜል።,“፡፡” written as “።”
+open_data.none,No month is released yet. The first file appears after the first complete month.,እስካሁን የተለቀቀ ወር የለም። የመጀመሪያው ፋይል የመጀመሪያው ወር ሲጠናቀቅ ይወጣል።,ኢላ አኽኻእ ዚትገፈራ ወርሒ ኤሉም፡፡ ሜገልታኝ መለፍ ሜገልታኝ ወርሒ ዚትቦረደሳ ዩጫል፡፡,ኢላ አኽኻእ ዚትገፈራ ወርሒ ኤሉም። ሜገልታኝ መለፍ ሜገልታኝ ወርሒ ዚትቦረደሳ ዩጫል።,“፡፡” written as “።”
+open_data.notes,"An empty cell means the number is hidden because it rests on fewer than :k grievances, so that no one can be picked out. Months are Gregorian months.",ባዶ ሕዋስ ማለት ቁጥሩ ከ:k ባነሱ ቅሬታዎች ላይ ስለሚመሠረት ማንም እንዳይለይ ተደብቋል ማለት ነው። ወሮቹ የፈረንጅ (ግሪጎሪያን) ወሮች ናቸው።,ቆፍ ‹‹ሕዋስ›› ባይቲ ሒልቂዞ :kቤ ያንሲዛሉ ዚጋላች ለአይቤ ዪትኤሰስዛልሌ ባይቲ አሐዱም ዘይቲላይኩት ተሸመቃ ባይቲን፡፡ ወርሓችዞ ፈረንጂ (ግሪጎሪያን) ወርሓች ኢንተዩ፡፡,ቆፍ «ሕዋስ» ባይቲ ሒልቂዞ :kቤ ያንሲዛሉ ዚጋላች ለአይቤ ዪትኤሰስዛልሌ ባይቲ አሐዱም ዘይቲላይኩት ተሸመቃ ባይቲን። ወርሓችዞ ፈረንጂ (ግሪጎሪያን) ወርሓች ኢንተዩ።,“፡፡” written as “።”; ‹‹ ›› written as « »
+open_data.released,Released :date.,:date ተለቋል።,:date ተገፈራ።,:date ተገፈራ።,
+open_data.title,Open data,ክፍት መረጃ,ኩፉት ማእሉማት,ኩፉት ማእሉማት,
+paper_form.anonymous,do not write your name. Keep your receipt and PIN safe; they are your only way back to your grievance.,ስምዎን አይጻፉ። ደረሰኝዎንና የሚስጥር ቁጥርዎን በጥንቃቄ ይያዙ፤ ወደ ቅሬታዎ የሚመልስዎት እነሱ ብቻ ናቸው።,ሱምኾቤ አትኪተቡ፡፡ ተቀበዶትኾዋ ሲርሪ ሒልቂኾው አማንቤ ለሐዱ፣ ኪም ዚጋልኾ የርገብጊዛላች አዝዚያች ሙጥጢንተዩ፡፡,ሱምኾቤ አትኪተቡ። ተቀበዶትኾዋ ሲርሪ ሒልቂኾው አማንቤ ለሐዱ፣ ኪም ዚጋልኾ የርገብጊዛላች አዝዚያች ሙጥጢንተዩ።,“፡፡” written as “።”
+paper_form.anonymous_title,Anonymous,ስም-አልባ,ሱም- ዘሌልባ,ሱም-ዘሌልባ,space after the hyphen removed
+paper_form.category,2. What is it about? Tick one.,2. ቅሬታው ስለ ምንድን ነው? አንዱን ምልክት ያድርጉ።,2. ዚጋልዞ ሚንዛጥ ኢንታ? አሐድዞቤ አስጣ ኡሹ፡፡ ምልክት ያድርጉ።,2. ዚጋልዞ ሚንዛጥ ኢንታ? አሐድዞቤ አስጣ ኡሹ።,“፡፡” written as “።”; the Amharic words “ምልክት ያድርጉ።” left at the end of the cell removed
+paper_form.confidential,write your name below. Only a few authorised staff can ever see it.,ስምዎን ከታች ይጻፉ። ሊያየው የሚችሉት ጥቂት የተፈቀደላቸው ሠራተኞች ብቻ ናቸው።,ሱምኾቤ ተሐይቤ ኪተቡ፡፡ መሔጃ ዪፈርኪዛላች ጢት ሩኽሳ ዚኻናሌዩ ደልላጊያች ሙጥጢንተዩ፡፡,ሱምኾቤ ተሐይቤ ኪተቡ። መሔጃ ዪፈርኪዛላች ጢት ሩኽሳ ዚኻናሌዩ ደልላጊያች ሙጥጢንተዩ።,“፡፡” written as “።”
+paper_form.confidential_title,Confidential,በሚስጥር,ሲርሪቤ,ሲርሪቤ,
+paper_form.contact,Phone number or email address,ስልክ ቁጥር ወይም የኢሜይል አድራሻ,ሲልኪ ሒልቂ አዊኑም ኢሜይል ሚውዳቅ,ሲልኪ ሒልቂ አዊኑም ኢሜይል ሚውዳቅ,
+paper_form.contact_channel,How may we contact you?,በምን እናግኝዎት?,ሚንቤ ነገኛኹ?,ሚንቤ ነገኛኹ?,
+paper_form.date,"Day / month / year, Ethiopian calendar",ቀን / ወር / ዓመት፣ በኢትዮጵያ አቆጣጠር,አያም / ወርሒ / አመት፣ ኢትዮጵያ ሒልቂቤ,አያም / ወርሒ / አመት፣ ኢትዮጵያ ሒልቂቤ,
+paper_form.email,Email,ኢሜይል,ኢሜይል,ኢሜይል,
+paper_form.free,Filing a grievance is free of charge. Nobody may ask you for money or a favour for it.,ቅሬታ ማቅረብ በነጻ ነው። ማንም ሰው ለዚህ ገንዘብ ወይም ውለታ ሊጠይቅዎት አይገባም።,ዚጋል መቅረብ ቢላሽቤንታ፡፡ አይዪ ኡሱኡም መሐልለቅ አዊኑም ሐዲያ የትሒብረኹሌ የሚቹሜል፡፡,ዚጋል መቅረብ ቢላሽቤንታ። አይዪ ኡሱኡም መሐልለቅ አዊኑም ሐዲያ የትሒብረኹሌ የሚቹሜል።,“፡፡” written as “።”
+paper_form.how,Fill in this form by hand and hand it in at a kebele or woreda office. The staff there enter it for you; you then choose your PIN at the desk and get your receipt. Never write a PIN on this form.,ይህን ቅጽ በእጅዎ ሞልተው በቀበሌ ወይም በወረዳ ጽሕፈት ቤት ያስረክቡ። እዚያ ያሉ ሠራተኞች ያስገቡልዎታል፤ ከዚያም እዚያው የሚስጥር ቁጥርዎን (PIN) መርጠው ደረሰኝዎን ይቀበላሉ። በዚህ ቅጽ ላይ የሚስጥር ቁጥር በፍጹም አይጻፉ።,ዪ ፎርሚው ኢጂኾቤ መምለእቤ ቀበሌ አዊኑም ወረዳ መክተባ ጋርሌ አቅቢዱ፡፡ አዝዞደቤ ዛሉ ደልላጊያች ዪስቡሉኾሐል፤ አዝዞ ቤሔርሌ ሲርሪ ሒልቂኾው (PIN) መምለሕቤ ተቀበዶትኾው ኒትቀበዳኹ፡፡ ዪ ፎርሚ ለአይቤ ሲርሪ ሒልቂኾው አበደን አትኪተቡ፡፡,ዪ ፎርሚው ኢጂኾቤ መምለእቤ ቀበሌ አዊኑም ወረዳ መክተባ ጋርሌ አቅቢዱ። አዝዞደቤ ዛሉ ደልላጊያች ዪስቡሉኾሐል፤ አዝዞ ቤሔርሌ ሲርሪ ሒልቂኾው (PIN) መምለሕቤ ተቀበዶትኾው ኒትቀበዳኹ። ዪ ፎርሚ ለአይቤ ሲርሪ ሒልቂኾው አበደን አትኪተቡ።,“፡፡” written as “።”
+paper_form.identity,1. How do you want to be identified? Tick one.,1. እንዴት እንዲታወቁ ይፈልጋሉ? አንዱን ምልክት ያድርጉ።,1. ሙንኩትቤ ዪትታወቁኩት ቲኸሻኹ? አሐድዞቤ አስጣ ኡሹ፡፡,1. ሙንኩትቤ ዪትታወቁኩት ቲኸሻኹ? አሐድዞቤ አስጣ ኡሹ።,“፡፡” written as “።”
+paper_form.kebele,Kebele,ቀበሌ,ቀበሌ,ቀበሌ,
+paper_form.keys_note,The small grey words are for the staff who enter the form.,ግራጫዎቹ ትናንሽ ቃላት ቅጹን ለሚያስገቡት ሠራተኞች ናቸው።,ሀመዳያ ዚተዩ ጢት ጢት ቀውሊያች ፎርሚዞው ዪስቢዛሉ ደልላጊያችሌ ሙጥጢንታ፡፡,ሀመዳያ ዚተዩ ጢት ጢት ቀውሊያች ፎርሚዞው ዪስቢዛሉ ደልላጊያችሌ ሙጥጢንታ።,“፡፡” written as “።”
+paper_form.language,The language you wrote in,የጻፉበት ቋንቋ,ዚከተቡቦ ሉኃ,ዚከተቡቦ ሉኃ,
+paper_form.name,Your name,ስምዎ,ሱምኾ,ሱምኾ,
+paper_form.office,Office,ጽሕፈት ቤት,መክተባ ጋር,መክተባ ጋር,
+paper_form.office_use,For office use,ለጽሕፈት ቤት አገልግሎት ብቻ,መክተባ ጋር ኢባሮት ሙጥጢሌ,መክተባ ጋር ኢባሮት ሙጥጢሌ,
+paper_form.papers,Pages of papers you hand in with this form,ከዚህ ቅጽ ጋር የሚያስረክቡት ሰነድ የገጽ ብዛት,ዪ ፎርሚ በሕ የቀብዶዛል ሰነድ ሰፍሓ ቢዝሓ,ዪ ፎርሚ በሕ የቀብዶዛል ሰነድ ሰፍሓ ቢዝሓ,
+paper_form.privacy,We use what you write only to handle your grievance. The office scans this paper and keeps the scan with your grievance.,የጻፉትን የምንጠቀመው ቅሬታዎን ለማስተናገድ ብቻ ነው። ጽሕፈት ቤቱ ይህን ወረቀት ቃኝቶ ቅጂውን ከቅሬታዎ ጋር ያስቀምጣል።,ዚከተቦው ኒትናፋአዛና ዚጋልኾው መሶራሌ ሙጥጢንታ፡፡ መክተባ ጋርዞ ዪ ዚጋልኾው መሔጃቤ ሚቅዳሕዞው ዚጋልኾ በሕ ያርዳል፡፡,ዚከተቦው ኒትናፋአዛና ዚጋልኾው መሶራሌ ሙጥጢንታ። መክተባ ጋርዞ ዪ ዚጋልኾው መሔጃቤ ሚቅዳሕዞው ዚጋልኾ በሕ ያርዳል።,“፡፡” written as “።”
+paper_form.received_by,Received by,የተቀበለው ሠራተኛ,ዚትቄበላ ደልላጊ,ዚትቄበላ ደልላጊ,
+paper_form.received_on,Date received,የተቀበለበት ቀን,ዚትቄበለቤው አያም,ዚትቄበለቤው አያም,
+paper_form.reference,Case reference,የቅሬታ መለያ ቁጥር,ዚጋል ዛጥ መላይቲ ሒልቂ,ዚጋል ዛጥ መላይቲ ሒልቂ,
+paper_form.represented,"If you file for someone else, their name",ለሌላ ሰው የሚያቀርቡ ከሆነ፣ የዚያ ሰው ስም,አላይ ኡሱእሌ የቀርቢዛሉ ኻናጊር፤ አዝዞ ኡሱእ ሱም,አላይ ኡሱእሌ የቀርቢዛሉ ኻናጊር፤ አዝዞ ኡሱእ ሱም,
+paper_form.sms,SMS,አጭር የጽሑፍ መልእክት (SMS),ሐጪር ዚኩቱብ ሉኽ (SMS),ሐጪር ዚኩቱብ ሉኽ (SMS),
+paper_form.title,Grievance form,የቅሬታ ማቅረቢያ ቅጽ,ዚጋል ዪቀርቢባዛል ፎርሚ,ዚጋል ዪቀርቢባዛል ፎርሚ,
+paper_form.urgent,"5. Is it urgent, for example because someone may come to harm? Tick if yes.",5. አስቸኳይ ነው? ለምሳሌ አንድ ሰው ጉዳት ሊደርስበት ይችላል? ከሆነ ምልክት ያድርጉ።,5. አትባልሊንታ? ሚሳልሌ አሐድ ኡሱእቤ ደረር ዩቡርዲባሌ ዪፈርካል ? ኻናጊር አስጣ ዩሽ፡፡,5. አትባልሊንታ? ሚሳልሌ አሐድ ኡሱእቤ ደረር ዩቡርዲባሌ ዪፈርካል? ኻናጊር አስጣ ዩሽ።,“፡፡” written as “።”; space before a punctuation mark removed
+paper_form.what,"6. What happened? Say who, what and where, and what you would like done.",6. ምን ተፈጸመ? ማን፣ ምን፣ የት እንደሆነና ምን እንዲደረግ እንደሚፈልጉ ይግለጹ።,6. ሚን ተሜሐራ? ማን፣ ሚን፣ አይደቤ ዚኻና መኽናዞዋ ሚን ዩኹኒኩት ቲኸሻኹ ዪልዛሉ በያን ኡሹ,6. ሚን ተሜሐራ? ማን፣ ሚን፣ አይደቤ ዚኻና መኽናዞዋ ሚን ዩኹኒኩት ቲኸሻኹ ዪልዛሉ በያን ኡሹ።,"full stop put at the end, as the Amharic has one"
+paper_form.when,3. When did it happen?,3. መቼ ተፈጸመ?,3. መቺ ተሜሐራ?,3. መቺ ተሜሐራ?,
+paper_form.where,4. Where did it happen? Tick the woreda.,4. የት ተፈጸመ? ወረዳውን ምልክት ያድርጉ።,4. ኣይዳቤ ተሜሐራ? ወረዳዞው አስጣ ኡሹ።,4. ኣይዳቤ ተሜሐራ? ወረዳዞው አስጣ ኡሹ።,
+photo.gate,"A gate of Harar Jugol, white with pointed battlements, under a blue sky",ከሐረር ጁገል በሮች አንዱ፤ ነጭ፣ ሹል ጫፎች ያሉት፣ በሰማያዊ ሰማይ ሥር,,,Not in the delivery
+photo.gate_tall,The top of a gate of Harar Jugol: white battlements and an arch against a blue sky,የሐረር ጁገል በር የላይኛው ክፍል፤ ነጭ ሹል ጫፎችና ቅስት በሰማያዊ ሰማይ ፊት,,,Not in the delivery
+photo.house,Inside a traditional Harari house: walls covered with colourful baskets and plates above cushioned seats,የባህላዊ የሐረሪ ቤት ውስጥ፤ ግድግዳዎቹ በደማቅ ስፌቶችና ሳህኖች የተሸፈኑ፣ ከሥራቸው ትራስ ያላቸው መቀመጫዎች,,,Not in the delivery
+photo.wall,The stone wall of Harar Jugol along a cobbled road,በድንጋይ ንጣፍ መንገድ ዳር ያለው የሐረር ጁገል የድንጋይ ግንብ,,,Not in the delivery
+photo.wall_road,The stone wall of Harar Jugol in evening light,የሐረር ጁገል የድንጋይ ግንብ በምሽት ብርሃን,,,Not in the delivery
+receipt_sheet.keep,"Keep this paper where no one else can see it. With your PIN, the receipt opens your grievance.",ይህን ወረቀት ሌላ ሰው በማያየው ቦታ ያስቀምጡ። ደረሰኙ ከፒንዎ ጋር ቅሬታዎን ይከፍታል።,ዪ ወረቃው አላይ ኡሱእ ዘይሪኣ አትታይቤ ኡርዱ፣ ተቀበዶትዞ ፒንኾ በሕ ዚጋላቹ ዪከፍታል፡፡,ዪ ወረቃው አላይ ኡሱእ ዘይሪኣ አትታይቤ ኡርዱ፣ ተቀበዶትዞ ፒንኾ በሕ ዚጋላቹ ዪከፍታል።,“፡፡” written as “።”
+receipt_sheet.lost,"Nobody can look the receipt up for you if you lose it. If you filed anonymously, it is your only way back to your grievance.",ደረሰኙ ከጠፋብዎ ማንም ሊፈልግልዎ አይችልም። ስምዎን ሳይገልጹ ካቀረቡ፣ ወደ ቅሬታዎ የሚመልስዎ ብቸኛው መንገድ እሱ ነው።,ተቀበዶትኾ ተጠመሰቤኹጊር አሐድ ኡሱኡም ዪፋጭለኹሌ ዪፈርኩሜል፤ ሱምኾው ዘልገለጥኹቤ አቀረብኹጊር፣ ኪም ዚጋልኾ የርግገኹዛል ኡጋ አዝዞ ሙጥጢንታ፡፡,ተቀበዶትኾ ተጠመሰቤኹጊር አሐድ ኡሱኡም ዪፋጭለኹሌ ዪፈርኩሜል፤ ሱምኾው ዘልገለጥኹቤ አቀረብኹጊር፣ ኪም ዚጋልኾ የርግገኹዛል ኡጋ አዝዞ ሙጥጢንታ።,“፡፡” written as “።”
+receipt_sheet.never,"We never ask for your PIN by phone, text message or email.",ፒንዎን በስልክ፣ በጽሑፍ መልዕክት ወይም በኢሜይል በፍጹም አንጠይቅም።,ፒንኾው ሲልኪቤ፣ ኩቱብ ሉኽቤ አዊኑም ኢሜይሊቤ አበደን ነትሒብሩሜና፡፡,ፒንኾው ሲልኪቤ፣ ኩቱብ ሉኽቤ አዊኑም ኢሜይሊቤ አበደን ነትሒብሩሜና።,“፡፡” written as “።”
+receipt_sheet.open,"To follow your grievance, open the grievance site or app and enter the receipt and your PIN.",ቅሬታዎን ለመከታተል የቅሬታ ድረ-ገጹን ወይም መተግበሪያውን ከፍተው ደረሰኙን እና ፒንዎን ያስገቡ።,ዚጋልኾው መትኺታተልሌ ዌብ-ሳይት አዊኑም ኢሾትዋል ያሽቦዛል መክፈትቤ ተቀበዶትዞዋ ፒንኾው ኤስቡ፡፡,ዚጋልኾው መትኺታተልሌ ዌብ-ሳይት አዊኑም ኢሾትዋል ያሽቦዛል መክፈትቤ ተቀበዶትዞዋ ፒንኾው ኤስቡ።,“፡፡” written as “።”
+receipt_sheet.pin,"Your PIN is not on this paper. Never write it here, and never tell it to anyone, staff included.",ፒንዎ በዚህ ወረቀት ላይ የለም። እዚህ በፍጹም አይጻፉት፤ ሠራተኞችን ጨምሮ ለማንም አይንገሩ።,ፒንኾ ዪ ወረቃ ለአይቤ ኤሉም፡፡ ኢድዴቤ አትኪተቡ፣ ደልላጊያቹ መድበልቤ አሐድ ኡሱእሌም አቴምዱ፡፡,ፒንኾ ዪ ወረቃ ለአይቤ ኤሉም። ኢድዴቤ አትኪተቡ፣ ደልላጊያቹ መድበልቤ አሐድ ኡሱእሌም አቴምዱ።,“፡፡” written as “።”
+receipt_sheet.receipt,Receipt,ደረሰኝ,ተቀበዶት,ተቀበዶት,
+receipt_sheet.tag,Notice tag,የማሳወቂያ መለያ,ዚአትቴወቆት መላይቲ,ዚአትቴወቆት መላይቲ,
+receipt_sheet.tag_note,Our text messages and emails name your grievance only by this tag. They never say what it is about.,የምንልክልዎ የጽሑፍ መልዕክቶችና ኢሜይሎች ቅሬታዎን የሚጠሩት በዚህ መለያ ብቻ ነው። ቅሬታው ስለምን እንደሆነ በፍጹም አይገልጹም።,ኒገፍሪለኹዛና ዚኩቱብ ሉኻችዋ ኢሜይላች ዚጋልኾው ዪጠርሖዛል ዪ መላይቲቤ ሙጥጢንታ፡፡ ዚጋልኾ ሚን ኢንታ ዪልዛሉ ዪገልጡሜሉ፡፡,ኒገፍሪለኹዛና ዚኩቱብ ሉኻችዋ ኢሜይላች ዚጋልኾው ዪጠርሖዛል ዪ መላይቲቤ ሙጥጢንታ። ዚጋልኾ ሚን ኢንታ ዪልዛሉ ዪገልጡሜሉ።,“፡፡” written as “።”
+receipt_sheet.title,Your grievance receipt,የቅሬታ ደረሰኝዎ,ዚጋልዛጥ ተቀበዶትኾ,ዚጋልዛጥ ተቀበዶትኾ,
+referrals.all,All,ሁሉም,ኩልሉዞም,ኩልሉዞም,
+referrals.contact,Contact,አድራሻ,ሚውዳቅ,ሚውዳቅ,
+referrals.eyebrow,Other bodies that can help,ሊረዱ የሚችሉ ሌሎች አካላት,ጊርጋራ ሞሻ ዪፈርኪዛሉ አላይ ቃማች,ጊርጋራ ሞሻ ዪፈርኪዛሉ አላይ ቃማች,
+referrals.here,"Is it about a regional, zone or woreda public office?",ጉዳዩ የክልል፣ የዞን ወይም የወረዳ የመንግሥት ተቋምን የሚመለከት ነው?,ሓጃዞ፣ ዚሑስኒ፣ ዞን አዊኑም ወረዳ ሑኩማ ታእሲሱ ዪነክዛሊንታ?,ሓጃዞ፣ ዚሑስኒ፣ ዞን አዊኑም ወረዳ ሑኩማ ታእሲሱ ዪነክዛሊንታ?,
+referrals.here_link,File it with us,ለእኛ ያቅርቡ,ኢንናችሌ አቅሪቡ,ኢንናችሌ አቅሪቡ,
+referrals.hours,Opening hours,የሥራ ሰዓት,ዚዲላጋ ሰኣ,ዚዲላጋ ሰኣ,
+referrals.kind.anti_corruption,Ethics and anti-corruption commission,የሥነ ምግባርና የፀረ ሙስና ኮሚሽን,ቲናሙስዋ ዚዲድዲ ፈሳድ ኮሚሽን,ቲናሙስዋ ዚዲድዲ ፈሳድ ኮሚሽን,
+referrals.kind.anti_corruption.text,Corruption and bribery by officials.,የኃላፊዎች ሙስና እና ጉቦ።,ዚመስኡላች ፈሳድዋ ጉና (ጉቦ)።,ዚመስኡላች ፈሳድዋ ጉና (ጉቦ)።,
+referrals.kind.court,Courts,ፍርድ ቤቶች,ፊርዲ ጋራች,ፊርዲ ጋራች,
+referrals.kind.court.text,"Matters already before a court, or that need a judge's decision.",አስቀድሞ በፍርድ ቤት ያሉ ወይም የዳኛ ውሳኔ የሚያስፈልጋቸው ጉዳዮች።,ተቅዲምቤ ፊርዲ ጋርቤ ዛሉ አዊኑም ሓክካም ዌሰኖት የትኺሻዩ ሓጃች,ተቅዲምቤ ፊርዲ ጋርቤ ዛሉ አዊኑም ሓክካም ዌሰኖት የትኺሻዩ ሓጃች።,"full stop put at the end, as the Amharic has one"
+referrals.kind.human_rights,Human rights commission,የሰብዓዊ መብቶች ኮሚሽን,ዚኢንሳኒያ ሑቁቃች ኮሚሽን,ዚኢንሳኒያ ሑቁቃች ኮሚሽን,
+referrals.kind.human_rights.text,Violations of human rights.,የሰብዓዊ መብት ጥሰቶች።,ዚኢንሳኒያ ሑቁቁ መዳራኣች ።,ዚኢንሳኒያ ሑቁቁ መዳራኣች።,space before a punctuation mark removed
+referrals.kind.ombudsman,Ombudsman,እንባ ጠባቂ,ኢቢእ ቄሕሪ,ኢቢእ ቄሕሪ,
+referrals.kind.ombudsman.text,Complaints about federal government offices.,በፌዴራል መንግሥት ተቋማት ላይ የሚቀርቡ ቅሬታዎች።,ፌዴራል ሑኩማ ታእሲሳች ለአይቤ ዪቀርቢዛሉ ዚጋላች፡፡,ፌዴራል ሑኩማ ታእሲሳች ለአይቤ ዪቀርቢዛሉ ዚጋላች።,“፡፡” written as “።”
+referrals.kind.other,Other bodies,ሌሎች አካላት,አላይ ቃማች,አላይ ቃማች,
+referrals.kind.other.text,Other places that may help.,ሊረዱ የሚችሉ ሌሎች ቦታዎች።,ጊርጋራ ሞሻ ዪፈርኪዛሉ አላይ ቃማች፡፡,ጊርጋራ ሞሻ ዪፈርኪዛሉ አላይ ቃማች።,“፡፡” written as “።”
+referrals.kind.police,Police,ፖሊስ,ፖሊስ,ፖሊስ,
+referrals.kind.police.text,"Crimes, threats and emergencies.",ወንጀሎች፣ ዛቻዎች እና የአደጋ ጊዜ ሁኔታዎች።,ጀሪማች፣ ደዳቃች ዋ ዚቂፊኝኛ ወቅቲ ኹንቲያች,ጀሪማች፣ ደዳቃች ዋ ዚቂፊኝኛ ወቅቲ ኹንቲያች።,"full stop put at the end, as the Amharic has one"
+referrals.kinds,Kinds of body,የአካላት ዓይነቶች,ዚቃማች አይናች,ዚቃማች አይናች,
+referrals.lead,Some matters are handled by other bodies. Here is who to contact.,አንዳንድ ጉዳዮች በሌሎች አካላት ይስተናገዳሉ። የሚያገኟቸው እነሆ።,ኢስአሐድ ሓጃች አላይ ቃማችቤ ዪትሶራል፡፡ የገኙዩዛላች ዋቱ፡፡,ኢስአሐድ ሓጃች አላይ ቃማችቤ ዪትሶራል። የገኙዩዛላች ዋቱ።,“፡፡” written as “።”
+referrals.none,"No body matches. Try fewer words, or see all.",የሚዛመድ አካል የለም። ጥቂት ቃላት ይሞክሩ፣ ወይም ሁሉንም ይመልከቱ።,ዪትቁራኝዛል ቃም ኤሉም። ጢት ቀውሊያቹ ጌብቱ፣ አዊኑም ኩልሉዞውም ሔጁ፡፡,ዪትቁራኝዛል ቃም ኤሉም። ጢት ቀውሊያቹ ጌብቱ፣ አዊኑም ኩልሉዞውም ሔጁ።,“፡፡” written as “።”
+referrals.search,Search by name or contact,በስም ወይም በአድራሻ ይፈልጉ,ሱምቤ አዊኑም ሚውዳቅቤ ፋጩ,ሱምቤ አዊኑም ሚውዳቅቤ ፋጩ,
+referrals.search_send,Search,ፈልግ,ፋጭ,ፋጭ,
+referrals.title,Where else can I go?,ሌላ ወዴት መሄድ እችላለሁ?,አላይ ኪም ኣይዴ መሌጣ ኢፈርካኽ?,አላይ ኪም ኣይዴ መሌጣ ኢፈርካኽ?,
+report.col.actions_done,Done,የተፈጸሙ,ዚትሜሐሩ,ዚትሜሐሩ,
+report.col.actions_dropped,Dropped,የተተዉ,ዚትሐደጉ,ዚትሐደጉ,
+report.col.actions_late,Done late,ዘግይተው የተፈጸሙ,ቀለሕ ዛዩማ ዚትሜሐሩ,ቀለሕ ዛዩማ ዚትሜሐሩ,
+report.col.actions_open,Corrective actions open,ክፍት የማስተካከያ እርምጃዎች,ኩፉት ዚመሴሐሕቲ ሚጅጃች,ኩፉት ዚመሴሐሕቲ ሚጅጃች,
+report.col.actions_overdue,Overdue,ጊዜያቸው ያለፈ,ወቅቲዚዩ ሑሉፍ ዛያ,ወቅቲዚዩ ሑሉፍ ዛያ,
+report.col.appeals,Appealed,ይግባኝ የተባለባቸው,የትሔጅለኝ ዛዩቡያች,የትሔጅለኝ ዛዩቡያች,
+report.col.filed,Grievances filed,የቀረቡ ቅሬታዎች,ዚቀረቡ ዚጋላች,ዚቀረቡ ዚጋላች,
+report.col.office,Office,ጽሕፈት ቤት,መክተባ ጋር,መክተባ ጋር,
+report.col.on_time,Resolved on time,በጊዜው የተፈቱ,ወቅቲቤ ዚትፈታሑ,ወቅቲቤ ዚትፈታሑ,
+report.col.overturned,Appeals upheld,ተቀባይነት ያገኙ ይግባኞች,ተቄበሎት ዘገኙ የትሔጅለኛች,ተቄበሎት ዘገኙ የትሔጅለኛች,
+report.col.rating,Mean rating (out of 5),አማካይ ደረጃ (ከ5),ዚጉትቲ ደረጃ (5ቤ),ዚጉትቲ ደረጃ (5ቤ),
+report.col.still_open,Still open,ገና ያልተዘጉ,ዊሊእ ዘልቲቆፈሉ,ዊሊእ ዘልቲቆፈሉ,
+report.facts_built,Case figures as of :date,የጉዳዮቹ አሃዞች እስከ :date,ሐጃችዞ ሒልቂያች ኢላ :date,ሐጃችዞ ሒልቂያች ኢላ :date,
+report.inactive,:office (closed office),:office (የተዘጋ ጽሕፈት ቤት),:office (ዚትቆፈላ መክተባ ጋር),:office (ዚትቆፈላ መክተባ ጋር),
+report.note.counts_only,This report holds counts only. It holds no personal data.,ይህ ሪፖርት ቁጥሮችን ብቻ ይዟል። ምንም የግል መረጃ የለውም።,ዪ ሒካሞት ሒልቂያች ሙጥጢው ለሐዳ፡፡ አሐዱም ዚኻድ ማእሉማት ኤልባም፡፡,ዪ ሒካሞት ሒልቂያች ሙጥጢው ለሐዳ። አሐዱም ዚኻድ ማእሉማት ኤልባም።,“፡፡” written as “።”
+report.note.hidden,"A dash means the number is hidden: there were fewer than 5 cases, or it is hidden so that a small number cannot be worked out.",ሰረዝ ማለት ቁጥሩ ተደብቋል ማለት ነው፦ ጉዳዮቹ ከ5 ያነሱ ናቸው፣ ወይም አነስተኛ ቁጥር እንዳይገመት ተደብቋል።,ሸጥ ባይቲ ሒልቂዞ ተሸመቃ ባይቲንታ፡፡ ሐጃችዞ 5 ቤ ያንሲዛሊንታ፤ አዊኑም ኡኑስ ሒልቂቤ ዘይቲቃየስኩት ተሸመቃ፡ ፡,ሸጥ ባይቲ ሒልቂዞ ተሸመቃ ባይቲንታ። ሐጃችዞ 5 ቤ ያንሲዛሊንታ፤ አዊኑም ኡኑስ ሒልቂቤ ዘይቲቃየስኩት ተሸመቃ።,“፡፡” written as “።”
+report.period,From :start to :end,ከ :start እስከ :end,:start ቤ ኢላ:end,:start ቤ ኢላ :end,space put before the placeholder
+report.scope_office,Office: :office,ጽሕፈት ቤት፦ :office,መክተባ ጋር ፦ :office,መክተባ ጋር፦ :office,space before a punctuation mark removed
+report.scope_region,The whole region,መላው ክልል,ኩልሉዞ ሑስኒ,ኩልሉዞ ሑስኒ,
+report.title,"Monthly report on grievances, by office",በጽሕፈት ቤት የቅሬታዎች ወርሃዊ ሪፖርት,መክተባ ጋርቤ ዚጋላች ዚወርሒ ሒካሞት,መክተባ ጋርቤ ዚጋላች ዚወርሒ ሒካሞት,
+rights.all,All rights and policy pages,ሁሉም የመብትና የፖሊሲ ገጾች,ኩልሉ ዚሑቁቅዋ ዚፖሊሲ ሰፍሓች,ኩልሉ ዚሑቁቅዋ ዚፖሊሲ ሰፍሓች,
+rights.approved,Approved on :date,የጸደቀበት ቀን፦ :date,ዚሰበተቤው አያም ፦ :date,ዚሰበተቤው አያም፦ :date,space before a punctuation mark removed
+rights.blurb.accessibility,"How this site works for everyone, and how to make text larger.",ይህ ድረ ገጽ ለሁሉም እንዴት እንደሚሠራ እና ጽሑፍን እንዴት ማስፋት እንደሚቻል።,ዪ ዌብ ሳይት ኩልሉዞሌም ሙንኩትቤ ዪደልጋልዋ ኩቱብዞወ ሙንኩትቤ መዝጋሕ ዪትፈረካል፡፡,ዪ ዌብ ሳይት ኩልሉዞሌም ሙንኩትቤ ዪደልጋልዋ ኩቱብዞወ ሙንኩትቤ መዝጋሕ ዪትፈረካል።,“፡፡” written as “።”
+rights.blurb.help,"How to file, follow your grievance and get help.",እንዴት ማቅረብ፣ ቅሬታዎን መከታተል እና እርዳታ ማግኘት እንደሚችሉ።,ሙንኩትቤ መቅረብ፣ ዚጋልኾው መትኺታተልዋ ጊርጋራ መግኛ ዪፈርኪዛሉ መኽናዞው፡፡,ሙንኩትቤ መቅረብ፣ ዚጋልኾው መትኺታተልዋ ጊርጋራ መግኛ ዪፈርኪዛሉ መኽናዞው።,“፡፡” written as “።”
+rights.blurb.privacy,What data we keep and how we use it.,ምን መረጃ እንደምንይዝ እና እንዴት እንደምንጠቀምበት።,ሚን ማእሉማት ኒለሕዲባዛናዋ ትናፋአናባዛና ኹንቲ ፡፡,ሚን ማእሉማት ኒለሕዲባዛናዋ ትናፋአናባዛና ኹንቲ።,“፡፡” written as “።”; space before a punctuation mark removed
+rights.blurb.rights,"What you can expect from us, and how you are protected.",ከእኛ ምን እንደሚጠብቁ እና እንዴት እንደሚጠበቁ።,ኢንናችቤ ሚን ዪትቴቀባልዋ ሙንኩትቤ ዪብቃሉ፡፡,ኢንናችቤ ሚን ዪትቴቀባልዋ ሙንኩትቤ ዪብቃሉ።,“፡፡” written as “።”
+rights.blurb.what_counts,"Which problems we can take, and where the others go.",የትኞቹን ችግሮች እንደምንቀበል እና ሌሎቹ ወዴት እንደሚሄዱ።,ኣይ ጪንቂያቹ ኒትቄበልዛና መኽናዞ ዋ አላያች ኣይኩፎኝ ዪሊጣሉ፡፡,ኣይ ጪንቂያቹ ኒትቄበልዛና መኽናዞ ዋ አላያች ኣይኩፎኝ ዪሊጣሉ።,“፡፡” written as “።”
+rights.blurb.whistleblower,How we keep you safe when you report wrongdoing.,ጥፋትን ሲያጋልጡ ደህንነትዎን እንዴት እንደምንጠብቅ።,ቢላሎቱ ፈዲሓ ዛጭኹሳ አማንነትኾው ሙንኩትቤ ኒቂርሓና ዪልዛል፡፡,ቢላሎቱ ፈዲሓ ዛጭኹሳ አማንነትኾው ሙንኩትቤ ኒቂርሓና ዪልዛል።,“፡፡” written as “።”
+rights.built_in,Checked on :date,የተረጋገጠበት ቀን፦ :date,,,Not in the delivery
+rights.call,Would you rather call?,መደወል ይመርጣሉ?,ሲልኪ ሞሻ ዪመልሒነሉ?,ሲልኪ ሞሻ ዪመልሒነሉ?,
+rights.display.contrast,"The site follows your phone's or computer's own settings: dark mode, high contrast, larger text and fewer animations. Turn them on in your device's settings. The site keeps no setting of its own about you.",ድረ ገጹ የስልክዎን ወይም የኮምፒውተርዎን ቅንብሮች ይከተላል፦ ጨለማ ገጽታ፣ ከፍተኛ ንፅፅር፣ ትልቅ ጽሑፍ እና ጥቂት እንቅስቃሴዎች። በመሣሪያዎ ቅንብሮች ውስጥ ያብሯቸው። ድረ ገጹ ስለ እርስዎ የራሱ የሆነ ቅንብር አያስቀምጥም።,ዌብ ሳይቲዞ ሲልኪኾው አዊኑም ኮምፒውርኾ መትዋሐብቲው ዪትኼተላል፦ ጪልማ ሲፋ፣ ላቂ መትሒጃጃ፣ ጊዲር ኩቱብዋ ጢት ኩሽኩሽቲያች፡፡ ኢድዳኾ መትዋሐብቲያች ኡስጡው አቤርኑዩ፡፡ ዌብ ሳይትዞ ሩሕዞ ዛጥ መትዋሐብቲው ያርዱሜል፡፡,ዌብ ሳይቲዞ ሲልኪኾው አዊኑም ኮምፒውርኾ መትዋሐብቲው ዪትኼተላል፦ ጪልማ ሲፋ፣ ላቂ መትሒጃጃ፣ ጊዲር ኩቱብዋ ጢት ኩሽኩሽቲያች። ኢድዳኾ መትዋሐብቲያች ኡስጡው አቤርኑዩ። ዌብ ሳይትዞ ሩሕዞ ዛጥ መትዋሐብቲው ያርዱሜል።,“፡፡” written as “።”
+rights.display.title,Larger text and stronger contrast,ትልቅ ጽሑፍ እና የጠነከረ ንፅፅር,ጊዲር ኩቱብዋ ዚቅ ዚታ መትሒጃጃ,ጊዲር ኩቱብዋ ዚቅ ዚታ መትሒጃጃ,
+rights.display.zoom,"To make the text larger, zoom in with your browser: hold Ctrl and press + on a computer, or spread two fingers on a phone. The pages still fit the screen at twice the size, with nothing cut off.",ጽሑፉን ለማተለቅ በአሳሽዎ ያጉሉት፦ በኮምፒውተር ላይ Ctrl ይዘው + ይጫኑ፣ በስልክ ላይ ሁለት ጣቶችዎን ይዘርጉ። ገጾቹ በእጥፍ መጠንም ምንም ሳይቆረጥ በማያ ገጹ ውስጥ ይገባሉ።,ኩቱብዞው ጊዲር ሞሻሌ ዪፋጭዛልኾቤ ጊዲር ኡሾ ፦ ኮምፒውተር ለአይቤ Ctrlው መልሐድቤ + የጤኑ፣ ሲልኪኾ ለአይቤ ኮኦት አጣቢኝኛኾው ኡርዱ፡፡ ሰፍሓችዞው ዱብሌይ ቂያስቤ አሐዱም ቀርጠእ ዘላያቤ ዪሒጅቦዛል ሰፍሓ ኡስጡቤ ዩቡኣሉ፡፡,ኩቱብዞው ጊዲር ሞሻሌ ዪፋጭዛልኾቤ ጊዲር ኡሾ፦ ኮምፒውተር ለአይቤ Ctrlው መልሐድቤ + የጤኑ፣ ሲልኪኾ ለአይቤ ኮኦት አጣቢኝኛኾው ኡርዱ። ሰፍሓችዞው ዱብሌይ ቂያስቤ አሐዱም ቀርጠእ ዘላያቤ ዪሒጅቦዛል ሰፍሓ ኡስጡቤ ዩቡኣሉ።,“፡፡” written as “።”; space before a punctuation mark removed
+rights.eyebrow,Know your rights,መብትዎን ይወቁ,ሑቁቅኾው ኡቁ,ሑቁቅኾው ኡቁ,
+rights.file,Ready to file?,ለማቅረብ ዝግጁ ነዎት?,መቅረብሌ ጠይያርንተኹ?,መቅረብሌ ጠይያርንተኹ?,
+rights.file_link,Is this the right place?,ትክክለኛው ቦታ ነው?,ሰሕ አትታዪንታ?,ሰሕ አትታዪንታ?,
+rights.hand,Need a hand?,እርዳታ ይፈልጋሉ?,ጊርጋራ ቲኸሺነኹ?,ጊርጋራ ቲኸሺነኹ?,
+rights.lead,"How you are protected, what we can handle, how we use your data, and how to get help.",እንዴት እንደሚጠበቁ፣ ምን ማስተናገድ እንደምንችል፣ መረጃዎን እንዴት እንደምንጠቀም እና እርዳታ እንዴት እንደሚያገኙ።,ሙንኩትቤ ዪትቄረሓሉ፣ ሚን መሶራ ኒፈርካና፤ማእሉማትኾው ሙንኩትቤ ኒትናፋአና ዋ ጊርጋራ ሙንኩትቤ የገኛሉ,ሙንኩትቤ ዪትቄረሓሉ፣ ሚን መሶራ ኒፈርካና፤ ማእሉማትኾው ሙንኩትቤ ኒትናፋአና ዋ ጊርጋራ ሙንኩትቤ የገኛሉ።,"space put after a punctuation mark; full stop put at the end, as the Amharic has one"
+rights.none,These pages are not available yet. You can still file a grievance or call the hotline.,እነዚህ ገጾች ገና አልቀረቡም። አሁንም ቅሬታ ማቅረብ ወይም የስልክ መስመሩን መደወል ይችላሉ።,ሒይያች ሰፍሓች ዊሊእ አልቀረቡም፡፡ አኽኻእዞም ዚጋል መቅረብ አዊኑም ሲልኪ መስመርዞቤ ሲልኪ ሞሻ ዪፈርካሉ፡፡,ሒይያች ሰፍሓች ዊሊእ አልቀረቡም። አኽኻእዞም ዚጋል መቅረብ አዊኑም ሲልኪ መስመርዞቤ ሲልኪ ሞሻ ዪፈርካሉ።,“፡፡” written as “።”
+rights.not_translated,"This page is not yet translated into your language, so it is shown in the language it was approved in.",ይህ ገጽ ገና ወደ ቋንቋዎ አልተተረጎመም፤ ስለዚህ በጸደቀበት ቋንቋ ይታያል።,ዪ ሰፍሓ ዊሊእ ኪም ሉኃኾ ተርጀማ አልኻናም ዪሌ ባይቲ ዚሰበተቤው ሉኃቤ ዪትሪኣል፡፡,ዪ ሰፍሓ ዊሊእ ኪም ሉኃኾ ተርጀማ አልኻናም ዪሌ ባይቲ ዚሰበተቤው ሉኃቤ ዪትሪኣል።,“፡፡” written as “።”
+rights.other,Other pages,ሌሎች ገጾች,አላይ ሰፍሓች,አላይ ሰፍሓች,
+rights.title,Your rights and policies,መብቶችዎ እና ፖሊሲዎች,ሑቁቃችዋ ፖሊሲያች,ሑቁቃችዋ ፖሊሲያች,
+rights.walk_in,Prefer to talk to someone?,ከሰው ጋር መነጋገር ይመርጣሉ?,ኡሱእ በሕ መስሳነን ዪመልሒነሉ?,ኡሱእ በሕ መስሳነን ዪመልሒነሉ?,
+site.accessibility_link,Accessibility,ተደራሽነት,ቆረሮት,ቆረሮት,
+site.app_short,Grievances,ቅሬታ,,,Not in the delivery
+site.busy.text,Many people are using this service right now. Wait a minute and try again.,አሁን ብዙ ሰዎች አገልግሎቱን እየተጠቀሙ ነው። አንድ ደቂቃ ቆይተው እንደገና ይሞክሩ።,አኽኻእ በጂሕ ኡሱኣች ኢባሮትዞው መትናፋእቤ ሐሉ፡፡ አሐድ ደቂቃ ቀለሕ ባይቲቤ ሐጂስ ጌብቱ፡፡,አኽኻእ በጂሕ ኡሱኣች ኢባሮትዞው መትናፋእቤ ሐሉ። አሐድ ደቂቃ ቀለሕ ባይቲቤ ሐጂስ ጌብቱ።,“፡፡” written as “።”
+site.busy.title,Too many requests,በጣም ብዙ ጥያቄዎች,ፊዝቤ በጂሕ ሒብሪያች,ፊዝቤ በጂሕ ሒብሪያች,
+site.counter.left,Characters left: :count,የቀሩ ፊደላት፦ :count,ዚቀሩ ሐርፊያች፦ :count,ዚቀሩ ሐርፊያች፦ :count,
+site.create_account,Create account,መለያ ይፍጠሩ,,,Not in the delivery
+site.danger,In danger right now?,አሁን አደጋ ላይ ነዎት?,አኽኻእ ቂፊኝኛ ለአይቤን ሐልኹ?,አኽኻእ ቂፊኝኛ ለአይቤን ሐልኹ?,
+site.danger_region,Emergency help,የአደጋ ጊዜ እርዳታ,ዚቂፊኝኛ ወቅቲ ጊርጋራ,ዚቂፊኝኛ ወቅቲ ጊርጋራ,
+site.emergency_link,Emergency and hotline numbers,የአደጋ ጊዜ እና የስልክ መስመሮች,ዚቂፊኝኛ ወቅቲዋ ሲልኪ አስጣራች,ዚቂፊኝኛ ወቅቲዋ ሲልኪ አስጣራች,
+site.error.403.text,"This page is not open to this visit. If you were following your grievance, open it again with your receipt and PIN.",ይህ ገጽ ለዚህ ጉብኝት ክፍት አይደለም። ቅሬታዎን እየተከታተሉ ከነበረ፣ ደረሰኝዎንና ፒንዎን ተጠቅመው እንደገና ይክፈቱት።,ዪ ሰፍሓ ዪ ዚያራሌ ኩፉት አልታም፡፡ ዚጋልኾው መትኺታተልቤ ዚናራ ኻናጊር ተቀበዶትኾ ዋ ፒንኾው መትናፋእቤ ሐጂስቤ ኪፈቱ፡፡,ዪ ሰፍሓ ዪ ዚያራሌ ኩፉት አልታም። ዚጋልኾው መትኺታተልቤ ዚናራ ኻናጊር ተቀበዶትኾ ዋ ፒንኾው መትናፋእቤ ሐጂስቤ ኪፈቱ።,“፡፡” written as “።”
+site.error.403.title,You cannot open this page,ይህን ገጽ መክፈት አይችሉም,ዪ ሰፍሓው መክፈት ዪፈርኩሜሉ,ዪ ሰፍሓው መክፈት ዪፈርኩሜሉ,
+site.error.404.text,"This page does not exist or has moved. Check the address, or start again from the home page.",ይህ ገጽ የለም ወይም ተዛውሯል። አድራሻውን ያረጋግጡ፣ ወይም ከመነሻ ገጹ እንደገና ይጀምሩ።,ዪ ሰፍሓ ኤሉም አዊኑም ጋዛ፡፡ ሚውዳቅኾው የቂን ኡሹ፤ አዊኑም ሐፍቲ ሰፍሓቤ ሐጂስቤ ኤግሉ፡፡,ዪ ሰፍሓ ኤሉም አዊኑም ጋዛ። ሚውዳቅኾው የቂን ኡሹ፤ አዊኑም ሐፍቲ ሰፍሓቤ ሐጂስቤ ኤግሉ።,“፡፡” written as “።”
+site.error.404.title,Page not found,ገጹ አልተገኘም,ሰፍሓዞ አልቲረኸባም,ሰፍሓዞ አልቲረኸባም,
+site.error.413.text,"A file or text you sent is larger than the site takes, so nothing was kept. Go back and send a smaller file; the page you came from says how large a file may be.",የላኩት ፋይል ወይም ጽሑፍ ጣቢያው ከሚቀበለው በላይ ስለሆነ ምንም አልተቀመጠም። ተመልሰው ያነሰ ፋይል ይላኩ፤ የመጡበት ገጽ ፋይል ምን ያህል መሆን እንደሚችል ይገልጻል።,ዚገፈሮ መለፋ አዊኑም ኩቱቤ መርከዝዞ ዪትቄበላዛልቤ ለአይ ዚኻናሌ ባይቲ አሐዱም አልቲናፋኣም፡፡ ሐጂስቤ ኡኑስ ዚታ መለፋ ጊፈሩ፤ ዚዲጁቦ ሰፍሓ መለፍ አይተቄስሲ መኽና ዪፈርካል ዪልዛሉ ዪገልጣል፡፡,ዚገፈሮ መለፋ አዊኑም ኩቱቤ መርከዝዞ ዪትቄበላዛልቤ ለአይ ዚኻናሌ ባይቲ አሐዱም አልቲናፋኣም። ሐጂስቤ ኡኑስ ዚታ መለፋ ጊፈሩ፤ ዚዲጁቦ ሰፍሓ መለፍ አይተቄስሲ መኽና ዪፈርካል ዪልዛሉ ዪገልጣል።,“፡፡” written as “።”
+site.error.413.title,What you sent is too large,የላኩት በጣም ትልቅ ነው,ዚገፈሮ ፊዝቤ ገዲር ኢንታ,ዚገፈሮ ፊዝቤ ገዲር ኢንታ,
+site.error.419.text,"For your safety, a form left open for a long time stops working, so nothing was sent. Go back, reload the page and send it again.",ለደህንነትዎ፣ ለረጅም ጊዜ ክፍት የቆየ ቅጽ መሥራት ስለሚያቆም ምንም አልተላከም። ተመልሰው ገጹን እንደገና ይጫኑና እንደገና ይላኩ።,አማንነትኾሌ፣ ጉዶር ወቅቲሌ ኩፉትዞ ቀለሕ ዛያ ፎርሚ መድለግ የቃንኒዛልሌ ባይቲ አሐዱም አልቲገፈራም፡፡ ሰፍሓዞው መርገገብቤ ጤኑማ ሐጂስቤ ጊፈሩ፡፡,አማንነትኾሌ፣ ጉዶር ወቅቲሌ ኩፉትዞ ቀለሕ ዛያ ፎርሚ መድለግ የቃንኒዛልሌ ባይቲ አሐዱም አልቲገፈራም። ሰፍሓዞው መርገገብቤ ጤኑማ ሐጂስቤ ጊፈሩ።,“፡፡” written as “።”
+site.error.419.title,This page has expired,የዚህ ገጽ ጊዜ አልፏል,ዪ ሰፍሓ ወቅቲ ሑሉፍ ባያ,ዪ ሰፍሓ ወቅቲ ሑሉፍ ባያ,
+site.error.500.text,It was not caused by anything you did. Try again in a few minutes.,ይህ እርስዎ ባደረጉት ነገር የተፈጠረ አይደለም። ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።,ዪ አኻኹ ዛሽኾ ሺኢቤ ዚትኸለቃ አልታም፡፡ ጢት ደቂቃች ቤሔርሌ ሐጂስቤ ጌብቱ፡፡,ዪ አኻኹ ዛሽኾ ሺኢቤ ዚትኸለቃ አልታም። ጢት ደቂቃች ቤሔርሌ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”
+site.error.500.title,Something went wrong on our side,በእኛ በኩል ችግር ተፈጥሯል,ኢንናች ገረብቤ ጪንቂ ተኸለቃ,ኢንናች ገረብቤ ጪንቂ ተኸለቃ,
+site.error.503.text,"Try again in a little while. In an emergency, use the numbers on the emergency page.",ትንሽ ቆይተው እንደገና ይሞክሩ። ለአስቸኳይ ጉዳይ በአደጋ ጊዜ ገጹ ላይ ያሉትን ቁጥሮች ይጠቀሙ።,ጢት ቀለሕ ባይቲቤ ሐጂስቤ ጌብቱ፡፡ አትባልሊ ሐጃሌ ቂፊኝኛ ወቅቲ ሰፍሓ ለአይቤ ዛሉ ሐልቂያቹ ተናፋኡ፡፡,ጢት ቀለሕ ባይቲቤ ሐጂስቤ ጌብቱ። አትባልሊ ሐጃሌ ቂፊኝኛ ወቅቲ ሰፍሓ ለአይቤ ዛሉ ሐልቂያቹ ተናፋኡ።,“፡፡” written as “።”
+site.error.503.title,The service is being updated,አገልግሎቱ እየታደሰ ነው,ኢባሮትዞ መትሔጀስቤ ሐል,ኢባሮትዞ መትሔጀስቤ ሐል,
+site.error.code,Error code: :status,የስህተት ኮድ፦ :status,ኸጠእ ዚታ ኮድ፦ :status,ኸጠእ ዚታ ኮድ፦ :status,
+site.error.hint,"If this keeps happening, call the grievance hotline and tell them the error code.",ይህ ደጋግሞ ከተከሰተ፣ የቅሬታ የስልክ መስመሩን ደውለው የስህተት ኮዱን ይንገሯቸው።,ዪ መትጊራገብቤ ዋፈቃጊር፤ ዚጋል ሲልኪ አስጣራዞቤ ሲልኪ ሞሻቤ ኮድዞው ኤምዱዩ፡፡,ዪ መትጊራገብቤ ዋፈቃጊር፤ ዚጋል ሲልኪ አስጣራዞቤ ሲልኪ ሞሻቤ ኮድዞው ኤምዱዩ።,“፡፡” written as “።”
+site.error.kept.label,"Your words, part :number",የጻፉት፣ ክፍል :number,ዚከተቦ፣ ፈስሊ :number,ዚከተቦ፣ ፈስሊ :number,
+site.error.kept.text,"Your words were not sent, but they are not lost. Copy them from the boxes below, then open the form again and paste them in.",የጻፉት አልተላከም፤ ግን አልጠፋም። ከታች ካሉት ሳጥኖች ይቅዱት፤ ከዚያ ቅጹን እንደገና ከፍተው ይለጥፉት።,ዚከተቦ አልቲገፈራም፣ ላኪን አልቲጠመሳም፤ ዪ ተሐይቤ ዛሉ ሰንዱቃችቤ ቂደሑ፣ ቤሔርዞ ፎርሚዞው ሐጂስቤ መክፈትቤ አጣብቁ፡፡,ዚከተቦ አልቲገፈራም፣ ላኪን አልቲጠመሳም፤ ዪ ተሐይቤ ዛሉ ሰንዱቃችቤ ቂደሑ፣ ቤሔርዞ ፎርሚዞው ሐጂስቤ መክፈትቤ አጣብቁ።,“፡፡” written as “።”
+site.error.kept.title,What you wrote,የጻፉት,ዚከተቦ,ዚከተቦ,
+site.error.next,What you can do now,አሁን ማድረግ የሚችሉት,አኽኻእ ሞሻ ዪፈርኮዛል,አኽኻእ ሞሻ ዪፈርኮዛል,
+site.error.other.text,"Go back and try again, or start from the home page.",ተመልሰው እንደገና ይሞክሩ፣ ወይም ከመነሻ ገጹ ይጀምሩ።,ጊረብጉማ ሐጂስቤ ጌብቱ፣ አዊኑም ሐፍቲ ሰፍሓቤ ኤግሉ፡፡,ጊረብጉማ ሐጂስቤ ጌብቱ፣ አዊኑም ሐፍቲ ሰፍሓቤ ኤግሉ።,“፡፡” written as “።”
+site.error.other.title,This request could not be handled,ጥያቄው ሊስተናገድ አልቻለም,ሒብሪዞው መሶራ አልፈረካም፡፡,ሒብሪዞው መሶራ አልፈረካም,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+site.error.track,Open your grievance with its receipt and PIN,ቅሬታዎን በደረሰኙና በፒኑ ይክፈቱ,ዚጋልኾው ተቀበዶትዞ ዋ ፒንዞቤ ኪፈቱ፡፡,ዚጋልኾው ተቀበዶትዞ ዋ ፒንዞቤ ኪፈቱ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+site.help_link,Help,እርዳታ,ጊርጋራ,ጊርጋራ,
+site.home,Back to the home page,ወደ መነሻ ገጽ ይመለሱ,ኪም ሐፍቲ ሰፍሓ ጊረብጉ,ኪም ሐፍቲ ሰፍሓ ጊረብጉ,
+site.install,Install app,መተግበሪያውን ይጫኑ,,,Not in the delivery
+site.install_close,Close,ዝጋ,,,Not in the delivery
+site.install_go,Install,ጫን,,,Not in the delivery
+site.install_ios,"On an iPhone or iPad: tap the Share button, then “Add to Home Screen”.",በአይፎን ወይም በአይፓድ፦ የ“Share” ቁልፉን ይንኩ፤ ከዚያም “Add to Home Screen” የሚለውን ይምረጡ።,,,Not in the delivery
+site.install_lead,"It opens from your home screen or desktop like an app, in its own window. No app store is needed, and it keeps nothing more about you than this site does.",ከመነሻ ገጽዎ ወይም ከዴስክቶፕዎ በራሱ መስኮት እንደ መተግበሪያ ይከፈታል። የመተግበሪያ መደብር አያስፈልግም፤ ይህ ድረ ገጽ ከሚይዘው በላይ ስለእርስዎ ምንም አይይዝም።,,,Not in the delivery
+site.install_mac,"In Safari on a Mac: open the File menu, then choose “Add to Dock”.",በማክ ላይ በሳፋሪ፦ የ“File” ምናሌን ይክፈቱ፤ ከዚያም “Add to Dock” የሚለውን ይምረጡ።,,,Not in the delivery
+site.install_privacy,"Anyone who uses this device can see the icon. If you share the device, or want to keep this private, you may prefer not to install it.",ይህን መሣሪያ የሚጠቀም ማንኛውም ሰው ምልክቱን ማየት ይችላል። መሣሪያውን ከሌሎች ጋር የሚጋሩ ከሆነ ወይም ይህን በሚስጥር መያዝ ከፈለጉ ባይጭኑት ይሻላል።,,,Not in the delivery
+site.install_title,Install this site as an app,ይህን ድረ ገጽ እንደ መተግበሪያ ይጫኑ,,,Not in the delivery
+site.languages,Language,ቋንቋ,ሉኃ,ሉኃ,
+site.menu,Menu,ምናሌ,,,Not in the delivery
+site.nav_rights,Your rights,መብቶችዎ,,,Not in the delivery
+site.offline.again,Try again,እንደገና ይሞክሩ,ሐጂስቤ ጌብቱ,ሐጂስቤ ጌብቱ,
+site.offline.calls,A phone call needs no internet,የስልክ ጥሪ ኢንተርኔት አያስፈልገውም,ሲልኪ ኪላሖት ኢንተርኔት የትኺሻሜል,ሲልኪ ኪላሖት ኢንተርኔት የትኺሻሜል,
+site.offline.text,"This page cannot be opened without an internet connection. Check your connection, then try again.",ይህ ገጽ ያለ ኢንተርኔት ግንኙነት ሊከፈት አይችልም። ግንኙነትዎን ያረጋግጡ፣ ከዚያ እንደገና ይሞክሩ።,ዪ ሰፍሓ ኢንተርኔት ቢላይ ተራኦቱ መክፈት ዪፈርኩሜል፡፡ ተራኦትኾው የቂን ኡሹ፤ ቤሔርዞ ሐጂስቤ ጌብቱ፡፡,ዪ ሰፍሓ ኢንተርኔት ቢላይ ተራኦቱ መክፈት ዪፈርኩሜል። ተራኦትኾው የቂን ኡሹ፤ ቤሔርዞ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”
+site.offline.title,No connection,ግንኙነት የለም,ተራኦት ኤሉም,ተራኦት ኤሉም,
+site.outbox.busy,Sending…,እየተላከ ነው…,መትገፈርቤ ሐል ….,መትገፈርቤ ሐል…,“ ….” written as “…”
+site.outbox.file_waiting,"You are offline. Your file will be sent when the connection returns. Keep this page open, and do not choose the file again.",ከኢንተርኔት ጋር አልተገናኙም። ፋይልዎ ግንኙነቱ ሲመለስ ይላካል። ይህን ገጽ ክፍት ያድርጉት፤ ፋይሉን እንደገና አይምረጡ።,ኢንተርኔት በሕ አልቲራኡም፡፡ መለፋኾ ተራኦትዞ ዚርገገበሳ ዪትገፈራል፡፡ ዪ ሰፍሓው ኩፉት ኡሹ፤ መለፋዞው ሐጂስቤ አይሚለሑ፡፡,ኢንተርኔት በሕ አልቲራኡም። መለፋኾ ተራኦትዞ ዚርገገበሳ ዪትገፈራል። ዪ ሰፍሓው ኩፉት ኡሹ፤ መለፋዞው ሐጂስቤ አይሚለሑ።,“፡፡” written as “።”
+site.outbox.sending,Connected again. Sending now.,እንደገና ተገናኝተዋል። አሁን እየተላከ ነው።,ሐጂስቤ ተራኣ፡፡ አኽኻእ መትገፈርቤ ሐል፡፡,ሐጂስቤ ተራኣ። አኽኻእ መትገፈርቤ ሐል።,“፡፡” written as “።”
+site.outbox.waiting,You are offline. What you wrote is kept on this page and will be sent when the connection returns. Keep this page open.,ከኢንተርኔት ጋር አልተገናኙም። የጻፉት በዚህ ገጽ ላይ ተቀምጧል፤ ግንኙነቱ ሲመለስ ይላካል። ይህን ገጽ ክፍት ያድርጉት።,ኢንተርኔት በሕ አልቲራኡም፡፡ ዚከተቦ ዪ ሰፍሓ ለአይቤ ተጌባ፤ ተራኦትዞ ዚርገገበሳ ዪትገፈራል፡፡ ዪ ሰፍሓው ኩፉት ኡሹ፤,ኢንተርኔት በሕ አልቲራኡም። ዚከተቦ ዪ ሰፍሓ ለአይቤ ተጌባ፤ ተራኦትዞ ዚርገገበሳ ዪትገፈራል። ዪ ሰፍሓው ኩፉት ኡሹ።,"“፡፡” written as “።”; “፤” at the end written as “።”, as the Amharic ends"
+site.privacy,This site uses no trackers or advertising and does not record your IP address. Your data is stored in Ethiopia.,ይህ ድረ-ገጽ መከታተያም ማስታወቂያም አይጠቀምም፤ የአይፒ አድራሻዎንም አይመዘግብም። መረጃዎ በኢትዮጵያ ውስጥ ይቀመጣል።,ዪ ዌብ ሳይትው መትኺታተልሌ አትቴወቆቱም ዪትናፋኡሜል፤ አይፒ ሚውዳቅኾው ተስጂል ያሹሜል፡፡ ማእሉማትኾ ኢትዮጵያ ኡስጡቤ ዪትጌባል፡፡,ዪ ዌብ ሳይትው መትኺታተልሌ አትቴወቆቱም ዪትናፋኡሜል፤ አይፒ ሚውዳቅኾው ተስጂል ያሹሜል። ማእሉማትኾ ኢትዮጵያ ኡስጡቤ ዪትጌባል።,“፡፡” written as “።”
+site.privacy_link,Privacy notice,የግላዊነት ማስታወቂያ,ዚኻድነት አትቴወቆት,ዚኻድነት አትቴወቆት,
+site.sign_in,Sign in,ይግቡ,,,Not in the delivery
+site.skip,Skip to the content,ወደ ይዘቱ ይዝለሉ,ኪም ሊሕዳኝዞ ዚለሉ,ኪም ሊሕዳኝዞ ዚለሉ,
+site.statistics_link,Public statistics,ሕዝባዊ ስታቲስቲክስ,ዚኡምመት ስታቲስቲክስ,ዚኡምመት ስታቲስቲክስ,
+site.test_banner,Test site. Do not enter real information: what you send here goes to no office.,ይህ የሙከራ ድረ-ገጽ ነው። እውነተኛ መረጃ አያስገቡ፦ እዚህ የሚልኩት ወደ ምንም ቢሮ አይደርስም።,,,Not in the delivery
+sla.shutdown.both,Cause: an internet and text-message shutdown in the region.,ምክንያት፦ በክልሉ የኢንተርኔትና የጽሑፍ መልእክት መቋረጥ።,ሰበብ፦ ሑስኒዞ ኢንተርኔት ዋ ዚኩቱብ ሉኽ ቀርጠእ ባይቲ,ሰበብ፦ ሑስኒዞ ኢንተርኔት ዋ ዚኩቱብ ሉኽ ቀርጠእ ባይቲ።,"full stop put at the end, as the Amharic has one"
+sla.shutdown.internet,Cause: an internet shutdown in the region.,ምክንያት፦ በክልሉ የኢንተርኔት መቋረጥ።,ሰበብ፦ ሑስኒዞ ኢንተርኔት ቀርጠእ ባይቲ፡፡,ሰበብ፦ ሑስኒዞ ኢንተርኔት ቀርጠእ ባይቲ።,“፡፡” written as “።”
+sla.shutdown.sms,Cause: a text-message shutdown in the region.,ምክንያት፦ በክልሉ የጽሑፍ መልእክት መቋረጥ።,ሰበብ፦ ሑስኒዞ ዚኩቱብ ሉኽ ቀርጠእ ባይቲ፡፡,ሰበብ፦ ሑስኒዞ ዚኩቱብ ሉኽ ቀርጠእ ባይቲ።,“፡፡” written as “።”
+sms.reply.call_queued,Harari GMS: a desk officer will call this number back. You can also file at :site,የሐረሪ ቅሬታ፦ ባለሙያ ወደዚህ ቁጥር ይደውላል። ወይም በ :site ያቅርቡ,ዚሀረሪ ዚጋል፦ ሲነተኛ ዪ ሒልቂቤ ሲልኪ ያሻል፡፡ አዊኑም :site ቤ አቅሪቡ,ዚሀረሪ ዚጋል፦ ሲነተኛ ዪ ሒልቂቤ ሲልኪ ያሻል። አዊኑም :site ቤ አቅሪቡ,“፡፡” written as “።”
+sms.reply.file_ask,"Harari GMS: send your complaint in one message, or CALL to be called back. Your number stays sealed; to stay anonymous, use :site",ቅሬታ በአንድ SMS ወይም CALL ይላኩ። ቁጥሩ ይታሸጋል፤ ያለስም :site,ዚጋል አሐድ SMSቤ አዊኑም CALL ጊፈሩ። ሒልቂዞ ዪትቆፈላል፤ ሱም ቢላይ :site,',"NOT USED: too long for one text message: 72 characters with the longest site name, and the limit is 67; it needs to be 5 shorter"
+sms.reply.file_limit,Harari GMS: this number has filed 3 grievances today. File more at :site,የሐረሪ ቅሬታ፦ ከዚህ ቁጥር ዛሬ 3 ቅሬታ ገብቷል። ተጨማሪ በ :site,ዚሀረሪ ዚጋል፦ ዪ ሒልቂቤ ሖጂ 3 ዚጋል ቦኣ። ዲባያቤ :siteቤ,ዚሀረሪ ዚጋል፦ ዪ ሒልቂቤ ሖጂ 3 ዚጋል ቦኣ። ዲባያቤ :site ቤ,"a space put between the site address and the suffix “ቤ”, as the Amharic writes “በ :site”: a phone makes the address a link, and the suffix would become part of it"
+sms.reply.file_menu,"Harari GMS, your language? :languages",የሐረሪ ቅሬታ፣ ቋንቋ ይምረጡ፦ :languages,ዚሀረሪ ዚጋል፦ ሉኃ ሚለሑ፦ :languages,ዚሀረሪ ዚጋል፦ ሉኃ ሚለሑ፦ :languages,
+sms.reply.filed,Harari GMS: filed. Receipt :receipt PIN :pin. Write both down: staff cannot read them back. Then delete this text.,ቅሬታዎ ገብቷል። ደረሰኝ :receipt ፒን :pin ይጻፉ፤ ከዚያ ይህን ይሰርዙ።,ዚጋልኾ ቦኣ ተቀበዶት:receipt ፒን :pin ኪተቡ፤ አዝዞ ቤሔርዞ ዪው ማሹ፡፡,ዚጋልኾ ቦኣ ተቀበዶት :receipt ፒን :pin ኪተቡ፤ አዝዞ ቤሔርዞ ዪው ማሹ።,“፡፡” written as “።”; space put before the placeholder
+sms.reply.filed_cut,"Harari GMS: filed, cut at 1000 characters; add the rest at :site. Receipt :receipt PIN :pin. Write both down, then delete this text.",ገብቷል (1000 ፊደል)። ደረሰኝ :receipt ፒን :pin። ቀሪው፦ :site,ቦኣ (1000 ሐርፊ)። ተቀበዶት :receipt ፒን :pin። ዚቀራ፦ :site,ቦኣ (1000 ሐርፊ)። ተቀበዶት :receipt ፒን :pin። ዚቀራ፦ :site,
+sms.reply.help,"Harari GMS: call :hotline, or file and follow a grievance at :site",የሐረሪ ቅሬታ፦ በ:hotline ይደውሉ ወይም :site ላይ ያቅርቡ,ዚሀረሪ ዚጋል፦ :hotlineቤ ሲልኪ ኡሹ አዊኑም :site ለአይቤ አቅሪቡ,',"NOT USED: too long for one text message: 68 characters with the longest telephone number and site name, and the limit is 67; it needs to be 1 shorter"
+sms.reply.help_site,Harari GMS: file and follow a grievance at :site,የሐረሪ ቅሬታ፦ ቅሬታዎን :site ላይ ያቅርቡና ይከታተሉ,ዚሀረሪ ዚጋል፦ :ዚጋልኾው :site ለአይቤ መቅረብ የትኺታተሉ፡፡,ዚሀረሪ ዚጋል፦ ዚጋልኾው :site ለአይቤ መቅረብ የትኺታተሉ,"“፡፡” written as “።”; a stray colon before a word removed; full stop at the end removed, as the Amharic has none"
+sms.reply.status,Harari GMS: your grievance: :stage. Details at :site,የሐረሪ ቅሬታ፦ :stage። ዝርዝሩ :site ላይ,ዚሀረሪ ዚጋል፦:stage። ዙርዙርዞ :site ለአይቤ,ዚሀረሪ ዚጋል፦ :stage። ዙርዙርዞ :site ለአይቤ,space put after a punctuation mark
+sms.reply.status_by,Harari GMS: your grievance: :stage. Decision expected by :date. Details at :site,ቅሬታ፦ :stage። ውሳኔ በ:date :site,ዚጋል፦ :stage። ዌሰኖት :date :siteቤ,',"NOT USED: too long for one text message: 68 characters with the longest stage name, date and site name, and the limit is 67; it needs to be 1 shorter"
+sms.reply.status_locked,"Harari GMS: too many tries on this receipt. Try again later, or at :site",የሐረሪ ቅሬታ፦ ብዙ ሙከራ ተደርጓል። ቆይተው ይሞክሩ ወይም :site,ዚሀረሪ ዚጋል፦ በጂሕ ጊብታን ኻና፡፡ ቀለሕ ባይቲቤ የጌብቱ አዊኑም :site,ዚሀረሪ ዚጋል፦ በጂሕ ጊብታን ኻና። ቀለሕ ባይቲቤ የጌብቱ አዊኑም :site,“፡፡” written as “።”
+sms.reply.status_many,Harari GMS: this receipt opens more than one grievance. Follow them at :site,የሐረሪ ቅሬታ፦ ደረሰኙ ብዙ ቅሬታ ይከፍታል። :site ላይ ይከታተሉ,ዚሀረሪ ዚጋል፦ ተቀበዶትዞ በጂሕ ዚጋል ዪከፍታል። :site ለአይቤ ተኽታተሉ,ዚሀረሪ ዚጋል፦ ተቀበዶትዞ በጂሕ ዚጋል ዪከፍታል። :site ለአይቤ ተኽታተሉ,
+sms.reply.status_refused,"Harari GMS: that receipt and PIN do not match. Send STATUS, then the receipt, then the PIN.",የሐረሪ ቅሬታ፦ ደረሰኙና ፒኑ አይዛመዱም። STATUS ደረሰኝ ፒን ብለው ይላኩ,ዚሀረሪ ዚጋል፦ ተቀበዶትዞዋ ፒንዞ መስሳ ዪሊጡሜል፡፡ STATUS ተቀበዶት ፒን ባይቲቤ ጊፈሩ፡፡,ዚሀረሪ ዚጋል፦ ተቀበዶትዞዋ ፒንዞ መስሳ ዪሊጡሜል። STATUS ተቀበዶት ፒን ባይቲቤ ጊፈሩ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+sms.reply.stopped,Harari GMS: no more text notices will come to this number. Your grievance goes on; follow it at :site,የሐረሪ ቅሬታ፦ ለዚህ ቁጥር መልእክት አይላክም። ቅሬታዎ ይቀጥላል፤ :site,ዚሀረሪ ዚጋል፦ ዪቤ ሒልቂ ሉኽ ዪትገፈሩሜል። ዚጋልኾው አሌጡ፤ :site,ዚሀረሪ ዚጋል፦ ዪቤ ሒልቂ ሉኽ ዪትገፈሩሜል። ዚጋልኾው አሌጡ፤ :site,
+staff.alert,Harari GMS: you have :count cases that need attention.,ሐረሪ GMS፦ ትኩረት የሚሹ :count ጉዳዮች አሉዎት።,ሀረሪ GMS፦ ቤጆት ዪኸሽዛሉ:count ሐጃች ሐለኹ።,ሀረሪ GMS፦ ቤጆት ዪኸሽዛሉ :count ሐጃች ሐለኹ።,space put before the placeholder
+stats.blurb.open_data,Each month's figures as files to download and reuse.,የእያንዳንዱ ወር አሃዞች ለማውረድና እንደገና ለመጠቀም በፋይል።,ኢስአሐድዞ ወርሒ ሒልቂያቹ ሞረድሌዋ ሐጂስቤ መትናፋእሌ መለፋቤ፡፡,ኢስአሐድዞ ወርሒ ሒልቂያቹ ሞረድሌዋ ሐጂስቤ መትናፋእሌ መለፋቤ።,“፡፡” written as “።”
+stats.blurb.statistics,"Grievances filed and closed, and how fast, month by month.",በየወሩ የቀረቡና የተዘጉ አቤቱታዎች፣ እና በምን ያህል ፍጥነት።,ሚሻ ወርሒቤ ዚቀረቡ ዋ ዚትቆፈሉ ዋያች፣ ዋ ኣይቄስሲ ፊጥናቤ፡፡,ሚሻ ወርሒቤ ዚቀረቡ ዋ ዚትቆፈሉ ዋያች፣ ዋ ኣይቄስሲ ፊጥናቤ።,“፡፡” written as “።”
+stats.blurb.stories,What people raised and what changed because of it.,ሰዎች ያነሱት ጉዳይ እና በዚህ ምክንያት የተለወጠው።,ኡሱኣች ሐፍ ዛሾ ሓጃዋ ዪ ሰበብቤ ዚትናወጣ።,ኡሱኣች ሐፍ ዛሾ ሓጃዋ ዪ ሰበብቤ ዚትናወጣ።,
+stats.built,Last updated on :date,ለመጨረሻ ጊዜ የተሻሻለው፦ :date,ኣኺርታኝ ወቅቲሌ ዚጦኛ፦ :date,ኣኺርታኝ ወቅቲሌ ዚጦኛ፦ :date,
+stats.by,Show by,በምን ይታይ,ሚንቤ የትሔጅ,ሚንቤ የትሔጅ,
+stats.by.category,Subject,ጉዳይ,ሓጃ,ሓጃ,
+stats.by.channel,How filed,የቀረበበት መንገድ,ዚቀረባቤው ኡጋ፤,ዚቀረባቤው ኡጋ,a stray “፤” at the end removed
+stats.by.region,Whole region,መላው ክልል,ኩልሉ ሑስኒ,ኩልሉ ሑስኒ,
+stats.by.woreda,Woreda,ወረዳ,ወረዳ,ወረዳ,
+stats.caption.category,"By subject, :month",በጉዳይ፣ :month,ሓጃቤ፣ :month,ሓጃቤ፣ :month,
+stats.caption.channel,"By how filed, :month",በቀረበበት መንገድ፣ :month,ዚቀረባቤው ኡጋ፤ :month,ዚቀረባቤው ኡጋ፤ :month,
+stats.caption.region,"The whole region, the last 12 complete months",መላው ክልል፣ ያለፉት 12 ሙሉ ወራት,ኩልሉ ሑስኒ፣ ሑሉፍ ዛዩ 12 ሙልሉእ ወርሓች,ኩልሉ ሑስኒ፣ ሑሉፍ ዛዩ 12 ሙልሉእ ወርሓች,
+stats.caption.woreda,"By woreda, :month",በወረዳ፣ :month,ወረዳቤ፣ :month,ወረዳቤ፣ :month,
+stats.channel.app,Mobile app,የሞባይል መተግበሪያ,ሞባይሊው ኢሾትዋል ያሽቦዛል,ሞባይሊው ኢሾትዋል ያሽቦዛል,
+stats.channel.assisted,Walk-in desk or hotline,የአካል ማቅረቢያ ዴስክ ወይም የስልክ መስመር,ቃምቤ የቀርቡቦዛል ዴስክ አዊኑም ሲልኪ አስጣራ,ቃምቤ የቀርቡቦዛል ዴስክ አዊኑም ሲልኪ አስጣራ,
+stats.channel.paper,Paper form,የወረቀት ቅጽ,ዚወረቃ ፎርሚ,ዚወረቃ ፎርሚ,
+stats.channel.sms,SMS,ኤስኤምኤስ,ኤስኤምኤስ,ኤስኤምኤስ,
+stats.channel.telegram,Telegram,ቴሌግራም,ቴሌግራም,ቴሌግራም,
+stats.channel.web,This website,ይህ ድረ-ገጽ,ዪ ዌብ ሳይቲ,ዪ ዌብ ሳይቲ,
+stats.col.appealed,Appealed,ይግባኝ የተባሉ,የትሔጅለኝ ዛዩቦ,የትሔጅለኝ ዛዩቦ,
+stats.col.closed,Closed,የተዘጉ,ዚተቆፈላ,ዚተቆፈላ,
+stats.col.filed,Filed,የቀረቡ,ዚቀረቡ,ዚቀረቡ,
+stats.col.median_days,Typical days to close,ለመዝጋት የወሰደው የተለመደ ቀን,መቆፈልሌ ዚነሰኤው ዚትለመዳ አያም,መቆፈልሌ ዚነሰኤው ዚትለመዳ አያም,
+stats.col.month,Month,ወር,ወርሒ,ወርሒ,
+stats.col.on_time,Closed on time,በጊዜው የተዘጉ,ወቅቲቤ ዚትቆፈሉ,ወቅቲቤ ዚትቆፈሉ,
+stats.col.rating,Average rating,አማካይ ደረጃ,ዚጉትቲ ደረጃ,ዚጉትቲ ደረጃ,
+stats.days,:n days,:n ቀናት,:n አያማች,:n አያማች,
+stats.eyebrow,Open about our work,ስለ ሥራችን ግልጽ መረጃ,ዚዲላጋዚና ዛሒር ማእሉማት,ዚዲላጋዚና ዛሒር ማእሉማት,
+stats.glance,Last month at a glance: :month,ያለፈው ወር በአጭሩ፦ :month,ሑሉፍ ዛያ ወርሒ ሐጪርቤ፦ :month,ሑሉፍ ዛያ ወርሒ ሐጪርቤ፦ :month,
+stats.group.none,Not given,ያልተገለጸ,ዘልቲገለጣ,ዘልቲገለጣ,
+stats.hidden,"A dash means the number is hidden: fewer than :k cases, or too few on one side of a share, so nobody can be recognised.",ሰረዝ ቁጥሩ ተደብቋል ማለት ነው፦ ከ:k ያነሱ ጉዳዮች፣ ወይም በአንድ ወገን በጣም ጥቂት ስለሆኑ ማንም እንዳይታወቅ።,ሸጥ ሒልቂዞ ተሸመቃ ባይቲንታ፦ :kቤ ያንሲዛሉ ሓጃች፣ አዊኑም አሐድ ቃምቤ ፊዝቤ ጢት መኽናዚዩቤ አሐዱም ዘይቲታወቅኩት፡፡,ሸጥ ሒልቂዞ ተሸመቃ ባይቲንታ፦ :kቤ ያንሲዛሉ ሓጃች፣ አዊኑም አሐድ ቃምቤ ፊዝቤ ጢት መኽናዚዩቤ አሐዱም ዘይቲታወቅኩት።,“፡፡” written as “።”
+stats.hidden_cell,Hidden: too few cases,ተደብቋል፦ ጉዳዮቹ በጣም ጥቂት ናቸው,ተሸመቃ ፦ ሓጃዞ ፊዝቤ ጠቅቀሾንታ፡፡,ተሸመቃ፦ ሓጃዞ ፊዝቤ ጠቅቀሾንታ,"“፡፡” written as “።”; space before a punctuation mark removed; full stop at the end removed, as the Amharic has none"
+stats.lead,"How many grievances were filed, how many were closed and how fast. Small numbers are hidden so nobody can be recognised.",ስንት ቅሬታዎች እንደቀረቡ፣ ስንቶቹ እንደተዘጉ እና በምን ያህል ፍጥነት። ማንም እንዳይታወቅ ትናንሽ ቁጥሮች ተደብቀዋል።,ሚስቲ ዚጋላች ቀረቡ ዪልዛል፣ ሚስቲዚዩ ተቆፈሉ ዋ ኣይቄስሲ ፊጥናቤ፡፡ አሐዱም ዘይቲታወቅኩት ሒልቂያች ተሸመቁ፡፡,ሚስቲ ዚጋላች ቀረቡ ዪልዛል፣ ሚስቲዚዩ ተቆፈሉ ዋ ኣይቄስሲ ፊጥናቤ። አሐዱም ዘይቲታወቅኩት ሒልቂያች ተሸመቁ።,“፡፡” written as “።”
+stats.month,:month :year,:month :year,:month :year,:month :year,
+stats.month_pick,Month,ወር,ወርሒ,ወርሒ,
+stats.more,See also,ተጨማሪ ይመልከቱ,ዲባያ ሔጁ,ዲባያ ሔጁ,
+stats.none,There are no statistics for this choice yet.,ለዚህ ምርጫ ገና ስታቲስቲክስ የለም።,ዪ ሚልሓ ዛጥ ስታቲስቲክስ ዊሊእ ኤሉም።,ዪ ሚልሓ ዛጥ ስታቲስቲክስ ዊሊእ ኤሉም።,
+stats.notes,"Months are counted by the Gregorian calendar. ""Typical days"" is the median: half the cases took less.","ወራት የሚቆጠሩት በግሪጎሪያን አቆጣጠር ነው። ""የተለመደ ቀን"" መካከለኛው ነው፦ ግማሾቹ ጉዳዮች ያነሰ ጊዜ ወስደዋል።","ወርሓች ዪትሔለቆዛል ግሪጎሪያን ሒልቂቤንታ። ""ዚትለመዳ አያም "" ዚጉትቲዞንታ፦ ኒስፊዚዩ ሓጃች ዘነሳ ወቅቲ ነሰኡ፡፡","ወርሓች ዪትሔለቆዛል ግሪጎሪያን ሒልቂቤንታ። ""ዚትለመዳ አያም"" ዚጉትቲዞንታ፦ ኒስፊዚዩ ሓጃች ዘነሳ ወቅቲ ነሰኡ።",“፡፡” written as “።”; space inside the quotation marks removed
+stats.percent,:n%,:n%,:%ቤ,',"NOT USED: the cell holds “:%ቤ”: the placeholder :n is damaged, and the figure would read “45%ቤ”; left to the translator"
+stats.rating,:n out of 5,ከ5 :n,5ቤ :n,5ቤ :n,
+stats.show,Show,አሳይ,ኡር,ኡር,
+stats.title,Public statistics,ሕዝባዊ ስታቲስቲክስ,ዚኡምመት ስታቲስቲክስ,ዚኡምመት ስታቲስቲክስ,
+stories.cases,Grievances behind it,ከጀርባው ያሉ ቅሬታዎች,ኤሔርዞቤ ዛሉ ዚጋላች,ኤሔርዞቤ ዛሉ ዚጋላች,
+stories.cases_hidden,Not shown: we show this number only from :k on.,አልታየም፦ ይህን ቁጥር የምናሳየው ከ:k ጀምሮ ብቻ ነው።,አልቲሪኣል፦ ዪ ሒልቂው ናራዛና :kቤ ሜገልቤ ሙጥጢንታ፡፡,አልቲሪኣል፦ ዪ ሒልቂው ናራዛና :kቤ ሜገልቤ ሙጥጢንታ።,“፡፡” written as “።”
+stories.done,Change finished,ለውጡ የተጠናቀቀበት,ኒውጢዞ ዚትከመላቤው,ኒውጢዞ ዚትከመላቤው,
+stories.lead,"When grievances show that a service went wrong, the office responsible fixes the cause. Here is what people raised and what changed. No story names anyone who complained.",ቅሬታዎች አንድ አገልግሎት እንደተበላሸ ሲያሳዩ፣ ኃላፊው ቢሮ መንስኤውን ያስተካክላል። ሰዎች ያነሱትና የተለወጠው እዚህ አለ። ምንም ታሪክ ያማረረን ሰው በስም አይጠቅስም።,ዚጋላች አሐድ ኢባሮት መብለልዞው ዛረኡሳ፤ መስኡል ዚታ ቢሮ ሰበብዞው ተስሒሕ ያሻል፡ ፡ ኡሱኣች ሐፍ ዛሾዋ ዚትናወጣ ኢድዴቤ ሐል፡፡ ታሪኽዞቤ ዚጋል ዛላ አሐድ ኡሱኡም ሱምቤ ዪትቄቀሉሜል፡፡,ዚጋላች አሐድ ኢባሮት መብለልዞው ዛረኡሳ፤ መስኡል ዚታ ቢሮ ሰበብዞው ተስሒሕ ያሻል። ኡሱኣች ሐፍ ዛሾዋ ዚትናወጣ ኢድዴቤ ሐል። ታሪኽዞቤ ዚጋል ዛላ አሐድ ኡሱኡም ሱምቤ ዪትቄቀሉሜል።,“፡፡” written as “።”
+stories.none,No stories are published yet. A story is published once an office has finished a change and the data protection officer has checked that it names no one.,እስካሁን የታተመ ታሪክ የለም። አንድ ታሪክ የሚታተመው ቢሮው ለውጡን ጨርሶ የመረጃ ጥበቃ ኃላፊው ማንንም እንደማይጠቅስ ካረጋገጠ በኋላ ነው።,ኢላ አኽኻእ ጠብኢ ዚኻና ታሪኽ ኤሉም፡፡ አሐድ ታሪኽ ጠብኢ ዩኹናዛል ቢሮዞ ኒውጢዞው ዘቦረደማ ዚማእሉማት ቂርሓን መስኡልዞ አሐድ ኡሱኡውም ዘይቄቅሊ መኽናዞው የቂን ኢሳሻ ቤሔርሌንታ፡፡,ኢላ አኽኻእ ጠብኢ ዚኻና ታሪኽ ኤሉም። አሐድ ታሪኽ ጠብኢ ዩኹናዛል ቢሮዞ ኒውጢዞው ዘቦረደማ ዚማእሉማት ቂርሓን መስኡልዞ አሐድ ኡሱኡውም ዘይቄቅሊ መኽናዞው የቂን ኢሳሻ ቤሔርሌንታ።,“፡፡” written as “።”
+stories.notes,"The supervisor or head of the office writes each story, and the data protection officer checks it before it is published. A story that turns out to be wrong is taken down.",እያንዳንዱን ታሪክ የቢሮው ተቆጣጣሪ ወይም ኃላፊ ይጽፈዋል፤ ከመታተሙ በፊት የመረጃ ጥበቃ ኃላፊው ያረጋግጠዋል። ስህተት ሆኖ የተገኘ ታሪክ ይወርዳል።,ኢስአሐድዞ ታሪኹ ቢሮዞ ተራቃቢ አዊኑም መስኡል ዪከትበሐል፡፡ ጠብኢ መኽናዞ ቤቀድ ዚማእሉማት ቂርሓን መስኡል የቂን ያሻል፡፡ ኸጠእ ዚኻናማ ዚትረኸባ ታሪኽ ዩርዳለ፡፡,ኢስአሐድዞ ታሪኹ ቢሮዞ ተራቃቢ አዊኑም መስኡል ዪከትበሐል። ጠብኢ መኽናዞ ቤቀድ ዚማእሉማት ቂርሓን መስኡል የቂን ያሻል። ኸጠእ ዚኻናማ ዚትረኸባ ታሪኽ ዩርዳለ።,“፡፡” written as “።”
+stories.published,Published :date.,:date ታትሟል።,:date ጠብኢ ኻና።,:date ጠብኢ ኻና።,
+stories.title,"You said, we did",እርስዎ አሉ፣ እኛ አደረግን,አኻኹ ሐልኹ፤ ኢንናች ኣሽና,አኻኹ ሐልኹ፤ ኢንናች ኣሽና,
+stories.we_did,We did,እኛ ያደረግነው,ኢንናች ዛሽኔው,ኢንናች ዛሽኔው,
+stories.you_said,You said,እርስዎ ያሉት,አኻኹ ዛኾው,አኻኹ ዛኾው,
+track.appeal.choose,Choose why you appeal.,ለምን ይግባኝ እንደሚሉ ይምረጡ።,ሚንሌ የትሔጅለኝ ቲልዛኹ መኽናዞው ሚለሑ፡፡,ሚንሌ የትሔጅለኝ ቲልዛኹ መኽናዞው ሚለሑ።,“፡፡” written as “።”
+track.appeal.done,Your appeal was lodged. An officer outside the office that decided will look at it.,ይግባኝዎ ቀርቧል። ውሳኔውን ከሰጠው ቢሮ ውጭ ያለ ኃላፊ ይመለከተዋል።,የትሔጅለኝኾ ቀረበ ። ዌሰኖትዞው ዚሰጣ መስኡልቤ ቃጪ ዛል መስኡሉ ዪነከሓል፡፡,የትሔጅለኝኾ ቀረበ። ዌሰኖትዞው ዚሰጣ መስኡልቤ ቃጪ ዛል መስኡሉ ዪነከሓል።,“፡፡” written as “።”; space before a punctuation mark removed
+track.appeal.explain,Explain (optional),ያብራሩ (አማራጭ),በያን ኡሹ (መትማለሕቲ),በያን ኡሹ (መትማለሕቲ),
+track.appeal.grounds,Why do you appeal?,ለምን ይግባኝ ይላሉ?,ሚንሌ የትሔጅለኝ ዪላሉ?,ሚንሌ የትሔጅለኝ ዪላሉ?,
+track.appeal.grounds.facts_ignored,Facts I gave were ignored,የሰጠኋቸው እውነታዎች ችላ ተብለዋል,ዚሰጥኹዩ ሑልሉያቹ ሚንሌ ሰም ባኹ,ዚሰጥኹዩ ሑልሉያቹ ሚንሌ ሰም ባኹ,
+track.appeal.grounds.not_carried_out,The decision was not carried out,ውሳኔው አልተፈጸመም,ዌሰኖትዞ አልቲሜሐራም,ዌሰኖትዞ አልቲሜሐራም,
+track.appeal.grounds.unfair,The decision is unfair,ውሳኔው ፍትሐዊ አይደለም,ዌሰኖትዞ አድሊያ አልታም,ዌሰኖትዞ አድሊያ አልታም,
+track.appeal.grounds.wrongly_closed,My grievance was closed wrongly,ቅሬታዬ በስህተት ተዘግቷል,ዚጋሌ ኸጠእቤ ተቆፈላ,ዚጋሌ ኸጠእቤ ተቆፈላ,
+track.appeal.lead,An officer outside the office that decided looks at your grievance again. You can appeal once.,ውሳኔውን ከሰጠው ቢሮ ውጭ ያለ ኃላፊ ቅሬታዎን እንደገና ይመለከታል። ይግባኝ ማለት የሚችሉት አንድ ጊዜ ብቻ ነው።,ዌሰኖትዞው ዚሰጣ ቢሮቤ ቃጪ ዛል መስኡል ዚጋልዞው ሐጂስ ዪሒጃል፡፡ የትሔጅለኝ ባይቲ ዪፈርኮዛልቤ አሐድ ጊር ሙጥጢንታ፡፡,ዌሰኖትዞው ዚሰጣ ቢሮቤ ቃጪ ዛል መስኡል ዚጋልዞው ሐጂስ ዪሒጃል። የትሔጅለኝ ባይቲ ዪፈርኮዛልቤ አሐድ ጊር ሙጥጢንታ።,“፡፡” written as “።”
+track.appeal.send,Send appeal,ይግባኝ ላክ,የትሔጅለኝ ጊፈር,የትሔጅለኝ ጊፈር,
+track.appeal.title,Appeal,ይግባኝ,የትሔጅለኝ,የትሔጅለኝ,
+track.appeal.until,You can appeal until :date.,እስከ :date ድረስ ይግባኝ ማለት ይችላሉ።,ኢላ :date የትሔጅለኝ ባይቲ ዪፈርካሉ፡ ፡,ኢላ :date የትሔጅለኝ ባይቲ ዪፈርካሉ።,“፡፡” written as “።”
+track.check_needed,"For safety, your browser needs to do a short check. Press Open my case again. If it does not work, try again in a few minutes.",ለደህንነት ሲባል አሳሽዎ አጭር ማረጋገጫ ማድረግ አለበት። «ጉዳዬን ክፈት»ን እንደገና ይጫኑ። ካልሰራ ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ።,አማንነትሌ ባይቲ ዪፋጭዛልኾ ሐጪር መዬቀንቲ ሞሻ ሐልባ፡፡ «ሓጄው ኪፈት›› ሐጂስቤ ጤኑ፡፡ ዘይዲለግ ኻናጊር ጢት ደቂቃች ቤሐርሌ ሐጂስቤ ጌብቱ፡፡,አማንነትሌ ባይቲ ዪፋጭዛልኾ ሐጪር መዬቀንቲ ሞሻ ሐልባ። «ሓጄው ኪፈት» ሐጂስቤ ጤኑ። ዘይዲለግ ኻናጊር ጢት ደቂቃች ቤሐርሌ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”; ‹‹ ›› written as « »
+track.checking,Checking…,በማረጋገጥ ላይ…,መዬቀን ለአይቤ …,መዬቀን ለአይቤ …,
+track.checkins.after,:days days on,ከ:days ቀናት በኋላ,:days አያማች ቤሔርሌ,:days አያማች ቤሔርሌ,
+track.checkins.answered_no,You answered no on :date.,በ:date አይ ብለው መልሰዋል።,:dateቤ ሜእ ባይቲቤ አርገገቡ፡፡,:dateቤ ሜእ ባይቲቤ አርገገቡ።,“፡፡” written as “።”
+track.checkins.answered_yes,You answered yes on :date.,በ:date አዎ ብለው መልሰዋል።,:dateቤ ኢ ባይቲቤ አርገገቡ፡፡,:dateቤ ኢ ባይቲቤ አርገገቡ።,“፡፡” written as “።”
+track.checkins.choose,"Yes, check in with me",አዎ፣ ተከታተሉኝ,ኢ፣ ተኽታተሉኝ,ኢ፣ ተኽታተሉኝ,
+track.checkins.choose_answer,Choose no or yes.,አይ ወይም አዎ ይምረጡ።,ሜእ አውኑም ኢ ሚለሑ፡፡,ሜእ አውኑም ኢ ሚለሑ።,“፡፡” written as “።”
+track.checkins.chosen,We will check in with you. Each check-in opens here on its day.,እንከታተልዎታለን። እያንዳንዱ ክትትል በቀኑ እዚህ ይከፈታል።,ኒትኺታተለኾሖና፡፡ ኢስአሐድዞ ተኽታተሎት ሚሻ አያምቤ ኢድዴቤ ዪትከፈታል፡፡,ኒትኺታተለኾሖና። ኢስአሐድዞ ተኽታተሎት ሚሻ አያምቤ ኢድዴቤ ዪትከፈታል።,“፡፡” written as “።”
+track.checkins.due,from :date,ከ:date ጀምሮ,:date ቤ ሜገል,:date ቤ ሜገል,
+track.checkins.follow_up,An independent team looks into it as grievance :reference. Open your receipt again with your PIN to see it.,ገለልተኛ ቡድን እንደ አቤቱታ :reference ይመለከተዋል። ለማየት ደረሰኝዎን በፒንዎ እንደገና ይክፈቱ።,አልገረብ ሙጋድ ዋይኩትቤ :reference ዪሒጀሐል፡፡ መሔጃሌ ተቀበዶትኾዋ ፒንኾቤ ሐጂስቤ ኪፈቱ፡፡,አልገረብ ሙጋድ ዋይኩትቤ :reference ዪሒጀሐል። መሔጃሌ ተቀበዶትኾዋ ፒንኾቤ ሐጂስቤ ኪፈቱ።,“፡፡” written as “።”
+track.checkins.no,No,አይ,ሜእ,ሜእ,
+track.checkins.not_now,This cannot be done now. Reload the page to see what is open.,ይህ አሁን ሊደረግ አይችልም። ምን ክፍት እንደሆነ ለማየት ገጹን እንደገና ይጫኑ።,ዪ አኽኻእ ዩኹኒሌ ዪፈርኩሜል፡፡ ሚን ኩፉት ኢንታ ዪልዛሉ መሔጃሌ ሰፍሓዞው ሐጂስቤ ጤኑ፡፡,ዪ አኽኻእ ዩኹኒሌ ዪፈርኩሜል። ሚን ኩፉት ኢንታ ዪልዛሉ መሔጃሌ ሰፍሓዞው ሐጂስቤ ጤኑ።,“፡፡” written as “።”
+track.checkins.not_yet,Not open yet.,ገና አልተከፈተም።,ዊሊእ አልቲከፈታም,ዊሊእ አልቲከፈታም።,"full stop put at the end, as the Amharic has one"
+track.checkins.offer,"Some people are treated badly after they complain. If you wish, we will ask you, 30, 90 and 180 days after this grievance closed, whether that has happened to you. You answer here with your receipt and PIN.",አንዳንድ ሰዎች ካመለከቱ በኋላ መጥፎ አያያዝ ይደርስባቸዋል። ከፈለጉ፣ ይህ አቤቱታ ከተዘጋ ከ30፣ 90 እና 180 ቀናት በኋላ ይህ ደርሶብዎት እንደሆነ እንጠይቅዎታለን። እዚህ በደረሰኝዎና በፒንዎ ይመልሳሉ።,ኢስአሐድ ኡሱኣች አርዶሓል ኢሰቀረቡ ቤሔርሌ የገስሲ ሊሓዶት ዩቡርዲበዮሖል፡፡ ኸሽኹጊር፣ ዪ ዋይ ተቆፈላጊር 30፣ 90 ዋ 180 አያማች ቤሔርሌ ዪ ዚቦረደቤኹ ኻናጊር ነትሒብሪለኾሖና፡፡ኢድዴ ተቀበዶትኾዋ ፒንኾቤ ዪርገብጋሉ፡፡,ኢስአሐድ ኡሱኣች አርዶሓል ኢሰቀረቡ ቤሔርሌ የገስሲ ሊሓዶት ዩቡርዲበዮሖል። ኸሽኹጊር፣ ዪ ዋይ ተቆፈላጊር 30፣ 90 ዋ 180 አያማች ቤሔርሌ ዪ ዚቦረደቤኹ ኻናጊር ነትሒብሪለኾሖና። ኢድዴ ተቀበዶትኾዋ ፒንኾቤ ዪርገብጋሉ።,“፡፡” written as “።”; space put after a punctuation mark
+track.checkins.offer_until,You can choose this until :date.,ይህን እስከ :date ድረስ መምረጥ ይችላሉ።,ዪ ኢላ :date መምለሕ ዪፈርካሉ፡፡,ዪ ኢላ :date መምለሕ ዪፈርካሉ።,“፡፡” written as “።”
+track.checkins.question,"Since you complained, has anyone threatened you, harmed you or treated you unfairly because of it?",ካመለከቱ በኋላ በዚህ ምክንያት ማንም አስፈራርቶዎታል፣ ጉዳት አድርሶብዎታል ወይም ፍትሐዊ ያልሆነ አያያዝ አድርጎብዎታል?,ኦርዶሓል ቤሔርሌ ዪ ሰበብቤ ማን አትፊራሬኹ፤ ደረር አቦረዱቡኹ አዊኑም አድሊያ ዘልታ ሊሓዶት ኣሹቡኹ?,ኦርዶሓል ቤሔርሌ ዪ ሰበብቤ ማን አትፊራሬኹ፤ ደረር አቦረዱቡኹ አዊኑም አድሊያ ዘልታ ሊሓዶት ኣሹቡኹ?,
+track.checkins.reported,"Thank you for telling us. An independent team will look into it as a new grievance, which your receipt and PIN also open.",ስለነገሩን እናመሰግናለን። ገለልተኛ ቡድን እንደ አዲስ አቤቱታ ይመለከተዋል፤ ደረሰኝዎና ፒንዎ እሱንም ይከፍታሉ።,ዜመዱሉናሌ አልላሑ መገን ኒላና፡፡ አልገረብ ሙጋድ ሐጂስ አርዶሓልኩትቤ ዪሒጀሐል፤ ተቀበዶትኾዋ ፒንኾ አዝዞውም ዪከፍታል፡፡,ዜመዱሉናሌ አልላሑ መገን ኒላና። አልገረብ ሙጋድ ሐጂስ አርዶሓልኩትቤ ዪሒጀሐል፤ ተቀበዶትኾዋ ፒንኾ አዝዞውም ዪከፍታል።,“፡፡” written as “።”
+track.checkins.safety,"If you are in danger now, call for help first.",አሁን አደጋ ላይ ከሆኑ፣ መጀመሪያ እርዳታ ይጥሩ።,አኽኻእ ቂፊኝኛ ለአይቤ ኻንኹጊር፤ ሜገልታኝ ጊርጋራሌ ኪላሖት ኡሹ፡፡,አኽኻእ ቂፊኝኛ ለአይቤ ኻንኹጊር፤ ሜገልታኝ ጊርጋራሌ ኪላሖት ኡሹ።,“፡፡” written as “።”
+track.checkins.say_more,"Say what happened, in a few words at least.",ምን እንደተፈጠረ ቢያንስ በጥቂት ቃላት ይግለጹ።,ሚን ተኸለቃ ዪልዛሉ አነሳጊር ጢት ቀውሊቤ በያን ኡሹ፡፡,ሚን ተኸለቃ ዪልዛሉ አነሳጊር ጢት ቀውሊቤ በያን ኡሹ።,“፡፡” written as “።”
+track.checkins.send,Send the answer,መልሱን ይላኩ,ጀዋብዞው ጊፈሩ,ጀዋብዞው ጊፈሩ,
+track.checkins.thanks,Thank you. Your answer was saved.,እናመሰግናለን። መልስዎ ተቀምጧል።,አልላሑ መገን። ጀዋብኾ ተጌባ፡፡,አልላሑ መገን። ጀዋብኾ ተጌባ።,“፡፡” written as “።”
+track.checkins.title,Checking in after the decision,ከውሳኔው በኋላ ክትትል,ዌሰኖት ቤሐርሌ ተኽታተሎት,ዌሰኖት ቤሐርሌ ተኽታተሎት,
+track.checkins.what,"If yes, what happened?",አዎ ከሆነ፣ ምን ተፈጠረ?,ኢ ኻናጊር፣ሚን ተኸለቃ?,ኢ ኻናጊር፣ ሚን ተኸለቃ?,space put after a punctuation mark
+track.checkins.what_hint,"At least :min characters. Only an independent team reads this, not the office you complained about.",ቢያንስ :min ፊደላት። ይህን የሚያነበው ገለልተኛ ቡድን ብቻ ነው፤ ያመለከቱበት ቢሮ አይደለም።,አነሳጊር :min ሐርፊያች። ዪው ዪቀራዛል አልገረብ ሙጋድ ሙጥጢንታ፡፡ ኦርዶሓል ዛኹቦ ቢሮ አልታም፡፡,አነሳጊር :min ሐርፊያች። ዪው ዪቀራዛል አልገረብ ሙጋድ ሙጥጢንታ። ኦርዶሓል ዛኹቦ ቢሮ አልታም።,“፡፡” written as “።”
+track.checkins.yes,Yes,አዎ,ኢ,ኢ,
+track.choice.not_now,This cannot be done on this grievance now.,ይህ በዚህ ቅሬታ ላይ አሁን ሊደረግ አይችልም።,ዪ ዚጋል ለአይቤ አኽኻእ መኽና ዪፈርኩሜል።,ዪ ዚጋል ለአይቤ አኽኻእ መኽና ዪፈርኩሜል።,
+track.closure.appeal_dismissed,Closed after the appeal was decided.,ይግባኙ ከተወሰነ በኋላ ተዘግቷል።,የትሔጅለኝዞ ኢስቲዌሰና ቤሔርሌ ተቆፈላ፡፡,የትሔጅለኝዞ ኢስቲዌሰና ቤሔርሌ ተቆፈላ።,“፡፡” written as “።”
+track.closure.no_response,Closed: we did not hear back from you in time.,ተዘግቷል፦ በጊዜው ከእርስዎ ምላሽ አላገኘንም።,ተቆፈላ፦ ሚሻ ወቅቲቤ አኻኹ ገረብቤ ጀዋብ አለገኝናም፡፡,ተቆፈላ፦ ሚሻ ወቅቲቤ አኻኹ ገረብቤ ጀዋብ አለገኝናም።,“፡፡” written as “።”
+track.closure.not_accepted,Closed: the grievance could not be accepted.,ተዘግቷል፦ ቅሬታው ተቀባይነት ማግኘት አልቻለም።,ተቆፈላ፦ ዚጋልዞ ተቄበሎት መግኛ አልፈረካም፡፡,ተቆፈላ፦ ዚጋልዞ ተቄበሎት መግኛ አልፈረካም።,“፡፡” written as “።”
+track.closure.redirected,Closed: another body deals with this kind of grievance.,ተዘግቷል፦ ይህን ዓይነት ቅሬታ የሚያየው ሌላ አካል ነው።,ተቆፈላ፦ ዪ አይና ዚጋሉ ዪሒጅዛል አላይ ቃም ኢንታ፡፡,ተቆፈላ፦ ዪ አይና ዚጋሉ ዪሒጅዛል አላይ ቃም ኢንታ።,“፡፡” written as “።”
+track.closure.resolved,Closed after the decision.,ከውሳኔው በኋላ ተዘግቷል።,ዌሰኖት ቤሔርሌ ተቆፈላ፡፡,ዌሰኖት ቤሔርሌ ተቆፈላ።,“፡፡” written as “።”
+track.closure.withdrawn,Closed: you withdrew the grievance.,ተዘግቷል፦ ቅሬታውን አንስተዋል።,ተቆፈላ፦ ዚጋልዞው ሐፍ ኣሽኹ።,ተቆፈላ፦ ዚጋልዞው ሐፍ ኣሽኹ።,
+track.decided_on,Decided on :date.,:date ላይ ተወስኗል።,:date ለአይቤ ተዌሰና።,:date ለአይቤ ተዌሰና።,
+track.ended,Your time to view the case ended. Open it again with your receipt code and PIN.,ጉዳዩን የማየት ጊዜዎ አብቅቷል። በደረሰኝ ኮድዎና በፒንዎ እንደገና ይክፈቱት።,ሓጃዞው ቲሒጅቦዛኹ ወቅቲኾ ተቦረዳ። ተቀበዶት ኮድኾዋ ፒኾቤ ሐጂስቤ ኪፈቱ፡,ሓጃዞው ቲሒጅቦዛኹ ወቅቲኾ ተቦረዳ። ተቀበዶት ኮድኾዋ ፒኾቤ ሐጂስቤ ኪፈቱ።,“፡” at the end written as “።”
+track.expected_by,Expected decision by :date.,ውሳኔ የሚጠበቀው እስከ :date ነው።,ዌሰኖትዞ ዪትቴቀባዛል ኢላ :date ኢንታ።,ዌሰኖትዞ ዪትቴቀባዛል ኢላ :date ኢንታ።,
+track.eyebrow,Your grievance,ቅሬታዎ,ዚጋልኾ,ዚጋልኾ,
+track.files.added,Your file was added. It is checked for viruses before staff open it.,ፋይልዎ ተጨምሯል። ሠራተኞች ከመክፈታቸው በፊት ለቫይረስ ይፈተሻል።,መለፋኾ ተደበላ፡፡ ደልላጊያች መክፈትዚዩ ቤቀድሌ ቫይረስሌ ተፍቲሽ ያሻሉ፡፡,መለፋኾ ተደበላ። ደልላጊያች መክፈትዚዩ ቤቀድሌ ቫይረስሌ ተፍቲሽ ያሻሉ።,“፡፡” written as “።”
+track.files.choose,Choose a file before you send.,ከመላክዎ በፊት ፋይል ይምረጡ።,መግፈርኾ ቤቀድሌ መለፍ ሚለሑ፡፡,መግፈርኾ ቤቀድሌ መለፍ ሚለሑ።,“፡፡” written as “።”
+track.files.closed,This grievance is closed and takes no more files.,ይህ አቤቱታ ተዘግቷል፤ ተጨማሪ ፋይሎችን አይቀበልም።,ዪ ዋይ ተቆፈላ፤ ዲባያ መለፋቹ ዪትቄበሉሜል፡፡,ዪ ዋይ ተቆፈላ፤ ዲባያ መለፋቹ ዪትቄበሉሜል።,“፡፡” written as “።”
+track.files.count,You have added :added of the :cap files a grievance can hold.,አንድ አቤቱታ ሊይዝ ከሚችላቸው :cap ፋይሎች :added አክለዋል።,አሐድ ዋይ መልሐድ ዪፈርከዩዛል :cap መለፋች :added ደበሉ፡፡,አሐድ ዋይ መልሐድ ዪፈርከዩዛል :cap መለፋች :added ደበሉ።,“፡፡” written as “።”
+track.files.failed,The file did not arrive. Try again.,ፋይሉ አልደረሰም። እንደገና ይሞክሩ።,መለፍዞ አልቆረራም፡፤ ሐጂስ ጌብቱ፡፡,መለፍዞ አልቆረራም። ሐጂስ ጌብቱ።,“፡፡” written as “።”; “፡፤” written as “።”
+track.files.hint,"A photo, a PDF, a sound or video recording, or a Word or Excel document, up to :mb MB. Up to :cap files in all.",ፎቶ፣ PDF፣ የድምፅ ወይም የቪዲዮ ቅጂ፣ ወይም የWord ወይም የExcel ሰነድ፣ እስከ :mb MB። በአጠቃላይ እስከ :cap ፋይሎች።,ሱራ፣ PDF፣ ጠባ አዊኑም ቪዲዮ ሚቅዳሕ፣ አዊኑም Word አዊኑም Excel ሰነድ፣ ኢላ:mb MB። ዱምሙምቤ ኢላ :cap መለፋች ።,ሱራ፣ PDF፣ ጠባ አዊኑም ቪዲዮ ሚቅዳሕ፣ አዊኑም Word አዊኑም Excel ሰነድ፣ ኢላ :mb MB። ዱምሙምቤ ኢላ :cap መለፋች።,space before a punctuation mark removed; space put before the placeholder
+track.files.label,Add a file,ፋይል ያክሉ,መለፍ ዲበሉ,መለፍ ዲበሉ,
+track.files.photos,"Photos can hold the place and time they were taken. Staff see a copy without them, but look at what the photo itself shows before you send it.",ፎቶዎች የተነሱበትን ቦታና ሰዓት ሊይዙ ይችላሉ። ሠራተኞች ያለእነሱ ቅጂ ያያሉ፤ ነገር ግን ከመላክዎ በፊት ፎቶው ራሱ የሚያሳየውን ይመልከቱ።,ሱራቹ ሐፍዛኹቦ አትታይ ዋ ሰኣዞው መልሐድ ዪፈርካሉ፡፡ ደልላጊያች ቢላይ ሚቅዳሑ ዪሒጃሉ፡፡ ላኪን መግፈርኾ ቤቀድ ሱራዞ ያራዛሉ ሔጁ፡፡,ሱራቹ ሐፍዛኹቦ አትታይ ዋ ሰኣዞው መልሐድ ዪፈርካሉ። ደልላጊያች ቢላይ ሚቅዳሑ ዪሒጃሉ። ላኪን መግፈርኾ ቤቀድ ሱራዞ ያራዛሉ ሔጁ።,“፡፡” written as “።”
+track.files.send,Add the file,ፋይሉን ያክሉ,መለፋ ዲበሉ,መለፋ ዲበሉ,
+track.files.title,Your files,የእርስዎ ፋይሎች,አኻኹዛጥ መለፋች,አኻኹዛጥ መለፋች,
+track.from.case_officer,Case officer,የጉዳይ ኃላፊ,ሓጃዞ መስኡል,ሓጃዞ መስኡል,
+track.from.independent_queue_handler,Independent reviewer,ገለልተኛ ገምጋሚ,አልገረብ አቤሕሲ,አልገረብ አቤሕሲ,
+track.from.staff,The office,ቢሮው,ቢሮዞ,ቢሮዞ,
+track.from.supervisor,Supervisor,ተቆጣጣሪ,ተራቃቢ,ተራቃቢ,
+track.from.system,Grievance system,የቅሬታ ሥርዓቱ,ዚጋል ሔራዞ,ዚጋል ሔራዞ,
+track.from.you,You,እርስዎ,አኻኹ,አኻኹ,
+track.hearings.hint,"Times are Addis Ababa time on the 24-hour clock. If you cannot come, write to the office below.",ሰዓቶቹ በአዲስ አበባ ሰዓት በ24 ሰዓት አቆጣጠር ናቸው። መምጣት ካልቻሉ ከታች ለጽሕፈት ቤቱ ይጻፉ።,ሰኣችዞ አዲስ አበባ ሰኣቤ 24 ሰኣ ሒልቂቤንታ፡፡ መዴጃ አልፈረክኹጊር ተሐይቤ መክተባ ጋርዞሌ ኪተቡ፡፡,ሰኣችዞ አዲስ አበባ ሰኣቤ 24 ሰኣ ሒልቂቤንታ። መዴጃ አልፈረክኹጊር ተሐይቤ መክተባ ጋርዞሌ ኪተቡ።,“፡፡” written as “።”
+track.hearings.place,Where: :place,ቦታ፦ :place,አትታይ፦ :place,አትታይ፦ :place,
+track.hearings.status.cancelled,cancelled,ተሰርዟል,ተማሻ,ተማሻ,
+track.hearings.status.held,held,ተካሂዷል,ተሜሐራ,ተሜሐራ,
+track.hearings.status.planned,planned,ታቅዷል,ተቦራ,ተቦራ,
+track.hearings.title,Hearings,ችሎቶች,ዲዋናች,ዲዋናች,
+track.identity.account_added,This grievance is now under your account.,ይህ ቅሬታ አሁን በመለያዎ ስር ነው።,ዪ ዚጋል አኽኻእ መላይቲኾ ተሔይቤንታ፡፡,ዪ ዚጋል አኽኻእ መላይቲኾ ተሔይቤንታ።,“፡፡” written as “።”
+track.identity.account_lead,"You are signed in. You can put this grievance under your account instead: it is then filed under your name, shows in My grievances, and the officers assigned to it see your phone number and the name on your account.",ገብተዋል። በምትኩ ይህን ቅሬታ በመለያዎ ስር ማድረግ ይችላሉ፤ ያን ጊዜ በስምዎ እንደቀረበ ይቆጠራል፣ በ«የእኔ ቅሬታዎች» ውስጥ ይታያል፣ የተመደቡት ኃላፊዎችም ስልክ ቁጥርዎንና በመለያዎ ላይ ያለውን ስም ያያሉ።,ቦእኹ። ሒጋኝዞቤ ዪ ዚጋሉ መላይቲኾ ተሐይቤ ሞሻ ቲፈርካኹ፤አዝዞ ሰኣ ሱምኾቤ ዚቀረባኩትቤ ዪትሔለቃል፡፡ «ኣንዛጥ ዚጋላች» ኡስጡቤ ዪትሪኣል፤ ዚትረመዱ መስኡላች ሲልኪ ሒልቂኾዋ መላይቲኾ ለአይቤ ዛል ሱሙ ዪሒጃሉ፡፡,ቦእኹ። ሒጋኝዞቤ ዪ ዚጋሉ መላይቲኾ ተሐይቤ ሞሻ ቲፈርካኹ፤ አዝዞ ሰኣ ሱምኾቤ ዚቀረባኩትቤ ዪትሔለቃል። «ኣንዛጥ ዚጋላች» ኡስጡቤ ዪትሪኣል፤ ዚትረመዱ መስኡላች ሲልኪ ሒልቂኾዋ መላይቲኾ ለአይቤ ዛል ሱሙ ዪሒጃሉ።,“፡፡” written as “።”; space put after a punctuation mark
+track.identity.account_or,"Or keep your name sealed instead, below.",ወይም ስምዎ ታሽጎ እንዲቀመጥ ከታች ይምረጡ።,አዊኑም ሱምኾ ዪትቆፈሊማ ዪትጌብኩት ተሐይቤ ሚለሑ፡፡,አዊኑም ሱምኾ ዪትቆፈሊማ ዪትጌብኩት ተሐይቤ ሚለሑ።,“፡፡” written as “።”
+track.identity.account_send,Put it under my account,በመለያዬ ስር ያድርጉት,መላይቲኤ ተሐይቤ ኡሾ,መላይቲኤ ተሐይቤ ኡሾ,
+track.identity.account_understood,"I understand, and I want this grievance under my account.",ተረድቻለሁ፤ ይህ ቅሬታ በመለያዬ ስር እንዲሆን እፈልጋለሁ።,ኣቅኹ፤ ዪ ዚጋል መላይቲኤ ተሐይቤ ዩኹኒኩት ኢኸሻኽ፡፡,ኣቅኹ፤ ዪ ዚጋል መላይቲኤ ተሐይቤ ዩኹኒኩት ኢኸሻኽ።,“፡፡” written as “።”
+track.identity.closed,"This grievance no longer takes a name: it is closed, or it already has one.",ይህ ቅሬታ ከእንግዲህ ስም አይቀበልም፦ ተዘግቷል ወይም ስም አለው።,ዪ ዚጋል ዪ ቤሐርሌ ሱም ዪትቄበሉሜል፦ ተቆፈላ አዊኑም ሱም ሐላ፡፡,ዪ ዚጋል ዪ ቤሐርሌ ሱም ዪትቄበሉሜል፦ ተቆፈላ አዊኑም ሱም ሐላ።,“፡፡” written as “።”
+track.identity.confirm_needed,Tick the box to say you understand this cannot be undone.,ይህ ሊቀለበስ እንደማይችል መረዳትዎን ለማሳየት ሳጥኑን ምልክት ያድርጉ።,ዪ ኪሌሔር መርገገብ ዘይፈርኪ መኽናዞው ሞቃኾው ሞረእሌ ሰንዱቅዞቤ አስጣ ኡሹ፡፡,ዪ ኪሌሔር መርገገብ ዘይፈርኪ መኽናዞው ሞቃኾው ሞረእሌ ሰንዱቅዞቤ አስጣ ኡሹ።,“፡፡” written as “።”
+track.identity.contact_channel,A phone or email for notices (optional),ለማሳወቂያ ስልክ ወይም ኢሜይል (አማራጭ),መትቴወቅሌ ሲልኪ አዊኑም ኢሜይል (መትማለሕቲ),መትቴወቅሌ ሲልኪ አዊኑም ኢሜይል (መትማለሕቲ),
+track.identity.contact_hint,It is sealed with your name. Leave the box below empty if you do not want notices; you can still check here with your receipt and PIN.,ከስምዎ ጋር ታሽጎ ይቀመጣል። ማሳወቂያ ካልፈለጉ ከታች ያለውን ሳጥን ባዶ ይተዉት፤ አሁንም በደረሰኝዎና በፒንዎ እዚህ መከታተል ይችላሉ።,ሱምኾ በሕ ዪትቆፈሊማ ዪትጌባል፡፡ መትቴወቅቲ አልኸሽኹጊር ሰንዱቅዞው ቆፍዞ ሒደጉ፡፡አኽኻእ ተቀበዶትኾዋ ፒንኾቤ ኢድዴቤ መትኺታተል ፈርካሉ፡፡,ሱምኾ በሕ ዪትቆፈሊማ ዪትጌባል። መትቴወቅቲ አልኸሽኹጊር ሰንዱቅዞው ቆፍዞ ሒደጉ። አኽኻእ ተቀበዶትኾዋ ፒንኾቤ ኢድዴቤ መትኺታተል ፈርካሉ።,“፡፡” written as “።”; space put after a punctuation mark
+track.identity.lead,"You filed this grievance anonymously. You can add your name now: it is sealed, as for a confidential grievance, and officers work on the grievance without seeing it. A phone number or email lets us tell you when something changes.",ይህን ቅሬታ ያቀረቡት ማንነትዎን ሳይገልጹ ነው። አሁን ስምዎን ማከል ይችላሉ፦ እንደ ሚስጥራዊ ቅሬታ ታሽጎ ይቀመጣል፤ ሠራተኞች ስምዎን ሳያዩ በቅሬታው ላይ ይሠራሉ። ስልክ ቁጥር ወይም ኢሜይል ከሰጡ አንድ ነገር ሲለወጥ እናሳውቅዎታለን።,ዪ ዚጋሉ ዘቀረብኾ ማንነትኾው ዘልገለጥኹቤንታ፡፡ አኽኻእ ሱምኾው መድበል ዪፈርካሉ፡- ሲርሪ ዚጋልኩትቤ ዪትቆፈሊማ ዪትጌባል፡፡ ደልላጊያች ሱምኾው ዘልሔጁቤ ዚጋልዞ ለአይቤ ዪደልጋሉ፡፡ ሲልኪ ሒልቂ አዊኑም ኢሜይል ሰጡጊር አሐድ ሺኢ ዚትናወጠሳ ነትቲውቃኾሖና፡፡,ዪ ዚጋሉ ዘቀረብኾ ማንነትኾው ዘልገለጥኹቤንታ። አኽኻእ ሱምኾው መድበል ዪፈርካሉ፦ ሲርሪ ዚጋልኩትቤ ዪትቆፈሊማ ዪትጌባል። ደልላጊያች ሱምኾው ዘልሔጁቤ ዚጋልዞ ለአይቤ ዪደልጋሉ። ሲልኪ ሒልቂ አዊኑም ኢሜይል ሰጡጊር አሐድ ሺኢ ዚትናወጠሳ ነትቲውቃኾሖና።,“፡፡” written as “።”; “፡-” written as “፦”
+track.identity.name_needed,Write your name.,ስምዎን ይጻፉ።,ሱምኾው ኪተቡ,ሱምኾው ኪተቡ።,"full stop put at the end, as the Amharic has one"
+track.identity.one_way,"Once your name is added, the grievance cannot be made anonymous again.",ስምዎ ከተጨመረ በኋላ ቅሬታው እንደገና ማንነት የማይገለጽበት ሊሆን አይችልም።,ሱምኾው ኢስቲደበላ ቤሔርሌ ዚጋልዞ ሐጂስቤ ማንነት ዘይቲገለጥባ መኽና ዪፈርኩሜል፡፡,ሱምኾው ኢስቲደበላ ቤሔርሌ ዚጋልዞ ሐጂስቤ ማንነት ዘይቲገለጥባ መኽና ዪፈርኩሜል።,“፡፡” written as “።”
+track.identity.represented,The name of the person you file for,ወክለው የሚያቀርቡለት ሰው ስም,መዌከልቤ የቀርቡላዛል ኡሱእ ሱም,መዌከልቤ የቀርቡላዛል ኡሱእ ሱም,
+track.identity.represented_needed,Write the name of the person you file for.,ወክለው የሚያቀርቡለትን ሰው ስም ይጻፉ።,መዌከልቤ የቀርቡላዛል ኡሱእ ሱሙ ኪተቡ,መዌከልቤ የቀርቡላዛል ኡሱእ ሱሙ ኪተቡ።,"full stop put at the end, as the Amharic has one"
+track.identity.sealed,Your name is sealed with the grievance. It is now confidential.,ስምዎ ከቅሬታው ጋር ታሽጓል። ቅሬታው አሁን ሚስጥራዊ ነው።,ሱምኾ ዚጋልዞ በሕ ተቆፈላ፡፡ ዚጋልዞ አኽኻእ ሲርሪንታ፡፡,ሱምኾ ዚጋልዞ በሕ ተቆፈላ። ዚጋልዞ አኽኻእ ሲርሪንታ።,“፡፡” written as “።”
+track.identity.send,Seal my name,ስሜን አሽግ,ሱሜው አቆፍሊ,ሱሜው አቆፍሊ,
+track.identity.sign_in_hint,"Signed in with your phone or Fayda, you could instead put this grievance under your account.",በስልክዎ ወይም በፋይዳ ከገቡ በምትኩ ይህን ቅሬታ በመለያዎ ስር ማድረግ ይችላሉ።,ሲልኪኾ አዊኑም ፋይዳቤ ቦኡጊር ሒጋኝዞቤ ዪ ዚጋሉ መላይቲኾ ተሐይቤ ሞሻ ቲፈርካኹ፡፡,ሲልኪኾ አዊኑም ፋይዳቤ ቦኡጊር ሒጋኝዞቤ ዪ ዚጋሉ መላይቲኾ ተሐይቤ ሞሻ ቲፈርካኹ።,“፡፡” written as “።”
+track.identity.title,Add your name to this grievance,በዚህ ቅሬታ ላይ ስምዎን ያክሉ,ዪ ዚጋል ለይቤ ሱምኾው ዲበሉ፡፡,ዪ ዚጋል ለይቤ ሱምኾው ዲበሉ,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+track.identity.understood,"I understand, and I want to add my name.",ተረድቻለሁ፤ ስሜን ማከል እፈልጋለሁ።,ኣቅኹ፤ ሱሜው መድበል ኢኸሻኽ፡፡,ኣቅኹ፤ ሱሜው መድበል ኢኸሻኽ።,“፡፡” written as “።”
+track.interim,The office needs more time. The new expected date is :date.,ተቋሙ ተጨማሪ ጊዜ ያስፈልገዋል። አዲሱ የሚጠበቀው ቀን :date ነው።,ታእሲስዞ ዲባያ ወቅቲ የትኺሸሐል፡፡ ሐጂስ ዪትቴቀብዛል አያም :date ኢንታ።,ታእሲስዞ ዲባያ ወቅቲ የትኺሸሐል። ሐጂስ ዪትቴቀብዛል አያም :date ኢንታ።,“፡፡” written as “።”
+track.lead,Enter your receipt code and PIN.,የደረሰኝ ኮድዎን እና ፒንዎን ያስገቡ።,ተቀበዶትኾ ኮድዋ ፒንኾው ኤስቡ፡፡,ተቀበዶትኾ ኮድዋ ፒንኾው ኤስቡ።,“፡፡” written as “።”
+track.leave,Leave now,አሁኑኑ ይውጡ,አኽኻእዞ ዊጡኡ,አኽኻእዞ ዊጡኡ,
+track.leave_text,Closes your case on this device at once.,ጉዳይዎን በዚህ መሣሪያ ላይ ወዲያውኑ ይዘጋል።,ሐጃኾ ዪ ኢድዳ ለአይቤ ወቅተንዞ ዪትቆፈላል፡፡,ሐጃኾ ዪ ኢድዳ ለአይቤ ወቅተንዞ ዪትቆፈላል።,“፡፡” written as “።”
+track.letters.cleared,"The text of this letter is no longer kept, so it cannot be downloaded. Its check code still works.",የዚህ ደብዳቤ ጽሑፍ ከእንግዲህ አይቀመጥም፣ ስለዚህ ማውረድ አይቻልም። የማረጋገጫ ኮዱ ግን አሁንም ይሠራል።,ዪ መጥለሕቲ ኩቱብ ዪ ቤሔርሌ ዪትጌቡሜል፡፡ ዪሌ ባይቲ ሞረድ ዪትፈረኩሜል፡፡ ዚመዬቀንቲ ኮድዞ ላኪን አኽኻእዞም ዪደልጋል፡፡,ዪ መጥለሕቲ ኩቱብ ዪ ቤሔርሌ ዪትጌቡሜል። ዪሌ ባይቲ ሞረድ ዪትፈረኩሜል። ዚመዬቀንቲ ኮድዞ ላኪን አኽኻእዞም ዪደልጋል።,“፡፡” written as “።”
+track.letters.code,Check code: :code,የማረጋገጫ ኮድ፦ :code,ዚመዬቀንቲ ኮድ፦ :code,ዚመዬቀንቲ ኮድ፦ :code,
+track.letters.download,Download the letter (PDF),ደብዳቤውን ያውርዱ (PDF),መጥለሕቲዞው ኡርዱ (PDF),መጥለሕቲዞው ኡርዱ (PDF),
+track.letters.hint,"Anyone you show a letter to can check that it is genuine with its check code, on the “Check a letter” page.",ደብዳቤውን ያሳዩት ማንኛውም ሰው በማረጋገጫ ኮዱ ትክክለኛ መሆኑን በ«ደብዳቤ ያረጋግጡ» ገጽ ላይ ማረጋገጥ ይችላል።,መጥለሕቲዞው ዛረኦ አይዪ ኡሱኡም መዬቀንቲ ኮድዞቤ ሰሕ መኽናዞው «መጥለሕቲቤ የቂን ኡሹ » ሰፍሓ ለአይቤ መዬቀን ዪትፈረካል፡፡,መጥለሕቲዞው ዛረኦ አይዪ ኡሱኡም መዬቀንቲ ኮድዞቤ ሰሕ መኽናዞው «መጥለሕቲቤ የቂን ኡሹ» ሰፍሓ ለአይቤ መዬቀን ዪትፈረካል።,“፡፡” written as “።”; space inside the quotation marks removed
+track.letters.issued,"Issued on :date, in :language.",በ:date በ:language የተሰጠ።,:dateቤ :languageቤ ዚትሰጡ፡፡,:dateቤ :languageቤ ዚትሰጡ።,“፡፡” written as “።”
+track.letters.kind.t12,The decision on your grievance,በቅሬታዎ ላይ የተሰጠ ውሳኔ,ዚጋልኾ ለአይቤ ዚትሰጣ ዌሰኖት,ዚጋልኾ ለአይቤ ዚትሰጣ ዌሰኖት,
+track.letters.kind.t17,Your appeal was upheld,ይግባኝዎ ተቀባይነት አግኝቷል,የትሔጅለኝኾ ተቄበሎት አገኛ,የትሔጅለኝኾ ተቄበሎት አገኛ,
+track.letters.kind.t18,Your appeal was not upheld,ይግባኝዎ ተቀባይነት አላገኘም,የትሔጅለኝኾ ተቄበሎት አለገኛም፡፡,የትሔጅለኝኾ ተቄበሎት አለገኛም,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+track.letters.kind.t20,Your case was closed for want of a reply,ምላሽ ባለመገኘቱ ጉዳይዎ ተዘግቷል,ጀዋብ አልመትረኸብዞቤ ሓጃኾ ተቆፈላ,ጀዋብ አልመትረኸብዞቤ ሓጃኾ ተቆፈላ,
+track.letters.kind.t4,Your grievance was not taken forward,ቅሬታዎ ወደ ፊት አልተወሰደም,ዚጋልኾ ኪሌቀድ አልቲነሰኣም፡፡,ዚጋልኾ ኪሌቀድ አልቲነሰኣም,"“፡፡” written as “።”; full stop at the end removed, as the Amharic has none"
+track.letters.replaced,A newer copy of this letter has been issued. Use the newer one.,የዚህ ደብዳቤ አዲስ ቅጂ ተሰጥቷል። አዲሱን ይጠቀሙ።,ዪ መጥለሕቲሌ ሐጂስ ሚቅዳሕ ተሰጠ፡፡ ሐጂሱ የትናፋኡ፡፡,ዪ መጥለሕቲሌ ሐጂስ ሚቅዳሕ ተሰጠ። ሐጂሱ የትናፋኡ።,“፡፡” written as “።”
+track.letters.title,Letters,ደብዳቤዎች,መጥለሕቲያች,መጥለሕቲያች,
+track.locked_until,"Too many tries with this receipt. You can try again after :at, Addis Ababa time.",በዚህ ደረሰኝ በጣም ብዙ ሙከራዎች ተደርገዋል። ከ:at በኋላ (የአዲስ አበባ ሰዓት) እንደገና መሞከር ይችላሉ።,ዪ ተቀበዶትቤ ፊዝቤ በጂሕ ጊብታናቹ ኻኑ፡፡ :at ቤሔርሌ (አዲስ አበባ ሰኣቤ) ሐጂስቤ መጌበት ዪፈርካሉ፡፡,ዪ ተቀበዶትቤ ፊዝቤ በጂሕ ጊብታናቹ ኻኑ። :at ቤሔርሌ (አዲስ አበባ ሰኣቤ) ሐጂስቤ መጌበት ዪፈርካሉ።,“፡፡” written as “።”
+track.lost,Lost your receipt or PIN?,ደረሰኝዎ ወይም ፒንዎ ጠፍቷል?,ተቀበዶትኾ አዊኑም ፒንኾ ተጠመሳ?,ተቀበዶትኾ አዊኑም ፒንኾ ተጠመሳ?,
+track.lost_text,For anonymous grievances we cannot recover them; this protects you. You may file again and mention the earlier date.,ለስም-አልባ ቅሬታዎች መልሰን ልናገኛቸው አንችልም፤ ይህ እርስዎን ይጠብቃል። ቀደም ያለውን ቀን ጠቅሰው እንደገና ማቅረብ ይችላሉ።,ሱም-ዘሌላ ዚጋላችሌ ጀዋብ መግኛሌ ኒፈርኩሜና፤ ዪ አኻኹው ዪብቃል። ቤቀድ ዚናራ አያሙ መቄቀልቤ ሐጂስቤ መቅረብ ዪፈርካሉ፡፡,ሱም-ዘሌላ ዚጋላችሌ ጀዋብ መግኛሌ ኒፈርኩሜና፤ ዪ አኻኹው ዪብቃል። ቤቀድ ዚናራ አያሙ መቄቀልቤ ሐጂስቤ መቅረብ ዪፈርካሉ።,“፡፡” written as “።”
+track.message.empty,Write something before you send.,ከመላክዎ በፊት የሆነ ነገር ይጻፉ።,መግፈርኾ ቤቀድሌ ዚኻና ሺኢ ኪተቡ፡፡,መግፈርኾ ቤቀድሌ ዚኻና ሺኢ ኪተቡ።,“፡፡” written as “።”
+track.message.hint,Only the staff handling your grievance read this. Never write your PIN here.,ይህን የሚያነቡት ቅሬታዎን የሚይዙት ሠራተኞች ብቻ ናቸው። የሚስጥር ቁጥርዎን (PIN) እዚህ በፍጹም አይጻፉ።,ዪው ዪቀርዛሉ ዚጋልኾው ዪለሕዲዛሉ ደልላጊያች ሙጥጢንተዩ፡፡ ሲርሪ ሒልቂኾው (PIN) ኢድዴቤ አበደን አትኪተቡ፡፡,ዪው ዪቀርዛሉ ዚጋልኾው ዪለሕዲዛሉ ደልላጊያች ሙጥጢንተዩ። ሲርሪ ሒልቂኾው (PIN) ኢድዴቤ አበደን አትኪተቡ።,“፡፡” written as “።”
+track.message.invalid,This message could not be sent. Check it and try again.,ይህ መልዕክት ሊላክ አልቻለም። ያረጋግጡና እንደገና ይሞክሩ።,ዪ ሉኹ መግፈር አልፈረካም፡፡ የቂን ኡሹማ ሐጂስቤ ጌብቱ፡፡,ዪ ሉኹ መግፈር አልፈረካም። የቂን ኡሹማ ሐጂስቤ ጌብቱ።,“፡፡” written as “።”
+track.message.label,Write to the office,ለቢሮው ይጻፉ,ቢሮዞሌ ኪተቡ,ቢሮዞሌ ኪተቡ,
+track.message.not_now,This grievance takes no messages now.,ይህ ቅሬታ አሁን መልዕክት አይቀበልም።,ዪ ዚጋል አኽኻእ ሉኽ ዪትቄበሉሜል፡፡,ዪ ዚጋል አኽኻእ ሉኽ ዪትቄበሉሜል።,“፡፡” written as “።”
+track.message.removed,This message was deleted under the record-keeping rules.,ይህ መልዕክት በመዝገብ አያያዝ ደንብ መሠረት ተሰርዟል።,ዪ ሉኽ ሲጂልሊ ሊሓዶት ሚርዋቅ አሳስቤ ተማሻ፡፡,ዪ ሉኽ ሲጂልሊ ሊሓዶት ሚርዋቅ አሳስቤ ተማሻ።,“፡፡” written as “።”
+track.message.send,Send message,መልዕክት ላክ,ሉኽ ጊፈር,ሉኽ ጊፈር,
+track.message.sent,Your message was sent.,መልዕክትዎ ተልኳል።,ሉኽኾ ተገፈራ።,ሉኽኾ ተገፈራ።,
+track.message.too_long,Keep it to :max characters or fewer.,ከ:max ፊደላት አይብለጥ።,:max ሐርፋችቤ ዪዛይዱሜል፡፡,:max ሐርፋችቤ ዪዛይዱሜል።,“፡፡” written as “።”
+track.message.too_many,You have sent the most messages allowed today. You can write again tomorrow.,ዛሬ የሚፈቀደውን ከፍተኛ የመልዕክት ብዛት ልከዋል። ነገ እንደገና መጻፍ ይችላሉ።,ሖጂ ሩኽሳ ዩኹናዛል ላቂ ሉኽ ቢዝሓ ተገፈራ፡፡ ጊሽ ሐጂስ መግፈር ዪትፈረካል፡፡,ሖጂ ሩኽሳ ዩኹናዛል ላቂ ሉኽ ቢዝሓ ተገፈራ። ጊሽ ሐጂስ መግፈር ዪትፈረካል።,“፡፡” written as “።”
+track.messages,Messages with the office,ከቢሮው ጋር የተለዋወጧቸው መልዕክቶች,ቢሮዞ በሕ ዚትኒዋወጡዩ ሉኻች,ቢሮዞ በሕ ዚትኒዋወጡዩ ሉኻች,
+track.messages.none,No messages yet. You can write to the office below.,እስካሁን መልዕክት የለም። ከታች ለቢሮው መጻፍ ይችላሉ።,ኢላ አኽኻእ ሉኽ ኤሉም፡፡ ተሐይቤ ቢሮዞሌ መግፈር ዪፈርካሉ፡፡,ኢላ አኽኻእ ሉኽ ኤሉም። ተሐይቤ ቢሮዞሌ መግፈር ዪፈርካሉ።,“፡፡” written as “።”
+track.note.information_needed,We need information from you. Please answer the request below.,ከእርስዎ መረጃ እንፈልጋለን። እባክዎ ከታች ያለውን ጥያቄ ይመልሱ።,አኻኹቤ ማእሉማት ኒኸሻና፡፡ ተሐይቤ ዛል ሒብሪሌ ጀዋብ ኡሹ፡፡,አኻኹቤ ማእሉማት ኒኸሻና። ተሐይቤ ዛል ሒብሪሌ ጀዋብ ኡሹ።,“፡፡” written as “።”
+track.note.paused,"Paused: another process must end first, such as a court case on the same matter. The time limit stops while it lasts.",ቆሟል፦ ሌላ ሂደት፣ ለምሳሌ በተመሳሳይ ጉዳይ ላይ ያለ የፍርድ ቤት ክርክር፣ መጀመሪያ መጠናቀቅ አለበት። እስከዚያ የጊዜ ገደቡ ይቆማል።,ቃነና፦ አላይ ሌጦት፣ ሚሳልሌ መሶልቤ ሐጃ ለአይቤ ዛል ፊርዲ ጋር ፈለማ፣ ሜገል መትከመል ሐልባ፡፡ ኢላ አዝዞ ቄስሲ ዚወቅቲ ሑዱድዞ ዪቃንናል፡፡,ቃነና፦ አላይ ሌጦት፣ ሚሳልሌ መሶልቤ ሐጃ ለአይቤ ዛል ፊርዲ ጋር ፈለማ፣ ሜገል መትከመል ሐልባ። ኢላ አዝዞ ቄስሲ ዚወቅቲ ሑዱድዞ ዪቃንናል።,“፡፡” written as “።”
+track.notices.discreet,Discreet notices,ጥንቁቅ ማሳወቂያዎች,ቁሩሕ አትቴወቆታች,ቁሩሕ አትቴወቆታች,
+track.notices.discreet_hint,"Notices come from ""Harari Service"" and never say ""grievance"", in case someone else sees your phone or email. Notices already waiting that are not discreet are cancelled.","ሌላ ሰው ስልክዎን ወይም ኢሜይልዎን ቢያይ፣ ማሳወቂያዎች ከ""Harari Service"" ይመጣሉ፤ ""አቤቱታ"" የሚል ቃልም አይኖራቸውም። ጥንቁቅ ያልሆኑ በመጠባበቅ ላይ ያሉ ማሳወቂያዎች ይሰረዛሉ።","አላይ ኡሱእ ሲልኪኾው አዊኑም ኢሜይሊኾው ሔጃጊር፣ አትቴወቆታች ""Harari Service"" ዪዲጃሉ ""ዋይ"" ዪልዛል ጩቅቲ ዪነብረዩሜል። ቁሩሕ ዘልታዩ መትቴቀብቤ ዛሉ አትቴወቆታች ዪትማሻሉ፡፡","አላይ ኡሱእ ሲልኪኾው አዊኑም ኢሜይሊኾው ሔጃጊር፣ አትቴወቆታች ""Harari Service"" ዪዲጃሉ ""ዋይ"" ዪልዛል ጩቅቲ ዪነብረዩሜል። ቁሩሕ ዘልታዩ መትቴቀብቤ ዛሉ አትቴወቆታች ዪትማሻሉ።",“፡፡” written as “።”
+track.notices.email,Email to the address you gave,በሰጡት አድራሻ ኢሜይል,ዚሰጦ ሚውዳቅ ኢሜይልቤ,ዚሰጦ ሚውዳቅ ኢሜይልቤ,
+track.notices.how,"Tell me when something changes, by:",የሆነ ነገር ሲቀየር በዚህ አሳውቁኝ፦,ዚኻና ሺኢ ዚትናወጠሳ ዪቤ አትቴውቁኝ፦,ዚኻና ሺኢ ዚትናወጠሳ ዪቤ አትቴውቁኝ፦,
+track.notices.how_hint,A notice only says that there is news and gives the notice tag; you read the news here. No text messages between 9 in the evening and 7 in the morning.,ማሳወቂያው አዲስ ነገር እንዳለ ብቻ ይናገራል፣ የማሳወቂያ መለያውንም ይሰጣል፤ ዝርዝሩን እዚህ ያነባሉ። ከምሽቱ 3 ሰዓት እስከ ጠዋቱ 1 ሰዓት የጽሑፍ መልእክት አይላክም።,አትቴወቆትዞ ሐጂስ ሺኢ ዛልሳ ሙጥጢ የሲንናል፤ ዚመትቴወቅቲ መላይቲኾውም ዪስጣል፤ ዙርዙርዞው ኢድዴቤ ዪቀራሉ፡፡ ኦርቲ 3 ሰኣቤ ኢላ ሶዛ 1 ሰኣ ኩቱበ ሉኽ ዪገፈሩሜል፡፡,አትቴወቆትዞ ሐጂስ ሺኢ ዛልሳ ሙጥጢ የሲንናል፤ ዚመትቴወቅቲ መላይቲኾውም ዪስጣል፤ ዙርዙርዞው ኢድዴቤ ዪቀራሉ። ኦርቲ 3 ሰኣቤ ኢላ ሶዛ 1 ሰኣ ኩቱበ ሉኽ ዪገፈሩሜል።,“፡፡” written as “።”
+track.notices.invalid,These choices could not be saved. Reload the page and try again.,እነዚህ ምርጫዎች ሊቀመጡ አልቻሉም። ገጹን እንደገና ጭነው ይሞክሩ።,ሒይያች ሚልሓች መትጌባ አልፈረኩም፡፡ ሰፍሓዞው ሐጂስቤ መጤናቤ ጌብቱ፡፡,ሒይያች ሚልሓች መትጌባ አልፈረኩም። ሰፍሓዞው ሐጂስቤ መጤናቤ ጌብቱ።,“፡፡” written as “።”
+track.notices.none,"We hold no phone number or email for this grievance, so we cannot tell you when it changes. Come back here with your receipt and PIN to check it.",ለዚህ አቤቱታ ስልክ ቁጥር ወይም ኢሜይል አልያዝንም፤ ስለዚህ ሲቀየር ልናሳውቅዎ አንችልም። ለማየት በደረሰኝዎና በፒንዎ ወደዚህ ይመለሱ።,ዪ ዋይሌ ሲልኪ ሒልቂ አዊኑም ኢሜይሊ አልለሐድናም፤ መሔጃሌ ተቀበዶትኾ ዋ ፒንኾቤ ኪም ዪ ኩፎኝ ጊረብጉ፡፡,ዪ ዋይሌ ሲልኪ ሒልቂ አዊኑም ኢሜይሊ አልለሐድናም፤ መሔጃሌ ተቀበዶትኾ ዋ ፒንኾቤ ኪም ዪ ኩፎኝ ጊረብጉ።,“፡፡” written as “።”
+track.notices.save,Save my choices,ምርጫዎቼን አስቀምጥ,መትማለሕቲያች ኡርዲ,መትማለሕቲያች ኡርዲ,
+track.notices.saved,Your choices were saved.,ምርጫዎችዎ ተቀምጠዋል።,መትማለሕቲያች ተጌቡ፡፡,መትማለሕቲያች ተጌቡ።,“፡፡” written as “።”
+track.notices.sms,Text message to the phone number you gave,በሰጡት ስልክ ቁጥር የጽሑፍ መልእክት,ዚሰጥኾ ሲልኪ ሒልቂቤ ዚኩቱብ ሉኽ,ዚሰጥኾ ሲልኪ ሒልቂቤ ዚኩቱብ ሉኽ,
+track.notices.title,How we tell you about it,ስለ አቤቱታዎ እንዴት እንደምናሳውቅዎ,ዋይኾው ሙንኩትቤ ነትቲውቃኹ,ዋይኾው ሙንኩትቤ ነትቲውቃኹ,
+track.office,Office it is about:,የሚመለከተው ቢሮ፦,ዪነካዛል ቢሮ፦,ዪነካዛል ቢሮ፦,
+track.office_excluded,"The official you named, and their line manager, cannot see your grievance.",የጠቀሱት ኃላፊ እና የቅርብ አለቃቸው አቤቱታዎን ማየት አይችሉም።,ዚትቄቀሉ መስኡልዋ ቁርራ አለቃዚዩ ዋይኾው መሔጃ ዪፈርኩሜሉ፡፡,ዚትቄቀሉ መስኡልዋ ቁርራ አለቃዚዩ ዋይኾው መሔጃ ዪፈርኩሜሉ።,“፡፡” written as “።”
+track.open,Open my case,ጉዳዬን ክፈት,ሓጄው ኪፈት,ሓጄው ኪፈት,
+track.path,Where your grievance is,ቅሬታዎ ያለበት ደረጃ,ዚጋልኾ ዛልባ ደረጃ,ዚጋልኾ ዛልባ ደረጃ,
+track.pauses.between,From :from to :to.,ከ:from እስከ :to።,:fromቤ ኢላ :to።,:fromቤ ኢላ :to።,
+track.pauses.hint,"While a network shutdown goes on, the time the office has to answer stops counting.",የኔትወርክ መቋረጥ እስካለ ድረስ ጽሕፈት ቤቱ ምላሽ ለመስጠት ያለው ጊዜ አይቆጠርም።,ኔትወርክ ቀርጠእ ባይቲ ኢሳልቄስሲ መክተባ ጋርዞ ጀዋብ መስጣሌ ዛላ ወቅቲ ዪትሔለቁሜል፡፡,ኔትወርክ ቀርጠእ ባይቲ ኢሳልቄስሲ መክተባ ጋርዞ ጀዋብ መስጣሌ ዛላ ወቅቲ ዪትሔለቁሜል።,“፡፡” written as “።”
+track.pauses.since,"Since :from, still going on.",ከ:from ጀምሮ፤ አሁንም ቀጥሏል።,:fromቤ ሜገል፤ አኽኻኡም ኪሌቀድ ሌጣ ።,:fromቤ ሜገል፤ አኽኻኡም ኪሌቀድ ሌጣ።,space before a punctuation mark removed
+track.pauses.title,Time limits paused,የጊዜ ገደቦች ቆመዋል,ወቅቲ ሑዱዳች ቃነኑ,ወቅቲ ሑዱዳች ቃነኑ,
+track.pin,PIN,ፒን,ፒን,ፒን,
+track.question,The office asked you a question on :date.,ቢሮው በ:date ጥያቄ ጠይቆዎታል።,ቢሮዞ :dateቤ ሒብሪ አትሔበሬኹ።,ቢሮዞ :dateቤ ሒብሪ አትሔበሬኹ።,
+track.question.answer,Your answer,መልስዎ,ጀዋብኾ,ጀዋብኾ,
+track.question.closed,The office's question is no longer open. You can still write to the office below.,የቢሮው ጥያቄ ከአሁን በኋላ ክፍት አይደለም። አሁንም ከታች ለቢሮው መጻፍ ይችላሉ።,ቢሮዞ ሒብሪ አኽኻእ ቤሔር ኩፉት አልታም፡፡ አኽኻእዞም ቢሮዞሌ መክተብ ዪፈርካሉ፡፡,ቢሮዞ ሒብሪ አኽኻእ ቤሔር ኩፉት አልታም። አኽኻእዞም ቢሮዞሌ መክተብ ዪፈርካሉ።,“፡፡” written as “።”
+track.question.mark,Question,ጥያቄ,ሒብሪ,ሒብሪ,
+track.question.send,Send answer,መልስ ላክ,ጀዋብ ጊፈር,ጀዋብ ጊፈር,
+track.question.sent,Your answer was sent. Work on your grievance goes on.,መልስዎ ተልኳል። በቅሬታዎ ላይ ሥራው ይቀጥላል።,ጀዋብኾ ተገፈራ፡፡ ዚጋልኾ ለአይቤ ዲላጋዞ ኪሌቀድ ዪሊጣል፡፡,ጀዋብኾ ተገፈራ። ዚጋልኾ ለአይቤ ዲላጋዞ ኪሌቀድ ዪሊጣል።,“፡፡” written as “።”
+track.question.text,Your grievance waits for your answer. The question is marked in the messages above.,ቅሬታዎ መልስዎን እየጠበቀ ነው። ጥያቄው ከላይ ባሉት መልዕክቶች ውስጥ ምልክት ተደርጎበታል።,ዚጋልኾ ጀዋብኾው ሜቀብቤ ሐል፡፡ ሒብሪዞ ለአይቤ ዛሉ ሉኻች ኡስጡቤ አስጣ ኻናቤው፡፡,ዚጋልኾ ጀዋብኾው ሜቀብቤ ሐል። ሒብሪዞ ለአይቤ ዛሉ ሉኻች ኡስጡቤ አስጣ ኻናቤው።,“፡፡” written as “።”
+track.rate.choose,Choose a rating from 1 to 5.,ከ1 እስከ 5 ደረጃ ይምረጡ።,1ቤ ኢላ 5 ደረጃው ሚለሑ፡፡,1ቤ ኢላ 5 ደረጃው ሚለሑ።,“፡፡” written as “።”
+track.rate.comment,Comment (optional),አስተያየት (አማራጭ),ረእዪ (መትማለሕቲ),ረእዪ (መትማለሕቲ),
+track.rate.done,Thank you. Your rating was recorded and the grievance is closed.,እናመሰግናለን። ግምገማዎ ተመዝግቧል፤ ቅሬታውም ተዘግቷል።,አልላሑ መገን። አቤሐሶትኾ ተሴጀላ፤ ዚጋልኾ ተቆፈላ፡፡,አልላሑ መገን። አቤሐሶትኾ ተሴጀላ፤ ዚጋልኾ ተቆፈላ።,“፡፡” written as “።”
+track.rate.done_poor,Your rating was recorded. You can now appeal the decision below.,ግምገማዎ ተመዝግቧል። አሁን ከታች ውሳኔውን ይግባኝ ማለት ይችላሉ።,አቤሐሶትኾ ተሴጀላ፡፡ አኽኻእ ተሐይቤ ዌሰኖትዞው የትሔጅለኝ ባይቲ ዪፈርካሉ፡፡,አቤሐሶትኾ ተሴጀላ። አኽኻእ ተሐይቤ ዌሰኖትዞው የትሔጅለኝ ባይቲ ዪፈርካሉ።,“፡፡” written as “።”
+track.rate.given,You rated the decision :score out of 5.,ውሳኔውን ከ5 :score ሰጥተውታል።,ዌሰኖትዞው 5 :score ተሰጤው,ዌሰኖትዞው 5 :score ተሰጤው።,"full stop put at the end, as the Amharic has one"
+track.rate.poor_hint,A rating of 1 or 2 lets you appeal the decision.,1 ወይም 2 ከሰጡ ውሳኔውን ይግባኝ ማለት ይችላሉ።,1 አዊኑም 2 ሰጡጊር የትሔጅለኝ ባይቲ ዪፈርካሉ፡፡,1 አዊኑም 2 ሰጡጊር የትሔጅለኝ ባይቲ ዪፈርካሉ።,“፡፡” written as “።”
+track.rate.question,How satisfied are you with the decision?,በውሳኔው ምን ያህል ረክተዋል?,ዌሰኖትዞቤ ኣተቄስሲ ረከሕኹ?,ዌሰኖትዞቤ ኣተቄስሲ ረከሕኹ?,
+track.rate.score.1,1 – Very poor,1 – በጣም ደካማ,1 – ፊዝቤ ደኢፍ,1 – ፊዝቤ ደኢፍ,
+track.rate.score.2,2 – Poor,2 – ደካማ,2 – ደኢፍ,2 – ደኢፍ,
+track.rate.score.3,3 – Fair,3 – መካከለኛ,3 – ዚጉትቲ,3 – ዚጉትቲ,
+track.rate.score.4,4 – Good,4 – ጥሩ,4 – አማን,4 – አማን,
+track.rate.score.5,5 – Very good,5 – በጣም ጥሩ,5 – ፊዝቤ አማን,5 – ፊዝቤ አማን,
+track.rate.send,Send rating,ግምገማ ላክ,አቤሐሶት ጊፈር,አቤሐሶት ጊፈር,
+track.rate.title,Rate the decision,ውሳኔውን ይገምግሙ,ዌሰኖትዞው አቤሐሶት ኡሹ,ዌሰኖትዞው አቤሐሶት ኡሹ,
+track.rate.until,You can rate it until :date.,እስከ :date ድረስ መገምገም ይችላሉ።,ኢላ :date መቤሐስ ዪፈርካሉ፡፡,ኢላ :date መቤሐስ ዪፈርካሉ።,“፡፡” written as “።”
+track.receipt,Receipt code,የደረሰኝ ኮድ,ዚተቀበዶት ኮድ,ዚተቀበዶት ኮድ,
+track.receipt_hint,The code printed on your receipt.,በደረሰኝዎ ላይ የታተመው ኮድ።,ተቀበዶትኾ ለአይቤ ጠብኢ ዚኻና ኮድ።,ተቀበዶትኾ ለአይቤ ጠብኢ ዚኻና ኮድ።,
+track.reference,Grievance :reference,ቅሬታ :reference,ዚጋል :reference,ዚጋል :reference,
+track.rights.choose,Choose at least one thing you ask for.,የሚጠይቁትን ቢያንስ አንድ ነገር ይምረጡ።,የትሒብሮዛሉ አነሳጊር አሐድ ሺኢ ሚለሑ፡፡,የትሒብሮዛሉ አነሳጊር አሐድ ሺኢ ሚለሑ።,“፡፡” written as “።”
+track.rights.closed,Answered on :date:,:date ላይ ምላሽ ተሰጥቷል፦,:date ለአይቤ ጀዋብ ተሰጣ፦,:date ለአይቤ ጀዋብ ተሰጣ፦,
+track.rights.due,A reply is due by :date.,ምላሽ እስከ :date ድረስ ይሰጣል።,ጀዋብ ኢላ :date ዪትሰጣል፡፡,ጀዋብ ኢላ :date ዪትሰጣል።,“፡፡” written as “።”
+track.rights.invalid,This request could not be sent. Reload the page and try again.,ይህ ጥያቄ ሊላክ አልቻለም። ገጹን እንደገና ጭነው ይሞክሩ።,ዪ ሒብሪ መትገፈር ዪፈርኩሜል፡፡ ሐፍሓዞው ሐጂስቤ መጤናቤ ጌብቱ፡፡,ዪ ሒብሪ መትገፈር ዪፈርኩሜል። ሐፍሓዞው ሐጂስቤ መጤናቤ ጌብቱ።,“፡፡” written as “።”
+track.rights.lead,"You can ask the data protection officer to tell you how your data in this grievance is used, give you a copy, correct it, delete it, limit its use, or stop a use you object to.",የመረጃ ጥበቃ ኃላፊውን በዚህ ቅሬታ ውስጥ ያለ መረጃዎ እንዴት እንደሚጠቀም እንዲነግርዎት፣ ቅጂ እንዲሰጥዎት፣ እንዲያስተካክለው፣ እንዲሰርዘው፣ አጠቃቀሙን እንዲገድብ ወይም የሚቃወሙትን አጠቃቀም እንዲያቆም መጠየቅ ይችላሉ።,ዚማእሉማት ቂርሓን መስኡል ዪ ዚጋል ኡስጡቤ ዛል ማእሉማቱ ሙንኩትቤ ዪትናፋኣል ዪልዛሉ ዪምደኹኩት፤ ሚቅዳሕ ዪስጠኹኩት፤ ተስሒሕ ያሻኩት፣ ዪማሻኩት፤ ተናፋኦትዞቤ ሑዱድ ዩኹንባኩት፤ አዊኑም ዪዲዶዛል ተናፋኦቱ የቀንኒኩት መትሔበር ዪፈርካሉ፡፡,ዚማእሉማት ቂርሓን መስኡል ዪ ዚጋል ኡስጡቤ ዛል ማእሉማቱ ሙንኩትቤ ዪትናፋኣል ዪልዛሉ ዪምደኹኩት፤ ሚቅዳሕ ዪስጠኹኩት፤ ተስሒሕ ያሻኩት፣ ዪማሻኩት፤ ተናፋኦትዞቤ ሑዱድ ዩኹንባኩት፤ አዊኑም ዪዲዶዛል ተናፋኦቱ የቀንኒኩት መትሔበር ዪፈርካሉ።,“፡፡” written as “።”
+track.rights.length,Say what you ask in :min to :max characters.,የሚጠይቁትን ከ:min እስከ :max ፊደላት ይግለጹ።,የትሒብሮዛሉ :minቤ ኢላ :max ሐርፋያችቤ ጊለጡ፡፡,የትሒብሮዛሉ :minቤ ኢላ :max ሐርፋያችቤ ጊለጡ።,“፡፡” written as “።”
+track.rights.open,A request about this grievance is still waiting for a reply. You can ask again once it is answered.,ስለዚህ ቅሬታ የቀረበ ጥያቄ አሁንም ምላሽ እየጠበቀ ነው። ምላሽ ካገኘ በኋላ እንደገና መጠየቅ ይችላሉ።,ዪ ዚጋል ዛጥቤ ዚቀረባ ሒብሪ አኽኻእዞም ጀዋብ ሜቀብቤ ሐል፡፡ ጀዋብ ኢሰገኛ ቤሔርሌ ሐጂስቤ መትሔበር ዪፈርካሉ፡፡,ዪ ዚጋል ዛጥቤ ዚቀረባ ሒብሪ አኽኻእዞም ጀዋብ ሜቀብቤ ሐል። ጀዋብ ኢሰገኛ ቤሔርሌ ሐጂስቤ መትሔበር ዪፈርካሉ።,“፡፡” written as “።”
+track.rights.outcome.fulfilled,done as asked.,እንደተጠየቀው ተፈጽሟል።,ዚትሔበሬውኩትቤ ተሜሐራ።,ዚትሔበሬውኩትቤ ተሜሐራ።,
+track.rights.outcome.partly_fulfilled,partly done; the reasons were given to you.,በከፊል ተፈጽሟል፤ ምክንያቶቹ ተነግረውዎታል።,ሱኡድቤ ተሜሐራ፤ ሰበባችዞ ተኤመዴኹ፡፡,ሱኡድቤ ተሜሐራ፤ ሰበባችዞ ተኤመዴኹ።,“፡፡” written as “።”
+track.rights.outcome.refused,refused; the reasons were given to you.,ውድቅ ተደርጓል፤ ምክንያቶቹ ተነግረውዎታል።,ዪድቂኩትኻና ሰበባችዞ ተኤመዴኹ,ዪድቂኩትኻና ሰበባችዞ ተኤመዴኹ።,"full stop put at the end, as the Amharic has one"
+track.rights.outcome.withdrawn,withdrawn.,ተነስቷል።,ሐፍ ባያ፡፡,ሐፍ ባያ።,“፡፡” written as “።”
+track.rights.received,Asked on :date,የተጠየቀው :date,ዚትሔበራ :date,ዚትሔበራ :date,
+track.rights.reply,"The data protection officer replies within 30 days, here on this page.",የመረጃ ጥበቃ ኃላፊው በ30 ቀናት ውስጥ እዚሁ ገጽ ላይ ምላሽ ይሰጣል።,ዚማእሉማት ቂርሓን መስኡል 30 አያማች ኡስጡቤ ዪ ሰፍሓ ለአይቤ ጀዋብ ዪስጣል።,ዚማእሉማት ቂርሓን መስኡል 30 አያማች ኡስጡቤ ዪ ሰፍሓ ለአይቤ ጀዋብ ዪስጣል።,
+track.rights.right.access,A copy of my data,የመረጃዬ ቅጂ,ማእሉማቴ ሚቅዳሕ,ማእሉማቴ ሚቅዳሕ,
+track.rights.right.erasure,To delete my data,መረጃዬ እንዲሰረዝ,ማእሉማቴ ዪትማሺኩት,ማእሉማቴ ዪትማሺኩት,
+track.rights.right.information,To be told how my data is used,መረጃዬ እንዴት እንደሚጠቀም እንዲነገረኝ,ማእሉማቴው ሙንኩትቤ መትናፋእ ሐልበኝ ዪልዛል ዪትቴመደኝኩት,ማእሉማቴው ሙንኩትቤ መትናፋእ ሐልበኝ ዪልዛል ዪትቴመደኝኩት,
+track.rights.right.objection,To stop a use of my data I object to,የምቃወመው የመረጃዬ አጠቃቀም እንዲቆም,ኢዲዳዛኽ ማእሉማቴ ተናፋኦት ዪቃንኒኩት,ኢዲዳዛኽ ማእሉማቴ ተናፋኦት ዪቃንኒኩት,
+track.rights.right.portability,My data in a form I can take elsewhere,መረጃዬ ወደ ሌላ ቦታ ልወስደው በምችለው መልክ,ማእሉማቴው ኪም አላይ አትታይ ሞሰድ ኢፈርኪባዛኽ ሲፋ,ማእሉማቴው ኪም አላይ አትታይ ሞሰድ ኢፈርኪባዛኽ ሲፋ,
+track.rights.right.rectification,To correct my data,መረጃዬ እንዲስተካከል,ማእሉማቴ ተስሒሕ ዩኹኒኩት,ማእሉማቴ ተስሒሕ ዩኹኒኩት,
+track.rights.right.restriction,To limit how my data is used,የመረጃዬ አጠቃቀም እንዲገደብ,ዚማእሉማቴ ተናፋኦት ዪትኤከርኩት,ዚማእሉማቴ ተናፋኦት ዪትኤከርኩት,
+track.rights.send,Send my request,ጥያቄዬን ላክ,ሒብሪኤው ጊፈር,ሒብሪኤው ጊፈር,
+track.rights.sent,Your request was sent to the data protection officer.,ጥያቄዎ ለመረጃ ጥበቃ ኃላፊው ተልኳል።,ሒብሪኾ ማእሉማት ቂርሓን መስኡልሌ ተገፈራ፡፡,ሒብሪኾ ማእሉማት ቂርሓን መስኡልሌ ተገፈራ።,“፡፡” written as “።”
+track.rights.summary,What exactly do you ask?,በትክክል ምን ይጠይቃሉ?,ሰሕቤ ሚን የትሑብራሉ ?,ሰሕቤ ሚን የትሑብራሉ?,space before a punctuation mark removed
+track.rights.summary_hint,Between :min and :max characters. Do not write your password or PIN.,ከ:min እስከ :max ፊደላት። የይለፍ ቃልዎን ወይም ፒንዎን አይጻፉ።,:min ኢላ :max ሐርፊያች። ሲርሪ ጩቅቲኾው አዊኑም ፒንኾው አትኪተቡ።,:min ኢላ :max ሐርፊያች። ሲርሪ ጩቅቲኾው አዊኑም ፒንኾው አትኪተቡ።,
+track.rights.title,Your data in this grievance,በዚህ ቅሬታ ውስጥ ያለ የእርስዎ መረጃ,ዪ ዚጋል ኡስጡቤ ዛል አኻኹዛጥ ማእሉማት,ዪ ዚጋል ኡስጡቤ ዛል አኻኹዛጥ ማእሉማት,
+track.rights.waiting,You can ask again once this request is answered.,ይህ ጥያቄ ምላሽ ካገኘ በኋላ እንደገና መጠየቅ ይችላሉ።,ዪ ሒብሪ ጀዋብ ኢሰገኛ ቤሔርሌ ሐጂስቤ መትሔበር ዪፈርካሉ፡፡,ዪ ሒብሪ ጀዋብ ኢሰገኛ ቤሔርሌ ሐጂስቤ መትሔበር ዪፈርካሉ።,“፡፡” written as “።”
+track.rights.which,What do you ask for?,ምን ይጠይቃሉ?,ሚን ተትሒብራኹ?,ሚን ተትሒብራኹ?,
+track.sign_in_hint,Filed with your name and phone number?,በስምዎና በስልክ ቁጥርዎ አስገብተዋል?,ሱምኾዋ ሲልኪ ሒልቂኾቤ ኤሰብኹ?,ሱምኾዋ ሲልኪ ሒልቂኾቤ ኤሰብኹ?,
+track.sign_in_link,Sign in to see all your grievances.,ሁሉንም ቅሬታዎችዎን ለማየት ይግቡ።,ኩልሉ ዚጋላችኾው መሔጃሌ ቦኡ፡፡,ኩልሉ ዚጋላችኾው መሔጃሌ ቦኡ።,“፡፡” written as “።”
+track.stage.appeal,Appeal,ይግባኝ,የትሔጅለኝ,የትሔጅለኝ,
+track.stage.appeal_text,Your appeal is being reviewed.,ይግባኝዎ እየታየ ነው።,የትሔጅለኝኾ መትሔጃቤ ሐል፡፡,የትሔጅለኝኾ መትሔጃቤ ሐል።,“፡፡” written as “።”
+track.stage.being_looked_into,Being looked into,እየተጣራ ነው,መጥለልሌ ሐል,መጥለልሌ ሐል,
+track.stage.being_looked_into_text,The responsible office is looking into it.,ኃላፊነት ያለበት ተቋም እያጣራው ነው።,መስኡሊያ ዛልባ ታእሲስቤ መጥለልቤ ሐል፡፡,መስኡሊያ ዛልባ ታእሲስቤ መጥለልቤ ሐል።,“፡፡” written as “።”
+track.stage.closed,Closed,ተዘግቷል,ተቆፈላ,ተቆፈላ,
+track.stage.closed_text,This grievance is closed.,ይህ ቅሬታ ተዘግቷል።,ዪ ዚጋል ተቆፈላ፡፡,ዪ ዚጋል ተቆፈላ።,“፡፡” written as “።”
+track.stage.decision_made,Decision made,ውሳኔ ተሰጥቷል,ዌሰኖት ተሰጣ,ዌሰኖት ተሰጣ,
+track.stage.decision_made_text,A decision has been made. It is explained below.,ውሳኔ ተሰጥቷል። ከዚህ በታች ተብራርቷል።,ዌሰኖት ተሰጣ፡፡ ዪ ተሐይቤ በያን ኻና፡፡,ዌሰኖት ተሰጣ። ዪ ተሐይቤ በያን ኻና።,“፡፡” written as “።”
+track.stage.initial_review,Initial review,የመጀመሪያ ግምገማ,ዚሜገልታኝ አቤሐሶት,ዚሜገልታኝ አቤሐሶት,
+track.stage.initial_review_text,An officer checks it and sends it to the right office.,አንድ ኃላፊ ይመረምረዋል፤ ወደ ትክክለኛው ተቋም ይልከዋል።,አሐድ መስኡል ባሕሲ ያሻሐል፣ ኪም ሰሕ ዚታ ታእሲስ ዪገፍረሓል፡፡,አሐድ መስኡል ባሕሲ ያሻሐል፣ ኪም ሰሕ ዚታ ታእሲስ ዪገፍረሓል።,“፡፡” written as “።”
+track.stage.received,Received,ደርሷል,ቦረዳ,ቦረዳ,
+track.stage.received_text,We have your grievance and a receipt was issued.,ቅሬታዎ ደርሶናል፤ ደረሰኝ ተሰጥቷል።,ዚጋልኾ ቦረዳ፤ ተቀበዶት ተሰጣ፡፡,ዚጋልኾ ቦረዳ፤ ተቀበዶት ተሰጣ።,“፡፡” written as “።”
+track.stage_since,Since :date,ከ:date ጀምሮ,:dateቤ ሜገል,:dateቤ ሜገል,
+track.title,Track my grievance,ቅሬታዬን ይከታተሉ,ዚጋሌው ተኽታተሉ,ዚጋሌው ተኽታተሉ,
+track.voice.again,Record again,እንደገና ቅዳ,ሐጂስቤ ቂደሕ,ሐጂስቤ ቂደሕ,
+track.voice.denied,The microphone could not be used. You can choose a sound file instead.,ማይክሮፎኑን መጠቀም አልተቻለም። በምትኩ የድምፅ ፋይል መምረጥ ይችላሉ።,ማይክሮፎንዞው መትናፋእ አልቲፈረካም፡፡ ሒጋኝዞቤ ዚጠባ መለፍ መምለሕ ዪፈርካሉ፡፡,ማይክሮፎንዞው መትናፋእ አልቲፈረካም። ሒጋኝዞቤ ዚጠባ መለፍ መምለሕ ዪፈርካሉ።,“፡፡” written as “።”
+track.voice.hint,"Up to :minutes minutes and :mb MB: MP3, M4A, Ogg or WebM.",እስከ :minutes ደቂቃ እና :mb MB፦ MP3፣ M4A፣ Ogg ወይም WebM።,ኢላ :minutes ደቂቃ ዋ :mb MB፦ MP3፣ M4A፣ Ogg ወይም WebM።,ኢላ :minutes ደቂቃ ዋ :mb MB፦ MP3፣ M4A፣ Ogg ወይም WebM።,
+track.voice.label,Sound file,የድምፅ ፋይል,ጠባ መለፍ,ጠባ መለፍ,
+track.voice.limit,The recording stopped at the time limit.,ቅጂው በጊዜ ገደቡ ላይ ቆሟል።,ሚቅዳሕዞ ወቅቲ ሑዱድ ለአይቤ ቃነና፡,ሚቅዳሕዞ ወቅቲ ሑዱድ ለአይቤ ቃነና።,“፡” at the end written as “።”
+track.voice.record,Record,መቅዳት ጀምር,መቅደሕ ኤግሊ,መቅደሕ ኤግሊ,
+track.voice.recorded,"Recorded. Listen to it, then send it.",ተቀድቷል። ያዳምጡት፣ ከዚያ ይላኩት።,ተቀደሓ። ተጤነቡ፣ አዝዞ ቤሔር ጊፈሩ።,ተቀደሓ። ተጤነቡ፣ አዝዞ ቤሔር ጊፈሩ።,
+track.voice.recording,Recording…,እየተቀዳ ነው…,መትቀደሕቤ ሐል…,መትቀደሕቤ ሐል…,
+track.voice.send,Send the voice note,የድምፅ መልእክቱን ይላኩ,ጠባ ሉኽዞው ጊፈሩ,ጠባ ሉኽዞው ጊፈሩ,
+track.voice.stop,Stop,አቁም,አቃንኒ,አቃንኒ,
+track.voice.title,Add a voice note,የድምፅ መልእክት ያክሉ,ጠባ ሉኹ ዲበሉ,ጠባ ሉኹ ዲበሉ,
+track.voice.understood,I understand that my voice can identify me.,ድምፄ ማንነቴን ሊያሳውቅ እንደሚችል ተረድቻለሁ።,ጠበኤ ማንነቴው መትቴወቅ ዪፈርኪዛል መኽናዞው ኣቅኹ፡፡,ጠበኤ ማንነቴው መትቴወቅ ዪፈርኪዛል መኽናዞው ኣቅኹ።,“፡፡” written as “።”
+track.voice.understood_needed,Tick the box to say you understand that your voice can identify you.,ድምፅዎ ማንነትዎን ሊያሳውቅ እንደሚችል መረዳትዎን ለማሳየት ሳጥኑን ምልክት ያድርጉ።,ጠበኾ ማንነትኾው መትቴወቅ ዩፈርኪዛልነቱ ሞቃኾው ሞረእሌ ሰንዱቅዞቤ አስጣ ኡሹ፤፤,ጠበኾ ማንነትኾው መትቴወቅ ዩፈርኪዛልነቱ ሞቃኾው ሞረእሌ ሰንዱቅዞቤ አስጣ ኡሹ።,“፤፤” at the end written as “።”
+track.voice.warning,"Your voice can show who you are, even if you filed without your name. Send a voice note only if you accept this. Staff listen to a cleaned copy without the details your phone adds.",ስምዎን ሳይሰጡ ቢያመለክቱም እንኳ ድምፅዎ ማንነትዎን ሊያሳይ ይችላል። ይህን ከተቀበሉ ብቻ የድምፅ መልእክት ይላኩ። ሠራተኞች የሚያዳምጡት ስልክዎ የሚጨምራቸው ዝርዝሮች የተወገዱበትን የጸዳ ቅጂ ነው።,ሱምኾው ዘልሰጡቤ ኦርዶሓል ዘቀረቡ ኻናጊሩም ጠበኾ ማንነትኾው ሞረእሌ ዪፈርካል፡፡ ዪው ተቄበልኹጊር ሙጥጢ ጠባ ሉኽ ጊፈሩ፡፡ ደልላጊያች ዪትጤነቦዛል ሲልኪኾቤ ዪደብለዩዛል ዙርዙራች ፈታሕ ዛዩቦ ነዚፍ ዚታ ሚቅዳሕ ኢንታ፡፡,ሱምኾው ዘልሰጡቤ ኦርዶሓል ዘቀረቡ ኻናጊሩም ጠበኾ ማንነትኾው ሞረእሌ ዪፈርካል። ዪው ተቄበልኹጊር ሙጥጢ ጠባ ሉኽ ጊፈሩ። ደልላጊያች ዪትጤነቦዛል ሲልኪኾቤ ዪደብለዩዛል ዙርዙራች ፈታሕ ዛዩቦ ነዚፍ ዚታ ሚቅዳሕ ኢንታ።,“፡፡” written as “።”
+track.withdraw.confirm,"I understand, and I want to withdraw it.",ተረድቻለሁ፤ ቅሬታውን ማንሳት እፈልጋለሁ።,ኣቅኹ፤ ዚጋልዞው ሐፍ ሞሻ ኢኸሻኽ፡፡,ኣቅኹ፤ ዚጋልዞው ሐፍ ሞሻ ኢኸሻኽ።,“፡፡” written as “።”
+track.withdraw.confirm_needed,Tick the box to confirm.,ለማረጋገጥ ሳጥኑን ምልክት ያድርጉ።,መዬቀንሌ ሰንዱቅዞቤ አስጣ ኡሹ፡፡,መዬቀንሌ ሰንዱቅዞቤ አስጣ ኡሹ።,“፡፡” written as “።”
+track.withdraw.done,Your grievance was withdrawn.,ቅሬታዎ ተነስቷል።,ዚጋልኾ ሐፍ ባያ።,ዚጋልኾ ሐፍ ባያ።,
+track.withdraw.pressure,Is someone pressing you to withdraw? You do not have to. You can call a hotline in confidence.,አንድ ሰው ቅሬታውን እንዲያነሱ እያስገደደዎት ነው? ማንሳት አይጠበቅብዎትም። በሚስጥር የስልክ መስመር መደወል ይችላሉ።,አሐድ ኡሱእ ዚጋልኾው ሐፍ ታሹኩት አትዴረቄኹ ? ሐፍ ሞሻ ዪትቴቀብበኹሜል፡ ፡ ሲርሪ ዚታ ሲልኪ አስጣራቤ ሲልኪ ሞሻ ዪፈርካሉ፡፡,አሐድ ኡሱእ ዚጋልኾው ሐፍ ታሹኩት አትዴረቄኹ? ሐፍ ሞሻ ዪትቴቀብበኹሜል። ሲርሪ ዚታ ሲልኪ አስጣራቤ ሲልኪ ሞሻ ዪፈርካሉ።,“፡፡” written as “።”; space before a punctuation mark removed
+track.withdraw.send,Withdraw,አንሳ,ሐፍ ኡሽ,ሐፍ ኡሽ,
+track.withdraw.text,"The office stops working on it, and a withdrawn grievance cannot be appealed.",ቢሮው በቅሬታው ላይ መሥራቱን ያቆማል፤ የተነሳ ቅሬታ ይግባኝ ሊባልበት አይችልም።,ቢሮዞ ዚጋልዞ ለአይቤ መድለግዞው የቃንናል፡ ፡ ሐፍ ዛያ ዚጋልቤ የትሔጅለኝ ባይቲ ዪትፈረኩሜል፡፡,ቢሮዞ ዚጋልዞ ለአይቤ መድለግዞው የቃንናል። ሐፍ ዛያ ዚጋልቤ የትሔጅለኝ ባይቲ ዪትፈረኩሜል።,“፡፡” written as “።”
+track.withdraw.title,Withdraw this grievance,ይህን ቅሬታ ያንሱ,ዪ ዚጋሉ ሐፍ ኡሹ,ዪ ዚጋሉ ሐፍ ኡሹ,
+walk_in.closed,Every desk is shut on these public holidays:,በእነዚህ ሕዝባዊ በዓላት ሁሉም ዴስኮች ዝግ ናቸው፦,ሒይያች ዚኡምመት ኢዳቸቤ ኩልሉ ዴስካቹም ቁፉል ኢንተዩ፦,ሒይያች ዚኡምመት ኢዳቸቤ ኩልሉ ዴስካቹም ቁፉል ኢንተዩ፦,
+walk_in.day.1,Monday,ሰኞ,ኢስኒን,ኢስኒን,
+walk_in.day.2,Tuesday,ማክሰኞ,ሰላሳ,ሰላሳ,
+walk_in.day.3,Wednesday,ረቡዕ,አርበኣ,አርበኣ,
+walk_in.day.4,Thursday,ሐሙስ,ኸሚስ,ኸሚስ,
+walk_in.day.5,Friday,ዓርብ,ጁማ,ጁማ,
+walk_in.day.6,Saturday,ቅዳሜ,ሰብቲ,ሰብቲ,
+walk_in.day.7,Sunday,እሑድ,አልሐድ,አልሐድ,
+walk_in.days,Open on,ክፍት የሚሆንባቸው ቀናት,ኩፉት ዩኹንቦዛል አያማች,ኩፉት ዩኹንቦዛል አያማች,
+walk_in.days_range,:from to :to,ከ:from እስከ :to,:fromቤ ኢላ እስከ :to,:fromቤ ኢላ እስከ :to,
+walk_in.eyebrow,Talk to someone,ከሰው ጋር ይነጋገሩ,ኡሱእ በሕ አስሳኑ,ኡሱእ በሕ አስሳኑ,
+walk_in.free,Filing is free of charge. Nobody may ask you for money or a favour for it.,ቅሬታ ማቅረብ ነፃ ነው። ማንም ለዚህ ገንዘብ ወይም ውለታ ሊጠይቅዎት አይችልም።,ዚጋል መቅረብ ቢላሽ ኢንታ፡፡ አሐድ ኡሱኡም ዪሌ መሐልለቅ አዊኑም ሐዲያ የትሒብረኹሌ ዪፈርኩሜል፡፡,ዚጋል መቅረብ ቢላሽ ኢንታ። አሐድ ኡሱኡም ዪሌ መሐልለቅ አዊኑም ሐዲያ የትሒብረኹሌ ዪፈርኩሜል።,“፡፡” written as “።”
+walk_in.hours,":opens to :closes, Addis Ababa time, 24-hour clock",ከ:opens እስከ :closes፣ በአዲስ አበባ ሰዓት፣ በ24 ሰዓት አቆጣጠር,:opens ቤ ኢላ:closes፣ አዲስ አበባ ሰኣቤ፣ 24 ሰኣ ሒልቂቤ,:opens ቤ ኢላ :closes፣ አዲስ አበባ ሰኣቤ፣ 24 ሰኣ ሒልቂቤ,space put before the placeholder
+walk_in.kebele,Kebele,ቀበሌ,ቀበሌ,ቀበሌ,
+walk_in.lead,"Staff at these desks help you write and file your grievance, and give you a receipt code and PIN.",በእነዚህ ዴስኮች ያሉ ሠራተኞች ቅሬታዎን ለመጻፍና ለማቅረብ ይረዱዎታል፤ የደረሰኝ ኮድ እና ፒን ይሰጡዎታል።,ሒይያች ዴስካችቤ ዛሉ ደልላጊያች ዚጋልኾው መክተብዋ መቅረብሌ ጊርጋራ ያሹኾሖል፡፡ ተቀበዶት ኮድ ዋ ፒን ዪትሰጠኾሖል፡፡,ሒይያች ዴስካችቤ ዛሉ ደልላጊያች ዚጋልኾው መክተብዋ መቅረብሌ ጊርጋራ ያሹኾሖል። ተቀበዶት ኮድ ዋ ፒን ዪትሰጠኾሖል።,“፡፡” written as “።”
+walk_in.none,No walk-in desk can be shown right now. You can call the grievance hotline or use the paper form.,አሁን ምንም የአካል ማቅረቢያ ዴስክ ሊታይ አይችልም። የቅሬታ የስልክ መስመሩን መደወል ወይም የወረቀት ቅጹን መጠቀም ይችላሉ።,አኽኻእ አሐድ ቃምቤ የቀርቡቦዛል ዴስክ ዪትሪኢሌ ዪፈርኩሜል፡፡ ዚጋል ሲልኪ አስጣራቤ ሲልኪ ሞሻ አዊኑም ወረቃ ፎርሚው መትናፋእ ዪፈርካሉ፡፡,አኽኻእ አሐድ ቃምቤ የቀርቡቦዛል ዴስክ ዪትሪኢሌ ዪፈርኩሜል። ዚጋል ሲልኪ አስጣራቤ ሲልኪ ሞሻ አዊኑም ወረቃ ፎርሚው መትናፋእ ዪፈርካሉ።,“፡፡” written as “።”
+walk_in.open,Hours,ሰዓት,ሰኣ,ሰኣ,
+walk_in.paper,You can also fill in the paper form at home and bring it.,የወረቀት ቅጹን ቤትዎ ሞልተው ማምጣትም ይችላሉ።,ወረቃ ፎርሚዞው ጋርኾቤ መምለእቤ መዴጃ ዪፈርካሉ፡፡,ወረቃ ፎርሚዞው ጋርኾቤ መምለእቤ መዴጃ ዪፈርካሉ።,“፡፡” written as “።”
+walk_in.regional,Regional offices,የክልል ተቋማት,ሑስኒ ታእሲሳች,ሑስኒ ታእሲሳች,
+walk_in.title,File in person,በአካል ያቅርቡ,ቃምቤ አቅሪቡ,ቃምቤ አቅሪቡ,
