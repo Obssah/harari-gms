@@ -62,6 +62,7 @@ const RMX_GRANTS = [
     'gms_staff SELECT cases.case_parties',
     'gms_staff SELECT cases.case_text_translations',
     'gms_staff SELECT cases.cases',
+    'gms_staff SELECT cases.category_changes',
     'gms_staff SELECT cases.conflict_declarations',
     'gms_staff SELECT cases.corrective_action_cases',
     'gms_staff SELECT cases.corrective_actions',

@@ -52,6 +52,7 @@
                     @endif
                 </dd>
             </div>
+            <div><dt class="font-medium">{{ __('Category') }}</dt><dd>{{ $case['category'] ?? __('Not chosen yet') }}</dd></div>
             <div><dt class="font-medium">{{ __('Urgent') }}</dt><dd>{{ $case['urgent'] ? __('Yes') : __('No') }}</dd></div>
             <div><dt class="font-medium">{{ __('Escalation level') }}</dt><dd>{{ $case['level'] }}</dd></div>
             <div><dt class="font-medium">{{ __('Sensitivity') }}</dt><dd>{{ $case['sensitivity'] }}</dd></div>
@@ -491,6 +492,23 @@
             </table>
         @endif
     </x-filament::section>
+
+    @php($categoryChanges = $this->categoryChanges())
+    @if ($categoryChanges !== [])
+        <x-filament::section :heading="__('Category changes')" :description="__('Who set or changed the category, and why. Newest first.')">
+            <ul class="space-y-2 text-sm">
+                @foreach ($categoryChanges as $change)
+                    <li>
+                        <p class="font-medium">{{ $change['change'] }}</p>
+                        @if ($change['reason'] !== null)
+                            <p>{{ $change['reason'] }}</p>
+                        @endif
+                        <p class="text-gray-500">{{ $change['by'] }}</p>
+                    </li>
+                @endforeach
+            </ul>
+        </x-filament::section>
+    @endif
 
     @php($clockChanges = $this->clockChanges())
     @if ($clockChanges['waiting'] || $clockChanges['changes'] !== [])

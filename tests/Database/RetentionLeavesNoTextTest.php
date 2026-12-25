@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  */
 function rtxRows(array $r = []): array
 {
-    $r += ['staff' => '', 'office' => '', 'other' => '', 'request' => '', 'from' => '', 'to' => '', 'thread' => '', 'clock' => '', 'version' => '', 'letter' => '', 'second' => '', 'office2' => '', 'version2' => ''];
+    $r += ['staff' => '', 'office' => '', 'other' => '', 'request' => '', 'from' => '', 'to' => '', 'thread' => '', 'clock' => '', 'version' => '', 'letter' => '', 'second' => '', 'office2' => '', 'version2' => '', 'category' => ''];
     // The first person acting on a row, and another (a clearer, a decider).
     $u = "'{$r['staff']}'";
     $v = "'{$r['second']}'";
@@ -35,6 +35,7 @@ function rtxRows(array $r = []): array
     return [
         'cases.cases' => ["UPDATE cases.cases SET description = :description, description_language = 'en' WHERE id = :case", ['description']],
         'cases.appeals' => ["INSERT INTO cases.appeals (case_id, grounds_code, grounds, grounds_language, appellate_officer_id, decision, decided_at, decision_reasons, decision_language) VALUES (:case, 'unfair', :grounds, 'en', {$u}, 'dismissed', {$t}, :decision_reasons, 'en')", ['grounds', 'decision_reasons']],
+        'cases.category_changes' => ["INSERT INTO cases.category_changes (case_id, from_category_id, to_category_id, changed_by, changed_role, reason) VALUES (:case, NULL, '{$r['category']}', {$u}, 'supervisor', :reason)", ['reason']],
         'cases.case_answers' => ["INSERT INTO cases.case_answers (case_id, question_key, value, language) VALUES (:case, 'what.happened', to_jsonb(CAST(:value AS text)), 'en')", ['value']],
         'cases.case_links' => ["INSERT INTO cases.case_links (case_id, linked_case_id, reason, created_by, removed_by, removed_at, remove_reason) VALUES (:case, '{$r['other']}', :reason, {$u}, {$v}, {$t}, :remove_reason)", ['reason', 'remove_reason']],
         'cases.case_parties' => ["INSERT INTO cases.case_parties (case_id, office_id, added_by, added_by_citizen, added_role, official_hint, removed_by, removed_at, remove_reason) VALUES (:case, '{$r['office']}', NULL, true, 'citizen', :official_hint, {$v}, {$t}, :remove_reason)", ['official_hint', 'remove_reason']],
@@ -162,6 +163,7 @@ it('leaves none of their text in any table once the case is reduced to a tombsto
         'version' => $version,
         'version2' => (string) DB::scalar('SELECT id FROM sla.sla_policy_versions WHERE id <> ? ORDER BY id LIMIT 1', [$version]),
         'letter' => $insert("INSERT INTO cases.letters (case_id, kind, occasion_at) VALUES (?, 't12', now() - interval '1 day')", [$this->case]),
+        'category' => (string) DB::scalar("INSERT INTO config.categories (key, name) VALUES ('rtx_category', 'Synthetic category') RETURNING id"),
     ];
     foreach (rtxRows($refs) as $table => [$sql, $names]) {
         $bindings = ['case' => $this->case];

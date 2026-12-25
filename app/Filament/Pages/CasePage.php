@@ -27,6 +27,7 @@ use App\Actions\Cases\ListCaseAssignments;
 use App\Actions\Cases\ListCaseClocks;
 use App\Actions\Cases\ListCaseTransitions;
 use App\Actions\Cases\ListCaseTranslations;
+use App\Actions\Cases\ListCategoryChanges;
 use App\Actions\Cases\ListConflictDeclarations;
 use App\Actions\Cases\ListDuplicateSuspicions;
 use App\Actions\Cases\ListHandoverCandidates;
@@ -52,6 +53,7 @@ use App\Actions\Cases\RequestInformation;
 use App\Actions\Cases\RequestNoResponseClosure;
 use App\Actions\Cases\RequestTranslation;
 use App\Actions\Cases\SearchCases;
+use App\Actions\Cases\SetCategory;
 use App\Actions\Cases\SetSensitivity;
 use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseAppeal;
@@ -73,6 +75,7 @@ use App\Actions\Evidence\OpenEvidence;
 use App\Actions\Evidence\UploadEvidence;
 use App\Actions\Identity\ListUnsealRequests;
 use App\Actions\Identity\Unseal;
+use App\Actions\Intake\DeskCategories;
 use App\Actions\Letters\CaseLetters;
 use App\Actions\Messaging\CaseThread;
 use App\Actions\Sla\ApproveExtension;
@@ -316,6 +319,9 @@ final class CasePage extends Page
 
     /** @var ?array{waiting: bool, changes: list<array{from_days: int, to_days: int, reason: ?string, confirmed_by_name: ?string, confirmed_at: string}>} read once per request and again after a change */
     private ?array $clockChanges = null;
+
+    /** @var ?list<array{from: ?string, to: string, reason: ?string, by: string, role: string, at: string}> read once per request and again after a change */
+    private ?array $categoryChanges = null;
 
     /** @var ?list<array<string, mixed>> read once per request; a note added shows on the next render */
     private ?array $notes = null;
@@ -723,6 +729,8 @@ final class CasePage extends Page
             'confidential' => $case['identity_mode'] === 'confidential',
             'locale' => $case['locale'],
             'filed_at' => MyWorkPage::time($case['created_at']),
+            'category' => $case['category_id'] === null ? null : (app(ListCategoryChanges::class)->names($this->user())[$case['category_id']] ?? null),
+            'category_id' => $case['category_id'],
             'lead_office' => $case['lead_office_name'],
             'lead_office_id' => $case['lead_office_id'],
             'officer' => $case['officer_name'],
@@ -739,6 +747,44 @@ final class CasePage extends Page
             'consent_missing' => $case['consent_missing'],
             'duplicate_suspected' => $case['duplicate_suspected'],
         ];
+    }
+
+    /**
+     * Each time staff set or changed the case's category (Q306), newest
+     * first, ready to show.
+     *
+     * @return list<array{change: string, reason: ?string, by: string}>
+     */
+    public function categoryChanges(): array
+    {
+        $this->categoryChanges ??= app(ListCategoryChanges::class)->handle($this->user(), $this->case);
+
+        return array_map(fn (array $c): array => [
+            'change' => $c['from'] === null
+                ? __('Set to :to', ['to' => $c['to']])
+                : __(':from changed to :to', ['from' => $c['from'], 'to' => $c['to']]),
+            'reason' => $c['reason'],
+            'by' => __(':name (:role), :when', ['name' => $c['by'], 'role' => MyWorkPage::state($c['role']), 'when' => MyWorkPage::time($c['at'])]),
+        ], $this->categoryChanges);
+    }
+
+    /**
+     * The categories the case may move to: those the citizen site offers
+     * (Q98), by path, without the one it has.
+     *
+     * @return array<string, string>
+     */
+    private function categoryOptions(): array
+    {
+        $current = $this->overview()['category_id'];
+        $options = [];
+        foreach (app(DeskCategories::class)->for($this->user()) as $id => $category) {
+            if ($id !== $current) {
+                $options[$id] = $category['name'];
+            }
+        }
+
+        return $options;
     }
 
     /**
@@ -3674,6 +3720,23 @@ final class CasePage extends Page
                         StaffAddress::current(),
                     ) !== '', self::REFUSALS);
                 }),
+            Action::make('category')
+                ->label(fn (): string => $this->overview()['category_id'] === null ? __('Set the category') : __('Change the category'))
+                ->icon('heroicon-o-tag')
+                ->modalDescription(__('Only a category the citizen site offers. The deadline does not move until a supervisor confirms a clock change.'))
+                ->visible(fn (): bool => $this->actsAs(SetCategory::ROLES) && ! in_array($this->overview()['state_key'], ['resolved', 'closed'], true))
+                ->schema([
+                    Select::make('category')->label(__('Category'))->options(fn (): array => $this->categoryOptions())->required()->searchable(),
+                    Textarea::make('reason')->label(__('Reason'))
+                        ->required(fn (): bool => $this->overview()['category_id'] !== null)
+                        ->minLength(10)->maxLength(2000)->rows(4)
+                        ->helperText(fn (): string => $this->overview()['category_id'] === null
+                            ? __('Optional while the case has no category.')
+                            : __('Why the category changes, for the case record.')),
+                ])
+                ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(SetCategory::class)->handle(
+                    $this->user(), $this->case, self::text($data, 'category'), self::reason($data), StaffAddress::current(),
+                ) !== '')),
             $this->reasoned('urgent', __('Mark urgent'), 'heroicon-o-bolt', __('Any breach on an urgent case goes to L3. The deadline does not move until a supervisor confirms a clock change.'))
                 ->visible(fn (): bool => $this->overview()['urgent'] === false)
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(SetUrgent::class)->handle(
@@ -3749,6 +3812,7 @@ final class CasePage extends Page
         $this->replies = null;
         $this->clocks = null;
         $this->clockChanges = null;
+        $this->categoryChanges = null;
         $this->appeal = null;
         $this->conflicts = null;
         $this->parties = null;

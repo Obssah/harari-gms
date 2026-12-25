@@ -3103,3 +3103,27 @@ Migration `2026_12_10_020600_create_demo_staff.php` (ADR-0048; Q301):
 - **`access.demo_staff_present()`**, for `gms_staff` and `gms_worker`: whether an active demo account exists, for the `demo_staff` health check.
 
 `tests/Staff/DemoStaffTest.php` covers it. `down()` drops the functions, the triggers, the index and the column.
+
+## Setting a case's category (issue #1165)
+Migration `2026_12_10_020700_create_category_changes.php` (staff-console-map.md T3; Q306). **`cases.set_case_category(case, category, reason, ip)`** (`App\Actions\Cases\SetCategory`) sets or changes `cases.cases.category_id` (screens C06 and C05). Each change is a row in **`cases.category_changes`**, with the category before and after, who made it, in which role, and why.
+
+- **Who:** a triage officer, the independent queue's handler, a supervisor, office head or Grievance Office head (Q306). A person with several of these roles acts in the first of that list.
+- **Rules:**
+  - the person must see the case
+  - the case must be open: not resolved or closed
+  - the category must change (it cannot be set twice)
+  - setting the first category needs no reason; changing one needs a reason of 10–2000 characters, trimmed; a reason given for the first is checked the same way
+  - only a category the citizen site offers: `check_case_category` refuses a closed one or one with active children, and the foreign key an unknown one (Q98)
+- **Audit:** `case.category_set`, with `from` and `to` category ids and no text.
+- **Effect:** no deadline moves. The case keeps its policy version and clocks until a supervisor confirms a clock change (§2.3; #198); the case page says when one is waiting.
+- **Reading:** `App\Actions\Cases\ListCategoryChanges`, through RLS, on the cases the person can see, with each category named by its path. Only `gms_staff` has a grant on the table.
+- **Never changed:** a change is never edited or deleted. At the tombstone, the reason is cleared; who, when and the categories stay.
+
+| Error | When |
+|---|---|
+| `CaseNotFound` | The person cannot see the case, or it is tombstoned |
+| `TransitionRefused` | The person's role may not set the category |
+| `TransitionNotAllowed` | The case is resolved or closed, or it has this category already |
+| `InvalidArgumentException` | No category, one the citizen site does not offer, or a reason outside 10–2000 characters |
+
+`tests/Database/CaseCategoryTest.php` and `tests/Staff/CaseCategoryPageTest.php` cover it. `down()` drops the function, the triggers and the table.

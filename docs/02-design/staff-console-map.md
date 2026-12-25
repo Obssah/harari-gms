@@ -544,3 +544,14 @@ obssa reported on 2026-12-25 that both consoles opened on Filament's own start p
 - The staff menu names "Audit log" and "Data protection" under Assurance, as STAFF_NAV does. Both are pages of the admin console and show only to those they open for (auditor, DPO). Both menus end with a "Switch" group that leads to the other console, as in the prototype; the switches in the user menu stay.
 - "Audit integrity" moves to the admin menu's Platform group, where ADMIN_NAV has it.
 - Tested in `PageAccessRulesTest`: the roles each home names for a page are the roles in the access table, and every page in either menu is on a home.
+
+## 11. Setting the category (issue #1165, 2026-12-26)
+
+T3 names the category with the lead office, but routing was built with the lead office only, so a case filed as "staff will choose" kept no category.
+
+- `SetCategory` over `cases.set_case_category`; each change in `cases.category_changes`, audited as `case.category_set` (`database/README.md`, "Setting a case's category").
+- C05 shows the category in "What to see first", or "Not chosen yet".
+- "Set the category" (or "Change the category" once there is one) is offered while the case is open to a triage officer, the independent queue's handler, a supervisor, office head or Grievance Office head (Q306). It lists the categories the citizen site offers, by path, without the one the case has. A change needs a reason of 10 to 2000 characters; the first category does not.
+- "Category changes" lists who set or changed it, and why, newest first.
+- No deadline moves: "Clock changes" says a change is waiting, and a supervisor confirms it (#198, #538).
+- The guided triage panel of C06 (Package 6 of the console plan) will offer the same action beside routing.
