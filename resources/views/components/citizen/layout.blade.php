@@ -12,6 +12,9 @@
     {{-- Installable as an app (issue #1110; ADR-0021): the manifest in the page's language, the icons and the window colour. --}}
     <link rel="manifest" href="{{ route('citizen.manifest') }}">
     <meta name="theme-color" content="{{ \App\Http\Controllers\Citizen\AppManifest::THEME }}">
+    {{-- The tab icon (issue #1161): the emblem as a drawing where the browser takes one, the small picture elsewhere. --}}
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+    <link rel="icon" href="{{ \App\Support\Assets::url('img/emblem.svg') }}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon.png') }}">
     <meta name="apple-mobile-web-app-title" content="{{ __('site.app_short') }}">
     @if ($offline)

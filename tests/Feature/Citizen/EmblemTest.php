@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Assets;
+use Filament\Facades\Filament;
 use Illuminate\View\ComponentAttributeBag;
 
 /*
@@ -50,4 +51,14 @@ it('has a favicon and app icons that are pictures of the right size', function (
 it('keeps the emblem for the offline page', function () {
     expect((string) file_get_contents(public_path('sw.js')))->toContain("    '/img/emblem.svg',\n")
         ->and(filesize(public_path('favicon.ico')))->toBeGreaterThan(1000);
+});
+
+it('names the emblem as the tab icon on the citizen pages and in both staff consoles (issue #1161)', function () {
+    $citizen = (string) $this->get('/en')->assertOk()->getContent();
+    $staff = (string) $this->get('/login')->assertOk()->getContent();
+
+    expect($citizen)->toContain('<link rel="icon" href="'.asset('favicon.ico').'" sizes="48x48">')
+        ->and($citizen)->toContain('<link rel="icon" href="'.Assets::url('img/emblem.svg').'" type="image/svg+xml">')
+        ->and($staff)->toContain('<link rel="icon" href="'.asset('favicon.ico').'" />')
+        ->and(Filament::getPanel('admin')->getFavicon())->toBe(asset('favicon.ico'));
 });

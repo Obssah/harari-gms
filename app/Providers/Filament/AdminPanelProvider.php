@@ -78,6 +78,8 @@ final class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(Login::class)
             ->brandName('Harari GMS · Admin')
+            // The emblem as the tab icon (issue #1161; ADR-0045).
+            ->favicon(fn (): string => asset('favicon.ico'))
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             // Threat model §6.3 (TM-5.2): no global search, database notifications or broadcasts; staff search on C04.
             ->globalSearch(false)
