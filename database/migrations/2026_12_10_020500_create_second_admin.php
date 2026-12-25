@@ -88,7 +88,7 @@ return new class extends OwnerMigration
               made uuid;
               invited uuid;
               assigned uuid;
-              made_at timestamptz := clock_timestamp();
+              made_at timestamptz := now();
             BEGIN
               -- Two runs at the same time: the second waits, then finds the first's administrator.
               LOCK TABLE access.staff_users IN SHARE ROW EXCLUSIVE MODE;
