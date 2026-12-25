@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Audit\RecordRateLimitReached;
 use App\Actions\Citizen\CitizenFlags;
 use App\Events\RateLimitReached;
+use App\Support\Database\HeldStaffContext;
 use App\Support\Health\HealthChecks;
 use App\Support\Locale\FallbackTranslator;
 use App\Support\Locale\GmsMessageSelector;
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // One per request: a Livewire update's staff context (issue #1151).
+        $this->app->scoped(HeldStaffContext::class);
+
         // The GMS fallback chain (har → am → en, om → en, am → en) and empty
         // strings counted as missing (i18n.md §2).
         $this->app->extend('translator', function (Translator $translator): FallbackTranslator {

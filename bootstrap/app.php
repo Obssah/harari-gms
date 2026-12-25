@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CleanTextInput;
 use App\Http\Middleware\GuardStaffSite;
+use App\Http\Middleware\HoldStaffContextForLivewire;
 use App\Http\Middleware\IdempotentCaseWrites;
 use App\Http\Middleware\NormalizeLineBreaks;
 use App\Http\Middleware\NoStore;
@@ -81,6 +82,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // The API's case writes sent again with the same Idempotency-Key take
         // effect once (B07; issue #936; Q273).
         $middleware->appendToGroup('web', IdempotentCaseWrites::class);
+
+        // A Livewire update on the staff site runs whole inside the staff
+        // member's RLS context: Livewire runs SetStaffContext before it calls
+        // the component (issue #1151).
+        $middleware->appendToGroup('web', HoldStaffContextForLivewire::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
