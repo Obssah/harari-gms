@@ -171,10 +171,11 @@ it('never lets a demo account be an administrator, however it is asked for', fun
     $demo = dstAccount('auditor');
     $admin = (string) DB::scalar("SELECT staff_user_id FROM access.role_assignments WHERE role = 'administrator'");
 
-    expect(fn () => DB::insert(
+    // In its own savepoint, so the refusal leaves the test's transaction usable.
+    expect(fn () => DB::transaction(fn () => DB::insert(
         "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, granted_by, approved_by) VALUES (?, 'administrator', 'region', ?, ?)",
         [$demo->id, $admin, $this->installer],
-    ))->toThrow(QueryException::class, 'never an administrator');
+    )))->toThrow(QueryException::class, 'never an administrator');
 
     expect(fn () => DB::transaction(function (): void {
         DB::statement('SET LOCAL ROLE gms_owner');
