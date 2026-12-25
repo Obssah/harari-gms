@@ -26,7 +26,7 @@ Phase 1A designed the system before any production code. It was done in two lane
 - **Citizens act only through `citizen.*` database functions** that need a short-lived `proof`; a compromised citizen site cannot read internal notes, the vault, staff data or the audit log.
 - **Identity is sealed in a vault** under its own key; the only routine read is the notification contact, logged per read. Break-glass unseal needs two people (screen C12).
 - **Evidence is crypto-shredded** at the end of retention; the audit log is hash-chained and anchored daily.
-- **ASVS 5.0.0:** Level 2 for the whole system, Level 3 for identity, evidence, staff access, audit and keys. 345 requirements mapped: 256 designed, 4 partial, 3 deviation (DEV-1 receipt, DEV-2 staff second factor), 1 gap (V11.7.1), 48 not applicable, 33 above target.
+- **ASVS 5.0.0:** Level 2 for the whole system, Level 3 for identity, evidence, staff access, audit and keys. 345 requirements mapped: 253 designed, 7 partial, 3 deviation (DEV-1 receipt, DEV-2 staff second factor), 1 gap (V11.7.1), 48 not applicable, 33 above target (counts of 2026-12-25, after the citizen password account was mapped, issue #1147).
 
 ## 3. Decisions still needed from the client
 Work does not wait for these; each has a logged working assumption in [`00-open-questions.md`](../00-open-questions.md).

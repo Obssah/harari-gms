@@ -17,8 +17,8 @@
 | V3 Web Frontend Security | 22 | 1 | 0 | 0 | 0 | 8 | 31 |
 | V4 API and Web Service | 4 | 0 | 0 | 0 | 6 | 6 | 16 |
 | V5 File Handling | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
-| V6 Authentication | 41 | 0 | 2 | 0 | 4 | 0 | 47 |
-| V7 Session Management | 19 | 0 | 0 | 0 | 0 | 0 | 19 |
+| V6 Authentication | 39 | 2 | 2 | 0 | 4 | 0 | 47 |
+| V7 Session Management | 18 | 1 | 0 | 0 | 0 | 0 | 19 |
 | V8 Authorization | 12 | 1 | 0 | 0 | 0 | 0 | 13 |
 | V9 Self-contained Tokens | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
 | V10 OAuth and OIDC | 9 | 0 | 0 | 0 | 26 | 1 | 36 |
@@ -29,7 +29,7 @@
 | V15 Secure Coding and Architecture | 13 | 0 | 0 | 0 | 0 | 8 | 21 |
 | V16 Security Logging and Error Handling | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
 | V17 WebRTC | 0 | 0 | 0 | 0 | 12 | 0 | 12 |
-| **All** | **256** | **4** | **3** | **1** | **48** | **33** | **345** |
+| **All** | **253** | **7** | **3** | **1** | **48** | **33** | **345** |
 
 ## Exceptions
 
@@ -38,14 +38,22 @@ Every requirement in scope that is not plainly `designed`, or that needed a note
 | Requirement | Level | Status | Note |
 |---|---|---|---|
 | V3.4.3 | L2 | **partial** | Citizen host: strict CSP with nonces, no `unsafe-eval`. Staff host: `unsafe-eval` for Alpine.js and inline styles, scripts still nonce-only (verified 2026-12-10 with Filament 5.12.5 and Livewire 4.4.12: the CSP-safe build breaks sign-in). Threat model §6.5 |
+| V6.1.3 | L2 | **designed** | Five pathways: staff password + TOTP, citizen receipt + PIN, citizen phone OTP and Fayda eSignet (threat model §5.3), and the citizen password (ADR-0046; threat model §14, with §16, §20 and §23 for the reset, changes and the API). One document, two places: §5.3 was written for four and §14 adds the fifth |
+| V6.2.1 | L1 | **designed** | Staff: 8 enforced, 15 recommended. Citizens: 8 enforced; whether to ask for 15 is open (Q302) |
+| V6.2.3 | L1 | **designed** | Staff and citizens. A citizen account made with an SMS code has no password and sets its first one with nothing asked (Q304) |
 | V6.3.3 | L2 | **deviation** | DEV-2: at L3 one factor must be hardware-based. At launch staff use TOTP (ADR-0023). Hardware security keys for admins, DPO and unseal approvers are proposed before go-live (Q38). Threat model §6.2 |
 | V6.3.5 | L3 | **designed** | Staff: notice in the staff site and by email after a failed MFA or a sign-in from a new network. Citizens: the number of failed PIN attempts since the last visit is shown after a correct PIN |
-| V6.3.8 | L3 | **designed** | Unknown receipts behave exactly like known ones: same message, same timing (Argon2id against a dummy hash), same lockout counter kept in Valkey by lookup hash. Threat model §5.3 |
+| V6.3.6 | L3 | **designed** | Email signs nobody in. It carries the code that confirms a citizen's address and the code that resets a forgotten citizen password (V6.4.3). An address is a sign-in name only after its own code confirmed it, and always with the password |
+| V6.3.7 | L3 | **partial** | Staff: as designed. Citizens: a notice goes to the confirmed address after a changed or a reset password (threat model §16, §20). Not met: when the address changes no notice goes to the address the account had before, which is not kept (Q304); an account with no confirmed address gets no notice at all |
+| V6.3.8 | L3 | **partial** | Receipts: unknown receipts behave exactly like known ones: same message, same timing (Argon2id against a dummy hash), same lockout counter kept in Valkey by lookup hash (threat model §5.3). Citizen password: sign-in and a forgotten password answer the same, after the same work, whether or not an account exists (threat model §14, §16). Not met: sign-up says when a number already has an account (TM-14.4), because without SMS there is no channel to the number; held by the sign-in limit, the proof-of-work check and the daily budget of new accounts. To be closed when SMS is connected (Q302) |
+| V6.4.3 | L2 | **designed** | Staff: a reset cannot bypass MFA. Citizens have no second factor: the reset is by a code to the confirmed email address only, ends every sign-in and is followed by a notice (threat model §16) |
 | V6.5.2 | L2 | **deviation** | DEV-1: the PIN is stored with Argon2id and a salt (met); the receipt itself is stored as a peppered HMAC, not a salted password hash, because it is the lookup key. Threat model §6.1 |
 | V6.5.7 | L3 | **na** | No biometric authentication to the server. The app may use the phone's biometric unlock for its own local lock only (B03) |
 | V6.6.4 | L3 | **na** | No push-based MFA |
 | V6.7.1 | L3 | **na** | No cryptographic authenticators at launch. Applies when passkeys or security keys are added (ADR-0023 v1.1, Q38) |
 | V6.7.2 | L3 | **na** | As V6.7.1 |
+| V7.4.3 | L2 | **designed** | Staff: as designed. Citizens: not an option but the rule: a changed or reset password ends every sign-in of the account, the current one too (Q304) |
+| V7.5.1 | L2 | **partial** | Staff: as designed. Citizens: the current password before the password or the email address changes (threat model §20). Not met for a citizen account with no password (made with an SMS code; none can sign in today): it sets its first password and its address with nothing more asked. Whether it should give a fresh SMS code is open until SMS is connected (Q304) |
 | V8.4.2 | L3 | **partial** | Network, identity and context layers are designed (architecture §6). Device posture is not assessed at launch: office devices may not be centrally managed (Q39) |
 | V11.5.1 | L2 | **deviation** | DEV-1: the receipt has about 80 bits, not 128 (ADR-0017). Compensating controls and tests in threat model §6.1 |
 | V11.7.1 | L3 | **gap** | Full memory encryption needs confidential-computing VMs (AMD SEV-SNP or Intel TDX) from the host. Asked as an option in the hosting quotes; not assumed |
@@ -386,7 +394,7 @@ Every requirement in scope that is not plainly `designed`, or that needed a note
 ### V6.1 Authentication Documentation
 
 - **Target:** L3 · **Area:** Staff access
-- **Design:** Authentication pathways documented in threat model §5.3: staff password + TOTP; citizen receipt + PIN; citizen phone OTP; Fayda eSignet. Context-specific word list for staff passwords (Harari, Harar, Jugol, GMS, office names)
+- **Design:** Authentication pathways documented in threat model §5.3: staff password + TOTP; citizen receipt + PIN; citizen phone OTP; Fayda eSignet. Context-specific word list for staff passwords (Harari, Harar, Jugol, GMS, office names); citizen password with a phone number or a confirmed email address (ADR-0046; threat model §14, §16, §20, §23)
 - **Verification:** Review
 
 | Requirement | Level | Status | Requirement text (shortened) |
@@ -398,7 +406,7 @@ Every requirement in scope that is not plainly `designed`, or that needed a note
 ### V6.2 Password Security
 
 - **Target:** L3 · **Area:** Staff access
-- **Design:** Staff passwords: ≥ 15 characters recommended, ≥ 8 enforced, 64+ allowed, no composition rules, breached-password check against a local list (ADR-0023), paste allowed, no periodic rotation
+- **Design:** Staff passwords: ≥ 15 characters recommended, ≥ 8 enforced, 64+ allowed, no composition rules, breached-password check against a local list (ADR-0023), paste allowed, no periodic rotation. Citizen accounts (ADR-0046): 8 to 128 characters, no composition rules, the same local breached list, used exactly as typed, a show button, paste allowed, no rotation; a change asks the current password
 - **Verification:** Pest tests per rule
 
 | Requirement | Level | Status | Requirement text (shortened) |
@@ -419,7 +427,7 @@ Every requirement in scope that is not plainly `designed`, or that needed a note
 ### V6.3 General Authentication Security
 
 - **Target:** L3 · **Area:** Staff access
-- **Design:** Per-account and per-IP limits for staff (ADR-0023); receipt lockout (ADR-0017); no default accounts (first admin created by a one-time console command); notices of suspicious sign-ins; enumeration-safe receipt checks (threat model §5.3)
+- **Design:** Per-account and per-IP limits for staff (ADR-0023); receipt lockout (ADR-0017); no default accounts (first admin created by a one-time console command); notices of suspicious sign-ins; enumeration-safe receipt checks (threat model §5.3); citizen password sign-in: one answer after the same work for no account, a wrong password and a paused account; 5 wrong passwords pause the account for 15 minutes; proof-of-work and a backstop limit (threat model §14)
 - **Verification:** Pest tests; enumeration timing test
 
 | Requirement | Level | Status | Requirement text (shortened) |
@@ -430,13 +438,13 @@ Every requirement in scope that is not plainly `designed`, or that needed a note
 | V6.3.4 | L2 | designed | Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls and authentication s… |
 | V6.3.5 | L3 | designed | users are notified of suspicious authentication attempts (successful or unsuccessful). This may include authentication attempts from an unusual location or c… |
 | V6.3.6 | L3 | designed | email is not used as either a single-factor or multi-factor authentication mechanism. |
-| V6.3.7 | L3 | designed | users are notified after updates to authentication details, such as credential resets or modification of the username or email address. |
-| V6.3.8 | L3 | designed | valid users cannot be deduced from failed authentication challenges, such as by basing on error messages, HTTP response codes, or different response times. R… |
+| V6.3.7 | L3 | partial | users are notified after updates to authentication details, such as credential resets or modification of the username or email address. |
+| V6.3.8 | L3 | partial | valid users cannot be deduced from failed authentication challenges, such as by basing on error messages, HTTP response codes, or different response times. R… |
 
 ### V6.4 Authentication Factor Lifecycle and Recovery
 
 - **Target:** L3 · **Area:** Staff access
-- **Design:** No initial passwords: invitation links valid 24 h; no security questions; staff reset cannot bypass MFA; a lost TOTP needs in-person identity check by the supervisor and an admin (D12); admins cannot set a user's password
+- **Design:** No initial passwords: invitation links valid 24 h; no security questions; staff reset cannot bypass MFA; a lost TOTP needs in-person identity check by the supervisor and an admin (D12); admins cannot set a user's password; citizen reset only by a 6-digit code to the account's confirmed email address (15 minutes, 5 tries), none without one (threat model §16)
 - **Verification:** Pest tests on the reset and recovery flows
 
 | Requirement | Level | Status | Requirement text (shortened) |
@@ -541,7 +549,7 @@ Every requirement in scope that is not plainly `designed`, or that needed a note
 ### V7.4 Session Termination
 
 - **Target:** L3 · **Area:** Staff access
-- **Design:** Logout everywhere; sessions revoked on disable, role change and factor change; admins can end any user's sessions
+- **Design:** Logout everywhere; sessions revoked on disable, role change and factor change; admins can end any user's sessions; a citizen's changed or reset password ends every sign-in of the account (threat model §16, §20)
 - **Verification:** Pest tests
 
 | Requirement | Level | Status | Requirement text (shortened) |
@@ -555,12 +563,12 @@ Every requirement in scope that is not plainly `designed`, or that needed a note
 ### V7.5 Defenses Against Session Abuse
 
 - **Target:** L3 · **Area:** Staff access
-- **Design:** Re-authentication before changing MFA or contact details; users see and end their sessions; step-up (fresh TOTP) for highly sensitive actions (ADR-0023)
+- **Design:** Re-authentication before changing MFA or contact details; users see and end their sessions; step-up (fresh TOTP) for highly sensitive actions (ADR-0023); a citizen gives the current password before the account's password or email address changes (threat model §20)
 - **Verification:** Pest tests on the step-up guard
 
 | Requirement | Level | Status | Requirement text (shortened) |
 |---|---|---|---|
-| V7.5.1 | L2 | designed | the application requires full re-authentication before allowing modifications to sensitive account attributes which may affect authentication such as email a… |
+| V7.5.1 | L2 | partial | the application requires full re-authentication before allowing modifications to sensitive account attributes which may affect authentication such as email a… |
 | V7.5.2 | L2 | designed | users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions. |
 | V7.5.3 | L3 | designed | the application requires further authentication with at least one factor or secondary verification before performing highly sensitive transactions or operati… |
 
