@@ -69,7 +69,7 @@ final class StepUpCode
     /** The demo account's current authenticator code, shown in its own step-up dialog only. */
     private static function demoCode(): string
     {
-        $provider = Filament::getPanel('staff')->getMultiFactorAuthenticationProviders()['app'] ?? null;
+        $provider = Filament::getPanel('staff')?->getMultiFactorAuthenticationProviders()['app'] ?? null;
         $user = self::user();
 
         return $provider instanceof AppAuthentication && DemoMode::isDemo($user) ? $provider->getCurrentCode($user) : '';
