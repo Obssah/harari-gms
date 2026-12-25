@@ -14,6 +14,7 @@ use App\Domain\Messaging\SystemAlertKind;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Models\StaffUser;
+use App\Support\Auth\DemoMode;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -184,7 +185,9 @@ final class NotificationsPage extends Page
                     $this->centre = null;
                     Notification::make()->success()->title(__('Marked as seen'))->send();
                 }),
+            // Not for a demo account (ADR-0048): a stranger could send alerts to anyone's number or mailbox.
             Action::make('alerts')
+                ->visible(fn (): bool => ! DemoMode::session())
                 ->label(__('Alerts outside the staff site'))
                 ->icon('heroicon-o-device-phone-mobile')
                 ->modalDescription(fn (): string => __('Now: :choice', ['choice' => $this->alertChoice()]).' '.__('An alert says only how many items wait, never a case reference or text.'))

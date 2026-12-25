@@ -3,7 +3,9 @@
         {{ __('These are the places where you are signed in. End any session you do not recognise, then change your password.') }}
     </p>
 
-    @if (count($this->getSessions()) > 1)
+    @if (\App\Support\Auth\DemoMode::session())
+        <p class="text-sm">{{ __('This is a demo account: everyone who chose this role on the sign-in page shares it, so its sessions cannot be ended here.') }}</p>
+    @elseif (count($this->getSessions()) > 1)
         <div>
             <x-filament::button color="danger" size="sm" wire:click="endOtherSessions">
                 {{ __('End all other sessions') }}
@@ -27,6 +29,8 @@
                     <td class="text-end">
                         @if ($session['current'])
                             {{ __('This session') }}
+                        @elseif (\App\Support\Auth\DemoMode::session())
+                            {{ __('Another visitor') }}
                         @else
                             <x-filament::button color="danger" size="sm" wire:click="endSession('{{ $session['handle'] }}')">
                                 {{ __('End session') }}

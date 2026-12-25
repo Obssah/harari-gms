@@ -1,11 +1,12 @@
 <?php
 
-/* Ported from obssa/harari-pp-portal@6af9413b6fc4ceeb35a81f5b16f3ee4ffe316f53:app/Domain/Health/HealthChecks.php. Changes: namespace App\Support\Health; adds the Valkey (redis) and ClamAV checks; the queue backlog covers the queues in gms.health.queues; drops the edge-cache check (Cloudflare), the mail check (until the notification design, #18) and the backups check (the backups issue); drops label(), statusLabel() and color() until the system-health page lands with the admin panel. */
+/* Ported from obssa/harari-pp-portal@6af9413b6fc4ceeb35a81f5b16f3ee4ffe316f53:app/Domain/Health/HealthChecks.php. Changes: namespace App\Support\Health; adds the Valkey (redis) and ClamAV checks; the queue backlog covers the queues in gms.health.queues; drops the edge-cache check (Cloudflare), the mail check (until the notification design, #18) and the backups check (the backups issue); drops label(), statusLabel() and color() until the system-health page lands with the admin panel; adds the demo-staff check (ADR-0048). */
 
 namespace App\Support\Health;
 
 use App\Support\Health\Checks\AudioToolCheck;
 use App\Support\Health\Checks\ClamdCheck;
+use App\Support\Health\Checks\DemoStaffCheck;
 use App\Support\Health\Checks\ErrorLogCheck;
 use App\Support\Health\Checks\FailedJobsCheck;
 use App\Support\Health\Checks\PdfToolCheck;
@@ -33,6 +34,7 @@ final class HealthChecks
     public const NAMES = [
         'database', 'cache', 'valkey', 'scheduler', 'queue', 'queue_backlog', 'failed_jobs',
         'malware_scanner', 'pdf_tool', 'audio_tool', 'wal_archiving', 'storage', 'disk', 'errors', 'debug_mode', 'optimized',
+        'demo_staff',
     ];
 
     public static function register(): void
@@ -63,6 +65,8 @@ final class HealthChecks
             // The config cache only: the checks run on the scheduler, which release.sh
             // gives a config cache but no routes, and no process caches events (#1085).
             OptimizedAppCheck::new()->name('optimized')->checkConfig()->unless(app()->environment('local', 'testing')),
+            // Fails if a production installation holds demo staff (ADR-0048).
+            DemoStaffCheck::new()->name('demo_staff'),
         ]);
     }
 }

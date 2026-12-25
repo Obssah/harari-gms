@@ -10,6 +10,7 @@ use App\Domain\Audit\AuditLogRefused;
 use App\Filament\Admin\Pages\Concerns\AuditReviewersOnly;
 use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\StepUpCode;
+use App\Support\Auth\DemoMode;
 use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -92,7 +93,8 @@ final class AuditLogPage extends Page implements HasTable
         $labels = app(AuditLogLabels::class);
 
         $actor = null;
-        if (($email = $text('actor')) !== null) {
+        // A demo session finds no one by email (ADR-0048): strangers use it.
+        if (! DemoMode::session() && ($email = $text('actor')) !== null) {
             $actor = $labels->staffByEmail(StepUpCode::user(), $email);
             if ($actor === null) {
                 return __('No staff account has the email :email.', ['email' => $email]);
@@ -159,6 +161,12 @@ final class AuditLogPage extends Page implements HasTable
         ))));
         $references = $labels->caseReferences(StepUpCode::user(), array_values(array_unique(array_filter(array_column($events, 'case_id')))));
 
+        // A demo session (ADR-0048) sees no address, and names only demo accounts.
+        $demo = DemoMode::session();
+        if ($demo) {
+            $names = array_intersect_key($names, array_flip(DemoMode::demoAccounts(array_keys($names))));
+        }
+
         $rows = [];
         foreach ($events as $event) {
             $rows[$event['id']] = $event + [
@@ -167,6 +175,9 @@ final class AuditLogPage extends Page implements HasTable
                 'case' => $event['case_id'] === null ? null : ($references[$event['case_id']] ?? $event['case_id']),
                 'details' => $event['data'] === [] ? null : json_encode($event['data'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ];
+            if ($demo) {
+                $rows[$event['id']]['source_ip'] = null;
+            }
         }
 
         return $rows;
@@ -218,7 +229,8 @@ final class AuditLogPage extends Page implements HasTable
             ->filters([
                 Filter::make('find')
                     ->schema([
-                        TextInput::make('actor')->label(__('Who acted (staff email)'))->email()->maxLength(254),
+                        TextInput::make('actor')->label(__('Who acted (staff email)'))->email()->maxLength(254)
+                            ->hidden(fn (): bool => DemoMode::session()),
                         TextInput::make('reference')->label(__('Case reference'))->maxLength(20),
                         TextInput::make('action')->label(__('Action, or the start of one'))->maxLength(100)->placeholder('case'),
                         DatePicker::make('from')->label(__('From (day)')),
@@ -233,7 +245,8 @@ final class AuditLogPage extends Page implements HasTable
                 TextColumn::make('case')->label(__('Case'))->fontFamily('mono')->placeholder('—'),
                 TextColumn::make('subject')->label(__('Subject'))->wrap()->placeholder('—'),
                 TextColumn::make('details')->label(__('Details'))->fontFamily('mono')->wrap()->placeholder('—'),
-                TextColumn::make('source_ip')->label(__('Address'))->placeholder('—'),
+                TextColumn::make('source_ip')->label(__('Address'))->placeholder('—')
+                    ->hidden(fn (): bool => DemoMode::session()),
             ])
             ->emptyStateHeading(fn (): string => $this->problem ?? __('No event matches.'));
     }
@@ -258,7 +271,9 @@ final class AuditLogPage extends Page implements HasTable
                 ->action(function (): void {
                     $this->before = null;
                 }),
+            // Not in a demo session (ADR-0048): the export holds the addresses.
             Action::make('export')
+                ->visible(fn (): bool => ! DemoMode::session())
                 ->label(__('Export'))
                 ->icon('heroicon-o-arrow-down-tray')
                 ->modalDescription(__('A CSV of the events from the first day to the last, at most 31 days and 10 000 events, with the filters now set. The export is itself recorded in the audit log.'))

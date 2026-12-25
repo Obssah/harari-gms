@@ -281,4 +281,13 @@ return [
 
     'test_banner' => (bool) env('GMS_TEST_BANNER', true),
 
+    /*
+    | Staging only: the "Demo sign-in" buttons on the staff sign-in page, one
+    | per demo account that `php artisan gms:demo-staff` made (ADR-0048). Off
+    | unless set to true in the staff site's settings. A production
+    | installation never offers them, whatever this says.
+    */
+
+    'demo_sign_in' => (bool) env('GMS_DEMO_SIGN_IN', false),
+
 ];

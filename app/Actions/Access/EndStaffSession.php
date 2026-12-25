@@ -9,14 +9,15 @@ use App\Support\Database\StaffContext;
 
 /**
  * Audits a staff session that the site ended: idle, past the absolute
- * limit, or revoked by a role change, a lock or a disable (ADR-0023).
+ * limit, or revoked by a role change, a lock or a disable (ADR-0023), or
+ * a demo session once demo sign-in is off (ADR-0048).
  */
 final class EndStaffSession
 {
     public function __construct(private readonly AuditWriter $audit) {}
 
     /**
-     * @param  'idle'|'absolute'|'revoked'|'not_started'  $reason
+     * @param  'idle'|'absolute'|'revoked'|'not_started'|'demo_off'  $reason
      */
     public function handle(StaffUser $user, string $reason): void
     {

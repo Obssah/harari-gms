@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Actions\Access\EndStaffSession;
 use App\Models\StaffUser;
+use App\Support\Auth\DemoMode;
 use App\Support\Auth\StaffSession;
 use App\Support\Auth\StaffSessionRegistry;
 use Filament\Facades\Filament;
@@ -13,7 +14,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 /**
  * Filament's Authenticate, with the staff session limits of ADR-0023
  * (App\Support\Auth\StaffSession): 15 minutes idle, 10 hours in all, and
- * an end when the account's roles change or it is locked or disabled.
+ * an end when the account's roles change or it is locked or disabled. A
+ * demo session (ADR-0048) also ends once demo sign-in is switched off.
  *
  * It lives here, not in a middleware of its own, because Laravel moves
  * authentication middleware to the front of the stack: a separate check
@@ -36,6 +38,9 @@ final class AuthenticateStaff extends Authenticate
 
         if ($user instanceof StaffUser) {
             $reason = StaffSession::endReason($request->session(), $user);
+            if ($reason === null && DemoMode::isDemo($user) && ! DemoMode::enabled()) {
+                $reason = 'demo_off';
+            }
 
             if ($reason !== null) {
                 app(EndStaffSession::class)->handle($user, $reason);

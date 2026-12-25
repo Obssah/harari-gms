@@ -186,6 +186,17 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
   font-size: .8125rem; color: var(--jg-ink-2); text-align: center;
 }
 
+/* ---- Demo sign-in on staging (ADR-0048) ------------------------------- */
+
+.console-demo-banner {
+  margin: 0; padding: .5rem 1rem; background: #DCEEF9; color: #0C334B;
+  border-bottom: 1px solid #7CC6EE; font-size: .875rem; font-weight: 600; text-align: center;
+}
+.console-demo-sign-in { margin-top: 1.5rem; }
+.console-demo-sign-in .fi-fieldset { padding: .75rem; }
+.console-demo-sign-in .fi-sc-actions > div { flex-wrap: wrap; gap: .5rem; }
+.dark .console-demo-banner { background: #0C334B; color: #DCEEF9; border-bottom-color: #1F73A8; }
+
 /* ---- Focus: the gold ring of the citizen site on the dark band -------- */
 
 .fi-topbar :focus-visible { outline: 2px solid var(--jg-gold-500); outline-offset: 2px; }

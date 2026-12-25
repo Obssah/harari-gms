@@ -148,6 +148,23 @@ ssh -t deploy@staging 'bash -c ". /srv/gms/current/scripts/deploy/lib.sh && arti
 
 **Tested by:** `tests/Database/SecondAdminTest.php` (issue #1157).
 
+### Demo staff (staging only)
+One marked demo account per staff role, and a "Demo sign-in" button per account on the staff sign-in page that signs in without a password or a code (ADR-0048). Never on production: the command refuses there, and the `demo_staff` health check fails if a demo account is found.
+
+1. Make the accounts, with the migrator's settings (safe to run again):
+
+```bash
+ssh -t deploy@staging 'bash -c ". /srv/gms/current/scripts/deploy/lib.sh && artisan_as migrator /srv/gms/current gms:demo-staff"'
+```
+
+2. Show the buttons: set `GMS_DEMO_SIGN_IN=true` in the staff site's settings (`shared/env/staff.env`), then deploy or re-cache that process's config.
+3. To stop: set it back to `false` (demo sessions end at their next request), and run `gms:demo-staff --remove` to disable every demo account.
+
+- Anyone with the staging address can use the buttons while they are on, so staging must hold no real person's details then.
+- A demo account is never an administrator, keeps no address and cannot change its password, authenticator, sessions or alerts.
+
+**Tested by:** `tests/Staff/DemoStaffTest.php` (issue #1163).
+
 ## The staging workflow
 `.github/workflows/deploy-staging.yml` runs the steps above after CI is green on `main`, or by hand. Until the staging server exists (Q30) it does nothing: the job runs only once the repository variable `STAGING_HOST` is set.
 

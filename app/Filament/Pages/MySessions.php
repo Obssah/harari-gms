@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Actions\Access\EndOwnOtherSessions;
 use App\Actions\Access\EndOwnSession;
 use App\Models\StaffUser;
+use App\Support\Auth\DemoMode;
 use App\Support\Auth\StaffSessionRegistry;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -18,6 +19,10 @@ use LogicException;
  * time each started and was last used, and a button to end any but the
  * current one, or all of them but the current one (issue #753). Reached
  * from the user menu.
+ *
+ * A demo account (ADR-0048) is shared by whoever opens the sign-in page,
+ * so its sessions are listed but cannot be ended here: one visitor would
+ * sign out the others.
  */
 final class MySessions extends Page
 {
@@ -49,6 +54,10 @@ final class MySessions extends Page
 
     public function endSession(string $handle): void
     {
+        if ($this->refusedForDemo()) {
+            return;
+        }
+
         $session = $this->session();
         $ended = app(EndOwnSession::class)->handle($this->user(), $handle, $session->getId(), $session->getHandler());
 
@@ -58,6 +67,10 @@ final class MySessions extends Page
 
     public function endOtherSessions(): void
     {
+        if ($this->refusedForDemo()) {
+            return;
+        }
+
         $session = $this->session();
         $ended = app(EndOwnOtherSessions::class)->handle($this->user(), $session->getId(), $session->getHandler(), EndOwnOtherSessions::BY_OWNER);
 
@@ -65,6 +78,17 @@ final class MySessions extends Page
             ->title($ended > 0 ? __('Your other sessions have ended') : __('You have no other sessions'))
             ->success()
             ->send();
+    }
+
+    private function refusedForDemo(): bool
+    {
+        if (! DemoMode::session()) {
+            return false;
+        }
+
+        Notification::make()->warning()->title(__('Demo sign-ins share one account: its sessions cannot be ended here.'))->send();
+
+        return true;
     }
 
     private function user(): StaffUser

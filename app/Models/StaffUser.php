@@ -44,6 +44,7 @@ use SensitiveParameter;
  * @property Carbon|null $disabled_at
  * @property int $failed_sign_ins
  * @property Carbon|null $locked_at
+ * @property string|null $demo_key a demo account on staging (ADR-0048); null for every real one
  */
 final class StaffUser extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasName
 {

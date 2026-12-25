@@ -5,6 +5,7 @@ namespace App\Filament\Auth;
 use App\Actions\Access\ChangeOwnPassword;
 use App\Actions\Access\EndOwnOtherSessions;
 use App\Models\StaffUser;
+use App\Support\Auth\DemoMode;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
@@ -20,9 +21,18 @@ use SensitiveParameter;
  * at least 8 characters, up to 128, no composition rules, and not on the
  * local breached-password list. A new password ends the person's other
  * sessions (Q209; issue #753).
+ *
+ * Closed to a demo account (ADR-0048): strangers share it, so nobody may
+ * change its password or authenticator; the database refuses it too
+ * (access.guard_demo_staff).
  */
 final class EditProfile extends BaseEditProfile
 {
+    public static function canAccess(): bool
+    {
+        return ! DemoMode::session();
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema->components([

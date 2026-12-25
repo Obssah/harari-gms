@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Support\Assets;
+use App\Support\Auth\DemoMode;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Panel;
 use Filament\View\PanelsRenderHook;
@@ -99,6 +100,13 @@ final class ConsoleTheme
                 PanelsRenderHook::BODY_START,
                 fn (): HtmlString => new HtmlString(app()->environment('staging') && config('gms.test_banner')
                     ? '<p class="test-banner" role="note">'.e(__('site.test_banner')).'</p>'
+                    : ''),
+            )
+            // ADR-0048: a demo session says so on every page, with the demo account's name.
+            ->renderHook(
+                PanelsRenderHook::BODY_START,
+                fn (): HtmlString => new HtmlString(($name = DemoMode::sessionName()) !== null
+                    ? '<p class="console-demo-banner" role="note">'.e(__('Demo sign-in as :name. Test data only: anyone with the sign-in page may use this account. Sign out to choose another role.', ['name' => $name])).'</p>'
                     : ''),
             )
             // Beside the sign-in card on a wide screen: a gate of Harar Jugol, the emblem and the office's name (issue #1137).

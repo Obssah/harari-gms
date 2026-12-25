@@ -3091,3 +3091,15 @@ Migration `2026_12_10_020500_create_second_admin.php` (ADR-0047; Q301):
 - All three functions are revoked from `PUBLIC` and granted to nobody: only a session that may take the owner role (the migrator's) calls them, through `php artisan gms:second-admin` (`App\Actions\Access\ApproveSecondAdmin`).
 
 `tests/Database/SecondAdminTest.php` covers it. `down()` drops the functions, the index, the column and the new check, and puts the old decision check back.
+
+## Demo staff on staging (issue #1163)
+Migration `2026_12_10_020600_create_demo_staff.php` (ADR-0048; Q301):
+- **`access.staff_users.demo_key`:** marks a demo account (NULL for every real one), unique, `^[a-z][a-z0-9-]{1,40}$`. The address is `<key>@demo.gms.invalid`.
+- **`access.guard_demo_staff()`** (trigger `staff_users_demo_guard`, before `staff_users_revoke_sessions`): only the owner sets or changes `demo_key`, and only the owner changes a demo account's `password_hash`, `app_authentication_secret_enc` or `mfa_confirmed_at` (`42501`). A demo account is never locked: `locked_at` stays NULL, while `failed_sign_ins` still counts.
+- **`access.no_demo_administrator()`** (trigger `role_assignments_no_demo_administrator`): refuses the role `administrator` for a demo account (`42501`).
+- **`access.create_demo_staff(key, name, roles jsonb, secret_enc)`:** makes, keeps (`kept`) or restores (`restored`) one demo account with its roles; `made` for a new one. Roles are checked against `access.role_catalogue`; an office scope names a directory office by code (`55000` when the office is missing, as without the directory seeder). Roles are granted by the disabled account `demo-setup@gms.invalid` (made on first use) and approved by the installation account (`55000` without it). Scopes are refreshed; audited as `access.demo_staff_created` (no address).
+- **`access.remove_demo_staff()`:** ends every demo account's roles, disables the accounts (which ends their sessions), refreshes the scopes and audits `access.demo_staff_removed`.
+- Both are revoked from `PUBLIC` and granted to nobody: only a session that may take the owner role (the migrator's) calls them, through `php artisan gms:demo-staff` (`App\Actions\Access\CreateDemoStaff`).
+- **`access.demo_staff_present()`**, for `gms_staff` and `gms_worker`: whether an active demo account exists, for the `demo_staff` health check.
+
+`tests/Staff/DemoStaffTest.php` covers it. `down()` drops the functions, the triggers, the index and the column.

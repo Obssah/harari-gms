@@ -20,7 +20,9 @@ final class RecordSignIn
     public function __construct(private readonly AuditWriter $audit) {}
 
     /**
-     * @param  'password'|'totp'|'recovery_code'  $factor
+     * "demo" is a demo account's one-click sign-in on staging, with no address (ADR-0048).
+     *
+     * @param  'password'|'totp'|'recovery_code'|'demo'  $factor
      */
     public function handle(StaffUser $user, string $factor, ?string $ip): int
     {

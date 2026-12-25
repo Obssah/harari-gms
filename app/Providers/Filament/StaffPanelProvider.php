@@ -41,6 +41,7 @@ use App\Http\Middleware\NoStore;
 use App\Http\Middleware\RestrictStaffNetwork;
 use App\Http\Middleware\SetStaffContext;
 use App\Models\StaffUser;
+use App\Support\Auth\DemoMode;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
@@ -98,6 +99,8 @@ final class StaffPanelProvider extends PanelProvider
             ->strictAuthorization()
             ->pages([StaffHome::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class, OfficeScorecardsPage::class, ScheduledReportsPage::class, DeskFilingPage::class, NotificationsPage::class, CallBacksPage::class])
             ->userMenuItems([
+                // A demo account's password and authenticator cannot be changed (ADR-0048).
+                'profile' => fn (Action $action): Action => $action->visible(fn (): bool => ! DemoMode::session()),
                 Action::make('my-sessions')
                     ->label(fn (): string => __('My sessions'))
                     ->icon('heroicon-o-computer-desktop')
