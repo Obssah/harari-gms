@@ -179,7 +179,8 @@ it('never lets a demo account be an administrator, however it is asked for', fun
 
     expect(fn () => DB::transaction(function (): void {
         DB::statement('SET LOCAL ROLE gms_owner');
-        DB::select("SELECT * FROM access.create_demo_staff('demo-admin', 'Demo Admin', '[{\"role\": \"administrator\", \"scope_kind\": \"region\"}]'::jsonb, 'x')");
+        // A stored secret has the P2 form (staff_users_mfa_secret_p2); this one is never read.
+        DB::select("SELECT * FROM access.create_demo_staff('demo-admin', 'Demo Admin', '[{\"role\": \"administrator\", \"scope_kind\": \"region\"}]'::jsonb, 'p2v1.synthetic')");
     }))->toThrow(QueryException::class, 'never an administrator');
 });
 
