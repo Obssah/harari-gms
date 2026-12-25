@@ -78,7 +78,7 @@ final class DemoMode
         /** @var list<string> $demo */
         $demo = StaffUser::query()->whereIn('id', $ids)->whereNotNull('demo_key')->pluck('id')->all();
 
-        return array_values(array_map('strval', $demo));
+        return array_map('strval', $demo);
     }
 
     /**

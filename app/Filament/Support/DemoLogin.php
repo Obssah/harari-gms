@@ -18,14 +18,16 @@ final class DemoLogin
     {
         $demo = app(DemoSignIn::class);
         $user = $demo->account($key);
+        $panel = Filament::getPanel('staff');
 
-        if ($user === null || ! $user->canAccessPanel(Filament::getPanel('staff'))) {
+        if ($user === null || $panel === null || ! $user->canAccessPanel($panel)) {
             return null;
         }
 
         Filament::auth()->login($user);
-        session()->regenerate();
-        $demo->started($user, session()->driver());
+        $session = session()->driver();
+        $session->regenerate();
+        $demo->started($user, $session);
 
         return $user;
     }

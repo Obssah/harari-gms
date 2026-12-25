@@ -94,13 +94,14 @@ final class Login extends BaseLogin
                 ->action(fn () => $this->demoSignIn($key));
         }
 
+        $fieldsets = [];
+        foreach ($groups as $group => $actions) {
+            $fieldsets[] = Fieldset::make($group)->schema([Actions::make($actions)])->columns(1);
+        }
+
         return Section::make(__('Demo sign-in'))
             ->description(__('Test site with test data only. Choose a role to look around as that staff member: no password and no code. Anyone with this page can use these accounts, and every demo sign-in is recorded.'))
-            ->schema(array_map(
-                fn (string $group, array $actions): Fieldset => Fieldset::make($group)->schema([Actions::make($actions)])->columns(1),
-                array_keys($groups),
-                array_values($groups),
-            ))
+            ->schema($fieldsets)
             ->extraAttributes(['class' => 'console-demo-sign-in'])
             ->visible(fn (): bool => $groups !== [] && blank($this->userUndertakingMultiFactorAuthentication));
     }
