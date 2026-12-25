@@ -259,7 +259,7 @@ it('names on each console home the roles that open each page, as the table has t
     }
 
     expect($wrong)->toBe([]);
-})->with([StaffHome::class, AdminHome::class]);
+})->with(['staff home' => [StaffHome::class], 'admin home' => [AdminHome::class]]);
 
 it('shows every page of both menus on a console home, so none is out of sight (issue #1159)', function () {
     $mapped = [];
