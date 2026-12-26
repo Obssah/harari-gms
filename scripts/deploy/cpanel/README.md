@@ -113,3 +113,5 @@ Added 2026-12-26. Step 8 above, the full deploy key, is not used on this account
 
 **To stop it:** unset `STAGING_CPANEL`, or remove the key's line from `authorized_keys`.
 
+
+**First run, 2026-12-26 (#1211):** the job released `40dc02e`, and the smoke test then found `/css/citizen.css` answering 404, so the job rolled back as designed. The script had set `umask 027`, which closed the release's folders and files to the web server, which reads static files as another user. The script now sets no umask, as in the hand-run deploy, and a test checks that.

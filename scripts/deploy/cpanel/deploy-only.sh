@@ -21,7 +21,9 @@
 # from GitHub, is built here with the account's own PHP and composer, and is
 # released by scripts/deploy/pre-release.sh and release.sh of that commit.
 set -euo pipefail
-umask 027
+# No umask of its own: the web server reads the release's static files
+# (css, js, images) as another user, so they keep the account's default
+# modes, as in the hand-run deploy (#1211).
 
 REPO="https://github.com/Obssah/harari-gms.git"
 STACK="$HOME/gms-stack"
