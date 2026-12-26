@@ -8,15 +8,35 @@
         @if ($schedules === [])
             <p class="text-sm">{{ __('You have not scheduled a report.') }}</p>
         @else
-            <ul class="space-y-3 text-sm">
-                @foreach ($schedules as $schedule)
-                    <li class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
-                        <p class="font-medium">{{ __(':scope, in :language, as :formats', ['scope' => $schedule['scope'], 'language' => $schedule['language'], 'formats' => $schedule['formats']]) }}</p>
-                        <p>{{ $schedule['recipients'] }}</p>
-                        <p>{{ $schedule['stopped'] === null ? __('Since :at', ['at' => $schedule['since']]) : __('Since :at; stopped :stopped', ['at' => $schedule['since'], 'stopped' => $schedule['stopped']]) }}</p>
-                    </li>
-                @endforeach
-            </ul>
+            <table class="w-full text-sm">
+                <thead>
+                    <tr>
+                        <th class="text-start" scope="col">{{ __('Report') }}</th>
+                        <th class="text-start" scope="col">{{ __('Schedule') }}</th>
+                        <th class="text-start" scope="col">{{ __('Language') }}</th>
+                        <th class="text-start" scope="col">{{ __('Format') }}</th>
+                        <th class="text-start" scope="col">{{ __('Sent to') }}</th>
+                        <th class="text-start" scope="col">{{ __('Last run') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($schedules as $schedule)
+                        <tr>
+                            <td>{{ __('Office scorecards: :scope', ['scope' => $schedule['scope']]) }}</td>
+                            <td>
+                                @if ($schedule['stopped'] === null)
+                                    {{ __('Early each month, for the month before') }}
+                                @endif
+                                <span class="console-report-since">{{ $schedule['stopped'] === null ? __('Since :at', ['at' => $schedule['since']]) : __('Since :at; stopped :stopped', ['at' => $schedule['since'], 'stopped' => $schedule['stopped']]) }}</span>
+                            </td>
+                            <td>{{ $schedule['language'] }}</td>
+                            <td>{{ $schedule['formats'] }}</td>
+                            <td>{{ $schedule['recipients'] }}</td>
+                            <td>{{ $this->lastRun($schedule['id']) ?? __('Not yet') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
         @endif
     </x-filament::section>
 

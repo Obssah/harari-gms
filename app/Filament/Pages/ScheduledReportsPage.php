@@ -121,6 +121,21 @@ final class ScheduledReportsPage extends Page implements HasTable
     }
 
     /**
+     * When the newest report of a schedule was made, as the page shows
+     * times; null before its first (the "Last run" column, issue #1219).
+     */
+    public function lastRun(string $scheduleId): ?string
+    {
+        $built = array_column(array_filter($this->reportRows(), fn (array $report): bool => $report['schedule_id'] === $scheduleId), 'built_at');
+        if ($built === []) {
+            return null;
+        }
+        usort($built, fn (string $a, string $b): int => CarbonImmutable::parse($b)->getTimestamp() <=> CarbonImmutable::parse($a)->getTimestamp());
+
+        return self::time($built[0]);
+    }
+
+    /**
      * The reports the person reads, newest month first, keyed by id.
      *
      * @return array<string, array<string, mixed>>

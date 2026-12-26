@@ -779,3 +779,12 @@ Console plan, package 7, sixth part. The prototype's C18 is one card per office 
 - the corrective actions done in the period of those done and still open, as a bar, with how many are overdue.
 - **No letter grades** (A/B/C): no rule for them has been agreed, and a grade would rank offices on figures that are often hidden.
 - Tested in `tests/Staff/OfficeScorecardsPageTest.php`.
+
+## 33. Reports as the prototype's C19 (issue #1219, 2026-12-26)
+
+Console plan, package 7, seventh part. The prototype's C19 lists the schedules as a table: report, schedule, languages, format and last run. "Your schedules" on Scheduled reports was a list of cards; it is now a table with the same facts and one more:
+
+- **Report** ("Office scorecards: the whole region" or the office), **Schedule** ("Early each month, for the month before", with since when, or since when and when it stopped), **Language**, **Format**, **Sent to** and **Last run**: when the newest report of the schedule was made (`ScheduledReportsPage::lastRun`), or "Not yet".
+- The reports table already had Language and Files; it stays as it is, with its download.
+- A schedule is still one language; the prototype's several languages a row would be several schedules.
+- Tested in `tests/Staff/ScheduledReportsPageTest.php`.

@@ -174,7 +174,7 @@ it('schedules a report, and says why when it cannot', function () {
     Livewire::test(ScheduledReportsPage::class)
         ->assertSee('You have not scheduled a report.')
         ->callAction('schedule_report', data: ['scope' => 'region', 'locale' => 'am', 'formats' => ['pdf', 'docx']])
-        ->assertHasNoActionErrors()->assertSee('The whole region, in Amharic, as DOCX (Word), PDF')->assertDontSee('You have not scheduled a report.');
+        ->assertHasNoActionErrors()->assertSeeInOrder(['Office scorecards: The whole region', 'Amharic', 'DOCX (Word), PDF'])->assertDontSee('You have not scheduled a report.');
     expect(srsNotices())->toBe(['Saved']);
     Livewire::test(ScheduledReportsPage::class)
         ->callAction('schedule_report', data: ['scope' => $this->officeA, 'locale' => 'har', 'formats' => ['docx']]);
@@ -195,7 +195,7 @@ it('schedules a report, and says why when it cannot', function () {
             $region['id'] => 'The whole region, in Amharic',
             $mine[$mine[0] === $region ? 1 : 0]['id'] => 'Synthetic Office Srs A, in Harari',
         ]);
-    $page->assertSee('Your schedules')->assertSee('The whole region, in Amharic, as DOCX (Word), PDF')
+    $page->assertSee('Your schedules')->assertSeeInOrder(['Office scorecards: The whole region', 'Amharic', 'DOCX (Word), PDF'])
         ->assertSee('Sent to you only')->assertSee('Since '.srsTime($region['created_at']))
         ->assertActionVisible('change_schedule')->assertActionVisible('add_recipient')->assertActionHidden('remove_recipient');
 
@@ -215,7 +215,7 @@ it('changes a schedule, keeps its distribution list, and stops it', function () 
 
     Livewire::test(ScheduledReportsPage::class)
         ->callAction('change_schedule', data: ['schedule' => $id, 'locale' => 'om', 'formats' => ['docx']])
-        ->assertSee('The whole region, in Afaan Oromoo, as DOCX (Word)');
+        ->assertSeeInOrder(['Office scorecards: The whole region', 'Afaan Oromoo', 'DOCX (Word)']);
     expect(srsNotices())->toBe(['Saved']);
     Livewire::test(ScheduledReportsPage::class)
         ->callAction('change_schedule', data: ['schedule' => $id, 'locale' => 'om', 'formats' => ['docx']]);
@@ -355,4 +355,22 @@ it('says so when a report cannot be opened any more', function () {
     expect(srsNotices())->toBe(['Not opened No report has that id.']);
     expect(fn () => srsCall($page->instance(), 'download', Action::make('download_report'), (string) $id, 'odt'))->toThrow(Halt::class);
     expect(srsNotices())->toBe(['Not opened A report file is a PDF or a DOCX.']);
+});
+
+it('lists the schedules as a table with their language, format and last run (screen C19, issue #1219)', function () {
+    $region = srsAsStaff(fn (): string => app(ScheduledReports::class)->schedule($this->viewer, null, 'en', ['pdf']));
+    expect(srsBuild())->toBe(1);
+    $later = srsAsStaff(fn (): string => app(ScheduledReports::class)->schedule($this->viewer, $this->officeA, 'om', ['docx']));
+
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->viewer);
+    $built = app(ScheduledReports::class)->reports($this->viewer)[0]['built_at'];
+
+    $page = Livewire::test(ScheduledReportsPage::class);
+    expect($page->instance()->lastRun($region))->toBe(srsTime($built))
+        ->and($page->instance()->lastRun($later))->toBeNull()
+        ->and($page->instance()->lastRun('another'))->toBeNull();
+    $page->assertSeeInOrder(['Report', 'Schedule', 'Language', 'Format', 'Sent to', 'Last run'])
+        ->assertSeeInOrder(['Office scorecards: The whole region', 'Early each month, for the month before', 'English', 'PDF', 'Sent to you only', srsTime($built)])
+        ->assertSeeInOrder(['Office scorecards: Synthetic Office Srs A', 'Afaan Oromoo', 'DOCX (Word)', 'Not yet']);
 });
