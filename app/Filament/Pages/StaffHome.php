@@ -218,6 +218,7 @@ class StaffHome extends Dashboard
                 MyWorkPage::class => MyWorkPage::ROLES,
                 QueuesPage::class => QueuesPage::ROLES,
                 SearchPage::class => QueuesPage::ROLES,
+                CaseWorkspacePage::class => QueuesPage::ROLES,
                 DeskFilingPage::class => DeskFilingPage::ROLES,
                 CallBacksPage::class => CallBacksPage::ROLES,
                 HelpRequestsPage::class => HelpRequestsPage::ROLES,

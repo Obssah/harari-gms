@@ -206,6 +206,18 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 @media (min-width: 64rem) and (forced-colors: active) {
   .console-gate-photo, .console-gate::after { display: none; }
 }
+/* ---- Case workspace (issue #1177): open a case by its number ----------- */
+.console-workspace-label { display: block; margin-bottom: .375rem; font-size: .875rem; font-weight: 600; color: var(--jg-ink); }
+.console-workspace-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.console-workspace-input { flex: 1 1 16rem; max-width: 24rem; }
+.console-workspace-help { margin-top: .5rem; font-size: .8125rem; color: var(--gray-500); }
+.console-workspace-error { color: var(--danger-600); font-weight: 600; }
+.console-workspace-recent { width: 100%; font-size: .875rem; }
+.console-workspace-case { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: var(--jg-teal-700); text-decoration: underline; text-underline-offset: 2px; }
+.dark .console-workspace-label { color: #EAF1EF; }
+.dark .console-workspace-case { color: #84CFCB; }
+.dark .console-workspace-error { color: #EB8A94; }
+
 @media print {
   .console-gate { display: none; }
   .fi-simple-layout { padding-inline-start: 0; }

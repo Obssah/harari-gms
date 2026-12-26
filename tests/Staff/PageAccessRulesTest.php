@@ -53,6 +53,7 @@ const PGA_TABLE = [
     'QueuesPage' => ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head', 'appellate_officer'],
     'SearchPage' => ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head', 'appellate_officer'],
     'CasePage' => ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head', 'appellate_officer'],
+    'CaseWorkspacePage' => ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head', 'appellate_officer'],
     'CorrectiveActionsPage' => ['case_officer', 'supervisor', 'office_head'],
     'HelpRequestsPage' => ['case_officer', 'supervisor', 'office_head'],
     'ConflictsPage' => ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head', 'appellate_officer'],

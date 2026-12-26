@@ -18,6 +18,7 @@ use App\Filament\Auth\EditProfile;
 use App\Filament\Auth\Login;
 use App\Filament\Pages\CallBacksPage;
 use App\Filament\Pages\CasePage;
+use App\Filament\Pages\CaseWorkspacePage;
 use App\Filament\Pages\ConflictsPage;
 use App\Filament\Pages\CorrectiveActionsPage;
 use App\Filament\Pages\DeskFilingPage;
@@ -75,7 +76,7 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 final class StaffPanelProvider extends PanelProvider
 {
     /** The staff console's pages. */
-    public const PAGES = [StaffHome::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class, OfficeScorecardsPage::class, ScheduledReportsPage::class, DeskFilingPage::class, NotificationsPage::class, CallBacksPage::class];
+    public const PAGES = [StaffHome::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CaseWorkspacePage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class, OfficeScorecardsPage::class, ScheduledReportsPage::class, DeskFilingPage::class, NotificationsPage::class, CallBacksPage::class];
 
     public function panel(Panel $panel): Panel
     {

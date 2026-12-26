@@ -579,3 +579,13 @@ Console plan, package 4, second part. The prototype's top bar (`consoleWrap` in 
 - Styles in `public/css/console.css`; on narrow screens the role, date and search box give way in that order, the bell stays.
 - Still to come in package 4: the "Case workspace" entry.
 - Tested in `tests/Staff/ConsoleFrameTest.php`.
+
+## 14. The "Case workspace" entry (issue #1177, 2026-12-26)
+
+Console plan, package 4, third part. STAFF_NAV has "Case workspace" (C05) under Work, after Search. The case page needs a case in its address, so it had no menu entry; it opened only from a case in Queues, Search or My work.
+
+- `CaseWorkspacePage` (`/case-workspace`), in the Work group after Search, for the roles the case page opens for (the access table in `PageAccessRulesTest` has it). It is on the staff home's "Everything in this console".
+- **Open a case by its number.** `FindCaseByReference` looks the number up in the person's RLS context, after trimming it and putting it in capitals; nothing longer than 40 characters is looked up. A case outside the person's reach, one they are excluded from and a number that does not exist all get the same answer, "No case with this number is open to you", so the page tells nothing about other cases. Words go to Search.
+- **Cases you opened lately.** `ListRecentCaseViews`: the person's own `case.viewed` events (each opening of C05 writes one, #394) of the last 30 days, one row per case, newest first, at most 10, read as `gms_staff`, so `audit.events`' policy and the cases' RLS drop a case the person can no longer see; a tombstoned case is left out too. `events_case_viewed_idx` serves it; no database change.
+- Tested in `tests/Staff/CaseWorkspacePageTest.php`.
+- With this, package 4's menu holds every STAFF_NAV entry. "Joiners / leavers" and "Escalation ladders" of ADMIN_NAV come with their pages (package 8).
