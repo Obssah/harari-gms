@@ -52,6 +52,31 @@
 
     <div class="console-case-body">
 
+    @php($triage = $this->triage())
+    @if ($triage !== null)
+        {{-- The triage panel (screen C06; issue #1185): each button opens its action's own dialog. --}}
+        <x-filament::section class="console-case-part console-case-triage" x-bind:class="{ 'console-case-hidden': tab !== 'overview' }" :heading="__('Triage')" :description="__('What triage decides, each with the button that changes it. Every button opens its dialog, where you confirm.')">
+            <dl class="console-case-triage-fields">
+                @foreach ($triage['fields'] as $field)
+                    <div class="console-case-triage-field">
+                        <dt>{{ $field['label'] }}</dt>
+                        <dd>{{ $field['value'] }}</dd>
+                        @if ($field['action'] !== null)
+                            <x-filament::button class="console-case-triage-change" size="xs" color="gray" outlined wire:click="mountAction('{{ $field['action']['name'] }}')">{{ $field['action']['label'] }}</x-filament::button>
+                        @endif
+                    </div>
+                @endforeach
+            </dl>
+            @if ($triage['decisions'] !== [])
+                <div class="console-case-triage-decisions">
+                    @foreach ($triage['decisions'] as $decision)
+                        <x-filament::button size="sm" :color="$decision['color']" :outlined="$decision['outlined']" :icon="$decision['icon']" wire:click="mountAction('{{ $decision['name'] }}', {{ \Illuminate\Support\Js::from($decision['arguments'] === [] ? new \stdClass : $decision['arguments']) }})">{{ $decision['label'] }}</x-filament::button>
+                    @endforeach
+                </div>
+            @endif
+        </x-filament::section>
+    @endif
+
     <x-filament::section class="console-case-part" x-bind:class="{ 'console-case-hidden': tab !== 'overview' }" :heading="__('Where the case is')">
         <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div><dt class="font-medium">{{ __('State') }}</dt><dd>{{ $case['state'] }}</dd></div>

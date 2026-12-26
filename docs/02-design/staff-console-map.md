@@ -628,3 +628,14 @@ The last part of the C05 header band (package 5). Nothing is removed.
 - **The incident date** the filer gave, under the office line: "Happened on Hidar 11, 2019 EC (20 Nov 2026)". A date with no time is read as that day in Addis Ababa.
 - **Both calendars in the header** (i18n.md §6.1: the staff site shows both): the receipt tile's filing time and each clock's due time now read "Tahsas 17, 2019 EC (26 Dec 2026), 08:14": the installation's leading calendar first (Ethiopian unless set otherwise) and the other in brackets, through `EthiopianCalendar::format`. The sections below the band keep their own date format for now; package 7 brings both calendars to the lists and dashboards.
 - Tested in `tests/Staff/CaseWorkspaceLayoutTest.php`.
+
+## 18. The triage panel (screen C06; issue #1185, 2026-12-26)
+
+The first screen of package 6. While a case is registered or in triage, and the person may make at least one triage decision on it, the Overview tab opens with a **Triage** panel, as in the prototype's C06. Nothing is removed: every action stays where it was, under More actions or among the main buttons.
+
+- **What triage decides**, as four tiles, each with its value now and the button that changes it: Category (or "Not chosen yet") with Set / Change the category (T3); Lead office (or "No lead office yet"), changed by routing below; Priority, Urgent or Normal, with Mark urgent / Remove the urgent flag; Sensitivity with Raise the sensitivity.
+- **The triage decisions** in one row: Start triage while the case is registered, or Route to an office in triage (solid, as the prototype's "Register & assign"); Redirect the citizen; Do not accept (red outline); and Not a real grievance (spam), which opens Do not accept with the reason "Abusive, or not a real grievance" chosen (Q310: no manual spam flag exists yet).
+- Every button opens its action's own dialog, so the confirmation, the reasons and the database's checks are the same; a button shows only when Filament shows that action to the person. A reason passed by a button is used only if it is one of the dialog's own reasons.
+- The panel has the gold outline of the "now" step in the state strip, so it reads as the thing to do first.
+- Not in this panel: the prototype's AI category suggestion and "rule R-12 matched" (no model runs; see the plan's "will not fake" table), and the citizen's words, which stay in "What the citizen wrote" below.
+- Tested in `tests/Staff/CaseTriagePanelTest.php`.

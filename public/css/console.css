@@ -265,6 +265,14 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-case-hash { font-size: .75rem; color: #5A6E6B; white-space: nowrap; }
 /* Part 4: the incident date under the office line (issue #1183). */
 .console-case-incident { margin-top: .125rem; font-size: .8125rem; color: #5A6E6B; }
+/* The triage panel (screen C06; issue #1185): four decisions as tiles, then the decision buttons. */
+.console-case-triage.fi-section:not(.fi-section-not-contained) { box-shadow: 0 0 0 1px var(--jg-gold-500), 0 10px 28px -18px rgb(140 100 20 / .35); }
+.console-case-triage-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin: 0; }
+.console-case-triage-field { display: flex; flex-direction: column; gap: .25rem; padding: .75rem .875rem; border: 1px solid #D9E3E1; border-radius: .75rem; background: rgb(255 255 255 / .6); }
+.console-case-triage-field dt { font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5A6E6B; }
+.console-case-triage-field dd { margin: 0; font-size: .9375rem; font-weight: 600; color: #12302E; }
+.console-case-triage-change { align-self: flex-start; margin-top: .25rem; }
+.console-case-triage-decisions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed #C9D6D4; }
 .console-case-ai.fi-section:not(.fi-section-not-contained) { background: linear-gradient(180deg, #F1ECFB, var(--jg-surface) 60%); box-shadow: 0 0 0 1px #B9A6E6, 0 10px 28px -18px rgb(76 49 140 / .35); }
 .console-case-ai.fi-section:not(.fi-section-not-contained) > .fi-section-header { background-color: transparent; }
 .console-case-ai .fi-section-header-heading { color: #4C318C; }
@@ -289,6 +297,10 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-custody { border-top-color: rgb(255 255 255 / .12); }
 .dark .console-case-custody summary { color: #84CFCB; }
 .dark .console-case-custody ol, .dark .console-case-hash, .dark .console-case-incident { color: #A9BBB9; }
+.dark .console-case-triage-field { border-color: rgb(255 255 255 / .12); background: rgb(255 255 255 / .03); }
+.dark .console-case-triage-field dt { color: #A9BBB9; }
+.dark .console-case-triage-field dd { color: #EAF1EF; }
+.dark .console-case-triage-decisions { border-top-color: rgb(255 255 255 / .12); }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }

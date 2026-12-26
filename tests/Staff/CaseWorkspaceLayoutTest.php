@@ -255,7 +255,7 @@ it('shows the seven tabs, and gives every section of the page a tab, or the side
     // Every section of the view, in its order, is in one tab or is the side panel.
     $view = (string) file_get_contents(resource_path('views/filament/pages/case.blade.php'));
     preg_match_all('/<x-filament::section\b([^>]*)>/', $view, $sections);
-    expect($sections[1])->toHaveCount(31);
+    expect($sections[1])->toHaveCount(32);
     $ai = 0;
     foreach ($sections[1] as $attributes) {
         if (str_contains($attributes, 'class="console-case-ai"')) {
@@ -264,7 +264,7 @@ it('shows the seven tabs, and gives every section of the page a tab, or the side
 
             continue;
         }
-        expect(preg_match("/class=\"console-case-part\" x-bind:class=\"\\{ 'console-case-hidden': tab !== '([a-z]+)' \\}\"( x-cloak)?/", $attributes, $m))->toBe(1, $attributes)
+        expect(preg_match("/class=\"console-case-part(?: [a-z-]+)?\" x-bind:class=\"\\{ 'console-case-hidden': tab !== '([a-z]+)' \\}\"( x-cloak)?/", $attributes, $m))->toBe(1, $attributes)
             ->and(CWL_TABS)->toContain($m[1])
             // Only the first tab shows before Alpine starts.
             ->and(($m[2] ?? '') === ' x-cloak')->toBe($m[1] !== 'overview');

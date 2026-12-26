@@ -1092,6 +1092,17 @@ final class CasePage extends Page
         return app(EthiopianCalendar::class)->format(CarbonImmutable::parse($value, EthiopianCalendar::timezone()), withTime: $withTime);
     }
 
+    /**
+     * A reason a button passed to its dialog, if it is one of the dialog's
+     * own reasons; otherwise none, and the person chooses.
+     *
+     * @param  array<string, string>  $reasons
+     */
+    private static function chosenReason(mixed $reason, array $reasons): ?string
+    {
+        return is_string($reason) && isset($reasons[$reason]) ? $reason : null;
+    }
+
     private static function stateColor(string $state): string
     {
         return match ($state) {
@@ -2402,6 +2413,66 @@ final class CasePage extends Page
     public function canWriteToCitizen(): bool
     {
         return $this->writesToCitizen();
+    }
+
+    /**
+     * The triage panel of the Overview tab (screen C06; issue #1185), while
+     * the case is registered or in triage and the person may triage it:
+     * the four things triage decides, each with its value now and the
+     * action that changes it, then the triage decisions. Every button
+     * opens its action's own dialog, so the confirmation and the checks
+     * are the same, and shows only when that action is open to the person.
+     * Null when there is no panel to show.
+     *
+     * @return ?array{fields: list<array{label: string, value: string, action: ?array{name: string, label: string}}>, decisions: list<array{name: string, label: string, icon: string, color: string, outlined: bool, arguments: array<string, string>}>}
+     */
+    public function triage(): ?array
+    {
+        $case = $this->overview();
+        if (! in_array($case['state_key'], ['registered', 'triage'], true)) {
+            return null;
+        }
+
+        $open = function (string $name): ?array {
+            $action = $this->getAction($name, isMounting: false);
+            if ($action === null || ! $action->isVisible()) {
+                return null;
+            }
+            $label = $action->getLabel();
+
+            return ['name' => $name, 'label' => is_string($label) ? $label : $name];
+        };
+
+        $fields = [
+            ['label' => self::words('Category'), 'value' => is_string($case['category']) ? $case['category'] : self::words('Not chosen yet'), 'action' => $open('category')],
+            ['label' => self::words('Lead office'), 'value' => is_string($case['lead_office']) ? $case['lead_office'] : self::words('No lead office yet'), 'action' => null],
+            ['label' => self::words('Priority'), 'value' => $case['urgent'] === true ? self::words('Urgent') : self::words('Normal'), 'action' => $open('urgent') ?? $open('not_urgent')],
+            ['label' => self::words('Sensitivity'), 'value' => (string) $case['sensitivity'], 'action' => $open('raise_sensitivity')],
+        ];
+
+        $decisions = [];
+        foreach ([
+            ['start_triage', 'heroicon-m-inbox-arrow-down', 'primary', false, []],
+            ['route_case', 'heroicon-m-arrow-right-circle', 'primary', false, []],
+            ['redirect', 'heroicon-m-arrow-uturn-right', 'gray', true, []],
+            ['not_accept', 'heroicon-m-no-symbol', 'danger', true, []],
+        ] as [$name, $icon, $color, $outlined, $arguments]) {
+            $button = $open($name);
+            if ($button !== null) {
+                $decisions[] = $button + ['icon' => $icon, 'color' => $color, 'outlined' => $outlined, 'arguments' => $arguments];
+            }
+        }
+        // Spam is a reason not to accept: the prototype's "Mark spam" opens Do not accept with it chosen (Q310).
+        if ($open('not_accept') !== null) {
+            $decisions[] = ['name' => 'not_accept', 'label' => self::words('Not a real grievance (spam)'), 'icon' => 'heroicon-m-shield-exclamation', 'color' => 'gray', 'outlined' => true, 'arguments' => ['reason' => 'abusive']];
+        }
+
+        $buttons = array_filter(array_column($fields, 'action'));
+        if ($buttons === [] && $decisions === []) {
+            return null;
+        }
+
+        return ['fields' => $fields, 'decisions' => $decisions];
     }
 
     /** Whether the case may be merged now by this person: a suspected duplicate then shows its Merge button (issue #1181). */
@@ -3783,6 +3854,8 @@ final class CasePage extends Page
                 ->icon('heroicon-o-no-symbol')
                 ->modalDescription(__('The case closes, and the citizen reads why. They may appeal.'))
                 ->visible(fn (): bool => isset($this->transitions()['close_early']))
+                // The triage panel's spam button opens it with that reason chosen (screen C06; issue #1185).
+                ->fillForm(fn (array $arguments): array => ['reason' => self::chosenReason($arguments['reason'] ?? null, self::notAcceptedReasons())])
                 ->schema([
                     Select::make('reason')->label(__('Why'))->options(self::notAcceptedReasons())->required(),
                     $this->closureExplanation()->label(__('What the citizen is told'))->required(),
