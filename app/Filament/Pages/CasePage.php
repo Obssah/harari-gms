@@ -145,6 +145,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View as SchemaView;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
@@ -1201,6 +1202,49 @@ final class CasePage extends Page
         }
 
         return $decisions === [] ? null : ['proposal' => $waiting, 'decisions' => $decisions];
+    }
+
+    /**
+     * The prototype's four conflict-of-interest reasons (screen C11).
+     *
+     * @return array<string, string>
+     */
+    private static function conflictPresets(): array
+    {
+        return [
+            'knows_party' => __('I know the complainant or a named person'),
+            'office_named' => __('I work in the office complained about'),
+            'relationship' => __('Family or financial relationship'),
+            'other' => __('Other'),
+        ];
+    }
+
+    /**
+     * The sentence a quick pick puts in the reason box ("Other" has none).
+     *
+     * @return array<string, string>
+     */
+    private static function conflictReasons(): array
+    {
+        return [
+            'knows_party' => __('I know the complainant or a person named in the case.'),
+            'office_named' => __('I work in the office the grievance is about.'),
+            'relationship' => __('I have a family or financial relationship with someone in the case.'),
+        ];
+    }
+
+    /**
+     * Fills the reason from a quick pick, unless the person has written
+     * words of their own there.
+     */
+    private static function fillConflictReason(Get $get, Set $set, mixed $pick): void
+    {
+        $reasons = self::conflictReasons();
+        $written = $get('reason');
+        $current = is_string($written) ? trim($written) : '';
+        if (is_string($pick) && isset($reasons[$pick]) && ($current === '' || in_array($current, $reasons, true))) {
+            $set('reason', $reasons[$pick]);
+        }
     }
 
     /**
@@ -3843,7 +3887,12 @@ final class CasePage extends Page
                 ->label(__('Declare a conflict of interest'))
                 ->icon('heroicon-o-hand-raised')
                 ->modalDescription(__('The case is hidden from you at once, and stays hidden until a supervisor clears your declaration. A supervisor reads your reason; the citizen never does.'))
+                ->modalSubmitActionLabel(__('Declare and step aside'))
                 ->schema([
+                    // The prototype's four reasons as quick picks (screen C11; issue #1194). A pick fills the reason, which stays the
+                    // person's to edit; it never overwrites words of their own, and the pick itself is not stored.
+                    Radio::make('preset')->label(__('What is the conflict?'))->options(self::conflictPresets())->live()->dehydrated(false)
+                        ->afterStateUpdated(fn (Get $get, Set $set, mixed $state) => self::fillConflictReason($get, $set, $state)),
                     Textarea::make('reason')->label(__('Why you have a conflict of interest'))->required()->maxLength(1000)->rows(3),
                 ])
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): bool => app(DeclareConflict::class)->handle(

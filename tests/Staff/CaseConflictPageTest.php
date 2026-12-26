@@ -165,3 +165,19 @@ it('lists every declaration, and offers only the open ones to clear', function (
 
     expect(array_column(ccfStored($this->case), 'cleared_by'))->toBe([$this->supervisor->id, $this->supervisor->id]);
 });
+
+it('fills the reason from a quick pick, and keeps words of the person\'s own (screen C11)', function () {
+    $this->actingAs($this->officer);
+
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->assertActionExists('declare_conflict', fn (Action $a): bool => $a->getModalSubmitActionLabel() === 'Declare and step aside')
+        ->mountAction('declare_conflict')
+        ->fillForm(['preset' => 'knows_party'])
+        ->assertActionDataSet(['reason' => 'I know the complainant or a person named in the case.'])
+        ->fillForm(['preset' => 'relationship'])
+        ->assertActionDataSet(['reason' => 'I have a family or financial relationship with someone in the case.'])
+        ->fillForm(['preset' => 'other'])
+        ->assertActionDataSet(['reason' => 'I have a family or financial relationship with someone in the case.'])
+        ->fillForm(['reason' => 'Synthetic: my own words.', 'preset' => 'office_named'])
+        ->assertActionDataSet(['reason' => 'Synthetic: my own words.']);
+});

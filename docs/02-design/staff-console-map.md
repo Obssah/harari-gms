@@ -679,3 +679,12 @@ The prototype's C10 puts the original decision beside the citizen's appeal and r
 - the **Claim**, **Uphold**, **Dismiss** and **Reassign** buttons the person may use, opening the existing dialogs (the decisions keep their step-up code).
 - The "Appeal" section below is unchanged. Who may do what is unchanged: the database still decides.
 - Tested in `tests/Staff/CaseAppealPageTest.php`.
+
+## 23. Quick reasons in the conflict-of-interest dialog (screen C11; issue #1194, 2026-12-26)
+
+The prototype's C11 dialog offers four reasons to pick. The "Declare a conflict of interest" dialog now has them as quick picks above the reason box: "I know the complainant or a named person", "I work in the office complained about", "Family or financial relationship", and "Other".
+
+- A pick fills the reason with a sentence the person can still edit. It never overwrites words the person wrote themselves; "Other" leaves the box as it is. The pick itself is not stored: the database keeps the reason text, as before (a reason code would need a new column, and Q187 is about who may choose a conflict reason on a transfer).
+- The submit button reads "Declare and step aside", as in the prototype.
+- Who may declare, what a declaration does and who reads it are unchanged.
+- Tested in `tests/Staff/CaseConflictPageTest.php`.
