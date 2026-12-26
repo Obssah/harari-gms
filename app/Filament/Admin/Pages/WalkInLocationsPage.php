@@ -52,6 +52,9 @@ final class WalkInLocationsPage extends Page implements HasTable
     /** The menu group, as in the Gate D prototype (issue #1155). */
     protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
+    // Its place in the menu: the order of AdminHome::groups() (issue #1172).
+    protected static ?int $navigationSort = 8;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-map-pin';
 
     /** @var ?list<array{id: string, label: string, woreda_id: ?string}> the active offices, read once per request */

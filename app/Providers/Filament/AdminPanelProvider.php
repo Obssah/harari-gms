@@ -36,6 +36,7 @@ use App\Filament\Admin\Pages\TranslationsPage;
 use App\Filament\Admin\Pages\WalkInLocationsPage;
 use App\Filament\Auth\Login;
 use App\Filament\Pages\StaffHome;
+use App\Filament\Support\ConsoleMenu;
 use App\Filament\Support\ConsoleTheme;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Http\Middleware\AuditDeniedStaffRequests;
@@ -70,6 +71,9 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  */
 final class AdminPanelProvider extends PanelProvider
 {
+    /** The admin console's pages. */
+    public const PAGES = [AdminHome::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, AccountRequestsPage::class, FactorResetsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, DeskDisplaysPage::class, CategoriesPage::class, QuestionnairesPage::class, TemplatesPage::class, RetentionPoliciesPage::class, AiGovernancePage::class, TranslationsPage::class, RootCausesPage::class, AuditLogPage::class, BreachRegisterPage::class, SubjectRequestsPage::class, LegalHoldsPage::class, DeletionCertificatesPage::class, OfficialsForFilersPage::class];
+
     public function panel(Panel $panel): Panel
     {
         // The Jugol look shared by both consoles: palette, Noto fonts, the site's mark, console.css.
@@ -90,7 +94,7 @@ final class AdminPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->strictAuthorization()
-            ->pages([AdminHome::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, AccountRequestsPage::class, FactorResetsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, DeskDisplaysPage::class, CategoriesPage::class, QuestionnairesPage::class, TemplatesPage::class, RetentionPoliciesPage::class, AiGovernancePage::class, TranslationsPage::class, RootCausesPage::class, AuditLogPage::class, BreachRegisterPage::class, SubjectRequestsPage::class, LegalHoldsPage::class, DeletionCertificatesPage::class, OfficialsForFilersPage::class])
+            ->pages(self::PAGES)
             // The switch back to the staff console (Gate D prototype; issue #1155).
             ->userMenuItems([
                 Action::make('staff-console')
@@ -100,6 +104,10 @@ final class AdminPanelProvider extends PanelProvider
             ])
             // The menu's groups in the order of the Gate D prototype's admin menu (issue #1155).
             ->navigationGroups(['Organisation', 'Case configuration', 'Content & channels', 'Platform', 'Assurance', 'Switch'])
+            // The whole menu, always: a page the person cannot open keeps its
+            // place with a lock that leads to the admin home's list of who opens
+            // what, never to the page (issue #1172).
+            ->navigationItems(ConsoleMenu::locked(self::PAGES, fn (): string => AdminHome::getUrl(panel: 'admin')))
             // The prototype's admin menu ends with the switch back to the
             // staff console (issue #1159).
             ->navigationItems([

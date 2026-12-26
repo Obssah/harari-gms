@@ -114,9 +114,10 @@ final class DeskFilingPage extends Page
         return $user instanceof StaffUser && app(CaseRoleAccess::class)->actsAs($user, self::ROLES);
     }
 
+    /** The menu's name for it, as in the Gate D prototype; the page keeps its title (issue #1172). */
     public static function getNavigationLabel(): string
     {
-        return __('File at the desk');
+        return __('Assisted filing');
     }
 
     public function getTitle(): string

@@ -51,6 +51,9 @@ final class OrgDirectoryPage extends Page implements HasTable
     /** The menu group, as in the Gate D prototype (issue #1155). */
     protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
+    // Its place in the menu: the order of AdminHome::groups() (issue #1172).
+    protected static ?int $navigationSort = 1;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-building-office-2';
 
     /** The office whose units are listed; null lists the offices. Only openOffice() sets it. */
@@ -64,9 +67,10 @@ final class OrgDirectoryPage extends Page implements HasTable
     /** @var ?list<array<string, mixed>> the tree, read once per request */
     private ?array $tree = null;
 
+    /** The menu's name for it, as in the Gate D prototype; the page keeps its title (issue #1172). */
     public static function getNavigationLabel(): string
     {
-        return __('Organisation directory');
+        return __('Org directory');
     }
 
     public function getTitle(): string

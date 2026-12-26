@@ -47,6 +47,9 @@ final class GeographyPage extends Page implements HasTable
     /** The menu group, as in the Gate D prototype (issue #1155). */
     protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
+    // Its place in the menu: the order of AdminHome::groups() (issue #1172).
+    protected static ?int $navigationSort = 2;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-map';
 
     /** The woreda whose kebeles are listed; null lists the woredas. Only openWoreda() sets it. */

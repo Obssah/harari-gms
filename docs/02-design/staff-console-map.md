@@ -555,3 +555,14 @@ T3 names the category with the lead office, but routing was built with the lead 
 - "Category changes" lists who set or changed it, and why, newest first.
 - No deadline moves: "Clock changes" says a change is waiting, and a supervisor confirms it (#198, #538).
 - The guided triage panel of C06 (Package 6 of the console plan) will offer the same action beside routing.
+
+## 12. The menu as designed (issue #1172, 2026-12-26)
+
+Console plan, package 4, first part. STAFF_NAV and ADMIN_NAV in `design/prototype/js/ui.js` show every entry to everyone; the built menu hid each page the person could not open (Filament registers a page's entry only when `canAccess()` passes), so a person with one role saw two or three entries.
+
+- **Whole menu, always.** `App\Filament\Support\ConsoleMenu` adds to each panel a locked twin of every page that has a menu group: the same group, place and name, a lock icon, and the words "(not open to you)" for a screen reader. It shows only while the page's own `canAccess()` is false, so exactly one of the two entries is ever shown. It leads to the home page's "Everything in this console" (`#console-home-map-title`), which names the roles that open the page; it never leads to the page, and the page still answers 403. The staff menu's "Audit log" and "Data protection" get locked twins the same way. Pages with no group (the homes, Notifications) open for everyone. `public/css/console.css` greys a locked entry.
+- **Count on Queues.** `QueuesPage::getNavigationBadge()`: the cases in the person's first queue tab (§4 order), read through `ListQueue` in their RLS context, none when it is empty; the tooltip names the tab. It is read once per page load and not cached, so it is never out of date.
+- **Names as designed.** Menu entries only; each page keeps its title: "Assisted filing" (File at the desk), "Reports" (Scheduled reports), "Root causes" (Corrective actions); admin "Org directory" (Organisation directory), "Users & roles" (Staff accounts), "Form builder" (Questionnaires), "Templates" (Message templates), "Retention" (Retention policies). The homes' "Everything in this console" uses the same names.
+- **Admin menu order.** Each admin page's `$navigationSort` is its place in `AdminHome::groups()`, so the menu and the admin home list the pages in the same order.
+- **Still to come in package 4:** the top bar (search box, Ethiopian date, "2FA on", the bell with the unread count, name and role) and the "Case workspace" entry. "Joiners / leavers" and "Escalation ladders" come with their pages (package 8).
+- Tested in `tests/Staff/ConsoleMenuTest.php`: every page in its group, open or locked by its own rule; locked entries lead to the home's list and never to the page; the admin order; the names; the Queues count.

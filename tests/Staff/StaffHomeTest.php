@@ -181,8 +181,8 @@ it('shows the whole staff menu on the home, a link for each page the person may 
     $this->actingAs($this->officer);
 
     Livewire::test(StaffHome::class)
-        ->assertSeeInOrder(['Everything in this console', 'Work', 'My work', 'Queues', 'Search', 'File at the desk', 'for Intake clerk',
-            'Oversight', 'Executive dashboard', 'for President&#039;s Office viewer, Office head', 'Corrective actions',
+        ->assertSeeInOrder(['Everything in this console', 'Work', 'My work', 'Queues', 'Search', 'Assisted filing', 'for Intake clerk',
+            'Oversight', 'Executive dashboard', 'for President&#039;s Office viewer, Office head', 'Root causes',
             'Assurance', 'Audit log', 'for Auditor, Data protection officer'], false)
         ->assertSeeHtml('href="'.MyWorkPage::getUrl(panel: 'staff').'"')
         ->assertDontSeeHtml('href="'.DeskFilingPage::getUrl(panel: 'staff').'"')

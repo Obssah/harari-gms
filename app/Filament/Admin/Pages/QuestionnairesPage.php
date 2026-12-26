@@ -58,11 +58,15 @@ final class QuestionnairesPage extends Page implements HasTable
     /** The menu group, as in the Gate D prototype (issue #1155). */
     protected static string|UnitEnum|null $navigationGroup = 'Case configuration';
 
+    // Its place in the menu: the order of AdminHome::groups() (issue #1172).
+    protected static ?int $navigationSort = 2;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
+    /** The menu's name for it, as in the Gate D prototype; the page keeps its title (issue #1172). */
     public static function getNavigationLabel(): string
     {
-        return __('Questionnaires');
+        return __('Form builder');
     }
 
     public function getTitle(): string

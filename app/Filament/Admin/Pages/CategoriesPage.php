@@ -53,6 +53,9 @@ final class CategoriesPage extends Page implements HasTable
     /** The menu group, as in the Gate D prototype (issue #1155). */
     protected static string|UnitEnum|null $navigationGroup = 'Case configuration';
 
+    // Its place in the menu: the order of AdminHome::groups() (issue #1172).
+    protected static ?int $navigationSort = 1;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     /** @var ?list<array{id: string, key: string, parent_id: ?string, depth: int, name: string, routing_office_id: ?string, routing_office_name: ?string, default_sensitivity: string, sort_order: int, active: bool, questionnaire_id: ?string, translations: array<string, string>}> read once per request */

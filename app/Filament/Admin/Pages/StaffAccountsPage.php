@@ -60,6 +60,9 @@ final class StaffAccountsPage extends Page implements HasTable
     /** The menu group, as in the Gate D prototype (issue #1155). */
     protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
+    // Its place in the menu: the order of AdminHome::groups() (issue #1172).
+    protected static ?int $navigationSort = 3;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-users';
 
     /**
@@ -71,9 +74,10 @@ final class StaffAccountsPage extends Page implements HasTable
      */
     private ?array $directory = null;
 
+    /** The menu's name for it, as in the Gate D prototype; the page keeps its title (issue #1172). */
     public static function getNavigationLabel(): string
     {
-        return __('Staff accounts');
+        return __('Users & roles');
     }
 
     public function getTitle(): string

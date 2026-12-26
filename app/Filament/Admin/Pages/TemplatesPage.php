@@ -47,6 +47,9 @@ final class TemplatesPage extends Page implements HasTable
     /** The menu group, as in the Gate D prototype (issue #1155). */
     protected static string|UnitEnum|null $navigationGroup = 'Content & channels';
 
+    // Its place in the menu: the order of AdminHome::groups() (issue #1172).
+    protected static ?int $navigationSort = 1;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
 
     /** @var ?array{save: list<string>, approve: list<string>} read once per request */
@@ -59,9 +62,10 @@ final class TemplatesPage extends Page implements HasTable
         return $user instanceof StaffUser && app(AdminPanelAccess::class)->hasAny($user, ['content_owner', 'translator', 'language_reviewer']);
     }
 
+    /** The menu's name for it, as in the Gate D prototype; the page keeps its title (issue #1172). */
     public static function getNavigationLabel(): string
     {
-        return __('Message templates');
+        return __('Templates');
     }
 
     public function getTitle(): string

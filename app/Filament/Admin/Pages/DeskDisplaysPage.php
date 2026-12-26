@@ -56,6 +56,9 @@ final class DeskDisplaysPage extends Page implements HasTable
     /** The menu group, as in the Gate D prototype (issue #1155). */
     protected static string|UnitEnum|null $navigationGroup = 'Organisation';
 
+    // Its place in the menu: the order of AdminHome::groups() (issue #1172).
+    protected static ?int $navigationSort = 9;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-device-tablet';
 
     /** @var ?array<string, array{label: string, active: bool}> the walk-in locations by id, read once per request */

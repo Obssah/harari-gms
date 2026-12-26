@@ -77,9 +77,10 @@ final class ScheduledReportsPage extends Page implements HasTable
         return $user instanceof StaffUser && app(CaseRoleAccess::class)->actsAs($user, self::ROLES);
     }
 
+    /** The menu's name for it, as in the Gate D prototype; the page keeps its title (issue #1172). */
     public static function getNavigationLabel(): string
     {
-        return __('Scheduled reports');
+        return __('Reports');
     }
 
     public function getTitle(): string

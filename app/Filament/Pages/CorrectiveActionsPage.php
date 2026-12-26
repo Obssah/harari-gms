@@ -72,9 +72,10 @@ final class CorrectiveActionsPage extends Page implements HasTable
         return $user instanceof StaffUser && app(CaseRoleAccess::class)->actsAs($user, self::ROLES);
     }
 
+    /** The menu's name for it, as in the Gate D prototype; the page keeps its title (issue #1172). */
     public static function getNavigationLabel(): string
     {
-        return __('Corrective actions');
+        return __('Root causes');
     }
 
     public function getTitle(): string

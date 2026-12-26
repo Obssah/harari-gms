@@ -87,6 +87,9 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label { color: var(--jg-teal-900); font-weight: 700; }
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon { color: var(--jg-teal-700); }
 .fi-sidebar-group-label { font-size: .6875rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--gray-500); }
+/* A page the person cannot open keeps its place with a lock (issue #1172); it leads to the home page's list. */
+.fi-sidebar-item-btn[href$="#console-home-map-title"] > .fi-sidebar-item-label { color: var(--gray-500); }
+.fi-sidebar-item-btn[href$="#console-home-map-title"] > .fi-sidebar-item-icon { color: var(--gray-400); }
 
 /* ---- Page: a soft sand light behind the heading ----------------------- */
 
@@ -304,6 +307,8 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .fi-sidebar { background-color: #102024; }
 .dark .fi-sidebar-item-btn:hover { background-color: rgb(255 255 255 / .05); }
 .dark .fi-sidebar-item-label { color: #A9BBB9; }
+.dark .fi-sidebar-item-btn[href$="#console-home-map-title"] > .fi-sidebar-item-label { color: #6F8582; }
+.dark .fi-sidebar-item-btn[href$="#console-home-map-title"] > .fi-sidebar-item-icon { color: #5A6E6B; }
 .dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background-color: rgb(77 184 181 / .14); box-shadow: inset 3px 0 0 #4DB8B5; }
 .dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label { color: #B5E2DE; }
 .dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon { color: #4DB8B5; }

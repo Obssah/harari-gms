@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Cases\ListQueue;
 use App\Domain\Cases\CaseQueue;
+use App\Domain\Cases\QueueNotAllowed;
 use App\Models\StaffUser;
 use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
@@ -66,6 +67,54 @@ final class QueuesPage extends Page implements HasTable
     public function getTitle(): string
     {
         return __('Queues');
+    }
+
+    /**
+     * The count on the menu entry, as in the Gate D prototype (issue #1172):
+     * the cases in the person's first queue tab, read in their RLS context
+     * like the tab itself. None when that tab is empty. Filament asks only
+     * when the page opens for the person (Page::registerNavigationItems).
+     */
+    public static function getNavigationBadge(): ?string
+    {
+        $user = Filament::auth()->user();
+        $queue = self::firstQueue();
+        if (! $user instanceof StaffUser || $queue === null) {
+            return null;
+        }
+
+        try {
+            $count = count(app(ListQueue::class)->handle($user, $queue));
+        } catch (QueueNotAllowed) {
+            return null;
+        }
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        $queue = self::firstQueue();
+
+        return $queue === null ? null : __('Cases in the :queue tab', ['queue' => MyWorkPage::queues()[$queue->value]]);
+    }
+
+    /** The first queue tab the person's roles open, in the order of §4. */
+    private static function firstQueue(): ?CaseQueue
+    {
+        $user = Filament::auth()->user();
+        if (! $user instanceof StaffUser) {
+            return null;
+        }
+
+        $access = app(CaseRoleAccess::class);
+        foreach (CaseQueue::cases() as $queue) {
+            if ($access->actsAs($user, $queue->roles())) {
+                return $queue;
+            }
+        }
+
+        return null;
     }
 
     /**

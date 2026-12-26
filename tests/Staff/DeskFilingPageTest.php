@@ -121,7 +121,7 @@ it('is for intake clerks only', function () {
 
     expect(DeskFilingPage::canAccess())->toBeFalse()
         ->and([$who($this->clerk), $who($this->regionClerk), $who($this->officer)])->toBe([true, true, false])
-        ->and(DeskFilingPage::getNavigationLabel())->toBe('File at the desk');
+        ->and(DeskFilingPage::getNavigationLabel())->toBe('Assisted filing');
 
     StaffSession::start(session()->driver());
     $this->actingAs($this->clerk)->get('/desk')->assertOk()

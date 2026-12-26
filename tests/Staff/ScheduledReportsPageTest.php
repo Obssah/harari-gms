@@ -115,7 +115,7 @@ it('is for the President\'s Office viewer and an office head only', function () 
 
     expect(ScheduledReportsPage::canAccess())->toBeFalse()
         ->and([$who($this->viewer), $who($this->headA), $who($this->officer)])->toBe([true, true, false])
-        ->and(ScheduledReportsPage::getNavigationLabel())->toBe('Scheduled reports');
+        ->and(ScheduledReportsPage::getNavigationLabel())->toBe('Reports');
 
     StaffSession::start(session()->driver());
     $this->actingAs($this->viewer)->get('/reports')->assertOk()
