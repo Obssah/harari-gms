@@ -4,6 +4,8 @@ use App\Actions\Sla\WorkingDaysLeft;
 use App\Filament\Pages\CasePage;
 use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use App\Support\Auth\StaffSession;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
@@ -267,3 +269,69 @@ it('counts working days as the SLA calendar does: Monday to Friday, without the 
         ->and($left->handle($this->officer, CarbonImmutable::now()->subDays(20)->toIso8601String()))->toBeLessThan(0)
         ->and($left->handle($this->officer, CarbonImmutable::now()->addDays(20)->toIso8601String()))->toBeGreaterThan(0);
 });
+
+it('puts the case\'s state changes and the prototype\'s main buttons first, and every other action under More actions, none twice', function () {
+    $this->actingAs($this->officer);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case])->instance();
+    $header = (fn (): array => $this->getHeaderActions())->call($page);
+
+    $more = array_pop($header);
+    expect($more)->toBeInstanceOf(ActionGroup::class)
+        ->and($more->getLabel())->toBe('More actions')
+        ->and(array_map(fn (Action $action): ?string => $action->getName(), $header))->toBe([
+            ...array_keys(CasePage::simpleTransitions()),
+            'propose_resolution', 'transfer_case', 'escalate', 'merge_case', 'link_case', 'request_information', 'declare_conflict',
+        ])
+        // The prototype's one solid main button; the other main buttons stay outlined.
+        ->and($header[4]->isOutlined())->toBeFalse()
+        ->and($header[8]->isOutlined())->toBeTrue();
+
+    $parts = $more->getActions();
+    $grouped = [];
+    foreach ($parts as $part) {
+        expect($part)->toBeInstanceOf(ActionGroup::class);
+        foreach ($part->getActions() as $action) {
+            $grouped[] = $action->getName();
+        }
+    }
+    $all = [...array_map(fn (Action $action): ?string => $action->getName(), $header), ...$grouped];
+
+    // Seven parts by kind, and no part for actions named in none.
+    expect($parts)->toHaveCount(7)
+        ->and(count($all))->toBe(count(array_unique($all)))
+        ->and(count($all))->toBeGreaterThan(60)
+        ->and($grouped)->toContain('post_message', 'note', 'put_on_hold', 'approve_resolution', 'add_party', 'category', 'add_task');
+});
+
+it('still finds an action under More actions by its name, and runs it', function () {
+    $this->actingAs($this->officer);
+
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->assertActionVisible('note')
+        ->callAction('note', data: ['body' => 'Synthetic: a note from More actions.', 'language' => 'en'])
+        ->assertHasNoActionErrors()
+        ->assertSee('Synthetic: a note from More actions.');
+});
+
+it('marks the public thread and the internal notes, each with its button where the person may write', function () {
+    $html = cwlHtml($this->officer, $this->case);
+
+    expect($html)->toContain('PUBLIC: the citizen reads every message here.')
+        ->toContain('INTERNAL: never shown to the citizen.')
+        ->toContain('wire:click="mountAction(\'post_message\')"')
+        ->toContain('wire:click="mountAction(\'note\')"')
+        // Each banner sits in its own section: the public one before the notes' heading.
+        ->and(strpos($html, 'PUBLIC: the citizen reads every message here.'))->toBeLessThan(strpos($html, 'INTERNAL: never shown to the citizen.'));
+
+    // An appellate officer reads the thread but does not write in it.
+    DB::statement('RESET ROLE');
+    $appellate = cwlStaff('appellate.cwl@gms.invalid', 'appellate_officer', $this->office);
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($appellate);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+    expect($page->instance()->canWriteToCitizen())->toBeFalse();
+    $page->assertActionHidden('post_message')
+        ->assertDontSeeHtml('wire:click="mountAction(\'post_message\')"')
+        ->assertSee('PUBLIC: the citizen reads every message here.');
+});
+

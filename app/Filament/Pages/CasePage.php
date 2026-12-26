@@ -127,6 +127,7 @@ use App\Support\Letters\LetterPdf;
 use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
@@ -311,6 +312,20 @@ final class CasePage extends Page
 
     /** The audit events shown at first and added by each "Show older". */
     private const AUDIT_PAGE = 50;
+
+    /** The prototype's main buttons (C05 caseHead), in its order: propose, transfer or escalate, merge or link, ask the citizen, declare a conflict. */
+    private const MAIN_ACTIONS = ['propose_resolution', 'transfer_case', 'escalate', 'merge_case', 'link_case', 'request_information', 'declare_conflict'];
+
+    /** The parts of "More actions", by kind, in order (issue #1179). */
+    private const MORE_ACTIONS = [
+        'triage' => ['category', 'urgent', 'not_urgent', 'route_case', 'redirect', 'not_accept', 'hand_over_case', 'split_case', 'reopen_case'],
+        'messages' => ['post_message', 'mark_read', 'note', 'request_translation', 'open_evidence', 'add_evidence', 'decide_suggestion'],
+        'tasks' => ['add_task', 'complete_task', 'cancel_task', 'ask_office_help', 'withdraw_help_request'],
+        'time' => ['put_on_hold', 'renew_hold', 'request_hold', 'approve_hold', 'decline_hold', 'request_no_response', 'approve_no_response', 'decline_no_response', 'close_no_response', 'send_interim_reply', 'approve_extension', 'confirm_clock_change'],
+        'decision' => ['approve_resolution', 'return_proposal', 'tag_root_cause', 'link_corrective_action', 'download_letter', 'reissue_letter', 'claim_appeal', 'uphold_appeal', 'dismiss_appeal', 'reassign_appeal'],
+        'related' => ['unlink_case', 'mark_duplicate', 'clear_duplicate'],
+        'people' => ['show_filer', 'request_unseal', 'record_consent', 'clear_conflict', 'raise_sensitivity', 'lower_sensitivity', 'add_party', 'remove_party'],
+    ];
 
     /** @var ?array<string, mixed> read once per request */
     private ?array $overview = null;
@@ -2348,6 +2363,12 @@ final class CasePage extends Page
     }
 
     /** Whether the person writes to the citizen: a case officer, a supervisor or the queue handler. */
+    /** Whether the person may write to the citizen: the Public messages tab then shows its button (issue #1179). */
+    public function canWriteToCitizen(): bool
+    {
+        return $this->writesToCitizen();
+    }
+
     private function writesToCitizen(): bool
     {
         return $this->actsAs(['case_officer', 'supervisor', 'independent_queue_handler']);
@@ -3068,6 +3089,7 @@ final class CasePage extends Page
         ];
     }
 
+    /** @return array<int, Action|ActionGroup> */
     protected function getHeaderActions(): array
     {
         $simple = [];
@@ -3084,7 +3106,7 @@ final class CasePage extends Page
                 ) !== ''));
         }
 
-        return self::quieter(count($simple), [
+        return self::arranged(count($simple), self::quieter(count($simple), [
             ...$simple,
             Action::make('request_information')
                 ->label(__('Ask the citizen'))
@@ -3965,7 +3987,68 @@ final class CasePage extends Page
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): int => app(EscalateManually::class)->handle(
                     $this->user(), $this->case, self::reason($data), StaffAddress::current(),
                 ))),
-        ]);
+        ]));
+    }
+
+    /**
+     * The header as the prototype draws it (screen C05 caseHead; issue
+     * #1179): the case's simple state changes, then its main buttons
+     * (MAIN_ACTIONS), then "More actions" with every other action, in parts
+     * by kind (MORE_ACTIONS). An action named in no part goes into a last
+     * part, so none is ever left out. Who sees an action, and what it does,
+     * is unchanged; Filament finds a grouped action by its name as before.
+     *
+     * @param  array<int, Action>  $actions
+     * @return array<int, Action|ActionGroup>
+     */
+    private static function arranged(int $simple, array $actions): array
+    {
+        $main = array_slice($actions, 0, $simple);
+        $rest = [];
+        foreach (array_slice($actions, $simple) as $action) {
+            $rest[(string) $action->getName()] = $action;
+        }
+        foreach (self::MAIN_ACTIONS as $name) {
+            if (isset($rest[$name])) {
+                $main[] = $rest[$name];
+                unset($rest[$name]);
+            }
+        }
+        // The prototype's first main button is its one solid button.
+        foreach ($main as $action) {
+            if ($action->getName() === 'propose_resolution') {
+                $action->outlined(false);
+            }
+        }
+
+        $parts = [];
+        foreach (self::MORE_ACTIONS as $names) {
+            $part = [];
+            foreach ($names as $name) {
+                if (isset($rest[$name])) {
+                    $part[] = $rest[$name];
+                    unset($rest[$name]);
+                }
+            }
+            if ($part !== []) {
+                $parts[] = ActionGroup::make($part)->dropdown(false);
+            }
+        }
+        if ($rest !== []) {
+            $parts[] = ActionGroup::make(array_values($rest))->dropdown(false);
+        }
+
+        return [
+            ...$main,
+            ActionGroup::make($parts)
+                ->label(__('More actions'))
+                ->icon('heroicon-m-ellipsis-horizontal')
+                ->button()
+                ->outlined()
+                ->color('gray')
+                ->dropdownPlacement('bottom-end')
+                ->dropdownMaxHeight('32rem'),
+        ];
     }
 
     /**

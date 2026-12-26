@@ -280,6 +280,7 @@
     </x-filament::section>
 
     <x-filament::section class="console-case-part" x-show="tab === 'messages'" x-cloak :heading="__('Public messages')" :description="__('The citizen reads these. Oldest first.')">
+        <p class="console-case-banner console-case-banner-public"><x-filament::icon icon="heroicon-m-eye" class="console-case-banner-icon" /> {{ __('PUBLIC: the citizen reads every message here.') }}</p>
         @php($messages = $this->publicMessages())
         @if ($messages === [])
             <p class="text-sm">{{ __('No message yet.') }}</p>
@@ -298,6 +299,11 @@
                     </li>
                 @endforeach
             </ol>
+        @endif
+        @if ($this->canWriteToCitizen())
+            <div class="console-case-composer">
+                <x-filament::button size="sm" icon="heroicon-m-chat-bubble-left-right" wire:click="mountAction('post_message')">{{ __('Write to the citizen') }}</x-filament::button>
+            </div>
         @endif
     </x-filament::section>
 
@@ -399,6 +405,7 @@
     </x-filament::section>
 
     <x-filament::section class="console-case-part" x-show="tab === 'notes'" x-cloak :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
+        <p class="console-case-banner console-case-banner-internal"><x-filament::icon icon="heroicon-m-lock-closed" class="console-case-banner-icon" /> {{ __('INTERNAL: never shown to the citizen.') }}</p>
         @php($notes = $this->notes())
         @if ($notes === [])
             <p class="text-sm">{{ __('No internal note yet.') }}</p>
@@ -416,6 +423,9 @@
                 @endforeach
             </ol>
         @endif
+        <div class="console-case-composer">
+            <x-filament::button size="sm" color="gray" icon="heroicon-m-pencil-square" wire:click="mountAction('note')">{{ __('Add an internal note') }}</x-filament::button>
+        </div>
     </x-filament::section>
 
     <x-filament::section class="console-case-part" x-show="tab === 'related'" x-cloak :heading="__('Related cases')">

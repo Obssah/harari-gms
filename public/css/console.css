@@ -250,6 +250,11 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-case-tab[aria-pressed="true"] { color: var(--jg-teal-700); border-bottom-color: var(--jg-teal-700); }
 .console-case-tab:focus-visible { outline: 2px solid var(--jg-gold-500); outline-offset: -2px; border-radius: 6px; }
 .console-case-body > * { margin-bottom: 2rem; }
+.console-case-banner { display: flex; align-items: center; gap: .5rem; margin: 0 0 1rem; padding: .5rem .75rem; border-radius: 10px; font-size: .8125rem; font-weight: 700; letter-spacing: .02em; }
+.console-case-banner-icon { width: 1rem; height: 1rem; flex: none; }
+.console-case-banner-public { border: 1px solid #7CC6EE; background: #DCEEF9; color: #0C334B; }
+.console-case-banner-internal { border: 1px solid #E8C770; border-inline-start-width: 5px; background: #FFF6DA; color: #5A3D00; }
+.console-case-composer { display: flex; justify-content: flex-end; margin-top: 1rem; }
 .console-case-ai.fi-section:not(.fi-section-not-contained) { background: linear-gradient(180deg, #F1ECFB, var(--jg-surface) 60%); box-shadow: 0 0 0 1px #B9A6E6, 0 10px 28px -18px rgb(76 49 140 / .35); }
 .console-case-ai.fi-section:not(.fi-section-not-contained) > .fi-section-header { background-color: transparent; }
 .console-case-ai .fi-section-header-heading { color: #4C318C; }
@@ -269,6 +274,8 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-tab[aria-pressed="true"] { color: #84CFCB; border-bottom-color: #4DB8B5; }
 .dark .console-case-ai.fi-section:not(.fi-section-not-contained) { background: linear-gradient(180deg, rgb(139 108 214 / .16), var(--jg-surface) 60%); box-shadow: 0 0 0 1px rgb(185 166 230 / .35); }
 .dark .console-case-ai .fi-section-header-heading { color: #D4C8F2; }
+.dark .console-case-banner-public { border-color: #1F73A8; background: #0C334B; color: #DCEEF9; }
+.dark .console-case-banner-internal { border-color: rgb(232 199 112 / .45); background: rgb(242 185 59 / .1); color: #F6DC9A; }
 @media print {
   .console-case-tabs { display: none; }
   .console-case-body { display: block; }
