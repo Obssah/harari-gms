@@ -109,6 +109,12 @@ final class ConsoleTheme
                     ? '<p class="console-demo-banner" role="note">'.e(__('Demo sign-in as :name. Test data only: anyone with the sign-in page may use this account. Sign out to choose another role.', ['name' => $name])).'</p>'
                     : ''),
             )
+            // The top bar of the Gate D prototype: search box, date, 2FA, bell with the unread count, name and role
+            // (issue #1175). Filament's global search, which this hook comes before, stays off (TM-5.2).
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
+                fn (): View|HtmlString => ConsoleTopbar::render(),
+            )
             // Beside the sign-in card on a wide screen: a gate of Harar Jugol, the emblem and the office's name (issue #1137).
             ->renderHook(
                 PanelsRenderHook::SIMPLE_LAYOUT_START,

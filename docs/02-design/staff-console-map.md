@@ -566,3 +566,16 @@ Console plan, package 4, first part. STAFF_NAV and ADMIN_NAV in `design/prototyp
 - **Admin menu order.** Each admin page's `$navigationSort` is its place in `AdminHome::groups()`, so the menu and the admin home list the pages in the same order.
 - **Still to come in package 4:** the top bar (search box, Ethiopian date, "2FA on", the bell with the unread count, name and role) and the "Case workspace" entry. "Joiners / leavers" and "Escalation ladders" come with their pages (package 8).
 - Tested in `tests/Staff/ConsoleMenuTest.php`: every page in its group, open or locked by its own rule; locked entries lead to the home's list and never to the page; the admin order; the names; the Queues count.
+
+## 13. The top bar as designed (issue #1175, 2026-12-26)
+
+Console plan, package 4, second part. The prototype's top bar (`consoleWrap` in `design/prototype/js/ui.js`) holds a search box, a sign-in security chip, the date, a bell with a count and "name · role". `App\Filament\Support\ConsoleTopbar` draws it in both consoles through the render hook before Filament's global search, which stays off (TM-5.2; `PanelFeaturesOffTest` still finds no global search field).
+
+- **Search box** "Search case number or words…", for those Search (C04) opens for; an administrator without a case role gets none. The words reach the Search page inside the browser: the box puts them in `sessionStorage` and opens the page, which takes them out and runs the search. They are never in an address, so neither the edge log of the staff host (threat model §9) nor the browser's history keeps them, and the field has no name, so without script nothing is sent at all.
+- **Today's date** in the Ethiopian calendar (`ConsoleHome::today()`).
+- **"2FA on"**: every staff sign-in asks for an authenticator code (ADR-0023). Not the prototype's "MFA · passkey": passkey sign-in is not built.
+- **Bell** with the number of unread items and system alerts, leading to Notifications; the same number on the Notifications menu entry. This settles Q178 (below): `CountUnreadStaffNotices` reads two counts, no rows, in the person's RLS context, and remembers the number for a minute per person; "Mark all as seen" forgets it and refreshes the bar and the menu at once. The count matches the notification centre's (at most 100 items, as the centre lists). Past 99 the bell shows "99+".
+- **Name · role** beside the avatar: the person's name and their first role in force with its office, language or reach ("Case officer, Regional Water Bureau"), "and n more" when there are others, all of them in the tooltip (`ListOwnRoles`).
+- Styles in `public/css/console.css`; on narrow screens the role, date and search box give way in that order, the bell stays.
+- Still to come in package 4: the "Case workspace" entry.
+- Tested in `tests/Staff/ConsoleFrameTest.php`.

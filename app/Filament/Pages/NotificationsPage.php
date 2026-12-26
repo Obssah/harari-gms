@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Actions\Messaging\CountUnreadStaffNotices;
 use App\Actions\Messaging\ListStaffNotices;
 use App\Actions\Messaging\ListSystemAlerts;
 use App\Actions\Messaging\MarkStaffNoticesSeen;
@@ -12,6 +13,7 @@ use App\Domain\Intake\ContactAddress;
 use App\Domain\Messaging\StaffNoticeKind;
 use App\Domain\Messaging\SystemAlertKind;
 use App\Filament\Support\ConsoleChange;
+use App\Filament\Support\ConsoleTopbar;
 use App\Filament\Support\StaffAddress;
 use App\Models\StaffUser;
 use App\Support\Auth\DemoMode;
@@ -70,6 +72,20 @@ final class NotificationsPage extends Page
     public function getTitle(): string
     {
         return __('Notifications');
+    }
+
+    /**
+     * The unread count on the menu entry, as on the bell (issue #1175;
+     * Q178): remembered for a minute, none when nothing is unread.
+     */
+    public static function getNavigationBadge(): ?string
+    {
+        $user = Filament::auth()->user();
+        if (! $user instanceof StaffUser) {
+            return null;
+        }
+
+        return ConsoleTopbar::badge(app(CountUnreadStaffNotices::class)->handle($user));
     }
 
     /**
@@ -183,6 +199,9 @@ final class NotificationsPage extends Page
                 ->action(function (): void {
                     app(MarkStaffNoticesSeen::class)->handle($this->user());
                     $this->centre = null;
+                    // The bell and the menu count go to none at once (issue #1175).
+                    $this->dispatch('refresh-topbar');
+                    $this->dispatch('refresh-sidebar');
                     Notification::make()->success()->title(__('Marked as seen'))->send();
                 }),
             // Not for a demo account (ADR-0048): a stranger could send alerts to anyone's number or mailbox.
