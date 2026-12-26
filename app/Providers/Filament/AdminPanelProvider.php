@@ -11,6 +11,7 @@ use App\Filament\Admin\Pages\AuditLogPage;
 use App\Filament\Admin\Pages\BreachRegisterPage;
 use App\Filament\Admin\Pages\CategoriesPage;
 use App\Filament\Admin\Pages\ChannelSettingsPage;
+use App\Filament\Admin\Pages\DataProtectionPage;
 use App\Filament\Admin\Pages\DeletionCertificatesPage;
 use App\Filament\Admin\Pages\DeskDisplaysPage;
 use App\Filament\Admin\Pages\FactorResetsPage;
@@ -72,7 +73,7 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 final class AdminPanelProvider extends PanelProvider
 {
     /** The admin console's pages. */
-    public const PAGES = [AdminHome::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, AccountRequestsPage::class, FactorResetsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, DeskDisplaysPage::class, CategoriesPage::class, QuestionnairesPage::class, TemplatesPage::class, RetentionPoliciesPage::class, AiGovernancePage::class, TranslationsPage::class, RootCausesPage::class, AuditLogPage::class, BreachRegisterPage::class, SubjectRequestsPage::class, LegalHoldsPage::class, DeletionCertificatesPage::class, OfficialsForFilersPage::class];
+    public const PAGES = [AdminHome::class, HotlineNumbers::class, ChannelSettingsPage::class, FeatureFlagsPage::class, AiSwitchesPage::class, AuditIntegrity::class, SystemHealth::class, HolidayCalendarPage::class, ShutdownsPage::class, SlaPoliciesPage::class, RoleRequestsPage::class, StaffAccountsPage::class, AccountRequestsPage::class, FactorResetsPage::class, ReferralDirectoryPage::class, GeographyPage::class, OrgDirectoryPage::class, WalkInLocationsPage::class, DeskDisplaysPage::class, CategoriesPage::class, QuestionnairesPage::class, TemplatesPage::class, RetentionPoliciesPage::class, AiGovernancePage::class, TranslationsPage::class, RootCausesPage::class, AuditLogPage::class, DataProtectionPage::class, BreachRegisterPage::class, SubjectRequestsPage::class, LegalHoldsPage::class, DeletionCertificatesPage::class, OfficialsForFilersPage::class];
 
     public function panel(Panel $panel): Panel
     {

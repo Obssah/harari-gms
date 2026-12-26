@@ -94,6 +94,7 @@ const PGA_TABLE = [
     'SubjectRequestsPage' => ['dpo', 'auditor'],
     'LegalHoldsPage' => ['dpo', 'auditor'],
     'DeletionCertificatesPage' => ['dpo', 'auditor'],
+    'DataProtectionPage' => ['dpo', 'auditor'],
     'OfficialsForFilersPage' => ['administrator'],
 ];
 

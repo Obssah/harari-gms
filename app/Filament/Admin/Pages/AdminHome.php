@@ -239,7 +239,7 @@ class AdminHome extends Dashboard
                 AuditIntegrity::class => $reviewers, SystemHealth::class => $admin,
             ],
             __('Assurance') => [
-                AuditLogPage::class => $reviewers, BreachRegisterPage::class => $reviewers, SubjectRequestsPage::class => $reviewers,
+                AuditLogPage::class => $reviewers, DataProtectionPage::class => $reviewers, BreachRegisterPage::class => $reviewers, SubjectRequestsPage::class => $reviewers,
                 LegalHoldsPage::class => $reviewers, DeletionCertificatesPage::class => $reviewers,
             ],
         ];

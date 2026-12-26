@@ -798,3 +798,14 @@ Console plan, package 7, eighth part. The prototype's C20 has a badge by the tit
 - **Hash** column: each event's own chain hash, short as the case's audit trail shows it (its first and last four hex digits, `AuditLogPage::shortHash`), the whole hash on hover. The prototype names the column "Prev hash"; the event's own hash is the one a reader matches with the case trail and the integrity checks. Read with `ListEventHashes` in the person's RLS context, so only the events they may read.
 - The filters, the 50 a page, older and newest, and the export with a step-up stay as they are.
 - Tested in `tests/Staff/AuditLogPageTest.php`.
+
+## 35. Data protection as the prototype's C21 (issue #1222, 2026-12-26)
+
+Console plan, package 7, ninth and last part. The prototype's C21 is one Data protection screen for the DPO, with tabs and a "Last deletion run" card. The four registers were four pages in the admin console's Assurance group; they stay, and a **Data protection** page (`DataProtectionPage`, `/admin/data-protection`) brings them together, for the same people (the auditor and the DPO), second in Assurance as in the prototype's menu:
+
+- **Four tabs**, each with its count as a badge and a line under it: Data-subject requests (open; red when one is late), Legal holds (in force), Deletion certificates (all; red when one no longer matches its hash), Breach register (open; red when the ECA notice is overdue). The tab shown is a locked property that only `chooseTab` changes, to one of the four.
+- Each tab lists its register's rows as the register's own page shows them (`rows()` of that page, so the words and order are the same), read only, with the late, changed or overdue rows in red, and a link to the page that has the actions (record, extend, close, place, lift, download, notify).
+- **Last deletion run**, from the certificates the retention run writes (`DataProtectionPage::lastDeletion`): when it last reduced a case to a tombstone, how many cases it did that day in Addis Ababa, whether their certificates still match, and the legal holds in force now, with a link to Deletion certificates.
+- Not shown: the prototype's "212 cases past retention · 3 on legal hold". The run keeps no record of the cases it considered or left for a hold, so the card says only what the certificates and the holds show.
+- The page writes nothing and has no action of its own.
+- Tested in `tests/Staff/DataProtectionPageTest.php`; the menu order in `tests/Staff/ConsoleMenuTest.php`, who opens it in `tests/Staff/PageAccessRulesTest.php`.
