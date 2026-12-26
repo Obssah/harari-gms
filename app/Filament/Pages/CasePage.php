@@ -338,8 +338,8 @@ final class CasePage extends Page
     /** @var ?list<array{id: string, kind: string, status: string, locale: ?string, issued_at: ?string, verify_code: ?string, content_sha256: ?string, content: ?array<string, mixed>, reissue_of: ?string, reissue_reason: ?string, requested_by: ?string, current: bool, asked_again: bool}> the case's letters (C15); read once per request and again after a change */
     private ?array $letters = null;
 
-    /** Who asks for an unseal (staff-console-map.md C12: "case officer or supervisor"). */
-    private const UNSEAL_REQUESTERS = ['case_officer', 'supervisor'];
+    /** Who asks for an unseal (staff-console-map.md C12: "case officer or supervisor"; the independent queue is both for its cases), as identity.request_unseal checks (issue #1169). */
+    private const UNSEAL_REQUESTERS = ['case_officer', 'supervisor', 'independent_queue_handler'];
 
     /** The roles that mark a suspected duplicate, as in cases.mark_duplicate_suspected (Q80). */
     private const DUPLICATE_MARKERS = ['triage_officer', 'case_officer', 'independent_queue_handler', 'supervisor', 'office_head', 'grievance_office_head'];

@@ -74,6 +74,14 @@ function uspCase(): string
     )->caseId;
 }
 
+/** Asks for an unseal with the step-up the case page takes first (issue #1169). */
+function uspAsk(StaffUser $user, string $caseId, string $reasonCode, string $reason, string $legalBasis): string
+{
+    test()->stepUp($user->id, UnsealRole::STEP_UP_ACTION, $caseId);
+
+    return app(Unseal::class)->request($user, $caseId, $reasonCode, $reason, $legalBasis);
+}
+
 /** $sql as the superuser. */
 function uspAsOwner(Closure $call): mixed
 {
@@ -133,14 +141,14 @@ it('refuses the page over HTTP to an auditor', function () {
 it('labels the reasons, and shows an unknown code as itself', function () {
     expect(array_keys(UnsealPage::reasons()))->toBe(['court_order', 'threat_to_life', 'investigation_needs_identity', 'other']);
 
-    $request = app(Unseal::class)->request($this->officer, $this->case, 'police_letter', USP_REASON, USP_BASIS);
+    $request = uspAsk($this->officer, $this->case, 'police_letter', USP_REASON, USP_BASIS);
     $this->actingAs($this->officer);
     Livewire::test(UnsealPage::class)->assertSeeInOrder(['police_letter', USP_REASON]);
     expect($request)->not->toBe('');
 });
 
 it('takes a request through both approvals to one view of the identity by the person who asked', function () {
-    $request = app(Unseal::class)->request($this->officer, $this->case, 'court_order', USP_REASON, USP_BASIS);
+    $request = uspAsk($this->officer, $this->case, 'court_order', USP_REASON, USP_BASIS);
     $asked = uspTime('SELECT created_at FROM identity.unseal_requests WHERE id = ?', $request);
 
     $this->actingAs($this->officer);
@@ -215,7 +223,7 @@ it('takes a request through both approvals to one view of the identity by the pe
 });
 
 it('ends a request on one rejection, and shows an approval that ran out unused', function () {
-    $request = app(Unseal::class)->request($this->officer, $this->case, 'threat_to_life', USP_REASON, USP_BASIS);
+    $request = uspAsk($this->officer, $this->case, 'threat_to_life', USP_REASON, USP_BASIS);
 
     $this->actingAs($this->dpo);
     Livewire::test(UnsealPage::class)
@@ -230,7 +238,7 @@ it('ends a request on one rejection, and shows an approval that ran out unused',
 
     // Both are made in the test's one transaction; the first is moved back so the order is plain.
     uspAsOwner(fn () => DB::update("UPDATE identity.unseal_requests SET created_at = now() - interval '1 day' WHERE id = ?", [$request]));
-    $second = app(Unseal::class)->request($this->officer, $this->case, 'other', USP_REASON, USP_BASIS);
+    $second = uspAsk($this->officer, $this->case, 'other', USP_REASON, USP_BASIS);
     $this->stepUp($this->supervisor->id, UnsealRole::STEP_UP_ACTION, $this->case);
     app(Unseal::class)->decide($this->supervisor, $second, UnsealRole::Supervisor, true);
     $this->stepUp($this->dpo->id, UnsealRole::STEP_UP_ACTION, $this->case);
@@ -245,7 +253,7 @@ it('ends a request on one rejection, and shows an approval that ran out unused',
 });
 
 it('hides the requests on cases the person cannot see', function () {
-    app(Unseal::class)->request($this->officer, $this->case, 'court_order', USP_REASON, USP_BASIS);
+    uspAsk($this->officer, $this->case, 'court_order', USP_REASON, USP_BASIS);
     $office = uspAsOwner(fn () => (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-USP', 'Synthetic Office Usp') RETURNING id"));
     $elsewhere = uspAsOwner(function () use ($office): StaffUser {
         $user = new StaffUser(['name' => 'Staff elsewhere.usp', 'email' => 'elsewhere.usp@gms.invalid']);
@@ -267,7 +275,7 @@ it('hides the requests on cases the person cannot see', function () {
 });
 
 it('never offers a decision to the person who asked, nor a second one to the person who decided', function () {
-    $request = app(Unseal::class)->request($this->supervisor, $this->case, 'court_order', USP_REASON, USP_BASIS);
+    $request = uspAsk($this->supervisor, $this->case, 'court_order', USP_REASON, USP_BASIS);
 
     $this->actingAs($this->supervisor);
     Livewire::test(UnsealPage::class)
@@ -297,7 +305,7 @@ it('keeps the revealed identity out of the session, the log, notifications, queu
     Mail::fake();
     Queue::fake();
 
-    $request = app(Unseal::class)->request($this->officer, $this->case, 'court_order', USP_REASON, USP_BASIS);
+    $request = uspAsk($this->officer, $this->case, 'court_order', USP_REASON, USP_BASIS);
     $this->actingAs($this->supervisor);
     Livewire::test(UnsealPage::class)
         ->callTableAction('decide_supervisor', $request, ['decision' => 'approve', 'step_up_code' => uspCode($this->supervisor)])

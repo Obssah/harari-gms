@@ -704,6 +704,42 @@ it('lets the independent queue act on senior-official cases only', function () {
         ->and(smAct($handler, $this->case, 'accept_case', 'independent_queue_handler'))->toBe('error:42501');
 });
 
+it('lets the independent queue start triage, route and close early its own cases (issue #1169)', function () {
+    $handler = $this->staff('Queue Triage Sm');
+    smAssign($handler, 'independent_queue_handler', 'independent_queue');
+    DB::insert('INSERT INTO access.staff_scopes (staff_user_id, office_id) VALUES (?, NULL)', [$handler]);
+    $senior = $this->case('GMS-2019-000507', null, 'senior_official');
+    $closing = $this->case('GMS-2019-000508', null, 'senior_official');
+
+    // A triage officer cannot see a senior-official case, so nobody could triage it before.
+    expect(smAct($this->triage, $senior, 'start_triage', 'triage_officer'))->toBe('error:P0002')
+        ->and(smAct($handler, $this->case, 'start_triage', 'independent_queue_handler'))->toBe('error:42501')
+        ->and(smAct($handler, $senior, 'start_triage', 'independent_queue_handler'))->toBe('T2')
+        ->and(smAct($handler, $senior, 'route_case', 'independent_queue_handler', ['office' => SM_OFFICE_A]))->toBe('T3')
+        ->and(smAct($handler, $senior, 'accept_case', 'independent_queue_handler'))->toBe('T5')
+        ->and(smAct($handler, $closing, 'close_early', 'independent_queue_handler', ['reason' => 'out_of_scope', 'closure' => 'redirected']))->toBe('T4')
+        ->and(smCase($senior)->state)->toBe('investigation')
+        ->and(smCase($senior)->lead_office_id)->toBe(SM_OFFICE_A)
+        ->and(smCase($closing)->closure_reason)->toBe('redirected');
+});
+
+it('lets only the Grievance Office supervisor transfer at the cap (SLA §4 rule 3, issue #1169)', function () {
+    $officeSupervisor = $this->staff('Office Supervisor Sm');
+    DB::insert(
+        "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by) VALUES (?, 'supervisor', 'office', ?, ?, ?)",
+        [$officeSupervisor, SM_OFFICE_C, $this->granter, $this->approver],
+    );
+    DB::insert('INSERT INTO access.staff_scopes (staff_user_id, office_id) VALUES (?, ?)', [$officeSupervisor, SM_OFFICE_C]);
+    smToInvestigation($this->case);
+
+    expect(smAct($this->officer, $this->case, 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_B]))->toBe('T6')
+        ->and(smAct($this->officer, $this->case, 'transfer_case', 'case_officer', ['reason' => 'wrong_office', 'office' => SM_OFFICE_C]))->toBe('T6')
+        // the supervisor of the lead office is not the Grievance Office supervisor
+        ->and(smAct($officeSupervisor, $this->case, 'transfer_case', 'supervisor', ['reason' => 'fixed_lead', 'office' => SM_OFFICE_A]))->toBe('error:42501')
+        ->and(smAct($this->supervisor, $this->case, 'transfer_case', 'supervisor', ['reason' => 'fixed_lead', 'office' => SM_OFFICE_A]))->toBe('T6')
+        ->and(smCase($this->case)->lead_office_id)->toBe(SM_OFFICE_A);
+});
+
 it('shows resolution proposals only on cases the person can see', function () {
     smToInvestigation($this->case);
     smAct($this->officer, $this->case, 'propose_resolution', 'case_officer', ['reason' => 'remedied']);

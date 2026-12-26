@@ -48,6 +48,14 @@ function vuStepUp(StaffUser $user, string $caseId): void
     StaffContext::run($user->id, fn () => DB::select("SELECT access.record_step_up('identity.unseal', ?::uuid)", [$caseId]));
 }
 
+/** Asks for an unseal with the step-up the console takes first (issue #1169). */
+function vuAsk(StaffUser $user, string $caseId, string $reasonCode, string $reason, string $legalBasis, ?string $sourceIp = null): string
+{
+    vuStepUp($user, $caseId);
+
+    return app(Unseal::class)->request($user, $caseId, $reasonCode, $reason, $legalBasis, $sourceIp);
+}
+
 /** The SQLSTATE of what $sql raises as the superuser, in its own savepoint; '' if nothing. */
 function vuState(string $sql, array $bindings = []): string
 {
@@ -142,7 +150,7 @@ it('normalises an Ethiopian mobile number', function (string $given) {
 })->with(['0911223344', '+251 911 223 344', '251911223344', '911-22-33-44']);
 
 it('unseals once, to the requester, after a supervisor and the DPO approve with step-up', function () {
-    $request = $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer to testify.', 'Synthetic order 12/2019', '10.20.0.9');
+    $request = vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer to testify.', 'Synthetic order 12/2019', '10.20.0.9');
 
     expect(fn () => $this->unseal->decide($this->supervisor, $request, UnsealRole::Supervisor, true))->toThrow(StepUpRequired::class)
         ->and(fn () => $this->unseal->read($this->officer, $request))->toThrow(UnsealNotAllowed::class);
@@ -163,7 +171,7 @@ it('unseals once, to the requester, after a supervisor and the DPO approve with 
         ->and(array_map(fn (object $e): string => "{$e->action} {$e->actor_role} {$e->ip}", DB::select(
             "SELECT action, actor_role, host(source_ip) AS ip FROM audit.events WHERE action LIKE 'identity.%' ORDER BY id",
         )))->toBe([
-            'identity.unseal_requested  10.20.0.9',
+            'identity.unseal_requested case_officer 10.20.0.9',
             'identity.unseal_decided supervisor ',
             'identity.unseal_decided dpo ',
             'identity.unsealed  10.20.0.9',
@@ -173,7 +181,7 @@ it('unseals once, to the requester, after a supervisor and the DPO approve with 
 it('keeps the requester and any one person from deciding alone', function () {
     $both = vuStaff('Both Vu', ['supervisor', 'dpo']);
     $selfApprover = vuStaff('Self Vu', ['supervisor']);
-    $request = $this->unseal->request($selfApprover, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+    $request = vuAsk($selfApprover, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
 
     vuStepUp($selfApprover, $this->case);
     expect(fn () => $this->unseal->decide($selfApprover, $request, UnsealRole::Supervisor, true))->toThrow(UnsealRefused::class);
@@ -189,9 +197,9 @@ it('keeps the requester and any one person from deciding alone', function () {
 });
 
 it('ends a request on a rejection, and allows a new one', function () {
-    $request = $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+    $request = vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
 
-    expect(fn () => $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a second request.', 'Synthetic order'))
+    expect(fn () => vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a second request.', 'Synthetic order'))
         ->toThrow(UnsealNotAllowed::class);
 
     vuStepUp($this->dpo, $this->case);
@@ -200,11 +208,11 @@ it('ends a request on a rejection, and allows a new one', function () {
     vuStepUp($this->supervisor, $this->case);
     expect(fn () => $this->unseal->decide($this->supervisor, $request, UnsealRole::Supervisor, true))->toThrow(UnsealNotAllowed::class)
         ->and(fn () => $this->unseal->read($this->officer, $request))->toThrow(UnsealNotAllowed::class)
-        ->and($this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a new request.', 'Synthetic order'))->toBeString();
+        ->and(vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a new request.', 'Synthetic order'))->toBeString();
 });
 
 it('expires an approval after 24 hours', function () {
-    $request = $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+    $request = vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
     vuStepUp($this->supervisor, $this->case);
     $this->unseal->decide($this->supervisor, $request, UnsealRole::Supervisor, true);
     vuStepUp($this->dpo, $this->case);
@@ -215,18 +223,18 @@ it('expires an approval after 24 hours', function () {
 });
 
 it('allows a new request once an approval ran out unused, and not while it is open (#546)', function () {
-    $request = $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+    $request = vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
     vuStepUp($this->supervisor, $this->case);
     $this->unseal->decide($this->supervisor, $request, UnsealRole::Supervisor, true);
     vuStepUp($this->dpo, $this->case);
     $this->unseal->decide($this->dpo, $request, UnsealRole::Dpo, true);
 
     DB::update("UPDATE identity.unseal_requests SET approved_at = now() - interval '23 hours' WHERE id = ?", [$request]);
-    expect(fn () => $this->unseal->request($this->supervisor, $this->case, 'other', 'Synthetic: a second request.', 'Synthetic order'))->toThrow(UnsealNotAllowed::class)
+    expect(fn () => vuAsk($this->supervisor, $this->case, 'other', 'Synthetic: a second request.', 'Synthetic order'))->toThrow(UnsealNotAllowed::class)
         ->and(DB::scalar('SELECT status FROM identity.unseal_requests WHERE id = ?', [$request]))->toBe('approved');
 
     DB::update("UPDATE identity.unseal_requests SET approved_at = now() - interval '25 hours' WHERE id = ?", [$request]);
-    $second = $this->unseal->request($this->supervisor, $this->case, 'other', 'Synthetic: a second request.', 'Synthetic order');
+    $second = vuAsk($this->supervisor, $this->case, 'other', 'Synthetic: a second request.', 'Synthetic order');
 
     expect(DB::scalar('SELECT status FROM identity.unseal_requests WHERE id = ?', [$request]))->toBe('expired')
         ->and(DB::scalar('SELECT approved_at IS NOT NULL FROM identity.unseal_requests WHERE id = ?', [$request]))->toBeTrue()
@@ -238,7 +246,7 @@ it('marks only the asked-about case\'s approval expired (#546)', function () {
     $other = app(RegisterCase::class)->handle(vuSubmission(), '492107', new ConfidentialIdentity(name: 'Synthetic Other Filer'))->caseId;
     $approved = [];
     foreach ([$this->case, $other] as $case) {
-        $request = $this->unseal->request($this->officer, $case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+        $request = vuAsk($this->officer, $case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
         vuStepUp($this->supervisor, $case);
         $this->unseal->decide($this->supervisor, $request, UnsealRole::Supervisor, true);
         vuStepUp($this->dpo, $case);
@@ -247,14 +255,14 @@ it('marks only the asked-about case\'s approval expired (#546)', function () {
     }
     DB::update("UPDATE identity.unseal_requests SET approved_at = now() - interval '25 hours'");
 
-    $this->unseal->request($this->officer, $this->case, 'other', 'Synthetic: a second request.', 'Synthetic order');
+    vuAsk($this->officer, $this->case, 'other', 'Synthetic: a second request.', 'Synthetic order');
 
     expect(DB::scalar('SELECT status FROM identity.unseal_requests WHERE id = ?', [$approved[0]]))->toBe('expired')
         ->and(DB::scalar('SELECT status FROM identity.unseal_requests WHERE id = ?', [$approved[1]]))->toBe('approved');
 });
 
 it('refuses the read to a requester excluded from the case since the request', function () {
-    $request = $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+    $request = vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
     vuStepUp($this->supervisor, $this->case);
     $this->unseal->decide($this->supervisor, $request, UnsealRole::Supervisor, true);
     vuStepUp($this->dpo, $this->case);
@@ -266,7 +274,7 @@ it('refuses the read to a requester excluded from the case since the request', f
 });
 
 it('checks the approvals again at read time, whatever the status says', function () {
-    $request = $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+    $request = vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
     DB::update("UPDATE identity.unseal_requests SET status = 'approved', approved_at = now() WHERE id = ?", [$request]);
 
     expect(fn () => $this->unseal->read($this->officer, $request))->toThrow(UnsealRefused::class);
@@ -276,11 +284,11 @@ it('unseals only confidential filers, on cases the person can see', function () 
     $anonymous = app(RegisterCase::class)->handle(vuSubmission(), '492107');
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $this->officer->id]);
 
-    expect(fn () => $this->unseal->request($this->supervisor, $anonymous->caseId, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order'))
+    expect(fn () => vuAsk($this->supervisor, $anonymous->caseId, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order'))
         ->toThrow(UnsealNotAllowed::class)
-        ->and(fn () => $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order'))
+        ->and(fn () => vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order'))
         ->toThrow(UnsealNotFound::class)
-        ->and(fn () => $this->unseal->request($this->supervisor, $this->case, 'court_order', 'short', 'Synthetic order'))
+        ->and(fn () => vuAsk($this->supervisor, $this->case, 'court_order', 'short', 'Synthetic order'))
         ->toThrow(InvalidArgumentException::class);
 });
 
@@ -293,7 +301,7 @@ it('keeps the vault closed to every role', function (string $role) {
 })->with(['gms_citizen', 'gms_staff', 'gms_worker', 'gms_report']);
 
 it('lets staff who can see the case read its unseal requests, and nobody else call the functions', function () {
-    $request = $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+    $request = vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
 
     expect($this->asRole('gms_staff', $this->supervisor->id, fn () => DB::scalar('SELECT count(*) FROM identity.unseal_requests')))->toBe(1)
         ->and($this->isDenied(fn () => $this->asRole('gms_citizen', null, fn () => DB::select('SELECT * FROM identity.unseal_read(?::uuid, NULL)', [$request]))))->toBeTrue()
@@ -301,4 +309,24 @@ it('lets staff who can see the case read its unseal requests, and nobody else ca
 
     DB::insert("INSERT INTO cases.case_exclusions (case_id, staff_id, source) VALUES (?, ?, 'manual')", [$this->case, $this->supervisor->id]);
     expect($this->asRole('gms_staff', $this->supervisor->id, fn () => DB::scalar('SELECT count(*) FROM identity.unseal_requests')))->toBe(0);
+});
+
+it('lets only a case officer, a supervisor or the independent queue ask, and spends the step-up (issue #1169)', function () {
+    $appellate = vuStaff('Appellate Vu', ['appellate_officer']);
+
+    expect(fn () => $this->unseal->request($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order'))
+        ->toThrow(StepUpRequired::class)
+        ->and(fn () => vuAsk($appellate, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order'))
+        ->toThrow(UnsealRefused::class)
+        ->and(fn () => vuAsk($this->dpo, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order'))
+        ->toThrow(UnsealRefused::class)
+        ->and((int) DB::scalar('SELECT count(*) FROM identity.unseal_requests'))->toBe(0);
+
+    $request = vuAsk($this->officer, $this->case, 'court_order', 'Synthetic: a court asks for the filer.', 'Synthetic order');
+
+    expect($request)->toBeString()
+        ->and((int) DB::scalar(
+            "SELECT count(*) FROM access.step_up_grants WHERE staff_user_id = ? AND action = 'identity.unseal' AND case_id = ? AND used_at IS NULL",
+            [$this->officer->id, $this->case],
+        ))->toBe(0);
 });

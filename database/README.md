@@ -3164,3 +3164,13 @@ ssh -t deploy@staging 'bash -c ". /srv/gms/current/scripts/deploy/lib.sh && arti
 On the cPanel staging (`scripts/deploy/cpanel/README.md`), set `PHP_BIN` and `GMS_DEPLOY_BASE` as there and use `~/gms/current` for `/srv/gms/current`.
 
 `tests/Staff/DemoDataTest.php` covers it.
+
+## Senior-official triage, the transfer cap and the unseal request (issue #1169)
+
+`2026_12_10_020800_close_workflow_gaps.php` closes three gaps the workflow checklist found (`docs/02-design/workflow-checklist.md`, differences 4, 10 and 14; Q307, Q308).
+
+- **T2, T3 and T4 for the independent queue.** `cases.transition_rules` gives `start_triage`, `route_case` and `close_early` to `independent_queue_handler` as well as `triage_officer`. `cases.apply_transition` already keeps the handler to senior-official cases (42501 on any other), and a triage officer still cannot see one (P0002). So the handler triages a case marked senior official before routing, and the follow-up case a retaliation check-in opens, which start in `registered`.
+- **The transfer cap.** Past the cap (`cases.transfer_cap`), a T6 that is not for a conflict of interest is allowed only to a supervisor holding a region-wide `supervisor` assignment (the Grievance Office supervisor, Q308) or to the independent-queue handler. A supervisor scoped to an office gets 42501 "after 2 transfers only the Grievance Office supervisor transfers".
+- **The unseal request.** `identity.request_unseal` refuses (42501) anyone not acting as `case_officer`, `supervisor` or `independent_queue_handler`, after the visibility and confidential checks, then spends the person's `identity.unseal` step-up for the case (`access.use_step_up`; 42501 "step-up required" without one). The `identity.unseal_requested` event names the role.
+
+`tests/Database/CaseStateMachineTest.php` and `tests/Database/VaultUnsealTest.php` cover it.

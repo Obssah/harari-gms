@@ -66,6 +66,14 @@ function curCase(?ConfidentialIdentity $identity): string
     )->caseId;
 }
 
+/** Asks for an unseal with the step-up the case page takes first (issue #1169). */
+function curAsk(StaffUser $user, string $caseId, string $reasonCode, string $reason, string $legalBasis): string
+{
+    test()->stepUp($user->id, UnsealRole::STEP_UP_ACTION, $caseId);
+
+    return app(Unseal::class)->request($user, $caseId, $reasonCode, $reason, $legalBasis);
+}
+
 /** Runs $call as the test superuser, then goes back to gms_staff. */
 function curAsOwner(Closure $call): mixed
 {
@@ -167,7 +175,7 @@ it('asks for an unseal with a reason, a legal basis and a step-up, then shows wh
 });
 
 it('offers a new request once the last one was rejected', function () {
-    $request = app(Unseal::class)->request($this->officer, $this->case, 'court_order', CUR_REASON, CUR_BASIS);
+    $request = curAsk($this->officer, $this->case, 'court_order', CUR_REASON, CUR_BASIS);
     $this->stepUp($this->dpo->id, UnsealRole::STEP_UP_ACTION, $this->case);
     app(Unseal::class)->decide($this->dpo, $request, UnsealRole::Dpo, false);
     curEarlier($request);
@@ -186,7 +194,7 @@ it('offers a new request once the last one was rejected', function () {
 });
 
 it('offers no request while an approval is open, and a new one once it ran out unused', function () {
-    $request = app(Unseal::class)->request($this->officer, $this->case, 'court_order', CUR_REASON, CUR_BASIS);
+    $request = curAsk($this->officer, $this->case, 'court_order', CUR_REASON, CUR_BASIS);
     curApprove($request, $this->case);
 
     $this->actingAs($this->supervisor);
@@ -210,9 +218,9 @@ it('offers no request while an approval is open, and a new one once it ran out u
 it('refuses a second request made meanwhile on the same case', function () {
     $this->actingAs($this->supervisor);
     $page = Livewire::test(CasePage::class, ['case' => $this->case])->assertActionVisible('request_unseal');
-    app(Unseal::class)->request($this->officer, $this->case, 'court_order', CUR_REASON, CUR_BASIS);
+    curAsk($this->officer, $this->case, 'court_order', CUR_REASON, CUR_BASIS);
 
-    expect(fn () => app(Unseal::class)->request($this->supervisor, $this->case, 'other', CUR_REASON, CUR_BASIS))
+    expect(fn () => curAsk($this->supervisor, $this->case, 'other', CUR_REASON, CUR_BASIS))
         ->toThrow(UnsealNotAllowed::class)
         ->and(CasePage::REFUSALS)->toContain(UnsealNotAllowed::class, UnsealNotFound::class, UnsealRefused::class);
     $page->call('$refresh')->assertActionHidden('request_unseal');
