@@ -109,7 +109,7 @@ final class DemoData extends Command
         }
 
         $value = $this->option('more');
-        if ($value === null || $value === true) {
+        if ($value === null) {
             return FillDemoData::MORE;
         }
         $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => FillDemoData::MORE_MAX]]);
