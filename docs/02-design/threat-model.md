@@ -809,5 +809,6 @@ Added 2026-12-26. The workflow's job `deploy-cpanel` deploys staging on the shar
 - **TM-28.3, two deploys at once break a release (T, D).** **Control:** `flock` on one lock file for this job and for the hand-run deploy. A process the release starts does not inherit the lock.
 - **TM-28.4, the forced command is lost (E).** **Control:** cPanel's "SSH Access" page could write the line again without the forced command. The public key is kept out of `~/.ssh` as a file, so the page does not list it, and the README says to edit the line by hand. **Check:** after any change to the account's keys, `ssh ... ls` with this key must be refused.
 - **TM-28.5, the logs show the account (I).** **Control:** the host and the account are GitHub secrets, which GitHub masks in the public run logs. The build log stays on the server.
+- **TM-28.6, the secret read by a branch's workflow (I).** The settings are repository secrets until an admin makes the environment `staging` (Q312), so a workflow run on any branch of this repository could read them. **Control:** only people who can push here start such runs, and fork pull requests get no secrets; with the secret they can do no more than with push rights (TM-28.1).
 - **Residual:** low. Whoever can push to main can already run code on staging through a release (TM-10.2).
 

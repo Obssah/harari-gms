@@ -96,10 +96,11 @@ Added 2026-12-26. Step 8 above, the full deploy key, is not used on this account
    - `ssh -i key <account>@<host> ls` is refused (exit 2);
    - `ssh -i key <account>@<host> deploy <head of main>` releases, or says "already live".
 
-**On GitHub:**
-- Environment `staging`, deployments from `main` only:
+**On GitHub** (repository settings for now; they move into the environment `staging`, deployments from `main` only, once an admin makes it: Q312):
+- Settings:
   - secrets `STAGING_CPANEL_HOST`, `STAGING_CPANEL_USER`, `STAGING_CPANEL_SSH_KEY` (the private key), `STAGING_CPANEL_KNOWN_HOSTS` (the host's lines from `ssh-keygen -F <host>`, checked against the host's fingerprints);
   - variables `STAGING_CITIZEN_URL`, `STAGING_STAFF_URL`.
+- Done on 2026-12-26 (#1202): the key's line is in `authorized_keys` (backup in `~/gms-stack/backups/authorized_keys.before-gms-deploy-20261226`), and the secrets and variables are set.
 - Then the repository variable `STAGING_CPANEL=on`. The next green CI on `main` deploys. A manual run of "Deploy staging" on `main` deploys the head of main.
 - Delete the private key from the machine it was made on once it is in the secret.
 

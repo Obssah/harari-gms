@@ -17,7 +17,8 @@
 # "deploy-cpanel" instead (ADR-0049). Its key may ask the server for two
 # things only, "deploy <commit>" and "rollback"; the server builds the commit
 # itself (scripts/deploy/cpanel/deploy-only.sh). It runs once the repository
-# variable STAGING_CPANEL is set. Settings, in the "staging" environment:
+# variable STAGING_CPANEL is set. Settings, for now in the repository (making
+# the "staging" environment with a rule for main only needs an admin; Q312):
 #   variables  STAGING_CITIZEN_URL, STAGING_STAFF_URL
 #   secrets    STAGING_CPANEL_HOST, STAGING_CPANEL_USER (secrets, so the logs
 #              never show the account), STAGING_CPANEL_SSH_KEY,

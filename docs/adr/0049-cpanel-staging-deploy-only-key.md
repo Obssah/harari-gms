@@ -32,10 +32,11 @@
   - It runs only once the repository variable `STAGING_CPANEL` is set.
   - It sends the server one of two requests: `deploy <commit>` or `rollback`.
   - It runs the smoke test from the runner, and it rolls back if the smoke test fails after a release.
-- **Settings, in the GitHub environment `staging`** (deployments from `main` only):
+- **Settings:**
   - secrets `STAGING_CPANEL_HOST`, `STAGING_CPANEL_USER`, `STAGING_CPANEL_SSH_KEY`, `STAGING_CPANEL_KNOWN_HOSTS`;
   - variables `STAGING_CITIZEN_URL`, `STAGING_STAFF_URL`;
   - the host and the account are secrets, so GitHub masks them in the public logs.
+  - **Where:** they belong in the GitHub environment `staging`, with deployments from `main` only. Making that environment needs a repository admin, and the login that set this up has write access only. So they are repository settings for now, and the job still names the environment (Q312).
 - **The key.** A new ed25519 key, used for nothing else, made for this purpose and never reused.
   - Its line in the account's `~/.ssh/authorized_keys` carries `restrict` and the forced command `bash /home/<account>/gms-stack/bin/gms-deploy-only.sh`.
   - So it gets no shell, no terminal and no forwarding.
@@ -53,6 +54,7 @@
   - The secret in GitHub cannot run a shell on the shared account. The worst a holder of the secret can do is redeploy the head of main, or roll back once (`rollback.sh` refuses a second rollback).
 - **Negative / risks (and mitigation):**
   - **Whoever can push to main can run code on the account**, through the commit's composer scripts and `artisan`. This is the same as with the job `deploy` and with the hand-run deploys. Main changes only by fast-forward after a green CI, and the secret scan runs on every pull request.
+  - **Repository secrets can be read by a workflow run on any branch of this repository**, until they move into the environment `staging` (Q312). Only people who can push here can start such a run, and they can already push to main and so deploy (fork pull requests get no secrets).
   - **cPanel's "SSH Access" page could rewrite the key's line and drop the forced command.** The public key is not put in `~/.ssh` as a file, so the page does not list it to manage. The README says to edit this line by hand only.
   - **A build on the shared account takes its CPU for a few minutes.** The lock keeps it to one at a time, and a commit that is already live is not built again.
   - **The runner must reach the account's SSH port and the staff site.** If the staff site is unreachable from the runner, `STAGING_STAFF_URL` is left empty and the smoke test checks only the citizen site.
