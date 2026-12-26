@@ -47,7 +47,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('My deadlines')" :description="__('The running deadlines of the cases you accepted, soonest first, in Addis Ababa time.')">
+    <x-filament::section :heading="__('My deadlines')" :description="__('The running deadlines of the cases you accepted, soonest first, in Addis Ababa time and both calendars.')">
         @if ($work['clocks'] === [])
             <p class="text-sm">{{ __('No deadline is running on your cases.') }}</p>
         @else
@@ -55,6 +55,7 @@
                 <thead>
                     <tr>
                         <th class="text-start">{{ __('Case') }}</th>
+                        <th class="text-start">{{ __('Category') }}</th>
                         <th class="text-start">{{ __('State') }}</th>
                         <th class="text-start">{{ __('Deadline') }}</th>
                         <th class="text-start">{{ __('Due') }}</th>
@@ -66,6 +67,7 @@
                     @foreach ($work['clocks'] as $row)
                         <tr>
                             <td><a class="underline" href="{{ $row['url'] }}">{{ $row['reference'] }}</a></td>
+                            <td>{{ $row['category'] }}</td>
                             <td>{{ $row['state'] }}</td>
                             <td>{{ $row['clock'] }}</td>
                             <td>{{ $row['due'] }}</td>

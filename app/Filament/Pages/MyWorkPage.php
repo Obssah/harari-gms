@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Actions\Access\CaseRoleAccess;
+use App\Actions\Cases\ListCaseCategories;
 use App\Actions\Cases\ShowMyWork;
 use App\Domain\Cases\CaseQueue;
 use App\Models\StaffUser;
@@ -22,6 +23,10 @@ use UnitEnum;
  * read in the person's RLS context, so a case they cannot see, or are
  * excluded from, never appears. Times are in Addis Ababa. Read once per
  * request. Each case reference opens the case (C05, #458).
+ *
+ * As the prototype's C02 (issue #1205): each row has its case's category
+ * (ListCaseCategories, in the same RLS context), and the due and since
+ * times read in both calendars (i18n.md §6.1), the leading one first.
  */
 final class MyWorkPage extends Page
 {
@@ -73,12 +78,21 @@ final class MyWorkPage extends Page
         }
 
         $work = app(ShowMyWork::class)->handle($this->user());
+        $categories = app(ListCaseCategories::class)->handle($this->user(), [
+            ...array_column($work['clocks'], 'case_id'),
+            ...array_column($work['interim_replies_due'], 'case_id'),
+            ...array_column($work['escalations'], 'id'),
+        ]);
+        $category = fn (string $caseId): string => $categories[$caseId] ?? __('Not chosen yet');
         $clock = fn (array $row): array => [
+            'case_id' => $row['case_id'],
             'reference' => $row['reference'],
             'url' => CasePage::urlFor($row['case_id']),
+            'category' => $category($row['case_id']),
             'state' => self::state($row['state']),
             'clock' => self::clocks()[$row['clock']] ?? $row['clock'],
-            'due' => self::time($row['due_at']),
+            'due' => self::bothCalendars($row['due_at']),
+            'due_at' => $row['due_at'],
             'used' => self::share($row['used_pct']),
             'health' => self::healths()[$row['health']] ?? $row['health'],
             'health_key' => $row['health'],
@@ -95,11 +109,14 @@ final class MyWorkPage extends Page
             'interim' => array_map($clock, $work['interim_replies_due']),
             'queues' => $queues,
             'escalations' => array_map(fn (array $row): array => [
+                'case_id' => $row['id'],
                 'reference' => $row['reference'],
                 'url' => CasePage::urlFor($row['id']),
+                'category' => $category($row['id']),
                 'state' => self::state($row['state']),
                 'level' => 'L'.$row['escalation_level'],
-                'since' => self::time($row['since']),
+                'since' => self::bothCalendars($row['since']),
+                'since_at' => $row['since'],
             ], $work['escalations']),
         ];
     }
@@ -108,6 +125,15 @@ final class MyWorkPage extends Page
     public static function time(string $value): string
     {
         return CarbonImmutable::parse($value)->setTimezone(EthiopianCalendar::timezone())->format('Y-m-d H:i');
+    }
+
+    /**
+     * A time from the database in both calendars, to the minute, in Addis
+     * Ababa: "Tahsas 17, 2019 EC (26 Dec 2026), 08:14" (i18n.md §6.1).
+     */
+    public static function bothCalendars(string $value): string
+    {
+        return app(EthiopianCalendar::class)->format(CarbonImmutable::parse($value)->setTimezone(EthiopianCalendar::timezone()), withTime: true);
     }
 
     /** The share of a deadline used, to one decimal place: 50 is "50.0%". */

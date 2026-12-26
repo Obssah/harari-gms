@@ -8,6 +8,7 @@ use App\Filament\Pages\StaffHome;
 use App\Filament\Support\ConsoleHome;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
+use App\Support\Calendar\EthiopianCalendar;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
@@ -108,7 +109,7 @@ it('shows a case officer the four counters of C02 and what needs action today, b
 
     Livewire::test(StaffHome::class)
         ->assertSee('Case officer')
-        ->assertSeeInOrder(['My cases: 3', 'At risk: 1', 'Breached: 1', 'Awaiting citizen: 0'])
+        ->assertSeeInOrder(['My cases: 3', 'Due within 2 working days: ', 'At risk: 1', 'Breached: 1', 'Awaiting citizen: 0'])
         ->assertSeeInOrder(['Needs action today', 'GMS-2019-115503', 'Breached', 'GMS-2019-115501', 'At risk', 'Recent activity'])
         ->assertSee('Your queues')
         ->assertDontSee('GMS-2019-115502')
@@ -232,4 +233,37 @@ it('lists each case once in what needs action today, the most urgent reason firs
     expect(array_column($today['rows'], 'reference'))->toBe(['B2', 'A1', 'D4', 'E5', 'F6', 'G7'])
         ->and($today['rows'][0]['tone'])->toBe('danger')
         ->and($today['more'])->toBe(2);
+});
+
+it('counts the cases due within two working days once each, and not those past their due day (screen C02)', function () {
+    $row = fn (string $case, string $due, string $health): array => ['case_id' => $case, 'due_at' => $due, 'health_key' => $health];
+    $left = ['2026-12-28' => 0, '2026-12-29' => 1, '2026-12-30' => 2, '2026-12-31' => 3, '2026-12-24' => -2];
+    $daysLeft = fn (string $due): int => $left[substr($due, 0, 10)];
+
+    expect(StaffHome::dueSoon([
+        $row('a', '2026-12-28 17:00:00+03', 'at_risk'),
+        $row('a', '2026-12-29 17:00:00+03', 'at_risk'),
+        $row('b', '2026-12-30 17:00:00+03', 'on_track'),
+        $row('c', '2026-12-31 17:00:00+03', 'on_track'),
+        $row('d', '2026-12-24 17:00:00+03', 'breached'),
+        $row('e', '2026-12-29 17:00:00+03', 'breached'),
+    ], $daysLeft))->toBe(2)
+        ->and(StaffHome::dueSoon([], $daysLeft))->toBe(0);
+});
+
+it('names each case\'s category in what needs action today, and dates in both calendars (screen C02)', function () {
+    DB::statement('RESET ROLE');
+    $category = (string) DB::scalar("INSERT INTO config.categories (key, name) VALUES ('shm_water', 'Synthetic water') RETURNING id");
+    DB::update("UPDATE cases.cases SET category_id = ? WHERE reference = 'GMS-2019-115503'", [$category]);
+    $due = (string) DB::scalar("SELECT sla.clock_due_at(k, now()) FROM sla.case_clocks k JOIN cases.cases c ON c.id = k.case_id WHERE c.reference = 'GMS-2019-115503' AND k.kind = 'resolution' AND k.stopped_at IS NULL");
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->officer);
+
+    $both = MyWorkPage::bothCalendars($due);
+    expect($both)->toContain(' EC (')->toBe(app(EthiopianCalendar::class)->format(CarbonImmutable::parse($due)->setTimezone(EthiopianCalendar::timezone()), withTime: true));
+
+    Livewire::test(StaffHome::class)
+        ->assertSeeInOrder(['Needs action today', 'Category', 'GMS-2019-115503', 'Synthetic water', 'Resolution', $both, 'Breached', 'GMS-2019-115501', 'Not chosen yet', 'At risk']);
+    Livewire::test(MyWorkPage::class)
+        ->assertSeeInOrder(['My deadlines', 'Category', 'GMS-2019-115503', 'Synthetic water', 'Investigation', 'Resolution', $both]);
 });

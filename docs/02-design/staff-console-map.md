@@ -720,3 +720,12 @@ The prototype's C15 shows a letter's template, its language and the variables it
 - Nothing else changes: the PDF of an issued letter downloads as before, and a supervisor may ask for a copy again.
 - The prototype's template picker, language picker and "Preview PDF" are not built (Q314): a letter is made at the decision, from the templates in force.
 - Tested in `tests/Staff/CaseLettersPageTest.php`.
+
+## 27. My work as the prototype's C02 (issue #1205, 2026-12-26)
+
+Console plan, package 7, first part. The prototype's C02 has the tiles "Assigned to me", "Due ≤ 2 business days", "SLA breached" and "Awaiting citizen", and "Needs action today" with the case, its category and when it is due. Nothing is removed:
+
+- **"Due within 2 working days"** is a new tile on the staff home, after My cases: the cases with a running deadline that has not passed and is due within two working days (0 on the due day), each case once, counted as the SLA calendar counts (`WorkingDaysLeft`: Monday to Friday without the confirmed holidays, in Addis Ababa). A breached deadline stays in Breached. At risk stays: it is the policy's at-risk share, not the days left.
+- **Category** in "Needs action today" on the home and in My work's "My deadlines": the case's category by its path, or "Not chosen yet". `App\Actions\Cases\ListCaseCategories` reads the cases' categories in the person's RLS context, so it names only cases they may see; no migration.
+- **Both calendars** for the due and since times on the home and My work ("Tahsas 17, 2019 EC (26 Dec 2026), 08:14"), through `EthiopianCalendar::format` as the case page's header (§17). "Needs action today" is still soonest first, by the time itself.
+- Tested in `tests/Staff/StaffHomeTest.php` and `tests/Staff/MyWorkPageTest.php`.

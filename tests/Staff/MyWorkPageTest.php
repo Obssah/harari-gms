@@ -56,16 +56,18 @@ function mwpCase(string $reference, string $state, int $daysAgo, ?StaffUser $off
     return $id;
 }
 
-/** The case's running $kind clock: due time in Addis Ababa and the share used, as the page shows them. */
+/** The case's running $kind clock: due time in both calendars (Addis Ababa) and the share used, as the page shows them. */
 function mwpClock(string $reference, string $kind): object
 {
-    return DB::selectOne(
-        "SELECT to_char(sla.clock_due_at(k, now()) AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') AS due,
+    $clock = DB::selectOne(
+        "SELECT sla.clock_due_at(k, now())::text AS due_at,
                 to_char(round(sla.clock_used_pct(k, now()), 1), 'FM9990.0') || '%' AS used
          FROM sla.case_clocks k JOIN cases.cases c ON c.id = k.case_id
          WHERE c.reference = ? AND k.kind = ? AND k.stopped_at IS NULL",
         [$reference, $kind],
     );
+
+    return (object) ['due' => MyWorkPage::bothCalendars($clock->due_at), 'used' => $clock->used];
 }
 
 beforeEach(function () {
@@ -94,10 +96,7 @@ beforeEach(function () {
         'on_track' => mwpClock('GMS-2019-452002', 'resolution'),
         'breached' => mwpClock('GMS-2019-452003', 'resolution'),
     ];
-    $this->since = (string) DB::scalar(
-        "SELECT to_char(state_changed_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') FROM cases.cases WHERE id = ?",
-        [$escalated],
-    );
+    $this->since = MyWorkPage::bothCalendars((string) DB::scalar('SELECT state_changed_at::text FROM cases.cases WHERE id = ?', [$escalated]));
 
     Filament::setCurrentPanel(Filament::getPanel('staff'));
     DB::statement('SET ROLE gms_staff');

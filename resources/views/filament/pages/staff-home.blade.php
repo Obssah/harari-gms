@@ -32,7 +32,7 @@
             </ul>
 
             <div class="console-home-grid">
-                <x-filament::section :heading="__('Needs action today')" :description="__('Breached and at-risk deadlines first, then interim replies and escalations. Addis Ababa time.')">
+                <x-filament::section :heading="__('Needs action today')" :description="__('Breached and at-risk deadlines first, then interim replies and escalations. Addis Ababa time, in both calendars.')">
                     @if ($work['today']['rows'] === [])
                         <p class="console-home-empty">{{ __('Nothing needs action today. Well done.') }}</p>
                     @else
@@ -40,6 +40,7 @@
                             <thead>
                                 <tr>
                                     <th class="text-start">{{ __('Case') }}</th>
+                                    <th class="text-start">{{ __('Category') }}</th>
                                     <th class="text-start">{{ __('What') }}</th>
                                     <th class="text-start">{{ __('Due') }}</th>
                                     <th class="text-start"><span class="sr-only">{{ __('Health') }}</span></th>
@@ -49,6 +50,7 @@
                                 @foreach ($work['today']['rows'] as $row)
                                     <tr>
                                         <td><a class="console-home-ref" href="{{ $row['url'] }}">{{ $row['reference'] }}</a></td>
+                                        <td>{{ $row['category'] }}</td>
                                         <td>{{ $row['what'] }}</td>
                                         <td>{{ $row['when'] }}</td>
                                         <td><x-filament::badge :color="$row['tone']">{{ $row['badge'] }}</x-filament::badge></td>

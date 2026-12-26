@@ -8,6 +8,7 @@ use App\Actions\Cases\ListTranslationQueue;
 use App\Actions\Cases\OfficeHelp;
 use App\Actions\Identity\ListUnsealRequests;
 use App\Actions\Intake\CallBacks;
+use App\Actions\Sla\WorkingDaysLeft;
 use App\Filament\Admin\Pages\AdminHome;
 use App\Filament\Admin\Pages\AuditLogPage;
 use App\Filament\Admin\Pages\BreachRegisterPage;
@@ -15,6 +16,8 @@ use App\Filament\Admin\Pages\SubjectRequestsPage;
 use App\Filament\Support\ConsoleHome;
 use App\Models\StaffUser;
 use BackedEnum;
+use Carbon\CarbonImmutable;
+use Closure;
 use Filament\Facades\Filament;
 use Filament\Pages\Dashboard;
 use Filament\Pages\Page;
@@ -90,6 +93,8 @@ class StaffHome extends Dashboard
                 // The four counters of C02 in the Gate D prototype.
                 'tiles' => [
                     ['label' => __('My cases'), 'count' => $queue('my_cases'), 'tone' => 'busy'],
+                    // The prototype's "Due ≤ 2 business days" (issue #1205): the cases with a running deadline not yet passed, due within two working days.
+                    ['label' => __('Due within 2 working days'), 'count' => self::dueSoon($mine['clocks'], fn (string $due): int => app(WorkingDaysLeft::class)->handle($user, $due)), 'tone' => 'alert'],
                     ['label' => __('At risk'), 'count' => $health('at_risk'), 'tone' => 'alert'],
                     ['label' => __('Breached'), 'count' => $health('breached'), 'tone' => 'danger'],
                     ['label' => __('Awaiting citizen'), 'count' => $queue('awaiting_citizen'), 'tone' => 'busy'],
@@ -166,30 +171,58 @@ class StaffHome extends Dashboard
     }
 
     /**
+     * How many cases have a running deadline that has not passed and is due
+     * within two working days (0 on the due day), counted as the SLA
+     * calendar counts (WorkingDaysLeft): each case once.
+     *
+     * @param  list<array<string, mixed>>  $clocks  as MyWorkPage::work() gives them
+     * @param  Closure(string): int  $daysLeft  the working days left to a due time
+     */
+    public static function dueSoon(array $clocks, Closure $daysLeft): int
+    {
+        $cases = [];
+        foreach ($clocks as $row) {
+            $case = $row['case_id'] ?? null;
+            $due = $row['due_at'] ?? null;
+            if (! is_string($case) || ! is_string($due) || isset($cases[$case]) || ($row['health_key'] ?? null) === 'breached') {
+                continue;
+            }
+            $left = $daysLeft($due);
+            if ($left >= 0 && $left <= 2) {
+                $cases[$case] = true;
+            }
+        }
+
+        return count($cases);
+    }
+
+    /**
      * "Needs action today": the breached deadlines, then those at risk, then
      * the interim replies due and the cases escalated to the person, each
      * case once, at most ROWS of them.
      *
      * @param  array{clocks: list<array<string, mixed>>, interim: list<array<string, mixed>>, queues: list<array{key: string, label: string, count: int}>, escalations: list<array<string, mixed>>}  $work
-     * @return array{rows: list<array{reference: string, url: string, what: string, when: string, badge: string, tone: string}>, more: int}
+     * @return array{rows: list<array{reference: string, url: string, category: string, what: string, when: string, badge: string, tone: string}>, more: int}
      */
     public static function today(array $work): array
     {
         $rows = [];
         $clocks = $work['clocks'];
-        usort($clocks, fn (array $a, array $b): int => strcmp((string) $a['due'], (string) $b['due']));
+        // Soonest first, by the time itself: the shown text is in words (both calendars).
+        usort($clocks, fn (array $a, array $b): int => CarbonImmutable::parse((string) ($a['due_at'] ?? $a['due']))->getTimestamp() <=> CarbonImmutable::parse((string) ($b['due_at'] ?? $b['due']))->getTimestamp());
+        $category = fn (array $row): string => is_string($row['category'] ?? null) ? $row['category'] : __('Not chosen yet');
         foreach (['breached' => 'danger', 'at_risk' => 'warning'] as $key => $tone) {
             foreach ($clocks as $row) {
                 if ($row['health_key'] === $key) {
-                    $rows[] = ['reference' => (string) $row['reference'], 'url' => (string) $row['url'], 'what' => (string) $row['clock'], 'when' => (string) $row['due'], 'badge' => (string) $row['health'], 'tone' => $tone];
+                    $rows[] = ['reference' => (string) $row['reference'], 'url' => (string) $row['url'], 'category' => $category($row), 'what' => (string) $row['clock'], 'when' => (string) $row['due'], 'badge' => (string) $row['health'], 'tone' => $tone];
                 }
             }
         }
         foreach ($work['interim'] as $row) {
-            $rows[] = ['reference' => (string) $row['reference'], 'url' => (string) $row['url'], 'what' => __('Interim reply to the citizen'), 'when' => (string) $row['due'], 'badge' => __('Interim reply due'), 'tone' => 'warning'];
+            $rows[] = ['reference' => (string) $row['reference'], 'url' => (string) $row['url'], 'category' => $category($row), 'what' => __('Interim reply to the citizen'), 'when' => (string) $row['due'], 'badge' => __('Interim reply due'), 'tone' => 'warning'];
         }
         foreach ($work['escalations'] as $row) {
-            $rows[] = ['reference' => (string) $row['reference'], 'url' => (string) $row['url'], 'what' => (string) $row['state'], 'when' => (string) $row['since'], 'badge' => __('Escalated :level', ['level' => (string) $row['level']]), 'tone' => 'info'];
+            $rows[] = ['reference' => (string) $row['reference'], 'url' => (string) $row['url'], 'category' => $category($row), 'what' => (string) $row['state'], 'when' => (string) $row['since'], 'badge' => __('Escalated :level', ['level' => (string) $row['level']]), 'tone' => 'info'];
         }
 
         $once = [];
