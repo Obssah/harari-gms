@@ -649,3 +649,12 @@ The prototype's C07 is one dialog for both ways a case moves: to another office,
 - **The escalation ladder**: Officer → Supervisor → Office head → President's Office (L0 to L3, §5), with the case's level marked "now".
 - Who may transfer or escalate, the transfer cap and the reasons are unchanged. The prototype's free-text "Reason (internal)" stays the built reason codes for a transfer (§4 rule 1) and the written reason for an escalation.
 - Tested in `tests/Staff/CaseMoveDialogTest.php`.
+
+## 20. The two cases side by side before a merge (screen C08; issue #1189, 2026-12-26)
+
+The prototype's C08 shows both cases before a merge. The merge dialog now shows them as two cards between the number box and the step-up code:
+
+- **This case: closes as merged**, and **Stays open: the citizen follows it**, each with its number, category (or "No category yet"), lead office, woreda and kebele, state, and filing date in both calendars. The second card fills once the number is typed and the box is left.
+- The other case is found by the same search the merge itself uses, so only a case the person may see is shown; otherwise the card says "No other case with that number that you can see." The case itself is never offered as the other one. The cards show what the case page's header shows, and no citizen text.
+- Who may merge (a supervisor), the step-up code and what a merge does are unchanged. The prototype's "Split case…" stays out (v1.1 in this map, C08 row). Its note that "messages, evidence and timelines are combined" and "both receipts keep working" is not shown: the dialog keeps the built description of what a merge does.
+- Tested in `tests/Staff/CaseMergePageTest.php`.

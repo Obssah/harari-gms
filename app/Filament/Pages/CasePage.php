@@ -144,6 +144,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View as SchemaView;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use InvalidArgumentException;
@@ -1171,6 +1172,47 @@ final class CasePage extends Page
     private function moveView(string $current, string $part): View
     {
         return view('filament.pages.partials.case-move', ['part' => $part, 'move' => $this->move($current)]);
+    }
+
+    /**
+     * The two cases side by side in the merge dialog (screen C08; issue
+     * #1189): this case, which closes as merged, and the case it goes into,
+     * once its number is typed. The other case is found by the same search
+     * the merge itself uses, so only a case the person may see is shown, and
+     * only what the case page's header shows: no citizen text.
+     *
+     * @return array{this: array{reference: string, title: string, office: ?string, place: ?string, state: string, filed: string}, other: ?array{reference: string, title: string, office: ?string, place: ?string, state: string, filed: string}, typed: bool}
+     */
+    public function mergePreview(mixed $reference): array
+    {
+        $typed = is_string($reference) && trim($reference) !== '';
+        $other = $typed ? $this->otherCase(trim((string) $reference)) : null;
+
+        return [
+            'this' => $this->caseCard($this->case),
+            'other' => $other === null ? null : $this->caseCard($other),
+            'typed' => $typed,
+        ];
+    }
+
+    /**
+     * @return array{reference: string, title: string, office: ?string, place: ?string, state: string, filed: string}
+     */
+    private function caseCard(string $caseId): array
+    {
+        $case = app(ShowCaseOverview::class)->handle($this->user(), $caseId);
+        $place = app(ShowCasePlace::class)->handle($this->user(), $caseId);
+        $category = $case['category_id'] === null ? null : (app(ListCategoryChanges::class)->names($this->user())[$case['category_id']] ?? null);
+        $where = array_values(array_filter([$place['woreda'], $place['kebele']], fn (?string $part): bool => $part !== null && $part !== ''));
+
+        return [
+            'reference' => $case['reference'],
+            'title' => $category ?? __('No category yet'),
+            'office' => $case['lead_office_name'],
+            'place' => $where === [] ? null : implode(' · ', $where),
+            'state' => MyWorkPage::state($case['state']),
+            'filed' => self::words('Filed :at', ['at' => self::bothCalendars($case['created_at'], false)]),
+        ];
     }
 
     private static function stateColor(string $state): string
@@ -3550,7 +3592,9 @@ final class CasePage extends Page
                 // A suspected duplicate's own Merge button names it (Related tab, issue #1181).
                 ->fillForm(fn (array $arguments): array => ['primary' => is_string($arguments['reference'] ?? null) ? $arguments['reference'] : null])
                 ->schema([
-                    TextInput::make('primary')->label(__('Reference of the case to merge into'))->required()->maxLength(20)->placeholder('GMS-2026-000001'),
+                    TextInput::make('primary')->label(__('Reference of the case to merge into'))->required()->maxLength(20)->placeholder('GMS-2026-000001')->live(onBlur: true),
+                    // The two cases side by side, as the prototype's C08 (issue #1189).
+                    SchemaView::make('filament.pages.partials.case-merge')->viewData(fn (Get $get): array => ['merge' => $this->mergePreview($get('primary'))]),
                     StepUpCode::field(),
                 ])
                 ->action(function (array $data, Action $action): void {

@@ -203,3 +203,43 @@ it('links the case it was merged into only for a person who may open it (Q202)',
         ->assertDontSee('A case you cannot open')
         ->assertSeeHtml('href="'.CasePage::urlFor($primary).'"');
 });
+
+it('shows the two cases side by side in the merge dialog (screen C08)', function () {
+    $this->actingAs($this->supervisor);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+
+    $empty = $page->instance()->mergePreview(null);
+    expect($empty['typed'])->toBeFalse()
+        ->and($empty['other'])->toBeNull()
+        ->and($empty['this']['reference'])->toBe('GMS-2019-480001')
+        ->and($empty['this']['office'])->toBe('Synthetic Office Cmr')
+        ->and($empty['this']['state'])->toBe('Investigation')
+        ->and($empty['this']['title'])->toBe('No category yet');
+
+    $both = $page->instance()->mergePreview(' GMS-2019-480002 ');
+    expect($both['typed'])->toBeTrue()
+        ->and($both['other']['reference'] ?? null)->toBe('GMS-2019-480002')
+        ->and($both['other']['state'] ?? null)->toBe('Triage');
+
+    $html = view('filament.pages.partials.case-merge', ['merge' => $both])->render();
+    expect($html)->toContain('This case: closes as merged')
+        ->toContain('Stays open: the citizen follows it')
+        ->and(strpos($html, 'GMS-2019-480001'))->toBeLessThan((int) strpos($html, 'GMS-2019-480002'));
+    expect(view('filament.pages.partials.case-merge', ['merge' => $empty])->render())
+        ->toContain('Type the number of the case to merge into, and it shows here.');
+});
+
+it('shows in the merge dialog only another case the person may see', function () {
+    DB::statement('RESET ROLE');
+    cmrCase('GMS-2019-480003', $this->elsewhere, 'investigation');
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->supervisor);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+
+    $far = $page->instance()->mergePreview('GMS-2019-480003');
+    expect($far['other'])->toBeNull()->and($far['typed'])->toBeTrue()
+        ->and($page->instance()->mergePreview('GMS-2019-480001')['other'])->toBeNull();
+    expect(view('filament.pages.partials.case-merge', ['merge' => $far])->render())
+        ->toContain('No other case with that number that you can see.')
+        ->not->toContain('GMS-2019-480003');
+});
