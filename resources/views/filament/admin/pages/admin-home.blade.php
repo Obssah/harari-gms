@@ -95,6 +95,50 @@
                 </a>
             @endif
 
+            @if ($home['content'] !== null)
+                <a class="console-home-card console-home-card-link" href="{{ $home['content']['questionnaires_url'] }}">
+                    <span class="console-home-card-title">{{ __('Questionnaires') }}</span>
+                    <span class="console-home-figure"><span>{{ $home['content']['drafts'] }}</span> {{ trans_choice('draft not published yet|drafts not published yet', $home['content']['drafts']) }}</span>
+                    <span class="console-home-card-about">{{ __('A published version never changes; cases keep the version they were filed with.') }}</span>
+                </a>
+                <a class="console-home-card console-home-card-link" href="{{ $home['content']['holidays_url'] }}">
+                    <span class="console-home-card-title">{{ __('Holidays') }}</span>
+                    <span @class(['console-home-figure', 'console-home-figure-bad' => $home['content']['unconfirmed'] > 0])><span>{{ $home['content']['unconfirmed'] }}</span> {{ trans_choice('waits for a second content owner|wait for a second content owner', $home['content']['unconfirmed']) }}</span>
+                    <span class="console-home-card-about">{{ __('Ethiopian year :year. A holiday counts for the clocks once it is confirmed.', ['year' => $home['content']['year']]) }}</span>
+                </a>
+            @endif
+
+            @if ($home['privacy'] !== null)
+                <a class="console-home-card console-home-card-link" href="{{ $home['privacy']['url'] }}">
+                    <span class="console-home-card-title">{{ __('Data protection') }}</span>
+                    <span class="console-home-figure"><span>{{ $home['privacy']['requests'] }}</span> {{ trans_choice('data-subject request open|data-subject requests open', $home['privacy']['requests']) }}</span>
+                    <span class="console-home-list">
+                        @foreach ($home['privacy']['notes'] as $note)
+                            <span class="console-home-card-about">{{ $note }}</span>
+                        @endforeach
+                    </span>
+                </a>
+            @endif
+
+            @if ($home['shutdown'] !== null)
+                <a class="console-home-card console-home-card-link" href="{{ $home['shutdown']['url'] }}">
+                    <span class="console-home-card-title">{{ __('Shutdowns') }}</span>
+                    @if ($home['shutdown']['since'] !== null)
+                        <span class="console-home-figure console-home-figure-bad">{{ __('A shutdown is in force') }}</span>
+                        <span class="console-home-card-about">{{ __('Since :at. Every running clock is paused until it ends.', ['at' => $home['shutdown']['since']]) }}</span>
+                    @else
+                        <span class="console-home-figure console-home-figure-good">{{ __('No shutdown in force') }}</span>
+                        <span class="console-home-card-about">
+                            @if ($home['shutdown']['last_ended'] === null)
+                                {{ __('None has been declared.') }}
+                            @else
+                                {{ __('The last one ended :at.', ['at' => $home['shutdown']['last_ended']]) }}
+                            @endif
+                        </span>
+                    @endif
+                </a>
+            @endif
+
             @if ($home['audit'] !== null)
                 <a class="console-home-card console-home-card-link" href="{{ $home['audit']['url'] }}">
                     <span class="console-home-card-title">{{ __('Audit chain') }}</span>

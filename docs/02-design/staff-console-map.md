@@ -872,3 +872,12 @@ Console plan, package 8, sixth part. Each page keeps its table and actions.
 - **D09 Referral directory** (content owner): **Languages**, such as "3 of 4 languages": English and each language whose name has an approved translation of the current English.
 - **D10 Retention** (DPO): a **Legal hold** column, "Waits for any hold", in every class, and above the table how many legal holds are in force, with a link to Legal holds (from `LegalHoldsPage::rows`; the DPO opens that page). The prototype's audit-log row is not added: the audit chain is not a retention class here.
 - Tested in `tests/Staff/OrgDirectoryPageTest.php`, `GeographyPageTest.php`, `HolidayPageTest.php`, `ReferralDirectoryPageTest.php` and `RetentionPoliciesPageTest.php`. Two assertions in `OrgDirectoryPageTest` that no unit code appears on the offices view now check the table's rows instead, as the tree names every unit.
+
+## 42. Admin home cards for content owners, the DPO and shutdown officers (issue #1239, 2026-12-26)
+
+Console plan, package 8, last part. The admin home (§10) gets three more cards. Each one shows only to people its page opens for, and reads through that page or the action it uses, in the person's database context:
+
+- **Questionnaires and Holidays** (content owner): how many questionnaires have a draft not published yet, linking to Form builder; and how many holidays of this Ethiopian year wait for a second content owner to confirm them, linking to Holiday calendar. A holiday counts for the clocks only once it is confirmed.
+- **Data protection** (auditor, DPO): how many data-subject requests are open, with one line for each register as the Data protection page counts them (requests and late ones, legal holds in force, deletion certificates, open breaches), linking to that page.
+- **Shutdowns** (Grievance Office head, shutdown deputy): "A shutdown is in force" since when, or "No shutdown in force" with when the last one ended, linking to Shutdowns.
+- Tested in `tests/Staff/AdminHomeTest.php`.

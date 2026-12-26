@@ -152,3 +152,35 @@ it('splits the open requests into those the person may decide and those that wai
     expect(array_map(fn (array $row): array => [$row['mine'], $row['others']], $decisions['rows']))->toBe([[1, 2], [2, 0], [0, 1]])
         ->and($decisions['total'])->toBe(3);
 });
+
+it('shows content owners their drafts and the holidays to confirm, the DPO data protection, and shutdown officers the shutdowns (issue #1239)', function () {
+    [$owner, $dpo, $head] = ahmOwner(function (): array {
+        $owner = ahmStaff('owner.ahm@gms.invalid', 'content_owner');
+        $questionnaire = (string) DB::scalar("INSERT INTO config.questionnaires (key, name, created_by) VALUES ('ahm_land', 'Synthetic land Ahm', ?) RETURNING id", [$owner->id]);
+        DB::insert(
+            "INSERT INTO config.questionnaire_versions (questionnaire_id, version, schema, status, saved_by) VALUES (?, 1, ?::jsonb, 'draft', ?)",
+            [$questionnaire, json_encode(['fields' => [['key' => 'plot', 'type' => 'text', 'label' => 'Which plot?']]], JSON_THROW_ON_ERROR), $owner->id],
+        );
+        DB::insert("INSERT INTO sla.holidays (name_key, eth_month, eth_day, entered_by) VALUES ('sla.holiday.ahm_feast', 1, 17, ?)", [$owner->id]);
+
+        return [$owner, ahmStaff('dpo.ahm@gms.invalid', 'dpo'), ahmStaff('head.ahm@gms.invalid', 'grievance_office_head')];
+    });
+
+    $this->actingAs($owner);
+    Livewire::test(AdminHome::class)
+        ->assertSeeInOrder(['Questionnaires', '1', 'draft not published yet', 'Holidays', '1', 'waits for a second content owner'])
+        ->assertDontSee('data-subject request')
+        ->assertDontSee('No shutdown in force');
+
+    $this->actingAs($dpo);
+    Livewire::test(AdminHome::class)
+        ->assertSeeInOrder(['Data protection', '0', 'data-subject requests open', 'Legal holds: 0 in force.'])
+        ->assertDontSee('draft not published yet')
+        ->assertDontSee('No shutdown in force');
+
+    $this->actingAs($head);
+    Livewire::test(AdminHome::class)
+        ->assertSeeInOrder(['Shutdowns', 'No shutdown in force', 'None has been declared.'])
+        ->assertDontSee('draft not published yet')
+        ->assertDontSee('data-subject request');
+});

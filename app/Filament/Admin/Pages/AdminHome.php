@@ -11,12 +11,15 @@ use App\Actions\Audit\ShowAuditIntegrity;
 use App\Actions\Config\ChannelSettings;
 use App\Actions\Config\ListFeatureSwitches;
 use App\Actions\Health\ShowSystemHealth;
+use App\Actions\Sla\HolidayCalendar;
 use App\Actions\Translation\TranslationEditor;
 use App\Filament\Pages\MyWorkPage;
 use App\Filament\Pages\StaffHome;
 use App\Filament\Support\ConsoleHome;
 use App\Models\StaffUser;
+use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Pages\Dashboard;
 use Filament\Pages\Page;
@@ -27,7 +30,8 @@ use LogicException;
  * admin home, so this one follows its admin menu (ADMIN_NAV): what waits
  * for a decision under the two-person rule first, then the people, the
  * channels, the system's health and the switches, then a card for the
- * translators and one for the auditors. A card shows only to someone its
+ * translators and one for the auditors; and for the content owners, the
+ * auditors and the DPO, and the shutdown officers (issue #1239). A card shows only to someone its
  * page opens for, and reads through the action that page uses, in the
  * person's database context. Open to everyone the admin panel admits
  * (PageAccessRulesTest); the panel itself admits only the admin roles.
@@ -147,6 +151,41 @@ class AdminHome extends Dashboard
             ];
         }
 
+        $content = null;
+        if (QuestionnairesPage::canAccess()) {
+            $year = app(EthiopianCalendar::class)->toEthiopian(CarbonImmutable::now(EthiopianCalendar::timezone()))->year;
+            $content = [
+                'drafts' => count(array_filter(app(QuestionnairesPage::class)->rows(), fn (array $q): bool => ($q['has_draft'] ?? false) === true)),
+                'unconfirmed' => count(array_filter(app(HolidayCalendar::class)->year($user, $year), fn (array $h): bool => ! $h['confirmed'])),
+                'year' => $year,
+                'questionnaires_url' => QuestionnairesPage::getUrl(),
+                'holidays_url' => HolidayCalendarPage::getUrl(),
+            ];
+        }
+
+        $privacy = null;
+        if (DataProtectionPage::canAccess()) {
+            $tabs = app(DataProtectionPage::class)->overview()['tabs'];
+            $privacy = [
+                'requests' => array_column($tabs, 'count', 'key')['requests'] ?? 0,
+                'notes' => array_map(fn (array $tab): string => $tab['label'].': '.$tab['note'], $tabs),
+                'url' => DataProtectionPage::getUrl(),
+            ];
+        }
+
+        $shutdown = null;
+        if (ShutdownsPage::canAccess()) {
+            $rows = array_values(app(ShutdownsPage::class)->rows());
+            $open = array_values(array_filter($rows, fn (array $r): bool => $r['open']));
+            $ended = array_values(array_filter($rows, fn (array $r): bool => ! $r['open'] && $r['ended_at'] !== null));
+            usort($ended, fn (array $a, array $b): int => strcmp((string) $b['ended_at'], (string) $a['ended_at']));
+            $shutdown = [
+                'since' => $open === [] ? null : MyWorkPage::time($open[0]['started_at']),
+                'last_ended' => $ended === [] ? null : MyWorkPage::time((string) $ended[0]['ended_at']),
+                'url' => ShutdownsPage::getUrl(),
+            ];
+        }
+
         $audit = null;
         if (AuditIntegrity::canAccess()) {
             $status = app(ShowAuditIntegrity::class)->handle($user);
@@ -167,6 +206,9 @@ class AdminHome extends Dashboard
             'health' => $health,
             'switches' => $switches,
             'coverage' => $coverage,
+            'content' => $content,
+            'privacy' => $privacy,
+            'shutdown' => $shutdown,
             'audit' => $audit,
             'staff_url' => StaffHome::getUrl(panel: 'staff'),
             'map' => ConsoleHome::map(self::groups()),
