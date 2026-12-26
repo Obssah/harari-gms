@@ -63,6 +63,12 @@ function cwpTime(string $sql, array $bindings): string
     return (string) DB::scalar("SELECT to_char(($sql) AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI')", $bindings);
 }
 
+/** A time from the database as the case overview shows it: both calendars (i18n.md §6.1). */
+function cwpBoth(string $sql, array $bindings): string
+{
+    return MyWorkPage::bothCalendars((string) DB::scalar("SELECT ($sql)::text", $bindings));
+}
+
 beforeEach(function () {
     $this->granter = $this->staff('Granter Cwp');
     $this->approver = $this->staff('Approver Cwp');
@@ -75,9 +81,9 @@ beforeEach(function () {
     DB::update('UPDATE cases.cases SET is_urgent = true, escalation_level = 1 WHERE id = ?', [$this->case]);
     $this->elsewhere = cwpCase('GMS-2019-458009', 'investigation', 3, $this->otherOffice);
     $this->times = [
-        'since' => cwpTime('SELECT state_changed_at FROM cases.cases WHERE id = ?', [$this->case]),
-        'filed' => cwpTime('SELECT created_at FROM cases.cases WHERE id = ?', [$this->case]),
-        'accepted' => cwpTime('SELECT accepted_at FROM cases.assignments WHERE case_id = ? AND ended_at IS NULL', [$this->case]),
+        'since' => cwpBoth('SELECT state_changed_at FROM cases.cases WHERE id = ?', [$this->case]),
+        'filed' => cwpBoth('SELECT created_at FROM cases.cases WHERE id = ?', [$this->case]),
+        'accepted' => cwpBoth('SELECT accepted_at FROM cases.assignments WHERE case_id = ? AND ended_at IS NULL', [$this->case]),
         'started' => cwpTime("SELECT started_at FROM sla.case_clocks WHERE case_id = ? AND kind = 'resolution' AND stopped_at IS NULL", [$this->case]),
         'first_due' => cwpTime("SELECT original_due_at FROM sla.case_clocks WHERE case_id = ? AND kind = 'resolution' AND stopped_at IS NULL", [$this->case]),
         'due' => cwpTime("SELECT sla.clock_due_at(k, now()) FROM sla.case_clocks k WHERE case_id = ? AND kind = 'resolution' AND stopped_at IS NULL", [$this->case]),

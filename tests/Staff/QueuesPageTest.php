@@ -63,10 +63,7 @@ function qupCase(string $reference, string $state, int $daysAgo, ?string $office
 /** When the case entered its state, in Addis Ababa, as the page shows it. */
 function qupSince(string $id): string
 {
-    return (string) DB::scalar(
-        "SELECT to_char(state_changed_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI') FROM cases.cases WHERE id = ?",
-        [$id],
-    );
+    return MyWorkPage::bothCalendars((string) DB::scalar('SELECT state_changed_at::text FROM cases.cases WHERE id = ?', [$id]));
 }
 
 beforeEach(function () {
