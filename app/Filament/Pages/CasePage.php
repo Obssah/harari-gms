@@ -118,6 +118,7 @@ use App\Domain\Identity\UnsealNotFound;
 use App\Domain\Identity\UnsealRefused;
 use App\Domain\Identity\UnsealRole;
 use App\Domain\Sla\InterimReason;
+use App\Filament\Support\ConsoleActionGroup;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
@@ -1019,14 +1020,14 @@ final class CasePage extends Page
 
         $at = in_array($now, $path, true) ? 'before' : 'after';
         $steps = [];
-        foreach ($path as $state) {
-            if ($state === $now) {
-                $steps[] = ['label' => MyWorkPage::state($state), 'at' => 'now'];
+        foreach ($path as $step) {
+            if ($step === $now) {
+                $steps[] = ['label' => MyWorkPage::state($step), 'at' => 'now'];
                 $at = 'after';
 
                 continue;
             }
-            $steps[] = ['label' => MyWorkPage::state($state), 'at' => $at];
+            $steps[] = ['label' => MyWorkPage::state($step), 'at' => $at];
         }
 
         return $steps;
@@ -4095,16 +4096,16 @@ final class CasePage extends Page
                 }
             }
             if ($part !== []) {
-                $parts[] = ActionGroup::make($part)->dropdown(false);
+                $parts[] = ConsoleActionGroup::make($part)->dropdown(false);
             }
         }
         if ($rest !== []) {
-            $parts[] = ActionGroup::make(array_values($rest))->dropdown(false);
+            $parts[] = ConsoleActionGroup::make(array_values($rest))->dropdown(false);
         }
 
         return [
             ...$main,
-            ActionGroup::make($parts)
+            ConsoleActionGroup::make($parts)
                 ->label(__('More actions'))
                 ->icon('heroicon-m-ellipsis-horizontal')
                 ->button()
