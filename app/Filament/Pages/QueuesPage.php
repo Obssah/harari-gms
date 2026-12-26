@@ -9,7 +9,6 @@ use App\Actions\Cases\ListQueueDeadlines;
 use App\Domain\Cases\CaseQueue;
 use App\Domain\Cases\QueueNotAllowed;
 use App\Models\StaffUser;
-use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -310,7 +309,7 @@ final class QueuesPage extends Page implements HasTable
                     ->formatStateUsing(fn (int $state): string => 'L'.$state)
                     ->color(fn (int $state): string => self::levelColor($state)),
                 TextColumn::make('since')->label(__('In this state since'))
-                    ->dateTime('Y-m-d H:i', EthiopianCalendar::timezone()),
+                    ->formatStateUsing(fn (string $state): string => MyWorkPage::bothCalendars($state)),
             ])
             ->recordUrl(fn (array $record): string => CasePage::urlFor($record['id']))
             ->emptyStateHeading(__('No case is in this queue.'));
