@@ -276,10 +276,13 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-ai .fi-section-header-heading { color: #D4C8F2; }
 .dark .console-case-banner-public { border-color: #1F73A8; background: #0C334B; color: #DCEEF9; }
 .dark .console-case-banner-internal { border-color: rgb(232 199 112 / .45); background: rgb(242 185 59 / .1); color: #F6DC9A; }
+/* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
+@media screen {
+  .console-case-body > .console-case-part.console-case-hidden { display: none; }
+}
 @media print {
   .console-case-tabs { display: none; }
   .console-case-body { display: block; }
-  .console-case-body > .console-case-part { display: block !important; }
   .console-case-body > .console-case-ai { position: static; }
 }
 

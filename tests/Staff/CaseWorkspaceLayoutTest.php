@@ -160,7 +160,7 @@ it('marks a clock past its due day late, by the working days since', function ()
     // A running clock only moves later (sla.guard_clock), so the fixture turns the guard off for one change.
     DB::statement('RESET ROLE');
     DB::statement('ALTER TABLE sla.case_clocks DISABLE TRIGGER guard_clock');
-    DB::update("UPDATE sla.case_clocks SET started_at = now() - interval '200 days' WHERE case_id = ? AND kind = 'resolution' AND stopped_at IS NULL", [$this->case]);
+    DB::update("UPDATE sla.case_clocks SET started_at = now() - interval '200 days', original_due_at = now() - interval '170 days', due_at = now() - interval '170 days' WHERE case_id = ? AND kind = 'resolution' AND stopped_at IS NULL", [$this->case]);
     DB::statement('ALTER TABLE sla.case_clocks ENABLE TRIGGER guard_clock');
     DB::statement('SET ROLE gms_staff');
     $this->actingAs($this->officer);
@@ -229,11 +229,11 @@ it('shows the seven tabs, and gives every section of the page a tab, or the side
     foreach ($sections[1] as $attributes) {
         if (str_contains($attributes, 'class="console-case-ai"')) {
             $ai++;
-            expect($attributes)->not->toContain('x-show');
+            expect($attributes)->not->toContain('console-case-hidden');
 
             continue;
         }
-        expect(preg_match("/class=\"console-case-part\" x-show=\"tab === '([a-z]+)'\"( x-cloak)?/", $attributes, $m))->toBe(1, $attributes)
+        expect(preg_match("/class=\"console-case-part\" x-bind:class=\"\\{ 'console-case-hidden': tab !== '([a-z]+)' \\}\"( x-cloak)?/", $attributes, $m))->toBe(1, $attributes)
             ->and(CWL_TABS)->toContain($m[1])
             // Only the first tab shows before Alpine starts.
             ->and(($m[2] ?? '') === ' x-cloak')->toBe($m[1] !== 'overview');
@@ -242,14 +242,17 @@ it('shows the seven tabs, and gives every section of the page a tab, or the side
 
     // The page still holds every section, whatever the tab.
     expect($html)->toContain('console-case-ai')
-        ->and(substr_count(html_entity_decode($html, ENT_QUOTES), 'x-show="tab === \'audit\'"'))->toBeGreaterThanOrEqual(4)
+        ->and(substr_count(html_entity_decode($html, ENT_QUOTES), "'console-case-hidden': tab !== 'audit'"))->toBeGreaterThanOrEqual(4)
         ->and($html)->toContain('Public messages', 'Internal notes', 'Evidence', 'Tasks, hearings and field visits', 'Related cases', 'Audit trail', 'AI suggestions');
 });
 
 it('prints every section on paper, whatever the tab, and puts the AI panel at the side only on wide screens', function () {
     $css = (string) file_get_contents(public_path('css/console.css'));
 
-    expect($css)->toContain(".console-case-body > .console-case-part { display: block !important; }\n  .console-case-body > .console-case-ai { position: static; }\n}")
+    // A tab hides sections by a class that only applies on screen, so paper gets them all.
+    expect($css)->toContain("@media screen {\n  .console-case-body > .console-case-part.console-case-hidden { display: none; }\n}")
+        ->toContain("@media print {\n  .console-case-tabs { display: none; }\n  .console-case-body { display: block; }\n  .console-case-body > .console-case-ai { position: static; }\n}")
+        ->not->toContain('!important')
         ->toContain('@media (min-width: 80rem) {'."\n".'  .console-case-body { display: grid; grid-template-columns: minmax(0, 1fr) 20.625rem;');
 });
 
