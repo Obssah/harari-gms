@@ -122,6 +122,7 @@ use App\Domain\Identity\UnsealRole;
 use App\Domain\Sla\InterimReason;
 use App\Filament\Support\ConsoleActionGroup;
 use App\Filament\Support\ConsoleChange;
+use App\Filament\Support\NamesStepUpCase;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
 use App\Filament\Support\TemporaryUploads;
@@ -301,7 +302,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * previewed (ADR-0028, Q175). The database decides who may add one.
  * Other actions and tabs come later.
  */
-final class CasePage extends Page
+final class CasePage extends Page implements NamesStepUpCase
 {
     protected string $view = 'filament.pages.case';
 
@@ -561,6 +562,14 @@ final class CasePage extends Page
     public function getTitle(): string
     {
         return __('Case :reference', ['reference' => $this->overview()['reference']]);
+    }
+
+    /** The case number above the code field of every step-up dialog on this page (C01b; issue #1197). */
+    public function stepUpCaseReference(): ?string
+    {
+        $reference = $this->overview()['reference'];
+
+        return is_string($reference) ? $reference : null;
     }
 
     /**

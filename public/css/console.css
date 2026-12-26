@@ -309,6 +309,12 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-case-review-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .75rem; }
 .console-case-review-side { display: flex; flex-direction: column; gap: .375rem; padding: .75rem .875rem; border: 1px solid #D9E3E1; border-radius: .75rem; background: rgb(255 255 255 / .6); font-size: .875rem; color: #12302E; }
 .console-case-review-decisions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed #C9D6D4; }
+/* What a step-up code is for (screen C01b; issue #1197): the action and the case, above the code field. */
+.console-step-up { display: grid; gap: .25rem; margin: 0 0 .25rem; padding: .625rem .75rem; border: 1px solid #D9E3E1; border-radius: .625rem; background: #F4F8F7; font-size: .875rem; color: #12302E; }
+.console-step-up-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .5rem; align-items: baseline; }
+.console-step-up dt { font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5A6E6B; }
+.console-step-up dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.console-step-up-case { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 @media (min-width: 64rem) {
   .console-case-approval-body { grid-template-columns: minmax(0, 1fr) 16rem; align-items: start; }
 }
@@ -358,6 +364,8 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-review.fi-section:not(.fi-section-not-contained) { box-shadow: inset 0 5px 0 #9C82DA, 0 0 0 1px rgb(255 255 255 / .12); }
 .dark .console-case-review-side { border-color: rgb(255 255 255 / .12); background: rgb(255 255 255 / .03); color: #EAF1EF; }
 .dark .console-case-review-decisions { border-top-color: rgb(255 255 255 / .12); }
+.dark .console-step-up { border-color: rgb(255 255 255 / .12); background: rgb(255 255 255 / .04); color: #EAF1EF; }
+.dark .console-step-up dt { color: #A9BBB9; }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }

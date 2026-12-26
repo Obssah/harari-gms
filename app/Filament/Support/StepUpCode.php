@@ -7,10 +7,12 @@ use App\Models\StaffUser;
 use App\Support\Auth\DemoMode;
 use App\Support\Auth\StaffSessionRegistry;
 use Filament\Actions\Action;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Illuminate\Contracts\View\View;
 use LogicException;
 
 /**
@@ -28,6 +30,11 @@ use LogicException;
  * In a demo session (ADR-0048) the field shows the demo account's current
  * code: strangers share the account and its authenticator, and the check
  * itself stays the same.
+ *
+ * Above the field, the dialog says what the code is for, as the
+ * prototype's C01b: the action (the open dialog's own name) and, on a
+ * page that acts on one case (NamesStepUpCase), the case number (issue
+ * #1197). Nothing in it comes from the person's input.
  */
 final class StepUpCode
 {
@@ -37,6 +44,7 @@ final class StepUpCode
     {
         return TextInput::make(self::FIELD)
             ->label(__('Authenticator code'))
+            ->aboveLabel(fn (mixed $livewire): ?View => self::summary($livewire))
             ->helperText(fn (): string => DemoMode::session()
                 ? __('Demo sign-in: the current code is :code. If it is refused, wait for the next one (a new code comes every 30 seconds).', ['code' => self::demoCode()])
                 : __('A fresh code from your authenticator app. It allows this one change.'))
@@ -44,6 +52,30 @@ final class StepUpCode
             ->regex('/^[0-9]{6}$/')
             ->autocomplete('one-time-code')
             ->extraInputAttributes(['inputmode' => 'numeric']);
+    }
+
+    /**
+     * What the code is for: the mounted action's name and, on a page that
+     * acts on one case, its number; null when no action is open.
+     */
+    public static function summary(mixed $livewire): ?View
+    {
+        $mounted = $livewire instanceof HasActions && method_exists($livewire, 'getMountedAction') ? $livewire->getMountedAction() : null;
+
+        if (! $mounted instanceof Action) {
+            return null;
+        }
+
+        $label = $mounted->getLabel();
+        $action = is_string($label) && $label !== '' ? $label : null;
+        $case = $livewire instanceof NamesStepUpCase ? $livewire->stepUpCaseReference() : null;
+        $case = $case !== null && $case !== '' ? $case : null;
+
+        if ($action === null && $case === null) {
+            return null;
+        }
+
+        return view('filament.partials.step-up-summary', ['action' => $action, 'case' => $case]);
     }
 
     /**

@@ -688,3 +688,13 @@ The prototype's C11 dialog offers four reasons to pick. The "Declare a conflict 
 - The submit button reads "Declare and step aside", as in the prototype.
 - Who may declare, what a declaration does and who reads it are unchanged.
 - Tested in `tests/Staff/CaseConflictPageTest.php`.
+
+## 24. What the step-up code is for (screen C01b; issue #1197, 2026-12-26)
+
+The prototype's C01b dialog says what the code is for: "Action: Export evidence bundle (2 files) · Case: GMS-…". Every dialog that asks for a step-up code (`App\Filament\Support\StepUpCode::field()`, on both consoles) now shows that above the code field:
+
+- **Action**: the open dialog's own name ("Approve the resolution", "Merge into another case"), from the mounted action.
+- **Case**: the case number, on a page that acts on one case. Such a page implements `App\Filament\Support\NamesStepUpCase`; the case page does, with the number from its header. On the admin pages and the lists there is no case line.
+- Nothing else changes: the code is checked, granted for that one action on that one case and spent as before (ADR-0023), and the summary holds nothing the person typed. The prototype's "Use passkey" stays out: passkey sign-in is not built (the plan's "will not fake" table).
+- Styles in `public/css/console.css`, light and dark.
+- Tested in `tests/Staff/CaseResolutionPageTest.php`.

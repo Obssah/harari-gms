@@ -2,6 +2,7 @@
 
 use App\Actions\Cases\ProposeResolution;
 use App\Filament\Pages\CasePage;
+use App\Filament\Support\StepUpCode;
 use App\Models\StaffUser;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -309,4 +310,30 @@ it('shows no approval panel to the proposer, nor before a proposal', function ()
 
     expect($page->instance()->approval())->toBeNull();
     $page->assertDontSee('Waiting for your approval')->assertDontSee('console-case-approval', false);
+});
+
+it('names the action and the case above the code field of the approval dialog (screen C01b)', function () {
+    $this->actingAs($this->officer);
+    crpPropose();
+
+    $this->actingAs($this->supervisor);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+
+    expect(StepUpCode::summary($page->instance()))->toBeNull();
+
+    $page->mountAction('approve_resolution');
+    $summary = StepUpCode::summary($page->instance());
+
+    expect($summary)->not->toBeNull()
+        ->and($page->instance()->stepUpCaseReference())->toBe('GMS-2019-468001');
+
+    $html = (string) $summary?->render();
+    expect($html)->toContain('class="console-step-up"')
+        ->and($html)->toContain('Approve the resolution')
+        ->and($html)->toContain('GMS-2019-468001')
+        ->and(strpos($html, 'Approve the resolution'))->toBeLessThan(strpos($html, 'GMS-2019-468001'));
+
+    $dialog = $page->instance()->getSchema((string) $page->instance()->getMountedActionSchemaName())?->toHtml() ?? '';
+    expect(strpos($dialog, 'class="console-step-up"'))->toBeInt()
+        ->toBeLessThan(strpos($dialog, 'Authenticator code'));
 });
