@@ -811,4 +811,4 @@ Added 2026-12-26. The workflow's job `deploy-cpanel` deploys staging on the shar
 - **TM-28.5, the logs show the account (I).** **Control:** the host and the account are GitHub secrets, which GitHub masks in the public run logs. The build log stays on the server.
 - **TM-28.6, the secret read by a branch's workflow (I).** The settings are repository secrets until an admin makes the environment `staging` (Q312), so a workflow run on any branch of this repository could read them. **Control:** only people who can push here start such runs, and fork pull requests get no secrets; with the secret they can do no more than with push rights (TM-28.1).
 - **Residual:** low. Whoever can push to main can already run code on staging through a release (TM-10.2).
-
+- **TM-28.6, update (2026-12-26):** the secrets are now in the environment `staging`, and the repository copies are deleted. Until an admin limits the environment to `main` (Q312), a run on another branch that names the environment can still read them, so the control and the residual above stand.
