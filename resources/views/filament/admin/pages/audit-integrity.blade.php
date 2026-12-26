@@ -1,5 +1,16 @@
 @php($status = $this->status())
 <x-filament-panels::page>
+    {{-- The prototype's D17 tiles (issue #1225). --}}
+    <ul class="console-stats console-admin-tiles">
+        @foreach (\App\Filament\Admin\Pages\AuditIntegrity::tiles($status) as $tile)
+            <li class="console-stat">
+                <span class="console-stat-label">{{ $tile['label'] }}</span>
+                <span @class(['console-admin-tile-value', 'console-admin-tile-'.$tile['tone']])>{{ $tile['value'] }}</span>
+                <span class="console-admin-tile-note">{{ $tile['note'] }}</span>
+            </li>
+        @endforeach
+    </ul>
+
     <x-filament::section :heading="__('The chain')">
         <dl class="grid gap-2 text-sm sm:grid-cols-2">
             <dt class="font-medium">{{ __('Last event') }}</dt>

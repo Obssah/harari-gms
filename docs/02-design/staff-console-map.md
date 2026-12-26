@@ -809,3 +809,13 @@ Console plan, package 7, ninth and last part. The prototype's C21 is one Data pr
 - Not shown: the prototype's "212 cases past retention · 3 on legal hold". The run keeps no record of the cases it considered or left for a hold, so the card says only what the certificates and the holds show.
 - The page writes nothing and has no action of its own.
 - Tested in `tests/Staff/DataProtectionPageTest.php`; the menu order in `tests/Staff/ConsoleMenuTest.php`, who opens it in `tests/Staff/PageAccessRulesTest.php`.
+
+## 36. Audit integrity and system health as the prototype's D17 and D18 (issue #1225, 2026-12-26)
+
+Console plan, package 8 (admin screens), first part. Each admin screen keeps its tables and actions and gets the prototype's summary above them.
+
+- **D17 Audit integrity** (auditor, DPO): three tiles over `ShowAuditIntegrity` (`AuditIntegrity::tiles`): **Chain status** (Sound, Problem found, or Not checked yet; up to which event, or the events written), **Last check** (when; the nightly check, or run with "Check now"), **Last anchor** (when, or none yet; the events since). The prototype's "in sync · 2 sites" is not shown: the system keeps one anchor statement a time, and the sections below say what each check found.
+- **D18 System health** (administrator): a line with how many of all the health checks are OK, and a tile for each check the prototype shows that the system has (`SystemHealth::tileChecks`): Database, Job queue, Failed jobs, Scheduler, Malware scanner, Backups (WAL archiving), Storage and Disk, each with its summary (or its status in words) and its status badge, coloured as the table does (`SystemHealth::statusColor`).
+- Not built, as the plan says: tiles for API p95, uptime, the SMS gateway and an AI node. The system measures none of them, and a tile would show a figure nobody measured.
+- The sections, the health check table and the outbound destinations stay as they are.
+- Tested in `tests/Staff/AdminRolesPagesTest.php`.

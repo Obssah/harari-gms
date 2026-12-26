@@ -8,6 +8,7 @@ use App\Filament\Admin\Pages\HotlineNumbers;
 use App\Filament\Admin\Pages\SystemHealth;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
+use App\Support\Health\HealthChecks;
 use Filament\Facades\Filament;
 use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
@@ -15,6 +16,10 @@ use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
+use Spatie\Health\Checks\Checks\DatabaseCheck;
+use Spatie\Health\Checks\Checks\UsedDiskSpaceCheck;
+use Spatie\Health\Checks\Result;
+use Spatie\Health\ResultStores\ResultStore;
 
 /*
 | The admin panel for every admin role (issue #412; staff-console-map.md
@@ -183,4 +188,59 @@ it('shows every health check, not run until the scheduler runs them, and the out
         ->assertSee('No check has run yet.')
         ->assertSee('wal_archiving')
         ->assertSee('private_network');
+});
+
+it('shows the three tiles of the prototype\'s D17 above the sections (issue #1225)', function () {
+    $last = arpEvent($this->auditor);
+    $this->actingAs($this->auditor);
+
+    Livewire::test(AuditIntegrity::class)
+        ->assertSeeInOrder(['Chain status', 'Not checked yet', 'Last check', 'Never', 'The nightly check has not run yet.', 'Last anchor', 'None yet', 'The chain'])
+        ->callAction('checkNow');
+
+    $status = (new AuditIntegrity)->status();
+    $tiles = AuditIntegrity::tiles($status);
+    expect(array_column($tiles, 'label'))->toBe(['Chain status', 'Last check', 'Last anchor'])
+        ->and($tiles[0])->toMatchArray(['value' => 'Sound', 'tone' => 'good'])
+        ->and($status['last_check']['up_to_event_id'])->toBeGreaterThanOrEqual($last)
+        ->and($tiles[0]['note'])->toBe('Up to event '.number_format($status['last_check']['up_to_event_id']))
+        ->and($tiles[1]['note'])->toBe('Run with "Check now"')
+        ->and($tiles[2]['value'])->toBe('None yet')
+        ->and($tiles[2]['note'])->toBe(number_format($status['events_since_anchor']).' events since');
+    Livewire::test(AuditIntegrity::class)->assertSee('Run with "Check now"')->assertDontSee('Not checked yet');
+
+    $nightly = ['last_event_id' => 9, 'last_check' => ['id' => 1, 'checked_at' => '2026-11-26T00:00:00+00:00', 'checked_by' => null, 'up_to_event_id' => 9,
+        'sound' => false, 'problem' => 'altered', 'first_bad_id' => 4, 'anchor_problems' => []], 'last_anchor' => ['id' => 2, 'up_to_event_id' => 8, 'anchored_at' => '2026-11-25T23:00:00+00:00'],
+        'events_since_anchor' => 1, 'partitioned_through' => 2030];
+    expect(AuditIntegrity::tiles($nightly))->toBe([
+        ['label' => 'Chain status', 'value' => 'Problem found', 'note' => 'Up to event 9', 'tone' => 'bad'],
+        ['label' => 'Last check', 'value' => '2026-11-26 03:00', 'note' => 'The nightly check', 'tone' => 'none'],
+        ['label' => 'Last anchor', 'value' => '2026-11-26 02:00', 'note' => '1 event since', 'tone' => 'none'],
+    ]);
+});
+
+it('shows tiles for the checks the prototype\'s D18 shows that the system has, and how many checks are OK (issue #1225)', function () {
+    $this->actingAs($this->admin);
+
+    Livewire::test(SystemHealth::class)
+        ->assertSee('0 of '.count(HealthChecks::NAMES).' checks OK.')
+        ->assertSeeInOrder(['Database', 'Job queue', 'Failed jobs', 'Scheduler', 'Malware scanner', 'Backups (WAL archiving)', 'Storage', 'Disk', 'Health checks'])
+        ->assertSee('Not run yet')
+        ->assertDontSee('API p95')
+        ->assertDontSee('Uptime');
+
+    app(ResultStore::class)->save(collect([
+        Result::make()->ok()->shortSummary('Ok')->check(DatabaseCheck::new()->name('database')),
+        Result::make()->failed()->shortSummary('92%')->check(UsedDiskSpaceCheck::new()->name('disk')),
+    ]));
+
+    $tiles = SystemHealth::tiles((new SystemHealth)->health()['checks']);
+    $byLabel = array_column($tiles['tiles'], null, 'label');
+    expect($tiles['ok'])->toBe(1)
+        ->and($tiles['all'])->toBe(count(HealthChecks::NAMES))
+        ->and(array_keys($byLabel))->toBe(array_values(SystemHealth::tileChecks()))
+        ->and($byLabel['Database'])->toBe(['label' => 'Database', 'status' => 'ok', 'summary' => 'Ok', 'color' => 'success'])
+        ->and($byLabel['Disk'])->toBe(['label' => 'Disk', 'status' => 'failed', 'summary' => '92%', 'color' => 'danger'])
+        ->and($byLabel['Scheduler'])->toBe(['label' => 'Scheduler', 'status' => 'not_run', 'summary' => 'Not run yet', 'color' => 'gray']);
+    Livewire::test(SystemHealth::class)->assertSee('1 of '.count(HealthChecks::NAMES).' checks OK.')->assertSee('92%');
 });
