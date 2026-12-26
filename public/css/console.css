@@ -394,6 +394,21 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-root-causes-more { display: block; font-size: .8125rem; color: var(--jg-ink-2); }
 .console-root-causes-none { color: var(--jg-ink-2); }
 .dark .console-root-causes-more, .dark .console-root-causes-none { color: #A9BBB9; }
+.console-exec { display: grid; gap: 1rem; }
+.console-exec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.console-exec-periods { display: flex; flex-wrap: wrap; gap: .375rem; }
+.console-exec-months { margin: 0; font-size: .875rem; color: var(--jg-ink-2); }
+.console-exec-change { font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.console-exec-good { color: #0E7A4B; }
+.console-exec-bad { color: #B42318; }
+.console-exec-flat, .console-exec-note { color: var(--jg-ink-2); }
+.console-exec-note { font-size: .8125rem; }
+.console-exec-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.console-exec-in-period .console-home-bar-label, .console-exec-in-period .console-home-bar-value { font-weight: 700; color: var(--jg-ink); }
+.dark .console-exec-months, .dark .console-exec-flat, .dark .console-exec-note { color: #A9BBB9; }
+.dark .console-exec-good { color: #6CE9A6; }
+.dark .console-exec-bad { color: #FDA29B; }
+.dark .console-exec-in-period .console-home-bar-label, .dark .console-exec-in-period .console-home-bar-value { color: #EAF1EF; }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }

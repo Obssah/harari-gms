@@ -244,3 +244,69 @@ it('offers the last 60 months, newest first, and shows rates as whole percentage
         ->and(ExecutiveDashboardPage::percent(null))->toBeNull()
         ->and(array_keys(ExecutiveDashboardPage::groupings()))->toBe(['region', 'office', 'woreda', 'channel']);
 });
+
+it('shows the period buttons, four tiles with their change, and the bars above the table (screen C17, issue #1215)', function () {
+    // Five more cases, filed this month and still open.
+    foreach (range(1, 5) as $n) {
+        edpCase(['created_at' => edpMonth(0)->setTime(0, 1)->toIso8601String()]);
+    }
+    app(RefreshCaseFacts::class)->handle();
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->viewer);
+
+    $page = Livewire::test(ExecutiveDashboardPage::class)->assertSet('period', 'quarter');
+    $page->assertSeeHtml('aria-pressed="true"')
+        ->assertSeeInOrder(['Month', 'Quarter', 'Year', 'Received', 'Still open', 'On time', 'Satisfaction', 'Monthly volume', 'On time by office', 'Cases per woreda', 'Repeat-issue offices']);
+    // October has no case, so the quarter's counts are hidden
+    expect($page->instance()->overview()['tiles'][0]['value'] ?? null)->toBe('Hidden');
+
+    $page->call('choosePeriod', 'month')->assertSet('period', 'month');
+    $overview = $page->instance()->overview();
+
+    expect($overview)->not->toBeNull()
+        ->and($overview['months'])->toBe(edpMonth(0)->format('F Y'))
+        ->and($overview['before'])->toBe(edpMonth(1)->format('F Y'))
+        ->and($overview['tiles'])->toBe([
+            ['label' => 'Received', 'value' => '5', 'change' => '▼ 17% on the months before', 'tone' => 'flat', 'note' => null],
+            ['label' => 'Still open', 'value' => '5', 'change' => null, 'tone' => 'flat', 'note' => 'of the cases filed in these months'],
+            ['label' => 'On time', 'value' => 'Too few', 'change' => null, 'tone' => 'flat', 'note' => null],
+            ['label' => 'Satisfaction', 'value' => 'Too few', 'change' => null, 'tone' => 'flat', 'note' => 'Appeal rate: 0% (▼ 17 points on the months before)'],
+        ])
+        ->and(array_slice($overview['volume'], -2))->toBe([
+            ['month' => edpMonth(1)->format('F Y'), 'filed' => 6, 'share' => 100, 'in_period' => false],
+            ['month' => edpMonth(0)->format('F Y'), 'filed' => 5, 'share' => 83, 'in_period' => true],
+        ])
+        ->and($overview['volume'])->toHaveCount(12)
+        ->and($overview['volume'][0]['filed'])->toBeNull()
+        ->and($overview['on_time'])->toBe([])
+        ->and($overview['on_time_hidden'])->toBe(2)
+        ->and($overview['woredas'])->toBe([['woreda' => 'Synthetic Woreda Edp', 'filed' => 5, 'share' => 100]])
+        ->and($overview['repeat'])->toBe([]);
+    $page->assertSee('▼ 17% on the months before')->assertSee('2 offices have too few cases to show a rate.');
+
+    $page->call('choosePeriod', 'decade')->assertSet('period', 'month');
+    expect(fn () => $page->set('period', 'year'))->toThrow(Exception::class);
+});
+
+it('reads the periods, the months and the changes as the tiles show them (issue #1215)', function () {
+    $day = CarbonImmutable::parse('2026-12-26 10:00', EthiopianCalendar::timezone());
+
+    expect(ExecutiveDashboardPage::span('month', $day))->toBe(['first' => '2026-12-01', 'last' => '2026-12-01', 'before_first' => '2026-11-01', 'before_last' => '2026-11-01'])
+        ->and(ExecutiveDashboardPage::span('quarter', $day))->toBe(['first' => '2026-10-01', 'last' => '2026-12-01', 'before_first' => '2026-07-01', 'before_last' => '2026-09-01'])
+        ->and(ExecutiveDashboardPage::span('year', $day))->toBe(['first' => '2026-01-01', 'last' => '2026-12-01', 'before_first' => '2025-01-01', 'before_last' => '2025-12-01'])
+        ->and(ExecutiveDashboardPage::span('decade', $day))->toBe(ExecutiveDashboardPage::span('quarter', $day))
+        ->and(array_keys(ExecutiveDashboardPage::periods()))->toBe(array_keys(ExecutiveDashboardPage::PERIOD_MONTHS))
+        ->and(ExecutiveDashboardPage::monthRange('2026-10-01', '2026-12-01'))->toBe('October – December 2026')
+        ->and(ExecutiveDashboardPage::monthRange('2025-12-01', '2026-02-01'))->toBe('December 2025 – February 2026')
+        ->and(ExecutiveDashboardPage::monthRange('2026-12-01', '2026-12-01'))->toBe('December 2026');
+
+    expect(ExecutiveDashboardPage::trend(412, 378, 'percent', null))->toBe(['text' => '▲ 9% on the months before', 'tone' => 'flat'])
+        ->and(ExecutiveDashboardPage::trend(96, 84, 'count', false))->toBe(['text' => '▲ 12 on the months before', 'tone' => 'bad'])
+        ->and(ExecutiveDashboardPage::trend(0.78, 0.74, 'points', true))->toBe(['text' => '▲ 4 points on the months before', 'tone' => 'good'])
+        ->and(ExecutiveDashboardPage::trend(0.73, 0.74, 'points', true))->toBe(['text' => '▼ 1 point on the months before', 'tone' => 'bad'])
+        ->and(ExecutiveDashboardPage::trend(3.6, 3.4, 'rating', true))->toBe(['text' => '▲ 0.2 on the months before', 'tone' => 'good'])
+        ->and(ExecutiveDashboardPage::trend(10, 10, 'count', false))->toBe(['text' => 'Same as the months before', 'tone' => 'flat'])
+        ->and(ExecutiveDashboardPage::trend(10, 0, 'percent', null))->toBe(['text' => null, 'tone' => 'flat'])
+        ->and(ExecutiveDashboardPage::trend(null, 10, 'count', false))->toBe(['text' => null, 'tone' => 'flat'])
+        ->and(ExecutiveDashboardPage::trend(10, null, 'count', false))->toBe(['text' => null, 'tone' => 'flat']);
+});

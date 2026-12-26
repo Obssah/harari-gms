@@ -3200,3 +3200,13 @@ On the cPanel staging (`scripts/deploy/cpanel/README.md`), set `PHP_BIN` and `GM
 `2026_12_10_021100_search_cases_by_filing_day.php` replaces the four-argument `cases.search_cases` with `cases.search_cases(query, state, office, limit, filed_from, filed_to)`: the same search, as the caller, with two more optional filters, the first and the last day the case was filed, in Addis Ababa days, both included (`created_at` from the first day's midnight, before the midnight after the last day). A first day after the last is refused (22023). Both default to NULL, so a call with four arguments searches as before. It stays for `gms_staff` only, not SECURITY DEFINER. `down()` drops it and puts back the four-argument function of `2026_12_10_007600`.
 
 `tests/Database/CaseSearchTest.php` covers it.
+
+## The executive dashboard's periods and repeat issues (issue #1215)
+
+`2026_12_10_021200_create_dashboard_periods.php` adds two functions for the C17 tiles and bars (`docs/02-design/staff-console-map.md` §31). Both are SECURITY DEFINER, granted to `gms_staff` only, and for the President's Office viewer (the whole region) or an office head (their offices), as `analytics.dashboard` (42501 for anyone else); both take 1 to 12 whole months (22023 otherwise).
+
+- `analytics.dashboard_period(from, to, by)`: per group (the region, each office, each woreda or each channel) over the whole period, the cases filed and still open, and the on-time rate, appeal rate and mean rating, from `analytics.case_facts`. k = 5 as in `analytics.dashboard`, and more: it reads `analytics.dashboard` for the same months and hides a figure whenever the same figure is hidden in one of its months, so the period never gives a hidden month away by subtraction; and when only one count in the period's column would be hidden, the smallest shown one is hidden too (Q315).
+- `analytics.repeat_issue_offices(from, to)`: each office with at least 5 cases filed in the period (Addis Ababa months) whose current root cause, the newest tag in `cases.root_cause_tags`, is the same, with the root cause's label and the count, the most first. Fewer than 5 gives no row. Merged duplicates are left out, as in the facts; it reads the case tables, so it is up to date, not as of the nightly rebuild.
+- `down()` drops both.
+
+`tests/Database/DashboardPeriodTest.php` covers them.
