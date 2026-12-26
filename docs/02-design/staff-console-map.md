@@ -658,3 +658,13 @@ The prototype's C08 shows both cases before a merge. The merge dialog now shows 
 - The other case is found by the same search the merge itself uses, so only a case the person may see is shown; otherwise the card says "No other case with that number that you can see." The case itself is never offered as the other one. The cards show what the case page's header shows, and no citizen text.
 - Who may merge (a supervisor), the step-up code and what a merge does are unchanged. The prototype's "Split case…" stays out (v1.1 in this map, C08 row). Its note that "messages, evidence and timelines are combined" and "both receipts keep working" is not shown: the dialog keeps the built description of what a merge does.
 - Tested in `tests/Staff/CaseMergePageTest.php`.
+
+## 21. The waiting proposal beside Approve and Return (screen C09; issue #1191, 2026-12-26)
+
+The prototype's C09 puts the proposal beside the supervisor's two decisions. While a proposal waits and the person may approve or return it, the Overview tab now opens with **Waiting for your approval**:
+
+- the proposal: outcome, who proposed it and when, what the citizen is told (with its language), the corrective action and the root cause; if the case's texts were removed, it says so;
+- beside it, **Approve and resolve** and **Return to the officer**, which open the existing dialogs (approval keeps its step-up code; returning keeps its reason codes), with a line saying so;
+- the four-eyes rule in the panel's description. The proposer gets no panel, since the database offers them neither decision.
+- The "Resolution proposals" list below is unchanged. The letter preview and a free-text return comment are Q311.
+- Tested in `tests/Staff/CaseResolutionPageTest.php`.

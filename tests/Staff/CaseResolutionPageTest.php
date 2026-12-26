@@ -269,3 +269,44 @@ it('returns the proposal with a reason, and the officer may propose again', func
     Livewire::test(CasePage::class, ['case' => $this->case])
         ->assertActionVisible('propose_resolution');
 });
+
+it('shows the waiting proposal beside Approve and Return to the supervisor (screen C09)', function () {
+    $this->actingAs($this->officer);
+    crpPropose();
+
+    $this->actingAs($this->supervisor);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+    $approval = $page->instance()->approval();
+
+    expect($approval)->not->toBeNull()
+        ->and(array_column($approval['decisions'] ?? [], 'name'))->toBe(['approve_resolution', 'return_proposal'])
+        ->and(array_column($approval['decisions'] ?? [], 'label'))->toBe(['Approve and resolve', 'Return to the officer'])
+        ->and($approval['proposal']['explanation'] ?? null)->toBe('[am] synthetic explanation: the office has issued the certificate.');
+
+    $page->assertSeeInOrder([
+        'Waiting for your approval',
+        'proposed by Staff officer.crp@gms.invalid',
+        'What the citizen is told',
+        '[am] synthetic explanation: the office has issued the certificate.',
+        'Corrective action',
+        'The office answers within ten working days.',
+        'Root cause: Synthetic: a late service',
+        'Approve and resolve',
+        'Return to the officer',
+        'Where the case is',
+    ]);
+    expect(html_entity_decode($page->html(), ENT_QUOTES))->toContain("mountAction('approve_resolution')")
+        ->toContain("mountAction('return_proposal')");
+});
+
+it('shows no approval panel to the proposer, nor before a proposal', function () {
+    $this->actingAs($this->supervisor);
+    expect(Livewire::test(CasePage::class, ['case' => $this->case])->instance()->approval())->toBeNull();
+
+    $this->actingAs($this->officer);
+    crpPropose();
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+
+    expect($page->instance()->approval())->toBeNull();
+    $page->assertDontSee('Waiting for your approval')->assertDontSee('console-case-approval', false);
+});

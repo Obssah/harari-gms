@@ -77,6 +77,35 @@
         </x-filament::section>
     @endif
 
+    @php($approval = $this->approval())
+    @if ($approval !== null)
+        {{-- The approval panel (screen C09; issue #1191): the waiting proposal beside the two decisions; each button opens its action's own dialog. --}}
+        <x-filament::section class="console-case-part console-case-approval" x-bind:class="{ 'console-case-hidden': tab !== 'overview' }" :heading="__('Waiting for your approval')" :description="__('Four eyes: whoever proposed a resolution cannot approve it. The citizen reads it only once it is approved.')">
+            <div class="console-case-approval-body">
+                <div class="console-case-approval-proposal">
+                    <p class="console-case-approval-by">{{ __(':outcome, proposed by :name, :at', ['outcome' => $approval['proposal']['outcome'], 'name' => $approval['proposal']['by'], 'at' => $approval['proposal']['at']]) }}</p>
+                    @if ($approval['proposal']['explanation'] === null)
+                        <p>{{ __('The proposal\'s texts were removed with the case\'s.') }}</p>
+                    @else
+                        <h4 class="console-case-approval-label">{{ __('What the citizen is told') }}@if ($approval['proposal']['language'] !== null) · {{ $approval['proposal']['language'] }}@endif</h4>
+                        <p class="whitespace-pre-line">{{ $approval['proposal']['explanation'] }}</p>
+                        <h4 class="console-case-approval-label">{{ __('Corrective action') }}</h4>
+                        <p class="whitespace-pre-line">{{ $approval['proposal']['corrective_action'] }}</p>
+                    @endif
+                    @if ($approval['proposal']['root_cause'] !== null)
+                        <p class="console-case-approval-cause">{{ __('Root cause: :cause', ['cause' => $approval['proposal']['root_cause']]) }}</p>
+                    @endif
+                </div>
+                <div class="console-case-approval-decisions">
+                    @foreach ($approval['decisions'] as $decision)
+                        <x-filament::button size="sm" :color="$decision['color']" :outlined="$decision['outlined']" :icon="$decision['icon']" wire:click="mountAction('{{ $decision['name'] }}')">{{ $decision['label'] }}</x-filament::button>
+                    @endforeach
+                    <p class="console-case-approval-note">{{ __('Approving asks for your authenticator code. Returning sends the case back to investigation for a new proposal.') }}</p>
+                </div>
+            </div>
+        </x-filament::section>
+    @endif
+
     <x-filament::section class="console-case-part" x-bind:class="{ 'console-case-hidden': tab !== 'overview' }" :heading="__('Where the case is')">
         <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div><dt class="font-medium">{{ __('State') }}</dt><dd>{{ $case['state'] }}</dd></div>

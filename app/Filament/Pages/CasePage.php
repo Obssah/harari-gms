@@ -1095,6 +1095,45 @@ final class CasePage extends Page
     }
 
     /**
+     * The approval panel at the top of the Overview tab (screen C09; issue
+     * #1191): while a proposal waits for a decision and the person may
+     * approve or return it, the proposal beside the two decisions. Each
+     * button opens its action's own dialog (approval keeps its step-up
+     * code). The proposer gets no panel, since the database offers them
+     * neither decision (four eyes). Null when there is no panel to show.
+     *
+     * @return ?array{proposal: array<string, mixed>, decisions: list<array{name: string, label: string, icon: string, color: string, outlined: bool}>}
+     */
+    public function approval(): ?array
+    {
+        if ($this->overview()['state_key'] !== 'pending_approval') {
+            return null;
+        }
+
+        $waiting = null;
+        foreach ($this->proposals() as $proposal) {
+            if ($proposal['decided_at'] === null) {
+                $waiting = $proposal;
+            }
+        }
+        if ($waiting === null) {
+            return null;
+        }
+
+        $decisions = [];
+        foreach ([
+            ['name' => 'approve_resolution', 'label' => self::words('Approve and resolve'), 'icon' => 'heroicon-m-check-circle', 'color' => 'primary', 'outlined' => false],
+            ['name' => 'return_proposal', 'label' => self::words('Return to the officer'), 'icon' => 'heroicon-m-arrow-uturn-left', 'color' => 'gray', 'outlined' => true],
+        ] as $decision) {
+            if ($this->getAction($decision['name'], isMounting: false)?->isVisible() === true) {
+                $decisions[] = $decision;
+            }
+        }
+
+        return $decisions === [] ? null : ['proposal' => $waiting, 'decisions' => $decisions];
+    }
+
+    /**
      * A reason a button passed to its dialog, if it is one of the dialog's
      * own reasons; otherwise none, and the person chooses.
      *

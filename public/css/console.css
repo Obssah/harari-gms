@@ -294,6 +294,18 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-case-merge-ref { margin-top: .25rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .875rem; font-weight: 700; color: var(--jg-teal-900); }
 .console-case-merge-title { font-size: .9375rem; font-weight: 600; color: #12302E; }
 .console-case-merge-meta, .console-case-merge-empty { margin-top: .125rem; font-size: .8125rem; color: #5A6E6B; }
+/* The approval panel (screen C09; issue #1191): the waiting proposal beside the two decisions. */
+.console-case-approval.fi-section:not(.fi-section-not-contained) { box-shadow: inset 0 5px 0 var(--jg-gold-500), 0 0 0 1px #E3D3A6, 0 10px 28px -18px rgb(140 100 20 / .35); }
+.console-case-approval-body { display: grid; gap: 1rem; }
+.console-case-approval-proposal { display: flex; flex-direction: column; gap: .375rem; font-size: .875rem; color: #12302E; }
+.console-case-approval-by { font-weight: 600; }
+.console-case-approval-label { margin-top: .5rem; font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5A6E6B; }
+.console-case-approval-cause { margin-top: .25rem; color: #5A6E6B; }
+.console-case-approval-decisions { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; padding: .875rem; border: 1px solid #D9E3E1; border-radius: .75rem; background: rgb(255 255 255 / .6); }
+.console-case-approval-note { font-size: .75rem; color: #5A6E6B; }
+@media (min-width: 64rem) {
+  .console-case-approval-body { grid-template-columns: minmax(0, 1fr) 16rem; align-items: start; }
+}
 .console-case-ai.fi-section:not(.fi-section-not-contained) { background: linear-gradient(180deg, #F1ECFB, var(--jg-surface) 60%); box-shadow: 0 0 0 1px #B9A6E6, 0 10px 28px -18px rgb(76 49 140 / .35); }
 .console-case-ai.fi-section:not(.fi-section-not-contained) > .fi-section-header { background-color: transparent; }
 .console-case-ai .fi-section-header-heading { color: #4C318C; }
@@ -333,6 +345,10 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-merge-primary { border-color: var(--jg-gold-500); }
 .dark .console-case-merge-role, .dark .console-case-merge-meta, .dark .console-case-merge-empty { color: #A9BBB9; }
 .dark .console-case-merge-ref, .dark .console-case-merge-title { color: #EAF1EF; }
+.dark .console-case-approval.fi-section:not(.fi-section-not-contained) { box-shadow: inset 0 5px 0 var(--jg-gold-500), 0 0 0 1px rgb(255 255 255 / .12); }
+.dark .console-case-approval-proposal { color: #EAF1EF; }
+.dark .console-case-approval-label, .dark .console-case-approval-cause, .dark .console-case-approval-note { color: #A9BBB9; }
+.dark .console-case-approval-decisions { border-color: rgb(255 255 255 / .12); background: rgb(255 255 255 / .03); }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }
