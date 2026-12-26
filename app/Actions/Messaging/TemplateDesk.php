@@ -2,6 +2,7 @@
 
 namespace App\Actions\Messaging;
 
+use App\Domain\Messaging\TemplateProblem;
 use App\Models\StaffUser;
 use App\Support\Database\StaffContext;
 use App\Support\Messaging\TemplateLinter;
@@ -18,7 +19,7 @@ final class TemplateDesk
 {
     public const LOCALES = ['en', 'am', 'om', 'har'];
 
-    public function __construct(private readonly TemplateTexts $texts) {}
+    public function __construct(private readonly TemplateTexts $texts, private readonly LintNoticeTemplates $lint) {}
 
     /**
      * One row per template and locale, by template, then locale.
@@ -63,6 +64,21 @@ final class TemplateDesk
 
             return $rows;
         });
+    }
+
+    /**
+     * What the linter finds in a text of a template, checked as a save
+     * checks it: against the English in force (the D08 editor view; issue
+     * #1235). Nothing is saved.
+     *
+     * @return list<array{problem: TemplateProblem, detail: string}>
+     */
+    public function lint(StaffUser $staff, string $template, string $locale, string $text): array
+    {
+        return StaffContext::run($staff->id, fn (): array => $this->lint->linter()->lint(
+            $template, $locale, $text,
+            $locale === 'en' ? $text : (array_key_exists($template, TemplateTexts::KEYS) ? $this->texts->text($template, 'en') : ''),
+        ));
     }
 
     /**

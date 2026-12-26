@@ -7,6 +7,7 @@ use App\Actions\Config\ListQuestionnaires;
 use App\Actions\Config\PublishQuestionnaire;
 use App\Actions\Config\ReadQuestionnaireSchema;
 use App\Actions\Config\SaveQuestionnaireDraft;
+use App\Actions\Translation\ManageQuestionnaireTexts;
 use App\Domain\Config\NoQuestionnaireDraft;
 use App\Domain\Config\QuestionnaireChangeRefused;
 use App\Domain\Config\QuestionnaireKeyTaken;
@@ -28,6 +29,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Livewire\Attributes\Locked;
 use UnitEnum;
 
 /**
@@ -51,6 +53,9 @@ final class QuestionnairesPage extends Page implements HasTable
 
     public const TYPES = ['text', 'choice', 'date', 'yes_no', 'office'];
 
+    /** The preview's languages, in the prototype's order (issue #1235). */
+    public const LOCALES = ['en', 'am', 'om', 'har'];
+
     protected string $view = 'filament.admin.pages.questionnaires';
 
     protected static ?string $slug = 'questionnaires';
@@ -63,6 +68,17 @@ final class QuestionnairesPage extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-clipboard-document-list';
 
+    /** The questionnaire the preview shows (D04 prototype; issue #1235): set only by chooseQuestionnaire. */
+    #[Locked]
+    public string $questionnaire = '';
+
+    /** The language the preview shows: set only by chooseLocale. */
+    #[Locked]
+    public string $locale = 'en';
+
+    /** @var ?array<string, array<string, mixed>> read once per request */
+    private ?array $rows = null;
+
     /** The menu's name for it, as in the Gate D prototype; the page keeps its title (issue #1172). */
     public static function getNavigationLabel(): string
     {
@@ -74,6 +90,125 @@ final class QuestionnairesPage extends Page implements HasTable
         return __('Questionnaires');
     }
 
+    /** The preview opens on the first questionnaire, in English. */
+    public function mount(): void
+    {
+        $this->questionnaire = (string) array_key_first($this->rows());
+    }
+
+    public function chooseQuestionnaire(string $id): void
+    {
+        if (array_key_exists($id, $this->rows())) {
+            $this->questionnaire = $id;
+        }
+    }
+
+    public function chooseLocale(string $locale): void
+    {
+        if (in_array($locale, self::LOCALES, true)) {
+            $this->locale = $locale;
+        }
+    }
+
+    /** Filament reads the rows again after an action, in the same request: so are the questionnaires. */
+    public function flushCachedTableRecords(): void
+    {
+        $this->rows = null;
+        $this->cachedTableRecords = null;
+    }
+
+    /**
+     * The preview above the table (D04 prototype; issue #1235): the
+     * newest version of the chosen questionnaire (its draft when it has
+     * one), each question in the chosen language as citizens would read it
+     * (the approved translation, else English), its type and when it is
+     * shown, and how many of its texts each language has approved.
+     *
+     * @return ?array{name: string, version: int, status: string, fields: list<array{label: string, lang: string, translated: bool, meta: string, options: list<array{label: string, lang: string}>}>, languages: list<array{code: string, approved: int, total: int}>, total: int}
+     */
+    public function preview(): ?array
+    {
+        $row = $this->rows()[$this->questionnaire] ?? null;
+        /** @var list<array{id: string, version: int, status: string}> $versions */
+        $versions = is_array($row['versions'] ?? null) ? $row['versions'] : [];
+        if ($row === null || $versions === []) {
+            return null;
+        }
+        $newest = $versions[0];
+        $schema = $this->schema($row);
+        $user = StepUpCode::user();
+        $texts = app(ManageQuestionnaireTexts::class);
+
+        $approved = [];
+        $languages = [];
+        $total = 0;
+        foreach (self::LOCALES as $locale) {
+            if ($locale === 'en') {
+                continue;
+            }
+            $states = $texts->states($user, $newest['id'], $locale);
+            $total = count($states);
+            $count = 0;
+            foreach ($states as $state) {
+                if ($state['state'] === 'approved' && $state['text'] !== null) {
+                    $approved[$locale][$state['key']] = $state['text'];
+                    $count++;
+                }
+            }
+            $languages[] = ['code' => $locale, 'approved' => $count, 'total' => $total];
+        }
+
+        $say = function (string $key, string $english) use ($approved): array {
+            $text = $approved[$this->locale][$key] ?? null;
+
+            return $text === null ? ['label' => $english, 'lang' => 'en', 'translated' => $this->locale === 'en'] : ['label' => $text, 'lang' => $this->locale, 'translated' => true];
+        };
+        $labels = [];
+        $options = [];
+        foreach ($schema['fields'] ?? [] as $field) {
+            $key = is_string($field['key'] ?? null) ? $field['key'] : '';
+            $labels[$key] = is_string($field['label'] ?? null) ? $field['label'] : '';
+            foreach (is_array($field['options'] ?? null) ? $field['options'] : [] as $option) {
+                if (is_array($option) && is_string($option['key'] ?? null)) {
+                    $options[$key][$option['key']] = is_string($option['label'] ?? null) ? $option['label'] : $option['key'];
+                }
+            }
+        }
+
+        $fields = [];
+        foreach ($schema['fields'] ?? [] as $field) {
+            $key = is_string($field['key'] ?? null) ? $field['key'] : '';
+            $type = is_string($field['type'] ?? null) ? $field['type'] : '';
+            $meta = [self::types()[$type] ?? $type];
+            if (($field['required'] ?? false) === true) {
+                $meta[] = __('an answer is needed');
+            }
+            $showIf = is_array($field['show_if'] ?? null) ? $field['show_if'] : null;
+            if ($showIf !== null && is_string($showIf['field'] ?? null)) {
+                $equals = $showIf['equals'] ?? null;
+                $meta[] = __('shown when “:question” is :answer', [
+                    'question' => $labels[$showIf['field']] ?? $showIf['field'],
+                    'answer' => is_bool($equals) ? ($equals ? __('Yes') : __('No')) : ($options[$showIf['field']][(string) $equals] ?? (string) $equals),
+                ]);
+            }
+            $choices = [];
+            foreach ($options[$key] ?? [] as $optionKey => $english) {
+                $said = $say($key.'.option.'.$optionKey, $english);
+                $choices[] = ['label' => $said['label'], 'lang' => $said['lang']];
+            }
+            $fields[] = $say($key.'.label', $labels[$key]) + ['meta' => implode(' · ', $meta), 'options' => $choices];
+        }
+
+        return [
+            'name' => is_string($row['name'] ?? null) ? $row['name'] : '',
+            'version' => $newest['version'],
+            'status' => self::statuses()[$newest['status']] ?? $newest['status'],
+            'fields' => $fields,
+            'languages' => $languages,
+            'total' => $total,
+        ];
+    }
+
     /**
      * Keyed by id, by key.
      *
@@ -81,6 +216,9 @@ final class QuestionnairesPage extends Page implements HasTable
      */
     public function rows(): array
     {
+        if ($this->rows !== null) {
+            return $this->rows;
+        }
         $rows = [];
         foreach (app(ListQuestionnaires::class)->handle(StepUpCode::user()) as $questionnaire) {
             $versions = [];
@@ -93,7 +231,7 @@ final class QuestionnairesPage extends Page implements HasTable
             ];
         }
 
-        return $rows;
+        return $this->rows = $rows;
     }
 
     /** @return array<string, string> */

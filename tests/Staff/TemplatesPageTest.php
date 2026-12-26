@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Messaging\TemplateProblem;
 use App\Filament\Admin\Pages\TemplatesPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
@@ -275,4 +276,47 @@ it('shows a text the database finds does not fit, in its own words', function ()
 
     expect(tpgNotices())->toBe(['Not changed Synthetic misfit of this template.'])
         ->and(tpgRows('citizen.notice.discreet', 'am'))->toBe(['v1 approved '.TPG_AM, 'v2 draft '.TPG_AM_NEXT]);
+});
+
+it('opens the editor view on the first template, in the language the person writes in (D08, issue #1235)', function () {
+    $this->actingAs($this->translator);
+
+    Livewire::test(TemplatesPage::class)
+        ->assertSet('template', 'citizen.notice.discreet')
+        ->assertSet('locale', 'am')
+        ->assertSeeInOrder([
+            'Template', 'citizen.notice.discreet', 'citizen.notice.generic', 'AM',
+            'In force', TPG_AM, 'Approved, version 1', 'Draft', TPG_AM_NEXT, 'Version 2 · saved by you',
+            'The notice rules find nothing in the draft.', 'Variables', ':tag', 'Never in a notice',
+            // The table stays below it.
+            'citizen.notice.discreet', 'am', ':tag', TPG_AM,
+        ]);
+
+    $this->actingAs($this->owner);
+    Livewire::test(TemplatesPage::class)->assertSet('locale', 'en');
+});
+
+it('changes the template and the language only to ones it knows, and words what the notice rules find (issue #1235)', function () {
+    tpgOwner(fn () => DB::insert(
+        "INSERT INTO config.message_templates (template, locale, version, text, saved_by) VALUES ('citizen.notice.generic', 'en', 1, ?, ?)",
+        ['Your appeal has news. Code :tag at :site.', $this->owner->id],
+    ));
+    $this->actingAs($this->owner);
+
+    $page = Livewire::test(TemplatesPage::class)
+        ->call('chooseTemplate', 'citizen.notice.generic')
+        ->call('chooseTemplate', 'no.such.template')
+        ->call('chooseLocale', 'xx')
+        ->assertSet('template', 'citizen.notice.generic')
+        ->assertSet('locale', 'en');
+    $editor = $page->instance()->editor();
+    expect($editor)->toMatchArray(['draft' => 'Your appeal has news. Code :tag at :site.', 'checked' => 'draft', 'variables' => [':tag', ':site'], 'letter' => false])
+        ->and($editor['problems'])->toBe(['A name or word a notice never carries: appeal']);
+
+    // Afaan Oromoo has no text of its own: it falls back, and there is nothing to check.
+    $editor = $page->call('chooseTemplate', 'citizen.notice.discreet')->call('chooseLocale', 'om')->instance()->editor();
+    expect($editor)->toMatchArray(['locale' => 'om', 'source' => 'Falls back to en', 'draft' => null, 'checked' => '', 'problems' => []]);
+
+    expect(TemplatesPage::problem(TemplateProblem::TooLong, '70 > 67'))->toBe('Too long for its SMS with the longest values (70 > 67)')
+        ->and(TemplatesPage::problem(TemplateProblem::UnknownVariable, ':case'))->toBe('A variable this text may not use: :case');
 });

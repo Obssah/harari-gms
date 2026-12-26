@@ -7,12 +7,14 @@ use App\Actions\Messaging\ManageMessageTemplates;
 use App\Actions\Messaging\TemplateDesk;
 use App\Domain\Messaging\NoTemplateDraft;
 use App\Domain\Messaging\TemplateChangeRefused;
+use App\Domain\Messaging\TemplateProblem;
 use App\Domain\Messaging\TemplateRefused;
 use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
 use App\Models\StaffUser;
+use App\Support\Messaging\TemplateLinter;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -22,6 +24,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Livewire\Attributes\Locked;
 use UnitEnum;
 
 /**
@@ -52,6 +55,14 @@ final class TemplatesPage extends Page implements HasTable
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-chat-bubble-bottom-center-text';
 
+    /** The template the editor view shows (D08 prototype; issue #1235): set only by chooseTemplate. */
+    #[Locked]
+    public string $template = '';
+
+    /** The language the editor view shows: set only by chooseLocale. */
+    #[Locked]
+    public string $locale = 'en';
+
     /** @var ?array{save: list<string>, approve: list<string>} read once per request */
     private ?array $abilities = null;
 
@@ -71,6 +82,88 @@ final class TemplatesPage extends Page implements HasTable
     public function getTitle(): string
     {
         return __('Message templates');
+    }
+
+    /** The editor view opens on the first template, in the first language the person may write in. */
+    public function mount(): void
+    {
+        $this->template = self::templates()[0];
+        $this->locale = $this->abilities()['save'][0] ?? 'en';
+    }
+
+    public function chooseTemplate(string $template): void
+    {
+        if (in_array($template, self::templates(), true)) {
+            $this->template = $template;
+        }
+    }
+
+    public function chooseLocale(string $locale): void
+    {
+        if (in_array($locale, TemplateDesk::LOCALES, true)) {
+            $this->locale = $locale;
+        }
+    }
+
+    /** @return non-empty-list<string> every template, sorted, as the table lists them */
+    public static function templates(): array
+    {
+        $templates = array_keys(TemplateLinter::VARIABLES);
+        sort($templates);
+
+        return $templates;
+    }
+
+    /**
+     * The editor view above the table (D08 prototype; issue #1235): the
+     * chosen text in force and where it comes from, its draft, the
+     * variables it may use, and what the notice rules find in the draft,
+     * else in the text in force. Saving and approving stay in the table.
+     *
+     * @return array{template: string, locale: string, in_force: string, source: string, draft: ?string, draft_note: ?string, checked: ''|'draft'|'in_force', variables: list<string>, problems: list<string>, letter: bool}
+     */
+    public function editor(): array
+    {
+        $row = $this->rows()[$this->template.':'.$this->locale] ?? null;
+        $inForce = is_string($row['in_force'] ?? null) ? $row['in_force'] : '';
+        $draft = is_string($row['draft_text'] ?? null) ? $row['draft_text'] : null;
+        $checked = $draft ?? ($row !== null && $row['in_force_locale'] === $this->locale ? $inForce : '');
+        $problems = $checked === '' ? [] : array_map(
+            fn (array $found): string => self::problem($found['problem'], $found['detail']),
+            app(TemplateDesk::class)->lint(StepUpCode::user(), $this->template, $this->locale, $checked),
+        );
+
+        return [
+            'template' => $this->template,
+            'locale' => $this->locale,
+            'in_force' => $inForce,
+            'source' => is_string($row['source'] ?? null) ? $row['source'] : '',
+            'draft' => $draft,
+            'draft_note' => is_string($row['draft_note'] ?? null) ? $row['draft_note'] : null,
+            'checked' => match (true) {
+                $draft !== null => 'draft',
+                $checked !== '' => 'in_force',
+                default => '',
+            },
+            'variables' => array_map(fn (string $v): string => ':'.$v, TemplateLinter::VARIABLES[$this->template]),
+            'problems' => $problems,
+            'letter' => TemplateLinter::isLetter($this->template),
+        ];
+    }
+
+    /** What the linter found, in words. */
+    public static function problem(TemplateProblem $problem, string $detail): string
+    {
+        return match ($problem) {
+            TemplateProblem::UnknownVariable => __('A variable this text may not use: :detail', ['detail' => $detail]),
+            TemplateProblem::TooLong => __('Too long for its SMS with the longest values (:detail)', ['detail' => $detail]),
+            TemplateProblem::NotGsm => __('Characters that turn the SMS into Unicode: :detail', ['detail' => $detail]),
+            TemplateProblem::DeniedWord => __('A name or word a notice never carries: :detail', ['detail' => $detail]),
+            TemplateProblem::PlaceholdersDiffer => __('Not the same variables as the English: :detail', ['detail' => $detail]),
+            TemplateProblem::BadAlias => __('A keyword that is not one word of 2 to 20 letters: :detail', ['detail' => $detail]),
+            TemplateProblem::AliasTaken => __('A keyword already taken: :detail', ['detail' => $detail]),
+            TemplateProblem::WebAddress => __('A web address of its own, where only the site variable may give one: :detail', ['detail' => $detail]),
+        };
     }
 
     /**

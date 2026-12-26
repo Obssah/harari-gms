@@ -335,3 +335,40 @@ it('reads the newest version: the draft, else the published one', function () {
         ->and($read->handle($this->owner, 'not-a-uuid'))->toBeNull()
         ->and($read->handle($this->owner, strtoupper($this->land)))->toEqual($this->landSchema);
 });
+
+it('previews the newest version in each language, with each question\'s type and rule, and the labels approved (D04, issue #1235)', function () {
+    qnpOwner(function (): void {
+        $version = (string) DB::scalar('SELECT id FROM config.questionnaire_versions WHERE questionnaire_id = ? AND version = 2', [$this->land]);
+        DB::insert(
+            "INSERT INTO config.questionnaire_texts (version_id, text_key, locale, text, source_text, status, translated_by, approved_by, approved_at)
+             VALUES (?, 'owner.label', 'am', 'መሬቱ የእርስዎ ነው?', 'Do you own the plot?', 'approved', ?, ?, now())",
+            [$version, $this->granter, $this->approver],
+        );
+    });
+    $this->actingAs($this->owner);
+
+    $page = Livewire::test(QuestionnairesPage::class)
+        ->assertSet('questionnaire', $this->land)
+        ->assertSet('locale', 'en')
+        ->assertSeeInOrder([
+            'Form builder · Synthetic land questions · v2 (published)',
+            'Synthetic land questions (qnp_land)', 'Synthetic water questions (qnp_water)', 'EN', 'AM', 'OM', 'HAR',
+            'Do you own the plot?', 'Yes or no · an answer is needed',
+            'What kind of plot?', 'Choice · shown when “Do you own the plot?” is Yes', 'Farm', 'House',
+            'How big?', 'Choice · shown when “Do you own the plot?” is No',
+            'When did it start?', 'Date',
+            'Which office?', 'Office · shown when “What kind of plot?” is House',
+            'Labels', 'EN', 'The source', 'AM', '1 of 10 approved', 'OM', '0 of 10 approved', 'HAR', '0 of 10 approved',
+            // The table stays below it.
+            'qnp_land', 'v1 retired · v2 published',
+        ]);
+
+    $fields = $page->call('chooseLocale', 'am')->call('chooseLocale', 'xx')->instance()->preview()['fields'] ?? [];
+    expect($fields[0])->toMatchArray(['label' => 'መሬቱ የእርስዎ ነው?', 'lang' => 'am', 'translated' => true])
+        ->and($fields[1])->toMatchArray(['label' => 'What kind of plot?', 'lang' => 'en', 'translated' => false])
+        ->and($fields[1]['options'])->toBe([['label' => 'Farm', 'lang' => 'en'], ['label' => 'House', 'lang' => 'en']]);
+
+    $preview = $page->call('chooseQuestionnaire', $this->water)->call('chooseQuestionnaire', 'not-a-questionnaire')->instance()->preview();
+    expect($preview)->toMatchArray(['name' => 'Synthetic water questions', 'version' => 2, 'status' => 'draft', 'total' => 1])
+        ->and($preview['fields'] ?? [])->toBe([['label' => 'Which well is it?', 'lang' => 'en', 'translated' => false, 'meta' => 'Text · an answer is needed', 'options' => []]]);
+});
