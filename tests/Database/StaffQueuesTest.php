@@ -118,8 +118,36 @@ it('lists new and triage cases for triage officers, longest-waiting first', func
     $rows = $this->asRole('gms_staff', null, fn () => (new ListQueue)->handle($this->triage, CaseQueue::Triage));
 
     expect(array_column($rows, 'reference'))->toBe(['GMS-2019-000702', 'GMS-2019-000701'])
-        ->and(array_keys($rows[0]))->toBe(['id', 'reference', 'state', 'lead_office_id', 'lead_office_name', 'escalation_level', 'since'])
+        ->and(array_keys($rows[0]))->toBe(['id', 'reference', 'state', 'lead_office_id', 'lead_office_name', 'escalation_level', 'since', 'received_at', 'category_id', 'woreda_name', 'channel', 'locale', 'is_urgent', 'senior_official', 'assisted'])
         ->and($rows[0])->toMatchArray(['state' => 'registered', 'lead_office_id' => null, 'escalation_level' => 0]);
+});
+
+it('gives each row when it was received, its category, woreda, channel, language and flags (screen C03, issue #1207)', function () {
+    DB::insert("INSERT INTO directory.woredas (id, code, name, kind) VALUES ('00000000-0000-7000-8000-0000001207c1', 'W-SQ', 'Synthetic woreda Sq', 'urban')");
+    $category = (string) DB::scalar("INSERT INTO config.categories (key, name) VALUES ('sq_water', 'Synthetic water Sq') RETURNING id");
+    $flagged = sqCase('GMS-2019-000711', 'triage', null, 90);
+    DB::update(
+        "UPDATE cases.cases SET woreda_id = '00000000-0000-7000-8000-0000001207c1', category_id = ?, channel = 'paper', locale = 'om', is_urgent = true WHERE id = ?",
+        [$category, $flagged],
+    );
+    $plain = sqCase('GMS-2019-000712', 'triage', null, 30);
+    DB::update("UPDATE cases.cases SET channel = 'sms' WHERE id = ?", [$plain]);
+    $handler = sqStaff('Queue Handler Sq', 'independent_queue_handler', independent: true);
+    sqCase('GMS-2019-000713', 'assigned', sensitivity: 'senior_official');
+    $received = fn (string $id): string => (string) DB::scalar('SELECT created_at::text FROM cases.cases WHERE id = ?', [$id]);
+
+    $rows = $this->asRole('gms_staff', null, fn () => (new ListQueue)->handle($this->triage, CaseQueue::Triage));
+    $senior = $this->asRole('gms_staff', null, fn () => (new ListQueue)->handle($handler, CaseQueue::IndependentQueue));
+
+    expect(array_column($rows, 'reference'))->toBe(['GMS-2019-000711', 'GMS-2019-000712'])
+        ->and($rows[0])->toMatchArray([
+            'received_at' => $received($flagged), 'category_id' => $category, 'woreda_name' => 'Synthetic woreda Sq',
+            'channel' => 'paper', 'locale' => 'om', 'is_urgent' => true, 'senior_official' => false, 'assisted' => true,
+        ])
+        ->and($rows[1])->toMatchArray([
+            'category_id' => null, 'woreda_name' => null, 'channel' => 'sms', 'is_urgent' => false, 'senior_official' => false, 'assisted' => false,
+        ])
+        ->and($senior[0])->toMatchArray(['reference' => 'GMS-2019-000713', 'senior_official' => true]);
 });
 
 it('lists my open cases, and only mine', function () {

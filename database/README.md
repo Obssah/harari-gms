@@ -3184,3 +3184,13 @@ On the cPanel staging (`scripts/deploy/cpanel/README.md`), set `PHP_BIN` and `GM
 - `down()` drops the function and puts back the notice function and trigger of `2026_12_10_003300`.
 
 `tests/Database/CloseUnratedTest.php` covers it.
+
+## The deadline column of the queues (issue #1207)
+
+`2026_12_10_021000_create_queue_deadlines.php` adds what the C03 queues need for their deadline column (`docs/02-design/staff-console-map.md` §28).
+
+- `sla.queue_deadlines(uuid[])` (SECURITY DEFINER, granted to `gms_staff` only) gives, for each of the given cases the person may see (`cases.staff_can_see`, not tombstoned), the soonest due time of its running staff clocks (first response, resolution, appeal) as `sla.clock_due_at` gives it now, whether one of them has an open pause (`sla.clock_pauses` with no `to_at`), and the worst health among them: `breached` past the due time, `at_risk` at the policy's at-risk share, else `on_track`, as `cases.my_work_clocks()` counts it. A case with no running staff clock, or one the person may not see, gives no row. More than 500 cases in one call is refused (22023). It is SECURITY DEFINER because staff cannot run the clock functions or read the policy versions.
+- `App\Actions\Cases\ListQueueDeadlines` calls it in the person's RLS context for one page of a queue. `App\Actions\Cases\ListQueue` also reads when each case was received, its category, woreda, channel and language, and its flags (urgent, senior official, assisted at a desk or on paper), from `cases.cases` and `directory.woredas`, which staff may read.
+- `down()` drops the function.
+
+`tests/Database/QueueDeadlinesTest.php` and `tests/Database/StaffQueuesTest.php` cover it.

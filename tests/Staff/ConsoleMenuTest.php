@@ -235,10 +235,11 @@ it('counts the cases in the first queue tab on the Queues entry, and shows no co
         expect(QueuesPage::getNavigationBadge())->toBe('2')
             ->and(QueuesPage::getNavigationBadgeTooltip())->toBe('Cases in the My cases tab');
 
-        // A supervisor's first tab is "Not accepted", empty here.
+        // A supervisor's first tab is "At risk or breached" (the tab order
+        // of issue #1207), empty here.
         $this->actingAs($supervisor);
         expect(QueuesPage::getNavigationBadge())->toBeNull()
-            ->and(QueuesPage::getNavigationBadgeTooltip())->toBe('Cases in the Not accepted tab');
+            ->and(QueuesPage::getNavigationBadgeTooltip())->toBe('Cases in the At risk or breached tab');
 
         $this->actingAs($this->auditor);
         expect(QueuesPage::getNavigationBadge())->toBeNull()

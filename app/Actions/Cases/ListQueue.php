@@ -21,6 +21,12 @@ use Illuminate\Support\Facades\DB;
  * own. "Me" is the signed-in person of the RLS context
  * (access.current_staff_id()). Each row names its lead office, for the
  * C03 page (issue #454).
+ *
+ * As the prototype's C03 (issue #1207), each row also has when the case
+ * was received, its category id, woreda, channel and language, and its
+ * flags: urgent, senior official (the independent queue's sensitivity) and
+ * assisted (filed at a desk or on paper). The deadline is read for one
+ * page at a time (ListQueueDeadlines).
  */
 final class ListQueue
 {
@@ -29,7 +35,7 @@ final class ListQueue
 
     /**
      * @param  DateTimeInterface|null  $today  the local date for review dates; today in Addis Ababa by default
-     * @return list<array{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, escalation_level: int, since: string}>
+     * @return list<array{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, escalation_level: int, since: string, received_at: string, category_id: ?string, woreda_name: ?string, channel: ?string, locale: ?string, is_urgent: bool, senior_official: bool, assisted: bool}>
      *
      * @throws QueueNotAllowed
      */
@@ -42,11 +48,13 @@ final class ListQueue
                 throw new QueueNotAllowed("The {$queue->value} queue is not for this person.");
             }
 
-            /** @var list<object{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, escalation_level: int, since: string}> $rows */
+            /** @var list<object{id: string, reference: string, state: string, lead_office_id: ?string, lead_office_name: ?string, escalation_level: int, since: string, received_at: string, category_id: ?string, woreda_name: ?string, channel: ?string, locale: ?string, is_urgent: ?bool, sensitivity: string}> $rows */
             $rows = DB::select(
-                'SELECT c.id, c.reference, c.state, c.lead_office_id, o.name AS lead_office_name, c.escalation_level, c.state_changed_at AS since
+                'SELECT c.id, c.reference, c.state, c.lead_office_id, o.name AS lead_office_name, c.escalation_level, c.state_changed_at AS since,
+                        c.created_at AS received_at, c.category_id, w.name AS woreda_name, c.channel, c.locale, c.is_urgent, c.sensitivity
                  FROM cases.cases c
                  LEFT JOIN directory.offices o ON o.id = c.lead_office_id
+                 LEFT JOIN directory.woredas w ON w.id = c.woreda_id
                  WHERE ('.self::filter($queue).')
                  ORDER BY c.state_changed_at, c.id',
                 $queue === CaseQueue::OnHoldReviewDue ? [$day] : [],
@@ -60,6 +68,14 @@ final class ListQueue
                 'lead_office_name' => $row->lead_office_name,
                 'escalation_level' => $row->escalation_level,
                 'since' => $row->since,
+                'received_at' => $row->received_at,
+                'category_id' => $row->category_id,
+                'woreda_name' => $row->woreda_name,
+                'channel' => $row->channel,
+                'locale' => $row->locale,
+                'is_urgent' => $row->is_urgent === true,
+                'senior_official' => $row->sensitivity === 'senior_official',
+                'assisted' => in_array($row->channel, ['assisted', 'paper'], true),
             ], $rows);
         });
     }
