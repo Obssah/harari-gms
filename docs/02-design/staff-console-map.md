@@ -749,3 +749,12 @@ Console plan, package 7, third part. The prototype's C04 has the search with fil
 - **Not in the address**: the search words and the filters live only in the page's state; none is a query parameter, and a search typed into the address is not run. The top bar's search box still hands its words over through sessionStorage (§13).
 - **Not built**: text snippets with the words marked (no case text is shown in search), and "n hidden by your access scope" (the database gives no count of what the person may not see).
 - Tested in `tests/Staff/SearchPageTest.php` and `tests/Database/CaseSearchTest.php`.
+
+## 30. Root causes as the prototype's C16 (issue #1210, 2026-12-26)
+
+Console plan, package 7, fourth part. The prototype's C16 is one table per root cause: the root cause, how many cases, which offices, the corrective action, its owner and its status. "Corrective actions" (`/corrective-actions`, menu "Root causes") keeps its table, one row per action, and its open, change, close and cases actions. Above it, a new section, **By root cause**:
+
+- one row for each root cause that is the current root cause (the newest tag) of a case the person may see, the most cases first, then by name; then each other root cause with an action at an office they cover, with 0 cases;
+- **Cases** and **Offices**: those cases and their lead offices, by name, and how many have no lead office yet. `App\Actions\Cases\RootCauseRollUp` reads the tags in the person's RLS context (`cases.root_cause_tags` shows a tag only with its case), so a case they may not see is not counted; no migration;
+- **Corrective action**, **Owner** and **Status**: the first of that root cause's actions in the table's order (open ones first, soonest due), "and n more" when there are others, the status as a badge (open amber, overdue red, done green, dropped grey); "No action yet" when there is none.
+- Tested in `tests/Staff/CorrectiveActionsPageTest.php` and `tests/Database/RootCauseRollUpTest.php`.

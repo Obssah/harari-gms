@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Cases\CorrectiveActions;
+use App\Actions\Cases\RootCauseRollUp;
 use App\Actions\Config\RootCauseList;
 use App\Domain\Cases\CorrectiveActionNotFound;
 use App\Domain\Cases\CorrectiveActionRefused;
@@ -37,6 +38,12 @@ use UnitEnum;
  * with an owner who works for the office and a due date. Part b (issue
  * #518): the manager of an open action changes its owner or due date, or
  * closes it as done or dropped with an outcome.
+ *
+ * As the prototype's C16 (issue #1210; staff-console-map.md §30): a
+ * roll-up above the table, one row per root cause, with the cases whose
+ * current root cause it is (only those the person may see), their lead
+ * offices, and the corrective action for it, open ones first, with its
+ * owner and status. The table and its actions stay.
  */
 final class CorrectiveActionsPage extends Page implements HasTable
 {
@@ -102,6 +109,70 @@ final class CorrectiveActionsPage extends Page implements HasTable
         }
 
         return $rows;
+    }
+
+    /**
+     * The roll-up above the table (issue #1210): each root cause that is the
+     * current one of a case the person sees, the most cases first, then each
+     * other root cause with an action at an office they cover. The action
+     * named is the first in the table's order (open ones first, soonest
+     * due), with how many more there are.
+     *
+     * @return list<array{label: string, cases: int, offices: string, action: ?string, more: int, owner: ?string, status: ?string, color: string}>
+     */
+    public function rollUp(): array
+    {
+        $actions = [];
+        foreach ($this->rows() as $row) {
+            $actions[self::text($row, 'root_cause_code')][] = $row;
+        }
+
+        $rows = [];
+        foreach (app(RootCauseRollUp::class)->handle($this->user()) as $cause) {
+            $rows[] = self::rollUpRow($cause['label'], $cause['cases'], $cause['offices'], $cause['without_office'], $actions[$cause['code']] ?? []);
+            unset($actions[$cause['code']]);
+        }
+        foreach ($actions as $forCause) {
+            $rows[] = self::rollUpRow(self::text($forCause[0], 'root_cause_label'), 0, [], 0, $forCause);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  list<string>  $offices
+     * @param  list<array<string, mixed>>  $actions  in the table's order
+     * @return array{label: string, cases: int, offices: string, action: ?string, more: int, owner: ?string, status: ?string, color: string}
+     */
+    private static function rollUpRow(string $label, int $cases, array $offices, int $withoutOffice, array $actions): array
+    {
+        $places = $offices;
+        if ($withoutOffice > 0) {
+            $places[] = trans_choice('one case with no lead office yet|:count cases with no lead office yet', $withoutOffice);
+        }
+        $first = $actions[0] ?? null;
+
+        return [
+            'label' => $label,
+            'cases' => $cases,
+            'offices' => $places === [] ? '' : implode(', ', $places),
+            'action' => $first === null ? null : self::text($first, 'title'),
+            'more' => max(0, count($actions) - 1),
+            'owner' => $first === null ? null : self::text($first, 'owner_name'),
+            'status' => $first === null ? null : self::text($first, 'status_text'),
+            'color' => $first === null ? 'gray' : self::statusColor(self::text($first, 'status'), ($first['overdue'] ?? false) === true),
+        ];
+    }
+
+    /** An action's status colour: open amber, overdue red, done green, dropped grey. */
+    public static function statusColor(string $status, bool $overdue): string
+    {
+        return match (true) {
+            $status === 'open' && $overdue => 'danger',
+            $status === 'open' => 'warning',
+            $status === 'done' => 'success',
+            default => 'gray',
+        };
     }
 
     /**

@@ -238,3 +238,52 @@ it('does not offer opening an action to a case officer, and refuses a past due d
         ->assertHasActionErrors(['due']);
     expect(cxaStored($this->office))->toHaveCount(4);
 });
+
+it('rolls the cases up by their current root cause above the actions (screen C16, issue #1210)', function () {
+    (function () {
+        DB::statement('RESET ROLE');
+        // tagged with the rule first, then with the late service: only the newest tag counts
+        $retagged = $this->case('GMS-2019-516003', $this->office);
+        DB::insert("INSERT INTO cases.root_cause_tags (case_id, code, tagged_by, tagged_role, tagged_at) VALUES (?, 'cxa_rule', ?, 'case_officer', now() - interval '1 day')", [$retagged, $this->officer->id]);
+        DB::insert("INSERT INTO cases.root_cause_tags (case_id, code, tagged_by, tagged_role) VALUES (?, 'cxa_late', ?, 'case_officer')", [$retagged, $this->officer->id]);
+        // at another office: the officer does not see it
+        $elsewhere = $this->case('GMS-2019-516004', $this->other);
+        DB::insert("INSERT INTO cases.root_cause_tags (case_id, code, tagged_by, tagged_role) VALUES (?, 'cxa_rule', ?, 'office_head')", [$elsewhere, $this->head->id]);
+        DB::statement('SET ROLE gms_staff');
+    })->call($this);
+    $this->actingAs($this->officer);
+
+    $page = Livewire::test(CorrectiveActionsPage::class);
+
+    expect($page->instance()->rollUp())->toBe([
+        [
+            'label' => 'Synthetic: a late service', 'cases' => 3, 'offices' => 'Synthetic Office Cxa',
+            'action' => 'Synthetic: train the desk', 'more' => 2, 'owner' => 'Staff officer.cxa@gms.invalid', 'status' => 'Overdue', 'color' => 'danger',
+        ],
+        [
+            'label' => 'Synthetic: an unclear rule', 'cases' => 0, 'offices' => '',
+            'action' => 'Synthetic: rewrite the rule', 'more' => 0, 'owner' => 'Staff supervisor.cxa@gms.invalid', 'status' => 'Open', 'color' => 'warning',
+        ],
+    ]);
+    $page->assertSeeInOrder(['By root cause', 'Synthetic: a late service', 'Synthetic: train the desk', 'and 2 more', 'Overdue', 'Synthetic: an unclear rule', 'Synthetic: rewrite the rule', 'Open'])
+        ->assertDontSee('GMS-2019-516004');
+
+    $this->actingAs($this->head);
+    expect(Livewire::test(CorrectiveActionsPage::class)->instance()->rollUp())->toBe([
+        [
+            'label' => 'Synthetic: an unclear rule', 'cases' => 1, 'offices' => 'Synthetic Other Cxa',
+            'action' => null, 'more' => 0, 'owner' => null, 'status' => null, 'color' => 'gray',
+        ],
+        [
+            'label' => 'Synthetic: a late service', 'cases' => 0, 'offices' => '',
+            'action' => 'Synthetic: elsewhere', 'more' => 0, 'owner' => 'Staff head.cxa@gms.invalid', 'status' => 'Open', 'color' => 'warning',
+        ],
+    ]);
+});
+
+it('colours an action\'s status: open amber, overdue red, done green, dropped grey (issue #1210)', function () {
+    expect([
+        CorrectiveActionsPage::statusColor('open', false), CorrectiveActionsPage::statusColor('open', true),
+        CorrectiveActionsPage::statusColor('done', false), CorrectiveActionsPage::statusColor('dropped', false),
+    ])->toBe(['warning', 'danger', 'success', 'gray']);
+});
