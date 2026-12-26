@@ -4,10 +4,10 @@ use App\Actions\Sla\WorkingDaysLeft;
 use App\Filament\Pages\CasePage;
 use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
-use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use App\Support\Auth\StaffSession;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -334,4 +334,3 @@ it('marks the public thread and the internal notes, each with its button where t
         ->assertDontSeeHtml('wire:click="mountAction(\'post_message\')"')
         ->assertSee('PUBLIC: the citizen reads every message here.');
 });
-
