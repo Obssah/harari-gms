@@ -70,7 +70,7 @@ use UnitEnum;
  * in the same request (DeskDisplays::seal) and forgotten. The page keeps
  * only the display's name, to show whether the receipt was shown.
  *
- * The prototype's page (screen C14; issue #1199; Q312): how the citizen
+ * The prototype's page (screen C14; issue #1199; Q313): how the citizen
  * came, as three choices (at the desk and a paper form open the filing
  * dialog with that channel chosen; a phone call leads to Call-backs), and
  * the Safeguards card. The form stays in its dialog, so its state stays in
