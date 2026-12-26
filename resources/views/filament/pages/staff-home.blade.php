@@ -158,6 +158,6 @@
             @include('filament.pages.partials.home-activity', ['activity' => $home['activity']])
         @endif
 
-        @include('filament.pages.partials.home-map', ['map' => $home['map'], 'note' => __('The case workspace opens from a case in Queues, Search or My work.')])
+        @include('filament.pages.partials.home-map', ['map' => $home['map'], 'note' => __('Open a case by its number in Case workspace, or from a case in Queues, Search or My work.')])
     </div>
 </x-filament-panels::page>

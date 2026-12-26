@@ -187,7 +187,7 @@ it('shows the whole staff menu on the home, a link for each page the person may 
         ->assertSeeHtml('href="'.MyWorkPage::getUrl(panel: 'staff').'"')
         ->assertDontSeeHtml('href="'.DeskFilingPage::getUrl(panel: 'staff').'"')
         ->assertDontSeeHtml('href="'.AuditLogPage::getUrl(panel: 'admin').'"')
-        ->assertSee('The case workspace opens from a case in Queues, Search or My work.');
+        ->assertSee('Open a case by its number in Case workspace, or from a case in Queues, Search or My work.');
 });
 
 it('links an auditor from the staff home and menu to the audit log in the admin console', function () {
