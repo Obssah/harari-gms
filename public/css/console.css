@@ -445,6 +445,15 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-admin-facts dd { margin: 0; overflow-wrap: anywhere; }
 .dark .console-admin-switches li { border-bottom-color: rgb(255 255 255 / .12); }
 .dark .console-admin-facts dt { color: #A9BBB9; }
+.console-ladder { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); margin: 0; padding: 0; list-style: none; }
+.console-ladder-step { display: grid; gap: .375rem; align-content: start; padding: .875rem 1rem; border: 1px solid var(--jg-line); border-radius: 14px; background-color: var(--jg-sand-50); box-shadow: inset 0 3px 0 var(--jg-teal-700); }
+.console-ladder-level { font-size: 1.25rem; font-weight: 700; color: var(--jg-teal-900); }
+.console-ladder-who { font-weight: 600; color: var(--jg-ink); }
+.console-ladder-when { display: grid; gap: .25rem; margin: 0; padding-inline-start: 1rem; font-size: .8125rem; color: var(--jg-ink-2); list-style: disc; }
+.console-ladder-notes { display: grid; gap: .25rem; margin: 1rem 0 0; padding-inline-start: 1rem; list-style: disc; }
+.dark .console-ladder-step { background-color: rgb(255 255 255 / .03); border-color: rgb(255 255 255 / .12); }
+.dark .console-ladder-level, .dark .console-ladder-who { color: #EAF1EF; }
+.dark .console-ladder-when { color: #A9BBB9; }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }

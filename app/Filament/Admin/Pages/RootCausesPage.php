@@ -47,7 +47,7 @@ final class RootCausesPage extends Page implements HasTable
     protected static string|UnitEnum|null $navigationGroup = 'Case configuration';
 
     // Its place in the menu: the order of AdminHome::groups() (issue #1172).
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 7;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-tag';
 

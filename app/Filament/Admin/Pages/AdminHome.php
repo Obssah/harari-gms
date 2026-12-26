@@ -226,7 +226,7 @@ class AdminHome extends Dashboard
                 OfficialsForFilersPage::class => $admin, WalkInLocationsPage::class => $content, DeskDisplaysPage::class => $admin,
             ],
             __('Case configuration') => [
-                CategoriesPage::class => $content, QuestionnairesPage::class => $content, SlaPoliciesPage::class => $admin,
+                CategoriesPage::class => $content, QuestionnairesPage::class => $content, SlaPoliciesPage::class => $admin, EscalationLaddersPage::class => $admin,
                 HolidayCalendarPage::class => $content, ReferralDirectoryPage::class => $content, RootCausesPage::class => $content,
                 ShutdownsPage::class => ['grievance_office_head', 'shutdown_deputy'], RetentionPoliciesPage::class => ['dpo'],
             ],

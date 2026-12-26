@@ -119,6 +119,29 @@ final class SlaPoliciesPage extends Page implements HasTable
         ];
     }
 
+    /**
+     * The region default's first-response and resolution targets, standard
+     * and urgent, for the line above the table (D05; issue #1229).
+     *
+     * @return list<array{priority: string, first_response: int, resolution: int, version: int}>
+     */
+    public function targets(): array
+    {
+        $targets = [];
+        foreach ($this->rows() as $policy) {
+            if ($policy['category_key'] === null && isset($policy['numbers']['first_response_working_days'], $policy['numbers']['resolution_days'])) {
+                $targets[] = [
+                    'priority' => self::priorities()[$policy['priority']] ?? $policy['priority'],
+                    'first_response' => $policy['numbers']['first_response_working_days'],
+                    'resolution' => $policy['numbers']['resolution_days'],
+                    'version' => $policy['version'],
+                ];
+            }
+        }
+
+        return $targets;
+    }
+
     public function table(Table $table): Table
     {
         return $table

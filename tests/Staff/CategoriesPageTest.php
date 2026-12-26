@@ -255,3 +255,50 @@ it('shows the database refusing a fourth level, and keeps what was typed', funct
     expect(ctpNotices())->toBe(['Not changed'])
         ->and(ctpRow('ctp_plots'))->toBe('ctp_land Synthetic plots - normal 0 - active');
 });
+
+it('shows each category\'s SLA policy and its questionnaire\'s version (D03, issue #1229)', function () {
+    // Synthetic: the water category gets an urgent policy of its own, a copy of the default's numbers.
+    ctpOwner(function (): void {
+        $policy = (string) DB::scalar("INSERT INTO sla.sla_policies (category_id, priority) VALUES (?, 'urgent') RETURNING id", [$this->water]);
+        $columns = array_map(fn (object $c): string => $c->column_name, DB::select(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = 'sla' AND table_name = 'sla_policy_versions'
+             AND column_name NOT IN ('id', 'policy_id', 'version', 'created_at', 'created_by', 'reason', 'step_up_id') ORDER BY ordinal_position",
+        ));
+        $list = implode(', ', $columns);
+        DB::insert(
+            "INSERT INTO sla.sla_policy_versions (policy_id, version, {$list})
+             SELECT ?, 1, {$list} FROM sla.sla_policy_versions v JOIN sla.sla_policies p ON p.id = v.policy_id
+             WHERE p.category_id IS NULL AND p.priority = 'urgent' ORDER BY v.version DESC LIMIT 1",
+            [$policy],
+        );
+        DB::insert(
+            "INSERT INTO config.questionnaire_versions (questionnaire_id, version, schema, status, saved_by) VALUES (?, 2, ?::jsonb, 'draft', ?)",
+            [$this->questionnaire, json_encode(['fields' => [['key' => 'plot', 'type' => 'text', 'label' => 'Which plot, again?']]], JSON_THROW_ON_ERROR), $this->owner->id],
+        );
+        DB::update('UPDATE config.categories SET questionnaire_id = ? WHERE id = ?', [$this->draftQuestionnaire, $this->wells]);
+    });
+    [$standard, $urgent] = ctpOwner(fn (): array => array_map(fn (object $r): array => (array) $r, DB::select(
+        'SELECT v.version, v.resolution_days FROM sla.sla_policies p
+         JOIN LATERAL (SELECT * FROM sla.sla_policy_versions WHERE policy_id = p.id ORDER BY version DESC LIMIT 1) v ON true
+         WHERE p.category_id IS NULL ORDER BY p.priority',
+    )));
+    $this->actingAs($this->owner);
+
+    $rows = (new CategoriesPage)->rows();
+    expect($rows[$this->land]['form_version'])->toBe('v1, draft v2')
+        ->and($rows[$this->wells]['form_version'])->toBe('Draft only')
+        ->and($rows[$this->plots]['form_version'])->toBeNull()
+        ->and($rows[$this->land]['sla_lines'])->toBe([
+            'Standard: '.$standard['resolution_days'].' days, region default v'.$standard['version'],
+            'Urgent: '.$urgent['resolution_days'].' days, region default v'.$urgent['version'],
+        ])
+        ->and($rows[$this->water]['sla_lines'])->toBe([
+            'Standard: '.$standard['resolution_days'].' days, region default v'.$standard['version'],
+            'Urgent: '.$urgent['resolution_days'].' days, own policy v1',
+        ]);
+
+    Livewire::test(CategoriesPage::class)
+        ->assertSeeInOrder(['Form', 'SLA policy'])
+        ->assertSeeInOrder(['Synthetic land', 'ctp_q · Synthetic land questions', 'v1, draft v2', 'Standard: '.$standard['resolution_days'].' days, region default'])
+        ->assertSee('own policy v1');
+});

@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Admin\Pages\EscalationLaddersPage;
 use App\Filament\Admin\Pages\SlaPoliciesPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
@@ -243,4 +244,77 @@ it('stops an administrator whose role has ended, before the database is asked', 
 
     Livewire::test(SlaPoliciesPage::class)->assertForbidden();
     expect(count(sppVersions(null, 'standard')))->toBe(1);
+});
+
+it('shows the region default\'s targets above the table, and what working days are (D05, issue #1229)', function () {
+    $this->actingAs($this->admin);
+    $default = sppOwner(fn (): array => array_map(fn (object $r): array => (array) $r, DB::select(
+        'SELECT p.priority, v.version, v.first_response_working_days, v.resolution_days
+         FROM sla.sla_policies p JOIN LATERAL (SELECT * FROM sla.sla_policy_versions WHERE policy_id = p.id ORDER BY version DESC LIMIT 1) v ON true
+         WHERE p.category_id IS NULL ORDER BY p.priority',
+    )));
+    $byPriority = array_column($default, null, 'priority');
+
+    $targets = (new SlaPoliciesPage)->targets();
+    expect(array_column($targets, 'priority'))->toBe(['Standard', 'Urgent'])
+        ->and($targets[0])->toBe(['priority' => 'Standard', 'first_response' => $byPriority['standard']['first_response_working_days'], 'resolution' => $byPriority['standard']['resolution_days'], 'version' => $byPriority['standard']['version']]);
+
+    Livewire::test(SlaPoliciesPage::class)
+        ->assertSeeInOrder([
+            'Region default, Standard, version '.$byPriority['standard']['version'],
+            'First response in '.$byPriority['standard']['first_response_working_days'].' working days',
+            'Resolution in '.$byPriority['standard']['resolution_days'].' days',
+            'Region default, Urgent',
+        ])
+        ->assertSee('Working days are Monday to Friday, without the holidays on the holiday calendar')
+        ->assertSee('Holiday calendar')
+        ->assertSee('Escalation ladders');
+});
+
+it('shows the escalation ladder, read only, with the default\'s numbers and every policy\'s (D06, issue #1229)', function () {
+    $who = fn (StaffUser $user): bool => (function () use ($user): bool {
+        $this->actingAs($user);
+
+        return EscalationLaddersPage::canAccess();
+    })->call($this);
+    expect([$who($this->admin), $who($this->head), $who($this->owner)])->toBe([true, false, false])
+        ->and(EscalationLaddersPage::getNavigationGroup())->toBe('Case configuration')
+        ->and(EscalationLaddersPage::getNavigationSort())->toBe(SlaPoliciesPage::getNavigationSort() + 1);
+
+    $numbers = sppOwner(fn (): array => (array) DB::selectOne(
+        "SELECT v.version, v.half_time_pct, v.at_risk_pct, v.hold_overdue_working_days, v.no_action_working_days, v.late_days, v.transfer_cap
+         FROM sla.sla_policies p JOIN sla.sla_policy_versions v ON v.policy_id = p.id
+         WHERE p.category_id IS NULL AND p.priority = 'standard' ORDER BY v.version DESC LIMIT 1",
+    ));
+    $this->actingAs($this->admin);
+    $page = Livewire::test(EscalationLaddersPage::class);
+    $ladder = $page->instance()->ladder();
+
+    expect($ladder['version'])->toBe($numbers['version'])
+        ->and(array_column($ladder['levels'], 'level'))->toBe(['L0', 'L1', 'L2', 'L3'])
+        ->and($ladder['levels'][0]['when'])->toBe([$numbers['half_time_pct'].'% of the resolution time used: a reminder only'])
+        ->and($ladder['levels'][1]['when'][0])->toBe($numbers['at_risk_pct'].'% of the resolution time used (at risk)')
+        ->and($ladder['levels'][1]['when'][2])->toBe('An on-hold review date passed by '.$numbers['hold_overdue_working_days'].' working days')
+        ->and($ladder['levels'][2]['when'][1])->toBe('At L1 for '.$numbers['no_action_working_days'].' working days with no action logged')
+        ->and($ladder['levels'][3]['when'][1])->toBe('Missed by more than '.$numbers['late_days'].' days')
+        ->and($ladder['levels'][3]['when'][2])->toBe('The transfer cap of '.$numbers['transfer_cap'].' reached');
+
+    $rows = $page->instance()->rows();
+    expect(array_slice(array_column($rows, 'covers'), 0, 2))->toBe(['Region default', 'Region default'])
+        ->and(array_slice(array_column($rows, 'priority'), 0, 2))->toBe(['Standard', 'Urgent'])
+        ->and($rows[0]['numbers']['late_days'])->toBe($numbers['late_days']);
+
+    $page->assertSeeInOrder(['Default ladder', 'L0', 'The assigned officer', 'L1', 'The officer&#039;s supervisor', 'L2', 'L3', 'The Grievance Office head', 'Every policy in force', 'L0 at (%)'], false)
+        ->assertSee('Change the numbers on SLA policies')
+        ->assertSee('An excluded person is skipped')
+        ->assertDontSee('Publish new version');
+
+    StaffSession::start(session()->driver());
+    $this->get('/admin/escalation-ladders')->assertOk()->assertSee('Escalation ladders');
+});
+
+it('refuses the escalation ladders over HTTP to the Grievance Office head (issue #1229)', function () {
+    StaffSession::start(session()->driver());
+
+    $this->actingAs($this->head)->get('/admin/escalation-ladders')->assertForbidden();
 });

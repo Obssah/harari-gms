@@ -46,7 +46,7 @@ final class RetentionPoliciesPage extends Page implements HasTable
     protected static string|UnitEnum|null $navigationGroup = 'Case configuration';
 
     // Its place in the menu: the order of AdminHome::groups() (issue #1172).
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 9;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-archive-box';
 

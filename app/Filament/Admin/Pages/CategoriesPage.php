@@ -7,6 +7,7 @@ use App\Actions\Config\ListCategories;
 use App\Actions\Config\ListQuestionnaires;
 use App\Actions\Config\UpdateCategory;
 use App\Actions\Directory\OrgDirectory;
+use App\Actions\Sla\SlaPolicies;
 use App\Domain\Config\CategoryChangeRefused;
 use App\Domain\Config\CategoryKeyTaken;
 use App\Domain\Config\CategoryNotFound;
@@ -79,6 +80,8 @@ final class CategoriesPage extends Page implements HasTable
     public function rows(): array
     {
         $questionnaires = $this->questionnaires();
+        $versions = $this->questionnaireVersions();
+        $policies = app(SlaPolicies::class)->list(StepUpCode::user());
         $rows = [];
         foreach ($this->categories() as $category) {
             $lines = [];
@@ -89,6 +92,8 @@ final class CategoriesPage extends Page implements HasTable
                 'tree_name' => str_repeat('— ', $category['depth'] - 1).$category['name'],
                 'questionnaire' => $category['questionnaire_id'] === null ? null : ($questionnaires[$category['questionnaire_id']] ?? null),
                 'translation_lines' => $lines,
+                'sla_lines' => self::slaLines($category['id'], $policies),
+                'form_version' => $category['questionnaire_id'] === null ? null : ($versions[$category['questionnaire_id']] ?? null),
             ];
         }
 
@@ -147,6 +152,8 @@ final class CategoriesPage extends Page implements HasTable
                     ->formatStateUsing(fn (string $state): string => self::sensitivities()[$state] ?? $state),
                 TextColumn::make('sort_order')->label(__('Order')),
                 TextColumn::make('questionnaire')->label(__('Questionnaire'))->placeholder('—'),
+                TextColumn::make('form_version')->label(__('Form'))->placeholder('—'),
+                TextColumn::make('sla_lines')->label(__('SLA policy'))->listWithLineBreaks(),
                 TextColumn::make('active')->label(__('Offered'))->badge()
                     ->state(fn (array $record): string => ($record['active'] ?? false) ? __('Active') : __('Not active'))
                     ->color(fn (string $state): string => $state === __('Active') ? 'success' : 'gray'),
@@ -244,6 +251,58 @@ final class CategoriesPage extends Page implements HasTable
         }
 
         return $options;
+    }
+
+    /**
+     * The SLA policy a category's cases get, standard and urgent: its own,
+     * or the region default (D03; issue #1229). A category with no
+     * policy of its own takes the default (sla-escalation.md §2.4).
+     *
+     * @param  list<array{policy_id: string, category_id: ?string, category_key: ?string, priority: string, version_id: string, version: int, numbers: array<string, int>, published_by_name: ?string, published_at: string, reason: ?string}>  $policies
+     * @return list<string>
+     */
+    public static function slaLines(string $categoryId, array $policies): array
+    {
+        $lines = [];
+        foreach (['standard' => __('Standard'), 'urgent' => __('Urgent')] as $priority => $label) {
+            $own = array_values(array_filter($policies, fn (array $p): bool => $p['category_id'] === $categoryId && $p['priority'] === $priority))[0] ?? null;
+            $default = array_values(array_filter($policies, fn (array $p): bool => $p['category_id'] === null && $p['priority'] === $priority))[0] ?? null;
+            $policy = $own ?? $default;
+            if ($policy === null) {
+                continue;
+            }
+            $lines[] = __(':priority: :days days, :whose v:version', [
+                'priority' => $label,
+                'days' => $policy['numbers']['resolution_days'] ?? '—',
+                'whose' => $own === null ? __('region default') : __('own policy'),
+                'version' => $policy['version'],
+            ]);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Each questionnaire's version in force, by id: the newest published
+     * one, and a newer draft when there is one; "Draft only" before the
+     * first is published.
+     *
+     * @return array<string, string>
+     */
+    private function questionnaireVersions(): array
+    {
+        $shown = [];
+        foreach (app(ListQuestionnaires::class)->handle(StepUpCode::user()) as $questionnaire) {
+            $published = array_values(array_filter($questionnaire['versions'], fn (array $v): bool => $v['status'] === 'published'))[0] ?? null;
+            $draft = array_values(array_filter($questionnaire['versions'], fn (array $v): bool => $v['status'] === 'draft'))[0] ?? null;
+            $shown[$questionnaire['id']] = match (true) {
+                $published === null => __('Draft only'),
+                $draft !== null && $draft['version'] > $published['version'] => __('v:published, draft v:draft', ['published' => $published['version'], 'draft' => $draft['version']]),
+                default => 'v'.$published['version'],
+            };
+        }
+
+        return $shown;
     }
 
     /** @return array<string, string> every questionnaire by id, as "key · name", marked when none of its versions is published */
