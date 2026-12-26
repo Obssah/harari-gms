@@ -40,6 +40,10 @@ Schedule::command('gms:notices-send')->everyMinute()->withoutOverlapping()->onOn
 // every hour on the worker.
 Schedule::command('gms:information-reminders')->hourly()->onOneServer();
 
+// T15 when the rating window ends (issue #1171): resolved cases past it
+// closed every 15 minutes on the worker.
+Schedule::command('gms:close-unrated')->everyFifteenMinutes()->onOneServer();
+
 // Staff alerts (issue #202; Q68, Q69): the due digests and immediate
 // alerts queued every 15 minutes on the worker.
 Schedule::command('gms:staff-alerts-queue')->everyFifteenMinutes()->onOneServer();

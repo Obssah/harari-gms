@@ -3174,3 +3174,13 @@ On the cPanel staging (`scripts/deploy/cpanel/README.md`), set `PHP_BIN` and `GM
 - **The unseal request.** `identity.request_unseal` refuses (42501) anyone not acting as `case_officer`, `supervisor` or `independent_queue_handler`, after the visibility and confidential checks, then spends the person's `identity.unseal` step-up for the case (`access.use_step_up`; 42501 "step-up required" without one). The `identity.unseal_requested` event names the role.
 
 `tests/Database/CaseStateMachineTest.php` and `tests/Database/VaultUnsealTest.php` cover it.
+
+## Closing unrated cases, and the conflict transfer notice (issue #1171)
+
+`2026_12_10_020900_close_unrated_and_notice_conflict_transfers.php` closes two more gaps the workflow checklist found (`docs/02-design/workflow-checklist.md`, differences 1 and 3).
+
+- **T15 when the rating window ends.** `cases.close_unrated_cases()` (SECURITY DEFINER, granted to `gms_worker` only) takes the resolved, not tombstoned cases whose rating window is over by both counts: `state_changed_at + cases.rating_window(c)` (the case's own policy, as `citizen.rate` counts it) and no running `rating_window` clock still due (`sla.case_clocks`, whose due time adds shutdown pauses). It locks them oldest first, at most 500 a run, skipping rows another run holds, and makes T15 for each through `cases.apply_transition(…, 'close_after_rating', 'system', …)`, so the audit event and the clocks follow as for any T15. It returns the number closed, and 0 while a shutdown is open (`sla.shutdown_declarations` with no `ended_at`). `App\Actions\Cases\CloseUnratedCases` calls it; `php artisan gms:close-unrated` runs it every 15 minutes on the worker's schedule (`routes/console.php`). No notice goes (Q309).
+- **The conflict transfer notice.** A T6 for a conflict of interest adds nothing to `transfer_count` (Q187), so `messaging.case_notice()` queued no `t6` for it. The trigger function now also queues `t6` when a case in `assigned` or `investigation` goes to `assigned` with another lead office, and the trigger `messaging_case_notice` fires on `lead_office_id` as well as `state` and `transfer_count`. Only `cases.apply_transition` writes `lead_office_id`. Events within 15 minutes still join one notice.
+- `down()` drops the function and puts back the notice function and trigger of `2026_12_10_003300`.
+
+`tests/Database/CloseUnratedTest.php` covers it.
