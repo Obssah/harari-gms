@@ -122,3 +122,11 @@ Added 2026-12-26. Step 8 above, the full deploy key, is not used on this account
 - The first deploy all the way from GitHub: run 51956459742 released `18caeb5` after CI on main, and its smoke test passed. A manual run then answered "already live", with only the environment's settings.
 - The private key was deleted from the machine it was made on.
 - Left for a repository admin (Q312): limit the environment to deployments from `main`.
+
+**Valkey is stopped from outside every 160 to 165 minutes (2026-12-26, #1246; Q316):**
+- Valkey's log (`~/gms-stack/logs/valkey.log`) shows a SIGTERM ("User requested shutdown") at the end of every run: 26 runs from 2026-12-23 20:07 UTC to 2026-12-26 18:50, each lasting 160.5 to 164.8 minutes, at night and during busy hours alike.
+- Nothing in the account sends it: no cron line of any site on the account stops a process, and `stack.sh stop` is only run by hand. PostgreSQL, started the same way by `stack.sh ensure`, had then run for 3 days without a stop.
+- `stack.sh ensure` (cron every 5 minutes, `# gms`) starts it again: 0.9 minutes later on average, 4.6 at most. Valkey writes its final snapshot on SIGTERM and keeps its AOF, so sessions and queued jobs survive.
+- In the gap, whatever needs Valkey fails. The worker's and scheduler's runs log `RedisException: No such file or directory` (the socket is gone), 19 to 31 times a day, and the System health check "errors" counts them. A page opened in that minute can fail.
+- Nothing is changed for it on the server: a faster restart, or Valkey under another name, would work around the host's rule. The working assumption is in Q316.
+- The staging VM of ADR-0024 and production run their own Valkey on a server of their own, where this account's limits do not apply.
