@@ -117,10 +117,11 @@ final class AiGovernancePage extends Page implements HasTable
         $sum = function (string $key) use ($rows): array {
             $groups = [];
             foreach ($rows as $row) {
-                $groups[$row[$key]] ??= ['suggestions' => 0, 'accepted' => 0, 'decided' => 0];
-                $groups[$row[$key]]['suggestions'] += $row['suggestions'];
-                $groups[$row[$key]]['accepted'] += $row['accepted'];
-                $groups[$row[$key]]['decided'] += $row['accepted'] + $row['rejected'];
+                $name = $key === 'locale' ? $row['locale'] : $row['capability'];
+                $groups[$name] ??= ['suggestions' => 0, 'accepted' => 0, 'decided' => 0];
+                $groups[$name]['suggestions'] += $row['suggestions'];
+                $groups[$name]['accepted'] += $row['accepted'];
+                $groups[$name]['decided'] += $row['accepted'] + $row['rejected'];
             }
 
             return $groups;
