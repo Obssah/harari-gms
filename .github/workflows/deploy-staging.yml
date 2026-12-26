@@ -12,6 +12,16 @@
 #              STAGING_STAFF_URL (only if this runner can reach the staff site)
 #   secrets    STAGING_SSH_KEY, STAGING_KNOWN_HOSTS,
 #              STAGING_BASIC_AUTH (user:password, if the sites ask for it)
+#
+# Staging on the shared cPanel account (ADR-0039) deploys through the job
+# "deploy-cpanel" instead (ADR-0049). Its key may ask the server for two
+# things only, "deploy <commit>" and "rollback"; the server builds the commit
+# itself (scripts/deploy/cpanel/deploy-only.sh). It runs once the repository
+# variable STAGING_CPANEL is set. Settings, in the "staging" environment:
+#   variables  STAGING_CITIZEN_URL, STAGING_STAFF_URL
+#   secrets    STAGING_CPANEL_HOST, STAGING_CPANEL_USER (secrets, so the logs
+#              never show the account), STAGING_CPANEL_SSH_KEY,
+#              STAGING_CPANEL_KNOWN_HOSTS
 name: Deploy staging
 
 on:
@@ -102,3 +112,68 @@ jobs:
       - name: Forget the key
         if: always()
         run: rm -rf ~/.ssh "$RUNNER_TEMP/curl"
+
+  deploy-cpanel:
+    name: Release on the cPanel account through the deploy-only key
+    # The same guard as the job "deploy": only main of this repository, after a
+    # green CI on a push, or a manual run on main.
+    if: >-
+      vars.STAGING_CPANEL != '' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 30
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+      - name: SSH key and known host
+        env:
+          SSH_KEY: ${{ secrets.STAGING_CPANEL_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_CPANEL_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.STAGING_CPANEL_HOST }}
+          SSH_USER: ${{ secrets.STAGING_CPANEL_USER }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host gms-staging\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_ed25519\n  IdentitiesOnly yes\n  BatchMode yes\n  StrictHostKeyChecking yes\n  ServerAliveInterval 30\n' \
+            "$SSH_HOST" "$SSH_USER" > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+      - name: Release
+        id: release
+        run: |
+          # A newer commit on main has its own run, which deploys that one.
+          head="$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/main | cut -f1)"
+          if [ "$head" != "$SHA" ]; then
+            echo "::notice::main has moved on to ${head:0:12}; its own run deploys it."
+            echo "skipped=yes" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          status=0
+          ssh gms-staging deploy "$SHA" || status=$?
+          if [ "$status" -eq 3 ]; then
+            echo "::notice::main moved on during the run; the newer run deploys it."
+            echo "skipped=yes" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          exit "$status"
+      - name: Smoke test
+        if: steps.release.outputs.skipped != 'yes'
+        env:
+          CITIZEN_URL: ${{ vars.STAGING_CITIZEN_URL }}
+          STAFF_URL: ${{ vars.STAGING_STAFF_URL || '-' }}
+        run: scripts/deploy/smoke.sh "$CITIZEN_URL" "$STAFF_URL" yes
+      - name: Roll back
+        if: failure() && steps.release.outcome == 'success' && steps.release.outputs.skipped != 'yes'
+        run: ssh gms-staging rollback
+      - name: Forget the key
+        if: always()
+        run: rm -rf ~/.ssh

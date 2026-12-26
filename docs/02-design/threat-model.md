@@ -799,3 +799,15 @@ Added 2026-12-26. On staging only, `gms:demo-staff` makes one marked demo accoun
 - **TM-27.5, strangers' addresses kept, or real people's shown (I).** **Control:** a demo session keeps no address (`StaffAddress::current()` gives none; the sign-in event has none). In the audit log a demo session sees no address column, no export, no search by email, and real staff only as "A staff account". No alerts by SMS or email, so a visitor cannot send texts or mails to a number of their choice. **Tests:** "offers a button per demo account and signs in as one, with no address on the audit chain"; "shows a demo auditor no address and no real staff name, and no export".
 - **TM-27.6, visitors change test data and citizen-site content (T).** Accepted by obssa on 2026-12-26: staging holds synthetic data only, every change is audited under a demo account, and the switch and `--remove` end it in one step. Staging must hold no real person's details while the switch is on.
 - **Residual:** medium while the switch is on (anyone may act as demo staff on staging); none on production.
+
+## 28. The staging deploy-only key (issue #1202; ADR-0049)
+
+Added 2026-12-26. The workflow's job `deploy-cpanel` deploys staging on the shared cPanel account with a key whose forced command accepts only `deploy <commit>` and `rollback` (`scripts/deploy/cpanel/deploy-only.sh`).
+
+- **TM-28.1, the GitHub secret leaks or an action is compromised (E).** **Control:** the key runs only the forced command, under `restrict` (no terminal, no forwarding). The command builds only the commit that is the head of main on GitHub at that moment, and rolls back once at most. **Tests:** "lets the deploy key ask for \"deploy <commit>\" or \"rollback\" only…" (twelve other requests refused before anything is written).
+- **TM-28.2, a request smuggles a command (E).** **Control:** the request is split with globbing off and is never run: no `eval`, no `bash -c`. The commit id must be 40 lowercase hex characters, and the settings cannot be changed through the environment. **Tests:** the refusal cases "a command in the id", "a pattern", "a second command"; "deploys only the head of main…".
+- **TM-28.3, two deploys at once break a release (T, D).** **Control:** `flock` on one lock file for this job and for the hand-run deploy. A process the release starts does not inherit the lock.
+- **TM-28.4, the forced command is lost (E).** **Control:** cPanel's "SSH Access" page could write the line again without the forced command. The public key is kept out of `~/.ssh` as a file, so the page does not list it, and the README says to edit the line by hand. **Check:** after any change to the account's keys, `ssh ... ls` with this key must be refused.
+- **TM-28.5, the logs show the account (I).** **Control:** the host and the account are GitHub secrets, which GitHub masks in the public run logs. The build log stays on the server.
+- **Residual:** low. Whoever can push to main can already run code on staging through a release (TM-10.2).
+
