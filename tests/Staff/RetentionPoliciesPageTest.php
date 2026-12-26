@@ -238,3 +238,17 @@ it('shows the database not finding the class', function () {
     expect(rpgNotices())->toBe(['Not changed No retention class has that name.'])
         ->and(rpgPolicy('rpg_long'))->toBe('10 years 6 mons -');
 });
+
+it('says a legal hold stops the deletion in every class, and how many are in force (D10, issue #1237)', function () {
+    DB::statement('RESET ROLE');
+    DB::insert(
+        "INSERT INTO audit.legal_holds (scope_kind, reason_code, reason, placed_by, place_step_up_grant_id) VALUES ('all', 'other', 'Synthetic: kept for a review.', ?, gen_random_uuid())",
+        [$this->dpo->id],
+    );
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->dpo);
+
+    Livewire::test(RetentionPoliciesPage::class)
+        ->assertSeeInOrder(['1 legal hold is in force: the cases it covers wait.', 'Open Legal holds', 'Legal hold', 'Waits for any hold'])
+        ->assertTableColumnStateSet('legal_hold', 'Waits for any hold', 'rpg_long');
+});

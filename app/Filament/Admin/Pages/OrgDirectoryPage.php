@@ -156,6 +156,61 @@ final class OrgDirectoryPage extends Page implements HasTable
         $this->resetTable();
     }
 
+    /** A unit picked in the region tree: its office first, then the unit (issue #1237). */
+    public function openTreeUnit(string $officeId, string $unitId): void
+    {
+        $this->openOffice($officeId);
+        if ($this->office !== null) {
+            $this->openUnit($unitId);
+        }
+    }
+
+    /**
+     * The region as a tree above the table (D01 prototype; issue #1237):
+     * each office, active first, with its units and what each holds. The
+     * officials counted are the active ones.
+     *
+     * @return list<array{id: string, label: string, active: bool, place: string, open: bool, units: list<array{id: string, label: string, active: bool, open: bool, positions: int, officials: int, linked: int, shown: int}>}>
+     */
+    public function regionTree(): array
+    {
+        $tree = [];
+        foreach ($this->tree() as $office) {
+            $units = [];
+            foreach (self::list($office['units'] ?? []) as $unit) {
+                $positions = self::list($unit['positions'] ?? []);
+                $officials = [];
+                foreach ($positions as $position) {
+                    foreach (self::list($position['officials'] ?? []) as $official) {
+                        if (($official['active'] ?? false) === true) {
+                            $officials[] = $official;
+                        }
+                    }
+                }
+                $units[] = [
+                    'id' => self::str($unit, 'id'),
+                    'label' => self::str($unit, 'code').' · '.self::str($unit, 'name'),
+                    'active' => ($unit['active'] ?? false) === true,
+                    'open' => $this->unit !== null && self::str($unit, 'id') === $this->unit,
+                    'positions' => count($positions),
+                    'officials' => count($officials),
+                    'linked' => count(array_filter($officials, fn (array $o): bool => self::str($o, 'staff_user_id') !== '')),
+                    'shown' => count(array_filter($officials, fn (array $o): bool => ($o['shown_to_citizens'] ?? false) === true)),
+                ];
+            }
+            $tree[] = [
+                'id' => self::str($office, 'id'),
+                'label' => self::str($office, 'code').' · '.self::str($office, 'name'),
+                'active' => ($office['active'] ?? false) === true,
+                'place' => self::str($office, 'woreda_name') === '' ? __('Regional') : self::str($office, 'woreda_name'),
+                'open' => $this->office !== null && self::str($office, 'id') === $this->office,
+                'units' => $units,
+            ];
+        }
+
+        return $tree;
+    }
+
     protected function getHeaderActions(): array
     {
         return [

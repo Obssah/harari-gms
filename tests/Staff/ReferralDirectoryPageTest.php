@@ -185,3 +185,14 @@ it('shows the database refusing a value, and keeps what was typed', function () 
     expect(rdpNotices())->toBe(['Saved', 'Not changed'])
         ->and([rdpRow('OMB-RDP')['kind'], rdpRow('OMB-RDP')['contact']])->toBe(['police', 'Synthetic']);
 });
+
+it('counts English and each language whose name is approved for the current English (D09, issue #1237)', function () {
+    $this->actingAs($this->owner);
+
+    // Amharic names the current English; the Afaan Oromoo name is of an older one.
+    Livewire::test(ReferralDirectoryPage::class)
+        ->assertTableColumnStateSet('languages', '2 of 4 languages', $this->ombudsman);
+
+    expect(ReferralDirectoryPage::languages(['har' => ['name' => true], 'om' => ['name' => true], 'am' => ['name' => true, 'hours' => false]]))->toBe('4 of 4 languages')
+        ->and(ReferralDirectoryPage::languages([]))->toBe('1 of 4 languages');
+});

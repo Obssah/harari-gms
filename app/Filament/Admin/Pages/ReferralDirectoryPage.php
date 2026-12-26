@@ -67,13 +67,16 @@ final class ReferralDirectoryPage extends Page implements HasTable
     /**
      * Keyed by id, active ones first, then by code.
      *
-     * @return array<string, array{id: string, code: string, kind: string, name: string, contact: string, hours: ?string, active: bool, translated: array<string, array<string, bool>>, translations: list<string>}>
+     * @return array<string, array{id: string, code: string, kind: string, name: string, contact: string, hours: ?string, active: bool, translated: array<string, array<string, bool>>, translations: list<string>, languages: string}>
      */
     public function rows(): array
     {
         $rows = [];
         foreach (app(ReferralDestinations::class)->list(StepUpCode::user()) as $destination) {
-            $rows[$destination['id']] = $destination + ['translations' => self::translations($destination['translated'])];
+            $rows[$destination['id']] = $destination + [
+                'translations' => self::translations($destination['translated']),
+                'languages' => self::languages($destination['translated']),
+            ];
         }
 
         return $rows;
@@ -123,6 +126,7 @@ final class ReferralDirectoryPage extends Page implements HasTable
                     ->state(fn (array $record): string => ($record['active'] ?? false) ? __('Active') : __('Not active'))
                     ->color(fn (string $state): string => $state === __('Active') ? 'success' : 'gray'),
                 TextColumn::make('translations')->label(__('Translated'))->listWithLineBreaks(),
+                TextColumn::make('languages')->label(__('Languages')),
             ])
             ->recordActions([
                 Action::make('edit')
@@ -183,6 +187,20 @@ final class ReferralDirectoryPage extends Page implements HasTable
         }
 
         return $lines;
+    }
+
+    /**
+     * The prototype's D09 count (issue #1237): English, and each language
+     * whose name has an approved translation of the current English, such
+     * as "3 of 4 languages".
+     *
+     * @param  array<string, array<string, bool>>  $translated
+     */
+    public static function languages(array $translated): string
+    {
+        $named = count(array_filter(DirectoryTable::LOCALES, fn (string $locale): bool => ($translated[$locale]['name'] ?? false) === true));
+
+        return __(':count of :all languages', ['count' => 1 + $named, 'all' => 1 + count(DirectoryTable::LOCALES)]);
     }
 
     /** @param  array<string, mixed>  $data */

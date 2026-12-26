@@ -195,3 +195,22 @@ it('never lets the browser choose the woreda, and ignores one that does not exis
         ->assertSet('woreda', null)
         ->assertSee('W-GYP');
 });
+
+it('shows each place\'s approved name in each language, and none of an older English (D02, issue #1237)', function () {
+    DB::statement('RESET ROLE');
+    DB::insert(
+        "INSERT INTO config.reference_translations (entity_table, entity_id, field, locale, text, source_text, status, translated_by, approved_by, approved_at)
+         VALUES ('directory.woredas', ?, 'name', 'am', 'Synthetic am name', 'An older name', 'approved', ?, ?, now()),
+                ('directory.kebeles', ?, 'name', 'har', 'Synthetic har name', 'Synthetic kebele one', 'approved', ?, ?, now())",
+        [$this->woreda, $this->granter, $this->approver, $this->kebele, $this->granter, $this->approver],
+    );
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->owner);
+
+    $page = Livewire::test(GeographyPage::class)
+        ->assertSeeInOrder(['ሐረሪ', 'Afaan Oromoo', 'አማርኛ', 'W-GYP', 'Not translated yet', 'Synthetic om name', 'Not translated yet']);
+    expect($page->instance()->rows()[$this->woreda])->toMatchArray(['name_har' => null, 'name_om' => 'Synthetic om name', 'name_am' => null]);
+
+    $page->call('openWoreda', $this->woreda);
+    expect($page->instance()->rows()[$this->kebele])->toMatchArray(['name_har' => 'Synthetic har name', 'name_om' => null, 'name_am' => null]);
+});

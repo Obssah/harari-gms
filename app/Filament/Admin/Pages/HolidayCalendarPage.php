@@ -23,6 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Lang;
 use UnitEnum;
 
 /**
@@ -76,7 +77,7 @@ final class HolidayCalendarPage extends Page implements HasTable
     /**
      * Keyed by holiday id, by date.
      *
-     * @return array<string, array{id: string, name_key: string, kind: string, eth_month: ?int, eth_day: ?int, date: string, ethiopian: string, confirmed: bool, entered_by_name: ?string, confirmed_by_name: ?string, editable: bool}>
+     * @return array<string, array{id: string, name_key: string, kind: string, eth_month: ?int, eth_day: ?int, date: string, ethiopian: string, name: ?string, confirmed: bool, entered_by_name: ?string, confirmed_by_name: ?string, editable: bool}>
      */
     public function rows(): array
     {
@@ -84,7 +85,11 @@ final class HolidayCalendarPage extends Page implements HasTable
         $rows = [];
         foreach (app(HolidayCalendar::class)->year(StepUpCode::user(), $this->year) as $holiday) {
             $day = CarbonImmutable::parse($holiday['date'], EthiopianCalendar::timezone());
-            $rows[$holiday['id']] = $holiday + ['ethiopian' => $calendar->formatEthiopian($day)];
+            $rows[$holiday['id']] = $holiday + [
+                'ethiopian' => $calendar->formatEthiopian($day),
+                // The English name, as in the prototype's D07, once the language file has it (issue #1237).
+                'name' => Lang::has($holiday['name_key'], 'en', false) ? __($holiday['name_key'], [], 'en') : null,
+            ];
         }
 
         return $rows;
@@ -136,7 +141,8 @@ final class HolidayCalendarPage extends Page implements HasTable
             ->paginated(false)
             ->emptyStateHeading(__('No holidays in this year yet.'))
             ->columns([
-                TextColumn::make('name_key')->label(__('Holiday'))->fontFamily('mono'),
+                TextColumn::make('name')->label(__('Holiday'))->wrap()->placeholder(__('No English name in the language file yet')),
+                TextColumn::make('name_key')->label(__('Name key'))->fontFamily('mono'),
                 TextColumn::make('kind')->label(__('Kind'))->badge()
                     ->formatStateUsing(fn (string $state): string => $state === 'fixed' ? __('Fixed') : __('Movable')),
                 TextColumn::make('ethiopian')->label(__('Ethiopian date')),

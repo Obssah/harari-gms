@@ -109,8 +109,9 @@ it('serves the offices with their woreda, active units and translations', functi
         ->assertSee('1 of 2 active')
         ->assertSee('1 of 1 active')
         ->assertSee('am: name')
-        ->assertSee('om: none')
-        ->assertDontSee('U-ODP-1');
+        ->assertSee('om: none');
+    // The region tree above the table names the units (issue #1237); the table lists only the offices.
+    expect(array_column(app(OrgDirectoryPage::class)->rows(), 'code'))->not->toContain('U-ODP-1');
 });
 
 it('refuses the page over HTTP to an administrator', function () {
@@ -184,11 +185,12 @@ it('opens an office\'s units, adds and edits one there, and goes back', function
         ->assertSee('Units of OFF-ODP · Synthetic office Odp')
         ->assertSee('U-ODP-1')
         ->assertSee('U-ODP-2')
-        ->assertDontSee('U-REG-ODP')
         ->assertTableColumnStateSet('positions', 1, $this->unit)
         ->assertActionHidden('addOffice')
         ->assertActionVisible('back')
         ->assertTableActionHidden('units', $this->unit);
+    // The tree above names every unit (issue #1237); the table lists only this office's.
+    expect(array_column($page->instance()->rows(), 'code'))->toBe(['U-ODP-1', 'U-ODP-2']);
     $page->callAction('addUnit', data: ['code' => 'U-ODP-3', 'name' => 'Synthetic unit three'])
         ->assertHasNoActionErrors();
     $page->callTableAction('edit', $this->unit, ['name' => 'Synthetic unit first', 'active' => false])
@@ -357,4 +359,37 @@ it('never lets the browser choose the unit, and ignores a unit of another office
         ->call('openOffice', $this->office)
         ->assertSet('unit', null)
         ->assertSee('U-ODP-2');
+});
+
+it('shows the region as a tree of offices and units with what each holds, and opens one from it (D01, issue #1237)', function () {
+    DB::statement('RESET ROLE');
+    $position = (string) DB::scalar("SELECT id FROM directory.positions WHERE code = 'P-ODP'");
+    DB::insert("INSERT INTO directory.officials (position_id, display_name, shown_to_citizens, staff_user_id) VALUES (?, 'Synthetic official Odp', true, ?)", [$position, $this->admin->id]);
+    DB::insert("INSERT INTO directory.officials (position_id, display_name, active) VALUES (?, 'Synthetic former official Odp', false)", [$position]);
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->owner);
+
+    $page = Livewire::test(OrgDirectoryPage::class)
+        ->assertSeeInOrder([
+            'Region',
+            'OFF-ODP · Synthetic office Odp', 'Synthetic woreda Odp',
+            'U-ODP-1 · Synthetic unit one', '1 position', '1 official', '1 linked', '1 listed for filers',
+            'U-ODP-2 · Synthetic unit two', '0 positions', 'not active',
+            'REG-ODP · Synthetic regional bureau', 'Regional', 'U-REG-ODP · Synthetic bureau unit',
+        ]);
+    $tree = $page->instance()->regionTree();
+    $office = array_values(array_filter($tree, fn (array $o): bool => $o['id'] === $this->office))[0];
+    expect($office['units'][0])->toMatchArray(['label' => 'U-ODP-1 · Synthetic unit one', 'positions' => 1, 'officials' => 1, 'linked' => 1, 'shown' => 1, 'open' => false])
+        ->and($office['units'][1])->toMatchArray(['active' => false, 'positions' => 0, 'officials' => 0]);
+
+    $page->call('openTreeUnit', $this->office, $this->unit)
+        ->assertSet('office', $this->office)
+        ->assertSet('unit', $this->unit);
+    expect($page->instance()->regionTree()[array_search($office, $tree, true)]['units'][0]['open'])->toBeTrue();
+    $page->call('openTreeUnit', $this->office, 'not-a-unit')
+        ->assertSet('office', $this->office)
+        ->assertSet('unit', null)
+        ->call('openTreeUnit', 'not-an-office', $this->unit)
+        ->assertSet('office', null)
+        ->assertSet('unit', null);
 });

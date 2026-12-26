@@ -10,6 +10,7 @@ use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -214,4 +215,18 @@ it('steps from year to year, with fixed holidays every year and movable ones in 
         ->callAction('previousYear')->callAction('previousYear')->assertSet('year', $year - 1);
     Livewire::test(HolidayCalendarPage::class)->set('year', 2000)->assertActionHidden('previousYear')->assertActionVisible('nextYear');
     Livewire::test(HolidayCalendarPage::class)->set('year', 2100)->assertActionHidden('nextYear');
+});
+
+it('names a holiday in English once the language file has its key, and keeps the key (D07, issue #1237)', function () {
+    Lang::addLines(['sla.holiday.synthetic_feast' => 'Synthetic Feast'], 'en');
+    $this->actingAs($this->owner);
+
+    $page = Livewire::test(HolidayCalendarPage::class)
+        ->callAction('addFixed', data: ['name' => 'synthetic_feast', 'month' => 1, 'day' => 17])
+        ->callAction('addFixed', data: ['name' => 'synthetic_unnamed', 'month' => 1, 'day' => 18])
+        ->assertHasNoActionErrors();
+
+    $names = array_column($page->instance()->rows(), 'name', 'name_key');
+    expect($names)->toBe(['sla.holiday.synthetic_feast' => 'Synthetic Feast', 'sla.holiday.synthetic_unnamed' => null]);
+    $page->assertSeeInOrder(['Holiday', 'Name key', 'Synthetic Feast', 'sla.holiday.synthetic_feast', 'No English name in the language file yet', 'sla.holiday.synthetic_unnamed']);
 });

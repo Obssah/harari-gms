@@ -157,4 +157,34 @@ final class DirectoryTable
                           WHERE t.entity_table = '{$table}' AND t.entity_id = {$alias}.id
                             AND t.status = 'approved' AND t.source_text = {$case}), '[]')::text";
     }
+
+    /**
+     * A SQL expression for a JSON object of the approved translations of
+     * one field of the current English, by locale, such as
+     * {"am": "..."} (the D02 names; issue #1237). Read with names().
+     */
+    public static function namesSql(string $table, string $alias, string $field, string $column): string
+    {
+        return "coalesce((SELECT jsonb_object_agg(t.locale, t.text ORDER BY t.locale)
+                           FROM config.reference_translations t
+                          WHERE t.entity_table = '{$table}' AND t.entity_id = {$alias}.id AND t.field = '{$field}'
+                            AND t.status = 'approved' AND t.source_text = {$alias}.{$column}), '{}')::text";
+    }
+
+    /**
+     * The approved translations namesSql() gives, by locale.
+     *
+     * @return array<string, string>
+     */
+    public static function names(string $json): array
+    {
+        $names = [];
+        foreach ((array) json_decode($json, true, flags: JSON_THROW_ON_ERROR) as $locale => $text) {
+            if (in_array($locale, self::LOCALES, true) && is_string($text)) {
+                $names[$locale] = $text;
+            }
+        }
+
+        return $names;
+    }
 }

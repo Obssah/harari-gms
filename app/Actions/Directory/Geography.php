@@ -31,20 +31,22 @@ final class Geography
     private const REFUSED = 'Only a content owner keeps the geography.';
 
     /**
-     * Every woreda, active ones first, then by code, with its kebele counts.
+     * Every woreda, active ones first, then by code, with its kebele counts
+     * and its approved translated names (issue #1237).
      *
-     * @return list<array{id: string, code: string, name: string, kind: string, active: bool, kebeles: int, active_kebeles: int, translated: array<string, array<string, bool>>}>
+     * @return list<array{id: string, code: string, name: string, kind: string, active: bool, kebeles: int, active_kebeles: int, translated: array<string, array<string, bool>>, names: array<string, string>}>
      */
     public function woredas(StaffUser $user): array
     {
         $translated = DirectoryTable::translatedSql('directory.woredas', 'w', ['name' => 'name']);
+        $names = DirectoryTable::namesSql('directory.woredas', 'w', 'name', 'name');
 
-        /** @var list<object{id: string, code: string, name: string, kind: string, active: bool, kebeles: int, active_kebeles: int, current: string}> $rows */
+        /** @var list<object{id: string, code: string, name: string, kind: string, active: bool, kebeles: int, active_kebeles: int, current: string, names: string}> $rows */
         $rows = StaffContext::run($user->id, fn (): array => DB::select(
             "SELECT w.id, w.code, w.name, w.kind, w.active,
                     (SELECT count(*) FROM directory.kebeles k WHERE k.woreda_id = w.id)::int AS kebeles,
                     (SELECT count(*) FROM directory.kebeles k WHERE k.woreda_id = w.id AND k.active)::int AS active_kebeles,
-                    {$translated} AS current
+                    {$translated} AS current, {$names} AS names
                FROM directory.woredas w
               ORDER BY w.active DESC, w.code",
         ));
@@ -53,13 +55,14 @@ final class Geography
             'id' => $r->id, 'code' => $r->code, 'name' => $r->name, 'kind' => $r->kind, 'active' => $r->active,
             'kebeles' => $r->kebeles, 'active_kebeles' => $r->active_kebeles,
             'translated' => DirectoryTable::translated($r->current, ['name']),
+            'names' => DirectoryTable::names($r->names),
         ], $rows);
     }
 
     /**
      * The kebeles of one woreda, active ones first, then by code.
      *
-     * @return list<array{id: string, code: string, name: string, active: bool, translated: array<string, array<string, bool>>}>
+     * @return list<array{id: string, code: string, name: string, active: bool, translated: array<string, array<string, bool>>, names: array<string, string>}>
      *
      * @throws DirectoryEntryNotFound
      */
@@ -67,12 +70,13 @@ final class Geography
     {
         DirectoryTable::id($woredaId, 'No such woreda.');
         $translated = DirectoryTable::translatedSql('directory.kebeles', 'k', ['name' => 'name']);
+        $names = DirectoryTable::namesSql('directory.kebeles', 'k', 'name', 'name');
 
-        /** @var array{0: bool, 1: list<object{id: string, code: string, name: string, active: bool, current: string}>} $result */
+        /** @var array{0: bool, 1: list<object{id: string, code: string, name: string, active: bool, current: string, names: string}>} $result */
         $result = StaffContext::run($user->id, fn (): array => [
             (bool) DB::scalar('SELECT EXISTS (SELECT 1 FROM directory.woredas WHERE id = ?::uuid)', [$woredaId]),
             DB::select(
-                "SELECT k.id, k.code, k.name, k.active, {$translated} AS current
+                "SELECT k.id, k.code, k.name, k.active, {$translated} AS current, {$names} AS names
                    FROM directory.kebeles k
                   WHERE k.woreda_id = ?::uuid
                   ORDER BY k.active DESC, k.code",
@@ -86,6 +90,7 @@ final class Geography
         return array_map(fn (object $r): array => [
             'id' => $r->id, 'code' => $r->code, 'name' => $r->name, 'active' => $r->active,
             'translated' => DirectoryTable::translated($r->current, ['name']),
+            'names' => DirectoryTable::names($r->names),
         ], $result[1]);
     }
 

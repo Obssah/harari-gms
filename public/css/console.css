@@ -469,6 +469,16 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-form-options { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: .25rem 0 0; padding-inline-start: 1.25rem; list-style: circle; font-size: .875rem; }
 .dark .console-form-field { border-color: rgb(255 255 255 / .12); }
 .dark .console-form-question::before { color: #A9BBB9; }
+.console-org-tree, .console-org-tree ul { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+.console-org-tree ul { margin-block: .25rem .5rem; padding-inline-start: 1.25rem; border-inline-start: 2px solid var(--jg-line); }
+.console-org-node { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; width: 100%; padding: .375rem .625rem; border-radius: .5rem; text-align: start; font-size: .875rem; }
+.console-org-node:hover { background-color: rgb(14 107 104 / .06); }
+.console-org-node:focus-visible { outline: 2px solid var(--jg-teal-500); outline-offset: 1px; }
+.console-org-node.is-open { background-color: rgb(14 107 104 / .1); font-weight: 600; }
+.console-org-name { margin-inline-end: .25rem; }
+.dark .console-org-tree ul { border-inline-start-color: rgb(255 255 255 / .12); }
+.dark .console-org-node:hover { background-color: rgb(255 255 255 / .05); }
+.dark .console-org-node.is-open { background-color: rgb(77 184 181 / .16); }
 .console-ladder { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); margin: 0; padding: 0; list-style: none; }
 .console-ladder-step { display: grid; gap: .375rem; align-content: start; padding: .875rem 1rem; border: 1px solid var(--jg-line); border-radius: 14px; background-color: var(--jg-sand-50); box-shadow: inset 0 3px 0 var(--jg-teal-700); }
 .console-ladder-level { font-size: 1.25rem; font-weight: 700; color: var(--jg-teal-900); }

@@ -90,6 +90,22 @@ final class RetentionPoliciesPage extends Page implements HasTable
     }
 
     /**
+     * The legal holds in force, above the table (D10 prototype; issue
+     * #1237), from the Legal holds page's rows: a DPO opens that page too.
+     *
+     * @return array{in_force: int, url: string}
+     */
+    public function holds(): array
+    {
+        $rows = app(LegalHoldsPage::class)->rows();
+
+        return [
+            'in_force' => count(array_filter($rows, fn (array $hold): bool => $hold['released_at'] === null)),
+            'url' => LegalHoldsPage::getUrl(),
+        ];
+    }
+
+    /**
      * Years and months of a PostgreSQL interval as text, such as "5 years"
      * or "1 year 6 mons".
      *
@@ -128,6 +144,9 @@ final class RetentionPoliciesPage extends Page implements HasTable
                 TextColumn::make('in_force_text')->label(__('In force now'))
                     ->description(fn (array $record): ?string => is_string($record['full_effect_note'] ?? null) ? $record['full_effect_note'] : null),
                 TextColumn::make('then_do_text')->label(__('Then')),
+                // The prototype's D10 column (issue #1237): a hold in force stops the deletion of the cases it covers, in every class.
+                TextColumn::make('legal_hold')->label(__('Legal hold'))->badge()->color('gray')
+                    ->state(fn (): string => __('Waits for any hold')),
                 TextColumn::make('last_change')->label(__('Last change'))->wrap()->placeholder(__('As installed')),
             ])
             ->recordActions([

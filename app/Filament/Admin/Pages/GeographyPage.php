@@ -11,6 +11,7 @@ use App\Filament\Admin\Pages\Concerns\ContentOwnersOnly;
 use App\Filament\Admin\Pages\Concerns\FreshTableRows;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\StepUpCode;
+use App\Support\Locale\Locales;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -80,6 +81,10 @@ final class GeographyPage extends Page implements HasTable
         $rows = [];
         foreach ($list as $place) {
             $rows[$place['id']] = $place + ['translations' => self::translations($place['translated'])];
+            // The approved name in each language, as in the prototype's D02 (issue #1237).
+            foreach (DirectoryTable::LOCALES as $locale) {
+                $rows[$place['id']]['name_'.$locale] = $place['names'][$locale] ?? null;
+            }
         }
 
         return $rows;
@@ -146,6 +151,12 @@ final class GeographyPage extends Page implements HasTable
                     ->state(fn (array $record): string => ($record['active'] ?? false) ? __('Active') : __('Not active'))
                     ->color(fn (string $state): string => $state === __('Active') ? 'success' : 'gray'),
                 TextColumn::make('translations')->label(__('Translated'))->listWithLineBreaks(),
+                ...array_map(
+                    fn (string $locale): TextColumn => TextColumn::make('name_'.$locale)->label(Locales::nativeName($locale))->wrap()
+                        ->placeholder(__('Not translated yet'))
+                        ->extraAttributes(['lang' => $locale]),
+                    DirectoryTable::LOCALES,
+                ),
             ])
             ->recordActions([
                 Action::make('kebeles')
