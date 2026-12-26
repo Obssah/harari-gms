@@ -223,3 +223,13 @@ GMS_RELOAD_CMD='sudo -n /usr/bin/systemctl reload php8.4-fpm.service && sudo -n 
 - `tests/Unit/DeployServerFilesTest.php` reads the files: every process in `lib.sh` has its pool or unit, with its own cached config; the citizen site passes no address or user agent and logs none; the sudo rule restarts exactly the units that run `schedule:work`. Nineteen changes to the server files, `lib.sh` and `release.sh` were each caught by this test or the next.
 - `tests/Unit/DeployReleaseTest.php`: `release.sh` refuses an env file for another process, or one with no `GMS_SITE`, even when the deploy account's own shell sets one.
 - By hand, with nginx 1.24 and PHP-FPM 8.3 from Ubuntu 24.04 and a page that prints what PHP receives: the citizen site got no address, user agent or forwarded address, the staff site got all of them, `SCRIPT_FILENAME` named the release folder rather than `current`, and the pool's environment held only the two cache settings. `nginx -t`, `php-fpm -t` and `systemd-analyze verify` pass.
+
+### The cPanel staging job (ADR-0049)
+
+Added 2026-12-26. Staging runs on the shared cPanel account (ADR-0039), where a key that can copy files and run scripts could reach the other projects there. So the workflow has a second job, `deploy-cpanel`, which runs once the repository variable `STAGING_CPANEL` is set.
+- It sends only `deploy <commit>` or `rollback` over SSH. The key's forced command (`cpanel/deploy-only.sh`) builds and releases the head of main on the server itself.
+- It runs the smoke test and rolls back if the test fails after a release. If main has moved on, it skips, and the newer run deploys.
+- Its settings are listed in the workflow's header and in `cpanel/README.md`.
+
+**Tested by:** `tests/Unit/DeployScriptsTest.php` (the guard, the steps, the only two requests, the rollback condition) and `tests/Unit/DeployCpanelTest.php` (the script parses, and refuses twelve kinds of other requests without writing anything).
+

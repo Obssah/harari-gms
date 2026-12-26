@@ -59,3 +59,39 @@ it('deploys staging only from main after a green CI, and rolls back a failed rel
     expect($run('Copy the release'))->toContain("--exclude='/.env*'")
         ->and($run('Copy the release'))->toContain('--exclude=/storage');
 });
+
+it('deploys the cPanel staging through the deploy-only key, which asks for nothing but deploy and rollback (ADR-0049)', function () {
+    /** @var array<string, mixed> $workflow */
+    $workflow = Yaml::parseFile(dirname(__DIR__, 2).'/.github/workflows/deploy-staging.yml');
+    $job = $workflow['jobs']['deploy-cpanel'];
+    $steps = collect($job['steps']);
+    $run = fn (string $name): string => (string) ($steps->firstWhere('name', $name)['run'] ?? '');
+
+    // The same guard as the job "deploy", behind its own switch.
+    expect($job['if'])->toContain("vars.STAGING_CPANEL != ''")
+        ->and($job['if'])->toContain("github.event.workflow_run.conclusion == 'success'")
+        ->and($job['if'])->toContain("github.event.workflow_run.head_branch == 'main'")
+        ->and($job['if'])->toContain('github.event.workflow_run.head_repository.full_name == github.repository')
+        ->and($job['if'])->toContain("github.ref == 'refs/heads/main'")
+        ->and($job['environment'])->toBe('staging');
+
+    expect($steps->pluck('name')->filter()->values()->all())->toBe([
+        'SSH key and known host', 'Release', 'Smoke test', 'Roll back', 'Forget the key',
+    ])
+        ->and($run('Release'))->toContain('ssh gms-staging deploy "$SHA"')
+        ->and($run('Release'))->toContain('refs/heads/main')
+        ->and($run('Roll back'))->toBe('ssh gms-staging rollback')
+        ->and($steps->firstWhere('name', 'Roll back')['if'])->toBe("failure() && steps.release.outcome == 'success' && steps.release.outputs.skipped != 'yes'")
+        ->and($run('Smoke test'))->toContain('scripts/deploy/smoke.sh')
+        ->and($steps->firstWhere('name', 'Forget the key')['if'])->toBe('always()');
+
+    // Every call to the server is one of the two requests; nothing is built or copied from the runner.
+    $ssh = [];
+    foreach ($steps as $step) {
+        preg_match_all('/(?<![.\/])\bssh [^\n]*/', (string) ($step['run'] ?? ''), $found);
+        $ssh = [...$ssh, ...$found[0]];
+    }
+    expect($ssh)->toBe(['ssh gms-staging deploy "$SHA" || status=$?', 'ssh gms-staging rollback'])
+        ->and(json_encode($job))->not->toContain('rsync')
+        ->and(json_encode($job))->not->toContain('bash -s');
+});
