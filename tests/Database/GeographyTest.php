@@ -55,11 +55,11 @@ it('adds woredas and kebeles, trimmed, with audit events, and lists them for any
 
     expect($this->geo->woredas($this->officer)[0])->toBe([
         'id' => $w, 'code' => 'W-01', 'name' => 'Synthetic woreda', 'kind' => 'urban', 'active' => true,
-        'kebeles' => 2, 'active_kebeles' => 1, 'translated' => $none,
+        'kebeles' => 2, 'active_kebeles' => 1, 'translated' => $none, 'names' => [],
     ])
         ->and($this->geo->kebeles($this->officer, $w))->toBe([
-            ['id' => $k1, 'code' => 'K-02', 'name' => 'Kebele two', 'active' => true, 'translated' => $none],
-            ['id' => $k2, 'code' => 'K-01', 'name' => 'Kebele one', 'active' => false, 'translated' => $none],
+            ['id' => $k1, 'code' => 'K-02', 'name' => 'Kebele two', 'active' => true, 'translated' => $none, 'names' => []],
+            ['id' => $k2, 'code' => 'K-01', 'name' => 'Kebele one', 'active' => false, 'translated' => $none, 'names' => []],
         ])
         ->and(DB::scalar("SELECT count(*) FROM audit.events WHERE action = 'directory.created' AND actor_ref = ? AND subject IN (?, ?, ?)", [
             $this->owner->id, 'directory.woredas:'.$w, 'directory.kebeles:'.$k1, 'directory.kebeles:'.$k2,
