@@ -18,13 +18,13 @@ it('has cPanel scripts that bash can parse', function (string $script) {
 
     expect($status)->toBe(0, implode("\n", $output))
         ->and(is_executable($path))->toBeTrue("{$script} is executable");
-})->with(['stack.sh', 'run.sh', 'after-switch.sh']);
+})->with(['stack.sh', 'run.sh', 'after-switch.sh', 'deploy-only.sh']);
 
 it('uses no process substitution in the scripts that run on the server, which has no /dev/fd', function (string $script) {
     $text = (string) file_get_contents(dirname(__DIR__, 2)."/scripts/deploy/{$script}");
 
     expect($text)->not->toMatch('/<\(|>\(/');
-})->with(['pre-release.sh', 'release.sh', 'rollback.sh', 'lib.sh', 'cpanel/stack.sh', 'cpanel/run.sh', 'cpanel/after-switch.sh']);
+})->with(['pre-release.sh', 'release.sh', 'rollback.sh', 'lib.sh', 'cpanel/stack.sh', 'cpanel/run.sh', 'cpanel/after-switch.sh', 'cpanel/deploy-only.sh']);
 
 it('gives the citizen site no address, user agent or forwarded address', function () {
     $server = gms_cpanel_server_vars([
@@ -133,4 +133,44 @@ it('writes each site root and keeps the handler cPanel wrote', function () {
         ->and(fileperms("{$home}/gms/releases") & 0777)->toBe(0711);
 
     exec('rm -rf '.escapeshellarg($home));
+});
+
+it('lets the deploy key ask for "deploy <commit>" or "rollback" only, and runs nothing it is sent (ADR-0049)', function (string $request) {
+    $home = sys_get_temp_dir().'/gms-deploy-only-'.bin2hex(random_bytes(4));
+    mkdir($home);
+
+    $env = 'HOME='.escapeshellarg($home).' SSH_ORIGINAL_COMMAND='.escapeshellarg($request);
+    exec("{$env} bash ".escapeshellarg(dirname(__DIR__, 2).'/'.DCP_DIR.'/deploy-only.sh').' 2>&1', $output, $status);
+
+    // Refused before it locks, reads GitHub or writes anything.
+    expect($status)->toBe(2, implode("\n", $output))
+        ->and(implode("\n", $output))->toStartWith('refused: ')
+        ->and(scandir($home))->toBe(['.', '..']);
+
+    exec('rm -rf '.escapeshellarg($home));
+})->with([
+    'nothing' => '',
+    'a shell' => 'bash -i',
+    'another command' => 'ls -la',
+    'deploy without a commit' => 'deploy',
+    'a short commit id' => 'deploy 0123456789ab',
+    'a branch name' => 'deploy main',
+    'an upper-case id' => 'deploy 0123456789ABCDEF0123456789ABCDEF01234567',
+    'a second word' => 'deploy 0123456789abcdef0123456789abcdef01234567 now',
+    'a command in the id' => 'deploy $(touch x)',
+    'a pattern' => 'deploy *',
+    'a second command' => 'rollback; ls',
+    'rollback with a target' => 'rollback 20261226T000000Z-0123456789ab',
+]);
+
+it('deploys only the head of main and keeps one deploy at a time', function () {
+    $text = (string) file_get_contents(dirname(__DIR__, 2).'/'.DCP_DIR.'/deploy-only.sh');
+
+    expect($text)->toContain('REPO="https://github.com/Obssah/harari-gms.git"')
+        ->and($text)->toContain('git ls-remote "$REPO" refs/heads/main')
+        ->and($text)->toContain('flock -w 1500 9')
+        ->and($text)->toContain('set -f')
+        ->and($text)->not->toMatch('/\beval\b/')
+        ->and($text)->not->toMatch('/bash -c/')
+        ->and($text)->not->toContain('${GMS_DEPLOY_BASE');
 });

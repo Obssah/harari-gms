@@ -119,7 +119,8 @@ it('deploys on workflow_run only a push to this repository\'s own main, and by h
         }
     }
 
-    expect($guarded)->toBe(1);
+    // deploy-staging.yml: the job "deploy" and the job "deploy-cpanel" (ADR-0049).
+    expect($guarded)->toBe(2);
 });
 
 it('installs packages only as the lockfiles say', function () {
