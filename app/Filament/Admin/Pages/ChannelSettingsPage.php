@@ -3,9 +3,11 @@
 namespace App\Filament\Admin\Pages;
 
 use App\Actions\Config\ChannelSettings;
+use App\Actions\Config\ListFeatureSwitches;
 use App\Domain\Config\ChannelChangeRefused;
 use App\Filament\Admin\Pages\Concerns\AdministratorsOnly;
 use App\Filament\Admin\Pages\Concerns\FreshTableRows;
+use App\Filament\Pages\MyWorkPage;
 use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
@@ -156,6 +158,51 @@ final class ChannelSettingsPage extends Page implements HasTable
                     StaffAddress::current(),
                 ));
             });
+    }
+
+    /**
+     * The prototype's D16 cards (issue #1227): SMS and Email from the
+     * channel settings, Telegram from its feature flag, which stays locked
+     * while the bot would send data abroad.
+     *
+     * @param  array<string, array{channel: string, name: string, paused: bool, sms_sender_id: ?string, sms_short_code: ?string, changed_by_name: ?string, changed_at: ?string}>  $rows
+     * @param  list<array{key: string, enabled: bool, locked: bool, changed_by_name: ?string, changed_at: ?string}>  $flags
+     * @return list<array{name: string, status: string, color: string, facts: array<string, string>}>
+     */
+    public static function cards(array $rows, array $flags): array
+    {
+        $cards = [];
+        foreach (['sms', 'email'] as $channel) {
+            $row = $rows[$channel] ?? null;
+            if ($row === null) {
+                continue;
+            }
+            $facts = $channel === 'sms'
+                ? [__('Sender ID') => $row['sms_sender_id'] ?? __('Not set'), __('Short code') => $row['sms_short_code'] ?? __('Not set')]
+                : [];
+            $facts[__('Last changed')] = $row['changed_at'] === null ? __('Never') : __(':at by :name', ['at' => MyWorkPage::time($row['changed_at']), 'name' => (string) $row['changed_by_name']]);
+            $cards[] = ['name' => $row['name'], 'status' => $row['paused'] ? __('Paused') : __('Sending'), 'color' => $row['paused'] ? 'warning' : 'success', 'facts' => $facts];
+        }
+
+        $telegram = array_values(array_filter($flags, fn (array $f): bool => $f['key'] === 'channel.telegram'))[0] ?? null;
+        $cards[] = [
+            'name' => __('Telegram'),
+            'status' => $telegram !== null && $telegram['enabled'] ? __('On') : __('Off'),
+            'color' => $telegram !== null && $telegram['enabled'] ? 'success' : 'gray',
+            'facts' => [__('Flag') => 'channel.telegram', __('Turned on by') => ($telegram['locked'] ?? true) ? __('A reviewed migration only: the bot sends data abroad') : __('An administrator, on Feature flags')],
+        ];
+
+        return $cards;
+    }
+
+    /**
+     * The cards for this page's rows and the feature flags.
+     *
+     * @return list<array{name: string, status: string, color: string, facts: array<string, string>}>
+     */
+    public function channelCards(): array
+    {
+        return self::cards($this->rows(), app(ListFeatureSwitches::class)->handle(StepUpCode::user())['flags']);
     }
 
     /** @param  Closure(): bool  $change */

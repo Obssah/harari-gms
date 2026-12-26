@@ -60,6 +60,37 @@ final class FeatureFlagsPage extends Page implements HasTable
     }
 
     /**
+     * The prototype's D13 has the flags and the AI kill switches on one
+     * screen (issue #1227): each AI capability with the languages it is on
+     * in, read from the AI switches page, which keeps their actions. Both
+     * pages are for administrators.
+     *
+     * @return array{flags_on: int, flags: int, switches_on: int, switches: int, capabilities: list<array{capability: string, on: list<string>, all: int}>}
+     */
+    public function summary(): array
+    {
+        $flags = $this->rows();
+        $switches = app(AiSwitchesPage::class)->rows();
+
+        $capabilities = [];
+        foreach ($switches as $switch) {
+            $capabilities[$switch['capability']] ??= ['capability' => $switch['capability'], 'on' => [], 'all' => 0];
+            $capabilities[$switch['capability']]['all']++;
+            if ($switch['enabled']) {
+                $capabilities[$switch['capability']]['on'][] = $switch['language'];
+            }
+        }
+
+        return [
+            'flags_on' => count(array_filter($flags, fn (array $f): bool => $f['enabled'])),
+            'flags' => count($flags),
+            'switches_on' => count(array_filter($switches, fn (array $s): bool => $s['enabled'])),
+            'switches' => count($switches),
+            'capabilities' => array_values($capabilities),
+        ];
+    }
+
+    /**
      * Keyed by flag key, unlocked flags first.
      *
      * @return array<string, array{key: string, enabled: bool, locked: bool, changed_by_name: ?string, changed_at: ?string}>

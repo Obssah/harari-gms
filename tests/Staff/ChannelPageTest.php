@@ -223,3 +223,22 @@ it('checks the short code and the code field before asking for the step-up', fun
 
     expect(chpEvents($this->admin))->toBe([]);
 });
+
+it('shows a card for SMS, Telegram and email, as the prototype\'s D16 (issue #1227)', function () {
+    $this->actingAs($this->admin);
+
+    $cards = array_column((new ChannelSettingsPage)->channelCards(), null, 'name');
+    expect(array_keys($cards))->toBe(['SMS', 'Email', 'Telegram'])
+        ->and($cards['SMS'])->toBe(['name' => 'SMS', 'status' => 'Sending', 'color' => 'success', 'facts' => ['Sender ID' => 'Not set', 'Short code' => 'Not set', 'Last changed' => 'Never']])
+        ->and($cards['Email'])->toBe(['name' => 'Email', 'status' => 'Sending', 'color' => 'success', 'facts' => ['Last changed' => 'Never']])
+        ->and($cards['Telegram'])->toBe(['name' => 'Telegram', 'status' => 'Off', 'color' => 'gray', 'facts' => ['Flag' => 'channel.telegram', 'Turned on by' => 'A reviewed migration only: the bot sends data abroad']]);
+
+    Livewire::test(ChannelSettingsPage::class)
+        ->assertSeeInOrder(['SMS', 'Sending', 'Sender ID', 'Not set', 'Email', 'Telegram', 'Off', 'channel.telegram', 'USSD is out of scope: it is not offered.'])
+        ->callTableAction('pause', 'sms', ['reason' => CHP_REASON]);
+
+    $sms = array_column((new ChannelSettingsPage)->channelCards(), null, 'name')['SMS'];
+    expect($sms['status'])->toBe('Paused')
+        ->and($sms['color'])->toBe('warning')
+        ->and($sms['facts']['Last changed'])->toEndWith('by Staff admin.chp@gms.invalid');
+});

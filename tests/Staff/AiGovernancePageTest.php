@@ -195,3 +195,27 @@ it('reads a period as whole days in Addis Ababa', function () {
         ->and(fn () => AiGovernancePage::bounds('2026-01-01', '2026-1-31'))->toThrow(InvalidArgumentException::class)
         ->and(fn () => AiGovernancePage::bounds('', '2026-01-31'))->toThrow(InvalidArgumentException::class);
 });
+
+it('shows a tile per capability and the acceptance by language, as the prototype\'s D15 (issue #1227)', function () {
+    $this->actingAs($this->dpo);
+
+    $page = Livewire::test(AiGovernancePage::class);
+    $overview = AiGovernancePage::overview($page->instance()->rows());
+    $capabilities = array_column($overview['capabilities'], null, 'capability');
+    $languages = array_column($overview['languages'], null, 'locale');
+
+    expect($capabilities['category'])->toBe(['capability' => 'category', 'suggestions' => 6, 'decided' => 4, 'percent' => 75])
+        ->and($capabilities['duplicate'])->toBe(['capability' => 'duplicate', 'suggestions' => 0, 'decided' => 0, 'percent' => null])
+        ->and(array_keys($languages))->toBe(['har', 'om', 'am', 'en'])
+        ->and($languages['am'])->toBe(['locale' => 'am', 'language' => 'አማርኛ', 'decided' => 4, 'percent' => 75, 'low' => false])
+        ->and($languages['om'])->toBe(['locale' => 'om', 'language' => 'Afaan Oromoo', 'decided' => 0, 'percent' => null, 'low' => false]);
+
+    $page->assertSeeInOrder(['category', '75%', '4 decided of 6 suggestions', 'Acceptance by language', 'Afaan Oromoo', 'Nothing decided yet', 'አማርኛ', '75%'])
+        ->assertDontSee('· low');
+
+    $row = fn (string $locale, int $accepted, int $rejected): array => ['capability' => 'category', 'locale' => $locale, 'suggestions' => $accepted + $rejected, 'accepted' => $accepted, 'rejected' => $rejected, 'ignored' => 0, 'open' => 0, 'acceptance_rate' => null];
+    expect(AiGovernancePage::overview([$row('har', 2, 3), $row('en', 7, 3)])['languages'])->toBe([
+        ['locale' => 'har', 'language' => 'ሐረሪ', 'decided' => 5, 'percent' => 40, 'low' => true],
+        ['locale' => 'en', 'language' => 'English', 'decided' => 10, 'percent' => 70, 'low' => false],
+    ])->and(AiGovernancePage::overview([]))->toBe(['capabilities' => [], 'languages' => []]);
+});

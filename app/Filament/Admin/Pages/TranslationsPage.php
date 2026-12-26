@@ -118,6 +118,27 @@ final class TranslationsPage extends Page implements HasTable
     }
 
     /**
+     * The prototype's D14 tiles (issue #1227): for each language, the share
+     * of its keys approved, the counts, and whether it is ready for
+     * citizens.
+     *
+     * @param  list<array{locale: string, keys: int, missing: int, draft: int, stale: int, approved: int, citizen_keys: int, citizen_approved: int, citizen_ready: bool}>  $coverage
+     * @return list<array{locale: string, language: string, percent: int, approved: int, keys: int, ready: bool}>
+     */
+    public static function tiles(array $coverage): array
+    {
+        return array_map(fn (array $row): array => [
+            'locale' => $row['locale'],
+            'language' => AdminHome::language($row['locale']),
+            // Rounded down, so a language is at 100% only when every key is approved.
+            'percent' => $row['keys'] === 0 ? 0 : intdiv($row['approved'] * 100, $row['keys']),
+            'approved' => $row['approved'],
+            'keys' => $row['keys'],
+            'ready' => $row['citizen_ready'],
+        ], $coverage);
+    }
+
+    /**
      * One page of strings in $locale, keyed by key; one more than a page is
      * read to know whether another page follows.
      *

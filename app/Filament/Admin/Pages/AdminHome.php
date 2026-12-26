@@ -245,7 +245,8 @@ class AdminHome extends Dashboard
         ];
     }
 
-    private static function language(string $locale): string
+    /** A language by its own name, as the admin home and D14's tiles show it. */
+    public static function language(string $locale): string
     {
         return match ($locale) {
             'en' => 'English',

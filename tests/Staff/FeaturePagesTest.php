@@ -236,3 +236,28 @@ it('checks the kill switch form', function () {
 
     expect(ftpEvents($this->admin))->toBe([]);
 });
+
+it('shows the flags and the AI switches on one screen, as the prototype\'s D13 (issue #1227)', function () {
+    ftpOwner(fn () => DB::update("UPDATE ai.capability_switches SET enabled = true WHERE capability = 'spam' AND locale IN ('am', 'en')"));
+    [$flags, $flagsOn, $switches, $switchesOn] = ftpOwner(fn () => [
+        (int) DB::scalar('SELECT count(*) FROM config.feature_flags'),
+        (int) DB::scalar('SELECT count(*) FROM config.feature_flags WHERE enabled'),
+        (int) DB::scalar('SELECT count(*) FROM ai.capability_switches'),
+        (int) DB::scalar('SELECT count(*) FROM ai.capability_switches WHERE enabled'),
+    ]);
+    $this->actingAs($this->admin);
+
+    $summary = (new FeatureFlagsPage)->summary();
+    $byCapability = array_column($summary['capabilities'], null, 'capability');
+    expect($summary)->toMatchArray(['flags_on' => $flagsOn, 'flags' => $flags, 'switches_on' => $switchesOn, 'switches' => $switches])
+        ->and($switchesOn)->toBeGreaterThanOrEqual(2)
+        ->and(array_keys($byCapability))->toEqualCanonicalizing(array_values(array_unique(array_column((new AiSwitchesPage)->rows(), 'capability'))))
+        ->and($byCapability['spam']['on'])->toEqualCanonicalizing(['Amharic', 'English'])
+        ->and($byCapability['spam']['all'])->toBe(4);
+
+    Livewire::test(FeatureFlagsPage::class)
+        ->assertSee($flagsOn.' of '.$flags.' flags on')
+        ->assertSee($switchesOn.' of '.$switches.' AI switches on')
+        ->assertSeeInOrder(['AI switches', 'spam', 'On in '])
+        ->assertSee('Open AI switches');
+});

@@ -103,6 +103,44 @@ final class AiGovernancePage extends Page implements HasTable
     }
 
     /**
+     * The prototype's D15 (issue #1227): a tile per capability with its
+     * acceptance rate over every language, and the acceptance by language
+     * over every capability, the bias check. A rate is accepted over
+     * decided; null while nothing was decided. Below 70% a language is
+     * marked low, as the prototype marks it.
+     *
+     * @param  array<array-key, array{capability: string, locale: string, suggestions: int, accepted: int, rejected: int, ignored: int, open: int, acceptance_rate: ?float}>  $rows
+     * @return array{capabilities: list<array{capability: string, suggestions: int, decided: int, percent: ?int}>, languages: list<array{locale: string, language: string, decided: int, percent: ?int, low: bool}>}
+     */
+    public static function overview(array $rows): array
+    {
+        $sum = function (string $key) use ($rows): array {
+            $groups = [];
+            foreach ($rows as $row) {
+                $groups[$row[$key]] ??= ['suggestions' => 0, 'accepted' => 0, 'decided' => 0];
+                $groups[$row[$key]]['suggestions'] += $row['suggestions'];
+                $groups[$row[$key]]['accepted'] += $row['accepted'];
+                $groups[$row[$key]]['decided'] += $row['accepted'] + $row['rejected'];
+            }
+
+            return $groups;
+        };
+        $percent = fn (array $g): ?int => $g['decided'] === 0 ? null : (int) round($g['accepted'] * 100 / $g['decided']);
+
+        $capabilities = [];
+        foreach ($sum('capability') as $capability => $g) {
+            $capabilities[] = ['capability' => (string) $capability, 'suggestions' => $g['suggestions'], 'decided' => $g['decided'], 'percent' => $percent($g)];
+        }
+        $languages = [];
+        foreach ($sum('locale') as $locale => $g) {
+            $p = $percent($g);
+            $languages[] = ['locale' => (string) $locale, 'language' => AdminHome::language((string) $locale), 'decided' => $g['decided'], 'percent' => $p, 'low' => $p !== null && $p < 70];
+        }
+
+        return ['capabilities' => $capabilities, 'languages' => $languages];
+    }
+
+    /**
      * The start of $from and the end of $to in Addis Ababa.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}

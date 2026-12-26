@@ -493,3 +493,27 @@ describe('the translator kit (issue #1008)', function () {
         'not UTF-8' => ['kit.csv', "key,en,reference_am,am,state,note\napi.case_missing,No such case.,,\xff\xfe,new,\n", 'am', 'The file is not saved as UTF-8. Save it again as UTF-8 and import it.'],
     ]);
 });
+
+it('shows a tile per language with the share of its keys approved, as the prototype\'s D14 (issue #1227)', function () {
+    $this->actingAs($this->translator);
+
+    $coverage = (new TranslationsPage)->coverage();
+    $tiles = array_column(TranslationsPage::tiles($coverage), null, 'locale');
+    expect(array_keys($tiles))->toBe(array_column($coverage, 'locale'))
+        ->and($tiles['am'])->toBe(['locale' => 'am', 'language' => 'አማርኛ', 'percent' => 20, 'approved' => 1, 'keys' => 5, 'ready' => false])
+        ->and($tiles['har']['percent'])->toBe(0);
+
+    Livewire::test(TranslationsPage::class)
+        ->assertSeeInOrder(['አማርኛ', '20%', '1 of 5 keys approved', 'Not ready for citizens', 'Coverage']);
+
+    // Rounded down: a language shows 100% only when every key is approved.
+    expect(TranslationsPage::tiles([
+        ['locale' => 'en', 'keys' => 3, 'missing' => 0, 'draft' => 0, 'stale' => 0, 'approved' => 2, 'citizen_keys' => 1, 'citizen_approved' => 1, 'citizen_ready' => true],
+        ['locale' => 'om', 'keys' => 200, 'missing' => 0, 'draft' => 1, 'stale' => 0, 'approved' => 199, 'citizen_keys' => 1, 'citizen_approved' => 1, 'citizen_ready' => true],
+        ['locale' => 'har', 'keys' => 0, 'missing' => 0, 'draft' => 0, 'stale' => 0, 'approved' => 0, 'citizen_keys' => 0, 'citizen_approved' => 0, 'citizen_ready' => false],
+    ]))->toBe([
+        ['locale' => 'en', 'language' => 'English', 'percent' => 66, 'approved' => 2, 'keys' => 3, 'ready' => true],
+        ['locale' => 'om', 'language' => 'Afaan Oromoo', 'percent' => 99, 'approved' => 199, 'keys' => 200, 'ready' => true],
+        ['locale' => 'har', 'language' => 'ሐረሪ', 'percent' => 0, 'approved' => 0, 'keys' => 0, 'ready' => false],
+    ]);
+});

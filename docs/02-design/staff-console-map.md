@@ -819,3 +819,13 @@ Console plan, package 8 (admin screens), first part. Each admin screen keeps its
 - Not built, as the plan says: tiles for API p95, uptime, the SMS gateway and an AI node. The system measures none of them, and a tile would show a figure nobody measured.
 - The sections, the health check table and the outbound destinations stay as they are.
 - Tested in `tests/Staff/AdminRolesPagesTest.php`.
+
+## 37. Flags, translations, AI governance and channels as the prototype's D13 to D16 (issue #1227, 2026-12-26)
+
+Console plan, package 8, second part. Each screen keeps its table and actions.
+
+- **D13 Feature flags** (administrator): ":on of :all flags on · :on of :all AI switches on", and below the flags table an **AI switches** section: each capability with the languages it is on in, or "Off in every language" (`FeatureFlagsPage::summary`, from `AiSwitchesPage::rows`), with a link to AI switches, which keeps the turn on, turn off and kill switch actions. The prototype has the flags and the AI kill switches on one screen; the actions stay on one page each, as the step-up rules differ.
+- **D14 Translations** (translator, language reviewer): a tile per language (`TranslationsPage::tiles`, over `TranslationEditor::coverage`): its name in the language, the share of its keys approved (rounded down, so 100% means every key), a bar, ":approved of :keys keys approved", and ready or not ready for citizens. The coverage table stays.
+- **D15 AI governance** (administrator, DPO): a tile per capability with its acceptance rate over every language and ":decided decided of :suggestions suggestions", and **Acceptance by language**, every capability together, as bars; below 70% is marked low, as the prototype marks it (`AiGovernancePage::overview`, over the page's rows from `AiGovernance::rates`). A capability or language with nothing decided shows "—" or "Nothing decided yet", not 0%. The prototype's "spam precision" is not shown: the system records what people decided, not whether the model was right.
+- **D16 Channels** (administrator): a card each for **SMS** (sending or paused, sender ID, short code, last change), **Email** (sending or paused, last change) and **Telegram** (its flag `channel.telegram`, off, and turned on only by a reviewed migration while it is locked), and "USSD is out of scope: it is not offered" (`ChannelSettingsPage::cards`, over `ChannelSettings::list` and `ListFeatureSwitches`). No gateway, aggregator or bot name is shown: none is chosen yet.
+- Tested in `tests/Staff/FeaturePagesTest.php`, `tests/Staff/TranslationsPageTest.php`, `tests/Staff/AiGovernancePageTest.php` and `tests/Staff/ChannelPageTest.php`.
