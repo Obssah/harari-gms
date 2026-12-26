@@ -143,6 +143,7 @@ const LWS_BROWSER_WRITTEN = [
     'App\Filament\Auth\AcceptInvitation::$password' => 'the joiner types it; the form checks it and the page clears it after each try',
     'App\Filament\Auth\AcceptInvitation::$passwordConfirmation' => 'the same, typed again',
     'App\Filament\Admin\Pages\HolidayCalendarPage::$year' => 'which Ethiopian year to show; the person steps to any year, and the holidays read are those their roles may see',
+    'App\Filament\Pages\CaseWorkspacePage::$reference' => 'the case number the person types; open() checks its length and looks it up in their RLS context, so any value finds only a case they may open',
 ];
 
 /** @return list<string> */

@@ -93,6 +93,8 @@ it('is in the Work menu after Search, for the roles the case page opens for', fu
         ->and(CaseWorkspacePage::getNavigationSort())->toBe(2)
         ->and(CaseWorkspacePage::getNavigationLabel())->toBe('Case workspace');
 
+    // A new person, a new staff session (StaffSession ties one to its person).
+    StaffSession::start(session()->driver());
     $this->actingAs($this->clerk)->get(CaseWorkspacePage::getUrl())->assertForbidden();
 });
 

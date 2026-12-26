@@ -9,6 +9,7 @@ use App\Models\StaffUser;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
+use Livewire\Attributes\Locked;
 use LogicException;
 use UnitEnum;
 
@@ -37,7 +38,8 @@ final class CaseWorkspacePage extends Page
     /** The case number typed; not a secret, and kept only while the page is open. */
     public string $reference = '';
 
-    /** True after a number that found no case the person may open. */
+    /** True after a number that found no case the person may open; set by the page only. */
+    #[Locked]
     public bool $notFound = false;
 
     public static function canAccess(): bool
