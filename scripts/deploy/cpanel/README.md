@@ -115,3 +115,10 @@ Added 2026-12-26. Step 8 above, the full deploy key, is not used on this account
 
 
 **First run, 2026-12-26 (#1211):** the job released `40dc02e`, and the smoke test then found `/css/citizen.css` answering 404, so the job rolled back as designed. The script had set `umask 027`, which closed the release's folders and files to the web server, which reads static files as another user. The script now sets no umask, as in the hand-run deploy, and a test checks that.
+
+**Settings moved, 2026-12-26 (#1202; Q312):**
+- GitHub made the environment `staging` at the job's first run, and a login with write access can set its secrets.
+- The four `STAGING_CPANEL_*` secrets and the two URL variables are now in the environment, and the repository copies are deleted. The repository keeps only the switch `STAGING_CPANEL`, because a job's `if:` cannot read an environment's variables.
+- The first deploy all the way from GitHub: run 51956459742 released `18caeb5` after CI on main, and its smoke test passed. A manual run then answered "already live", with only the environment's settings.
+- The private key was deleted from the machine it was made on.
+- Left for a repository admin (Q312): limit the environment to deployments from `main`.
