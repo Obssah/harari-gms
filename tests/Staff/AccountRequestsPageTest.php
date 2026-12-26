@@ -1,6 +1,8 @@
 <?php
 
 use App\Filament\Admin\Pages\AccountRequestsPage;
+use App\Filament\Admin\Pages\JoinersLeaversPage;
+use App\Filament\Admin\Pages\StaffAccountsPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
@@ -240,4 +242,69 @@ it('shows what became of the invitation, and offers Resend only once it has expi
 
     expect(arqNotices())->toBe(['Saved', 'Saved', 'That code is not right. Try the newest code.', 'Saved'])
         ->and(arqRequests()[0]['invitations'])->toBe(2);
+});
+
+it('shows the people invited and not yet in, and the requests waiting, on Users & roles (D11, issue #1233)', function () {
+    $id = arqAsk($this->admin);
+    arqAsk($this->admin, 'waiting.arq@gms.invalid');
+    $this->actingAs($this->second);
+    Livewire::test(AccountRequestsPage::class)->callTableAction('approve', $id, ['step_up_code' => arqCode($this->second)]);
+
+    $summary = (new StaffAccountsPage)->summary();
+    expect($summary['pending'])->toBe(1)
+        ->and($summary['invited'])->toHaveCount(1)
+        ->and($summary['invited'][0])->toMatchArray(['name' => 'Synthetic Joining Officer', 'email' => ARQ_EMAIL, 'state' => 'Invitation waiting to be sent', 'color' => 'gray']);
+    Livewire::test(StaffAccountsPage::class)
+        ->assertSeeInOrder(['Invited, not in yet', '1 account request waits for a second administrator.', 'Synthetic Joining Officer', 'Invitation waiting to be sent']);
+
+    arqOwner(fn () => DB::update('UPDATE access.staff_invitations SET used_at = now(), wrapped_dek = NULL, contact_enc = NULL, token_enc = NULL WHERE account_request_id = ?', [$id]));
+    expect((new StaffAccountsPage)->summary()['invited'])->toBe([]);
+    Livewire::test(StaffAccountsPage::class)->assertSee('Everyone invited has joined.');
+});
+
+it('lists the joiners, the role changes and the leavers, read only, for administrators (D12, issue #1233)', function () {
+    $who = fn (StaffUser $user): bool => (function () use ($user): bool {
+        $this->actingAs($user);
+
+        return JoinersLeaversPage::canAccess();
+    })->call($this);
+    expect([$who($this->admin), $who($this->head)])->toBe([true, false])
+        ->and(JoinersLeaversPage::getNavigationGroup())->toBe('Organisation')
+        ->and(JoinersLeaversPage::getNavigationSort())->toBe(StaffAccountsPage::getNavigationSort() + 1);
+
+    $id = arqAsk($this->admin);
+    $this->actingAs($this->second);
+    Livewire::test(AccountRequestsPage::class)->callTableAction('approve', $id, ['step_up_code' => arqCode($this->second)]);
+    $leaver = arqOwner(fn (): StaffUser => arqStaff('leaver.arq@gms.invalid', ['auditor']));
+    $mover = arqOwner(fn (): StaffUser => arqStaff('mover.arq@gms.invalid', ['auditor', 'translator']));
+    arqOwner(function () use ($leaver, $mover): void {
+        // A whole test is one transaction, so the ended roles end before now().
+        DB::update("UPDATE access.role_assignments SET valid_from = now() - interval '2 days', valid_to = now() - interval '1 day' WHERE staff_user_id = ? AND role = 'translator'", [$mover->id]);
+        DB::update("UPDATE access.role_assignments SET valid_from = now() - interval '2 days', valid_to = now() - interval '1 day' WHERE staff_user_id = ?", [$leaver->id]);
+        DB::update("UPDATE access.staff_users SET status = 'disabled', disabled_at = now() WHERE id = ?", [$leaver->id]);
+    });
+
+    $this->actingAs($this->admin);
+    $changes = (new JoinersLeaversPage)->changes();
+    expect($changes['joiners'])->toHaveCount(1)
+        ->and($changes['joiners'][0])->toMatchArray(['name' => 'Synthetic Joining Officer', 'by' => 'Staff second.arq@gms.invalid', 'state' => 'Invitation waiting to be sent'])
+        ->and(array_column($changes['roles'], 'name'))->toBe(['Staff mover.arq@gms.invalid'])
+        ->and($changes['roles'][0]['change'])->toStartWith('Ended translator · ')
+        ->and(array_column($changes['leavers'], 'name'))->toBe(['Staff leaver.arq@gms.invalid']);
+
+    Livewire::test(JoinersLeaversPage::class)
+        ->assertSeeInOrder(['Joiners', 'Synthetic Joining Officer', 'Role changes', 'Staff mover.arq@gms.invalid', 'Ended translator', 'Leavers', 'Staff leaver.arq@gms.invalid', 'Roles and sessions ended'])
+        ->assertSee('Open Account requests');
+
+    expect(JoinersLeaversPage::invitation('used'))->toBe(['Joined', 'success'])
+        ->and(JoinersLeaversPage::invitation('given_up'))->toBe(['Invitation not delivered', 'danger']);
+
+    StaffSession::start(session()->driver());
+    $this->get('/admin/joiners-leavers')->assertOk();
+});
+
+it('refuses the joiners and leavers over HTTP to the Grievance Office head (issue #1233)', function () {
+    StaffSession::start(session()->driver());
+
+    $this->actingAs($this->head)->get('/admin/joiners-leavers')->assertForbidden();
 });

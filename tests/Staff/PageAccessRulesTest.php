@@ -73,6 +73,7 @@ const PGA_TABLE = [
     'HolidayCalendarPage' => ['content_owner'],
     'ShutdownsPage' => ['grievance_office_head', 'shutdown_deputy'],
     'SlaPoliciesPage' => ['administrator'],
+    'JoinersLeaversPage' => ['administrator'],
     'EscalationLaddersPage' => ['administrator'],
     'RoleRequestsPage' => ['administrator'],
     'StaffAccountsPage' => ['administrator'],

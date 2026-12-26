@@ -19,6 +19,7 @@ use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
+use App\Support\Auth\DemoMode;
 use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -94,13 +95,16 @@ final class StaffAccountsPage extends Page implements HasTable
     {
         $rows = [];
         $signIns = app(StaffAccounts::class)->lastSignIns(StepUpCode::user());
-        foreach (app(StaffAccounts::class)->list(StepUpCode::user()) as $account) {
+        $accounts = app(StaffAccounts::class)->list(StepUpCode::user());
+        // The demo accounts of the staging site (ADR-0048), badged so nobody takes them for people (issue #1233).
+        $demo = array_flip(DemoMode::demoAccounts(array_column($accounts, 'id')));
+        foreach ($accounts as $account) {
             $labels = [];
             foreach ($account['roles'] as $role) {
                 $labels[$role['assignment_id']] = $role['role'].' · '.$this->scope($role['scope_kind'], $role['scope_id'], $role['scope_locale']);
             }
             $official = $this->directory()['linked'][$account['id']] ?? null;
-            $rows[$account['id']] = $account + ['role_labels' => $labels, 'official_id' => $official['id'] ?? null, 'official' => $official['label'] ?? null, 'last_sign_in' => $signIns[$account['id']] ?? null];
+            $rows[$account['id']] = $account + ['role_labels' => $labels, 'official_id' => $official['id'] ?? null, 'official' => $official['label'] ?? null, 'last_sign_in' => $signIns[$account['id']] ?? null, 'demo' => isset($demo[$account['id']]) ? 'DEMO' : null];
         }
 
         return $rows;
@@ -113,6 +117,7 @@ final class StaffAccountsPage extends Page implements HasTable
             ->paginated(false)
             ->columns([
                 TextColumn::make('name')->label(__('Name')),
+                TextColumn::make('demo')->label(__('Demo'))->badge()->color('warning')->placeholder(''),
                 TextColumn::make('email')->label(__('Email')),
                 TextColumn::make('status')->label(__('Status'))->badge()
                     ->formatStateUsing(fn (string $state): string => $state === 'active' ? __('Active') : __('Disabled'))
@@ -225,6 +230,55 @@ final class StaffAccountsPage extends Page implements HasTable
     }
 
     /**
+     * The prototype's D11 summary (issue #1233): the people invited and not
+     * yet in, the account requests waiting for a second administrator, and
+     * how many roles in force cover each kind of scope.
+     *
+     * @return array{invited: list<array{name: string, email: string, state: string, color: string, until: ?string}>, pending: int, scopes: array<string, int>}
+     */
+    public function summary(): array
+    {
+        $invited = [];
+        $pending = 0;
+        foreach (app(AccountRequestsPage::class)->rows() as $request) {
+            if ($request['decision'] === null) {
+                $pending++;
+            } elseif ($request['decision'] === 'approved' && $request['invitation'] !== 'used') {
+                [$state, $color] = JoinersLeaversPage::invitation($request['invitation']);
+                $invited[] = ['name' => $request['name'], 'email' => $request['email'], 'state' => $state, 'color' => $color, 'until' => $request['invitation_expires_at']];
+            }
+        }
+
+        $scopes = ['region' => 0, 'office' => 0, 'unit' => 0, 'independent_queue' => 0, 'locale' => 0];
+        foreach ($this->rows() as $account) {
+            if ($account['status'] !== 'active') {
+                continue;
+            }
+            foreach ($account['roles'] as $role) {
+                $scopes[$role['scope_kind']] = ($scopes[$role['scope_kind']] ?? 0) + 1;
+            }
+        }
+
+        return ['invited' => $invited, 'pending' => $pending, 'scopes' => $scopes];
+    }
+
+    /** @return list<Action> the prototype's D11 buttons, opening the pages where accounts and roles are asked for */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('askForAccount')
+                ->label(__('Ask for an account'))
+                ->icon('heroicon-o-user-plus')
+                ->url(AccountRequestsPage::getUrl()),
+            Action::make('requestRole')
+                ->label(__('Request a role'))
+                ->icon('heroicon-o-key')
+                ->color('gray')
+                ->url(RoleRequestsPage::getUrl()),
+        ];
+    }
+
+    /**
      * Filament reads the rows again after an action, in the same request:
      * the directory is read again too, so a new link shows at once.
      */
@@ -240,7 +294,8 @@ final class StaffAccountsPage extends Page implements HasTable
         return ($record['id'] ?? null) === StepUpCode::user()->id;
     }
 
-    private function scope(string $kind, ?string $id, ?string $locale): string
+    /** A role's scope in words; D12 shows ended roles with it (issue #1233). */
+    public function scope(string $kind, ?string $id, ?string $locale): string
     {
         return match ($kind) {
             'region' => __('Region'),

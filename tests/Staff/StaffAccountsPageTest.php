@@ -4,6 +4,8 @@ use App\Actions\Access\DisableStaff;
 use App\Actions\Access\StaffAccounts;
 use App\Actions\Access\UnlockStaffAccount;
 use App\Domain\Access\RoleChangeNotFound;
+use App\Filament\Admin\Pages\AccountRequestsPage;
+use App\Filament\Admin\Pages\RoleRequestsPage;
 use App\Filament\Admin\Pages\StaffAccountsPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
@@ -439,4 +441,43 @@ it('shows when each account last signed in, in Addis Ababa time, from the audit 
         ->assertSee('Last sign-in')
         ->assertSee($at)
         ->assertSee('Never');
+});
+
+it('opens Account requests and Role requests from two buttons, and badges the demo accounts (D11, issue #1233)', function () {
+    // Only the owner marks a demo account (ADR-0048).
+    sapOwner(function (): void {
+        DB::statement('SET ROLE gms_owner');
+        DB::update("UPDATE access.staff_users SET demo_key = 'synthetic-demo-sap' WHERE id = ?", [$this->clerk->id]);
+    });
+    $this->actingAs($this->admin);
+
+    $page = Livewire::test(StaffAccountsPage::class)
+        ->assertActionVisible('askForAccount')
+        ->assertActionHasUrl('askForAccount', AccountRequestsPage::getUrl())
+        ->assertActionVisible('requestRole')
+        ->assertActionHasUrl('requestRole', RoleRequestsPage::getUrl())
+        ->assertSee('Ask for an account')
+        ->assertSee('Request a role');
+    $rows = $page->instance()->rows();
+
+    expect($rows[$this->clerk->id]['demo'])->toBe('DEMO')
+        ->and($rows[$this->admin->id]['demo'])->toBeNull();
+    $page->assertTableColumnStateSet('demo', 'DEMO', $this->clerk->id)->assertSee('DEMO');
+});
+
+it('shows the scopes of the roles in force and the rule on linked officials (D11, issue #1233)', function () {
+    $this->actingAs($this->admin);
+
+    $summary = (new StaffAccountsPage)->summary();
+    $count = fn (string $kind): int => (int) sapOwner(fn () => DB::scalar(
+        "SELECT count(*) FROM access.role_assignments r JOIN access.staff_users s ON s.id = r.staff_user_id
+         WHERE s.status = 'active' AND now() <@ tstzrange(r.valid_from, r.valid_to) AND r.scope_kind = ?",
+        [$kind],
+    ));
+    expect($summary['scopes'])->toBe(['region' => $count('region'), 'office' => $count('office'), 'unit' => $count('unit'), 'independent_queue' => $count('independent_queue'), 'locale' => $count('locale')])
+        ->and($summary['scopes']['office'])->toBeGreaterThanOrEqual(1);
+
+    Livewire::test(StaffAccountsPage::class)
+        ->assertSeeInOrder(['Scopes', 'The whole region', (string) $summary['scopes']['region'], 'One office', (string) $summary['scopes']['office']])
+        ->assertSee('An account linked to an official is kept from the open cases that name that official');
 });

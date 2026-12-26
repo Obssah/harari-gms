@@ -221,7 +221,7 @@ class AdminHome extends Dashboard
 
         return [
             __('Organisation') => [
-                OrgDirectoryPage::class => $content, GeographyPage::class => $content, StaffAccountsPage::class => $admin,
+                OrgDirectoryPage::class => $content, GeographyPage::class => $content, StaffAccountsPage::class => $admin, JoinersLeaversPage::class => $admin,
                 RoleRequestsPage::class => $admin, AccountRequestsPage::class => $admin, FactorResetsPage::class => $admin,
                 OfficialsForFilersPage::class => $admin, WalkInLocationsPage::class => $content, DeskDisplaysPage::class => $admin,
             ],
