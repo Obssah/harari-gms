@@ -88,7 +88,8 @@ jobs:
   backend:
     name: Backend — Pint, Larastan, Pest, composer audit (PHP 8.4)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # 14 to 17 minutes in December 2026; a run on main went over 20 (#1231).
+    timeout-minutes: 30
     services:
       # PostgreSQL 18 (ADR-0003). Used by the database role and RLS tests (issue #45).
       postgres:
