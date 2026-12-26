@@ -289,10 +289,13 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-custody { border-top-color: rgb(255 255 255 / .12); }
 .dark .console-case-custody summary { color: #84CFCB; }
 .dark .console-case-custody ol, .dark .console-case-hash, .dark .console-case-incident { color: #A9BBB9; }
+/* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
+@media screen {
+  .console-case-body > .console-case-part.console-case-hidden { display: none; }
+}
 @media print {
   .console-case-tabs { display: none; }
   .console-case-body { display: block; }
-  .console-case-body > .console-case-part { display: block !important; }
   .console-case-body > .console-case-ai { position: static; }
 }
 

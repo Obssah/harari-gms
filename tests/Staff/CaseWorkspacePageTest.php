@@ -93,9 +93,10 @@ it('is in the Work menu after Search, for the roles the case page opens for', fu
         ->and(CaseWorkspacePage::getNavigationSort())->toBe(2)
         ->and(CaseWorkspacePage::getNavigationLabel())->toBe('Case workspace');
 
-    // A new person, a new staff session (StaffSession ties one to its person).
-    StaffSession::start(session()->driver());
-    $this->actingAs($this->clerk)->get(CaseWorkspacePage::getUrl())->assertForbidden();
+    // Not for a role the case page does not open for.
+    $this->actingAs($this->clerk);
+    expect(CaseWorkspacePage::canAccess())->toBeFalse();
+    Livewire::test(CaseWorkspacePage::class)->assertForbidden();
 });
 
 it('opens a case by its number, in capital or small letters, with spaces around', function () {
