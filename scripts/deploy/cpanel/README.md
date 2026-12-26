@@ -80,3 +80,36 @@ ADR-0039 lists them:
 - the citizen site loses every address header, and the staff site keeps them;
 - cron runs only these commands, each tagged `gms`;
 - `after-switch.sh`, run twice for real in a temporary folder, writes both document roots, keeps cPanel's handler, links the public files and removes stale links.
+
+## The deploy-only key (ADR-0049)
+
+Added 2026-12-26. Step 8 above, the full deploy key, is not used on this account. The workflow's job `deploy-cpanel` deploys instead, through a key that can ask for two things only.
+
+**On the server** (once):
+1. Copy `deploy-only.sh` to `~/gms-stack/bin/gms-deploy-only.sh`, mode 700.
+2. Back up `~/.ssh/authorized_keys`, then add one line by hand:
+   `restrict,command="bash /home/<account>/gms-stack/bin/gms-deploy-only.sh" ssh-ed25519 AAAA... gms-staging-deploy`
+   - `restrict` gives the key no terminal and no forwarding.
+   - Edit this line by hand only, never through cPanel's "SSH Access" page, which could write it again without the forced command.
+   - Do not put the public key in `~/.ssh` as a file: then the page does not list it.
+3. Check it from your own machine with the new key:
+   - `ssh -i key <account>@<host> ls` is refused (exit 2);
+   - `ssh -i key <account>@<host> deploy <head of main>` releases, or says "already live".
+
+**On GitHub** (repository settings for now; they move into the environment `staging`, deployments from `main` only, once an admin makes it: Q312):
+- Settings:
+  - secrets `STAGING_CPANEL_HOST`, `STAGING_CPANEL_USER`, `STAGING_CPANEL_SSH_KEY` (the private key), `STAGING_CPANEL_KNOWN_HOSTS` (the host's lines from `ssh-keygen -F <host>`, checked against the host's fingerprints);
+  - variables `STAGING_CITIZEN_URL`, `STAGING_STAFF_URL`.
+- Done on 2026-12-26 (#1202): the key's line is in `authorized_keys` (backup in `~/gms-stack/backups/authorized_keys.before-gms-deploy-20261226`), and the secrets and variables are set.
+- Then the repository variable `STAGING_CPANEL=on`. The next green CI on `main` deploys. A manual run of "Deploy staging" on `main` deploys the head of main.
+- Delete the private key from the machine it was made on once it is in the secret.
+
+**What the server does with a request:**
+- `deploy <40-character commit>`: if it is the head of main on GitHub at that moment, the server builds it (fetch, `composer install --no-dev`, Filament's assets, `REVISION`) and releases it with that commit's `pre-release.sh` and `release.sh`. The build log goes to `~/gms-stack/logs/gms-deploy-*.log` (the last 20 are kept), and its end goes back to the run.
+- `rollback`: `rollback.sh` of the live release, once.
+- If main has moved on, it stops with exit 3, and the run for the newer commit deploys that one. A commit that is already live is not built again.
+- Anything else is refused with exit 2, before anything is read or written.
+- One deploy at a time: `flock` on `~/gms-stack/run/gms-deploy.lock`. The hand-run `~/gms-stack/manual-deploy.sh` takes the same lock.
+
+**To stop it:** unset `STAGING_CPANEL`, or remove the key's line from `authorized_keys`.
+
