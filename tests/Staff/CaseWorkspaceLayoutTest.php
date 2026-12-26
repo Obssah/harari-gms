@@ -1,0 +1,269 @@
+<?php
+
+use App\Actions\Sla\WorkingDaysLeft;
+use App\Filament\Pages\CasePage;
+use App\Filament\Pages\MyWorkPage;
+use App\Models\StaffUser;
+use App\Support\Auth\StaffSession;
+use Carbon\CarbonImmutable;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use PragmaRX\Google2FA\Google2FA;
+
+/*
+| The case page laid out as the Gate D prototype's workspace (screen C05;
+| issue #1179): the header band with its chips, the three deadline tiles,
+| the named-official chip, the state strip, the seven tabs and the AI side
+| panel. A tab only shows or hides sections: every section stays on the
+| page, in its order. Fixtures by the test superuser; the site as
+| gms_staff. Synthetic staff, offices and cases only.
+*/
+
+const CWL_TABS = ['overview', 'messages', 'notes', 'evidence', 'tasks', 'related', 'audit'];
+
+/** A staff member who can sign in, with one role in force in $office. */
+function cwlStaff(string $email, string $role, string $office): StaffUser
+{
+    $user = new StaffUser(['name' => 'Staff '.$email, 'email' => $email]);
+    $user->password_hash = 'synthetic-password-cwl';
+    $user->app_authentication_secret_enc = (new Google2FA)->generateSecretKey();
+    $user->mfa_confirmed_at = now();
+    $user->save();
+
+    DB::insert(
+        "INSERT INTO access.role_assignments (staff_user_id, role, scope_kind, scope_id, granted_by, approved_by) VALUES (?, ?, 'office', ?, ?, ?)",
+        [$user->id, $role, $office, test()->granter, test()->approver],
+    );
+    DB::insert('INSERT INTO access.staff_scopes (staff_user_id, office_id) VALUES (?, ?)', [$user->id, $office]);
+
+    return $user->refresh();
+}
+
+/** A case of $office in $state, filed on the web in Amharic by an anonymous filer, accepted by $officer. */
+function cwlCase(string $reference, string $state, string $office, StaffUser $officer): string
+{
+    DB::select("SELECT set_config('app.in_transition', 'on', true)");
+    $id = (string) DB::scalar(
+        "INSERT INTO cases.cases (reference, lead_office_id, channel, identity_mode, locale, created_at, state_changed_at)
+         VALUES (?, ?, 'web', 'anonymous', 'am', now() - interval '6 days', now() - interval '6 days') RETURNING id",
+        [$reference, $office],
+    );
+    DB::update("UPDATE cases.cases SET state = ?, state_changed_at = now() - interval '5 days' WHERE id = ?", [$state, $id]);
+    DB::select("SELECT set_config('app.in_transition', 'off', true)");
+    DB::update('UPDATE cases.assignments SET ended_at = clock_timestamp() WHERE case_id = ? AND ended_at IS NULL', [$id]);
+    DB::insert('INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at) VALUES (?, ?, ?, clock_timestamp())', [$id, $office, $officer->id]);
+
+    return $id;
+}
+
+/** The page's HTML for $case, as $user opens it. */
+function cwlHtml(StaffUser $user, string $case): string
+{
+    StaffSession::start(session()->driver());
+
+    return (string) test()->actingAs($user)->get(CasePage::urlFor($case))->assertOk()->getContent();
+}
+
+beforeEach(function () {
+    $this->granter = $this->staff('Granter Cwl');
+    $this->approver = $this->staff('Approver Cwl');
+    $this->office = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-CWL-A', 'Synthetic Office Cwl') RETURNING id");
+    $this->officer = cwlStaff('officer.cwl@gms.invalid', 'case_officer', $this->office);
+    $this->case = cwlCase('GMS-2019-117901', 'investigation', $this->office, $this->officer);
+
+    Filament::setCurrentPanel(Filament::getPanel('staff'));
+    DB::statement('SET ROLE gms_staff');
+});
+
+afterEach(function () {
+    DB::statement('RESET ROLE');
+});
+
+it('heads the page with the case number, its chips, the category as the title line and the lead office', function () {
+    DB::statement('RESET ROLE');
+    DB::update('UPDATE cases.cases SET is_urgent = true, escalation_level = 2 WHERE id = ?', [$this->case]);
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->officer);
+
+    $page = Livewire::test(CasePage::class, ['case' => $this->case])->instance();
+    $head = $page->head();
+
+    expect($head['reference'])->toBe('GMS-2019-117901')
+        ->and(array_column($head['chips'], 'label'))->toBe([
+            'Investigation',
+            'Citizen sees: '.$page->overview()['public_stage'],
+            MyWorkPage::state('anonymous'),
+            MyWorkPage::state('web').' · Amharic',
+            'Urgent',
+            'Escalation level L2',
+        ])
+        ->and($head['chips'][2]['icon'])->toBe('heroicon-m-eye-slash')
+        ->and($head['title'])->toBe('Category not chosen yet')
+        ->and($head['office'])->toBe('Synthetic Office Cwl')
+        ->and($head['excluded'])->toBeNull();
+
+    $html = cwlHtml($this->officer, $this->case);
+    expect($html)->toContain('<span class="console-case-ref">GMS-2019-117901</span>')
+        ->toContain('<p class="console-case-title">Category not chosen yet</p>')
+        ->toContain('<p class="console-case-office">Synthetic Office Cwl</p>')
+        // The band comes first, and the sections it sums up all stay below it.
+        ->and(strpos($html, 'console-case-head'))->toBeLessThan(strpos($html, 'Where the case is'));
+});
+
+it('counts the named officials the case is kept from, and leaves an unknown official out', function () {
+    DB::statement('RESET ROLE');
+    $other = (string) DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-CWL-B', 'Synthetic Office Cwl B') RETURNING id");
+    $unit = DB::scalar("INSERT INTO directory.units (office_id, code, name) VALUES (?, 'U-1', 'Synthetic unit Cwl') RETURNING id", [$other]);
+    $position = DB::scalar("INSERT INTO directory.positions (unit_id, code, title, rank) VALUES (?, 'P-CWL', 'Synthetic clerk Cwl', 2) RETURNING id", [$unit]);
+    $official = (string) DB::scalar("INSERT INTO directory.officials (position_id, display_name, active) VALUES (?, 'Synthetic Clerk Cwl', true) RETURNING id", [$position]);
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->officer);
+
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->callAction('add_party', data: ['office' => $other, 'official' => $official])
+        ->assertHasNoActionErrors();
+
+    expect(Livewire::test(CasePage::class, ['case' => $this->case])->instance()->head()['excluded'])->toBe('Named official excluded: 1')
+        ->and(cwlHtml($this->officer, $this->case))->toContain('Named official excluded: 1');
+});
+
+it('shows three deadline tiles: the receipt at filing, then the first response and the resolution clocks', function () {
+    DB::statement('RESET ROLE');
+    DB::insert(
+        "INSERT INTO sla.case_clocks (case_id, kind, generation, policy_version_id, started_at, original_due_at, due_at, stopped_at, met_original)
+         SELECT case_id, 'first_response', 1, policy_version_id, started_at, started_at + interval '3 days', started_at + interval '3 days', started_at + interval '1 day', true
+         FROM sla.case_clocks WHERE case_id = ? AND kind = 'resolution'",
+        [$this->case],
+    );
+    $due = (string) DB::scalar("SELECT sla.clock_due_at(k, now()) FROM sla.case_clocks k WHERE case_id = ? AND kind = 'resolution' AND stopped_at IS NULL", [$this->case]);
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->officer);
+
+    $page = Livewire::test(CasePage::class, ['case' => $this->case])->instance();
+    $tiles = $page->deadlines();
+    $left = app(WorkingDaysLeft::class)->handle($this->officer, $due);
+
+    expect(array_column($tiles, 'label'))->toBe(['Receipt', 'First response', 'Resolution'])
+        ->and($tiles[0])->toBe(['label' => 'Receipt', 'value' => 'Given at filing', 'note' => $page->overview()['filed_at'], 'tone' => 'ok'])
+        ->and($tiles[1]['value'])->toBe('Stopped, on time')
+        ->and($tiles[1]['tone'])->toBe('ok')
+        ->and($left)->toBeGreaterThan(0)
+        ->and($tiles[2]['value'])->toBe(trans_choice(':count working day left|:count working days left', $left))
+        ->and($tiles[2]['note'])->toBe('Due '.MyWorkPage::time($due))
+        ->and($tiles[2]['tone'])->toBe($left <= 2 ? 'soon' : 'ok');
+});
+
+it('marks a clock past its due day late, by the working days since', function () {
+    // A running clock only moves later (sla.guard_clock), so the fixture turns the guard off for one change.
+    DB::statement('RESET ROLE');
+    DB::statement('ALTER TABLE sla.case_clocks DISABLE TRIGGER guard_clock');
+    DB::update("UPDATE sla.case_clocks SET started_at = now() - interval '200 days' WHERE case_id = ? AND kind = 'resolution' AND stopped_at IS NULL", [$this->case]);
+    DB::statement('ALTER TABLE sla.case_clocks ENABLE TRIGGER guard_clock');
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->officer);
+
+    $tile = Livewire::test(CasePage::class, ['case' => $this->case])->instance()->deadlines()[2];
+
+    expect($tile['value'])->toMatch('/^\d+ working days late$/')
+        ->and($tile['tone'])->toBe('late');
+});
+
+it('says a clock that has not started has not', function () {
+    $this->actingAs($this->officer);
+
+    // The fixture's case went straight to investigation: no first-response clock ran.
+    $tile = Livewire::test(CasePage::class, ['case' => $this->case])->instance()->deadlines()[1];
+
+    expect($tile)->toBe(['label' => 'First response', 'value' => 'Not started yet', 'note' => null, 'tone' => 'idle']);
+});
+
+it('draws the states in order and marks the case\'s own, with the waiting states only when the case is in one', function () {
+    $this->actingAs($this->officer);
+    $label = fn (string $state): string => MyWorkPage::state($state);
+
+    $steps = Livewire::test(CasePage::class, ['case' => $this->case])->instance()->steps();
+    expect($steps)->toBe([
+        ['label' => $label('registered'), 'at' => 'before'],
+        ['label' => $label('triage'), 'at' => 'before'],
+        ['label' => $label('assigned'), 'at' => 'before'],
+        ['label' => $label('investigation'), 'at' => 'now'],
+        ['label' => $label('pending_approval'), 'at' => 'after'],
+        ['label' => $label('resolved'), 'at' => 'after'],
+        ['label' => $label('closed'), 'at' => 'after'],
+    ]);
+
+    DB::statement('RESET ROLE');
+    $held = cwlCase('GMS-2019-117902', 'on_hold', $this->office, $this->officer);
+    DB::statement('SET ROLE gms_staff');
+    $page = Livewire::test(CasePage::class, ['case' => $held])->instance();
+    $steps = $page->steps();
+    expect([$page->deadlines()[2]['value'], $page->deadlines()[2]['tone']])->toBe(['Paused', 'wait'])
+        ->and(array_column($steps, 'label'))->toBe(array_map($label, ['registered', 'triage', 'assigned', 'investigation', 'on_hold', 'pending_approval', 'resolved', 'closed']))
+        ->and(array_column($steps, 'at'))->toBe(['before', 'before', 'before', 'before', 'now', 'after', 'after', 'after']);
+
+    $html = cwlHtml($this->officer, $held);
+    expect(substr_count($html, 'aria-current="step"'))->toBe(1)
+        ->and(preg_match('/<li class="console-case-step console-case-step-now"\s+aria-current="step"\s*><span class="console-case-step-name">'.preg_quote($label('on_hold'), '/').'<\/span><\/li>/', $html))->toBe(1)
+        ->and($html)->not->toContain('Current');
+});
+
+it('shows the seven tabs, and gives every section of the page a tab, or the side panel to the AI suggestions', function () {
+    $html = cwlHtml($this->officer, $this->case);
+
+    expect(CasePage::tabs())->toBe([
+        'overview' => 'Overview', 'messages' => 'Public messages', 'notes' => 'Internal notes', 'evidence' => 'Evidence',
+        'tasks' => 'Tasks & hearings', 'related' => 'Related', 'audit' => 'Audit trail',
+    ]);
+    preg_match_all('/<button type="button" class="console-case-tab"[^>]*>([^<]*)<\/button>/', $html, $buttons);
+    expect(array_map(fn (string $b): string => html_entity_decode($b), $buttons[1]))->toBe(array_values(CasePage::tabs()))
+        ->and(substr_count($html, 'aria-pressed="true"'))->toBe(1);
+
+    // Every section of the view, in its order, is in one tab or is the side panel.
+    $view = (string) file_get_contents(resource_path('views/filament/pages/case.blade.php'));
+    preg_match_all('/<x-filament::section\b([^>]*)>/', $view, $sections);
+    expect($sections[1])->toHaveCount(31);
+    $ai = 0;
+    foreach ($sections[1] as $attributes) {
+        if (str_contains($attributes, 'class="console-case-ai"')) {
+            $ai++;
+            expect($attributes)->not->toContain('x-show');
+
+            continue;
+        }
+        expect(preg_match("/class=\"console-case-part\" x-show=\"tab === '([a-z]+)'\"( x-cloak)?/", $attributes, $m))->toBe(1, $attributes)
+            ->and(CWL_TABS)->toContain($m[1])
+            // Only the first tab shows before Alpine starts.
+            ->and(($m[2] ?? '') === ' x-cloak')->toBe($m[1] !== 'overview');
+    }
+    expect($ai)->toBe(1);
+
+    // The page still holds every section, whatever the tab.
+    expect($html)->toContain('console-case-ai')
+        ->and(substr_count(html_entity_decode($html, ENT_QUOTES), 'x-show="tab === \'audit\'"'))->toBeGreaterThanOrEqual(4)
+        ->and($html)->toContain('Public messages', 'Internal notes', 'Evidence', 'Tasks, hearings and field visits', 'Related cases', 'Audit trail', 'AI suggestions');
+});
+
+it('prints every section on paper, whatever the tab, and puts the AI panel at the side only on wide screens', function () {
+    $css = (string) file_get_contents(public_path('css/console.css'));
+
+    expect($css)->toContain(".console-case-body > .console-case-part { display: block !important; }\n  .console-case-body > .console-case-ai { position: static; }\n}")
+        ->toContain('@media (min-width: 80rem) {'."\n".'  .console-case-body { display: grid; grid-template-columns: minmax(0, 1fr) 20.625rem;');
+});
+
+it('counts working days as the SLA calendar does: Monday to Friday, without the holidays', function () {
+    $day = fn (string $date): CarbonImmutable => CarbonImmutable::parse($date, WorkingDaysLeft::ZONE);
+
+    // Friday 1 January 2027 to Friday 8 January: Monday to Friday is five days, one of them a holiday.
+    expect(WorkingDaysLeft::count($day('2027-01-01'), $day('2027-01-08'), []))->toBe(5)
+        ->and(WorkingDaysLeft::count($day('2027-01-01'), $day('2027-01-08'), ['2027-01-07']))->toBe(4)
+        // A weekend alone has none; the same day has none.
+        ->and(WorkingDaysLeft::count($day('2027-01-08'), $day('2027-01-10'), []))->toBe(0)
+        ->and(WorkingDaysLeft::count($day('2027-01-08'), $day('2027-01-08'), []))->toBe(0);
+
+    $this->actingAs($this->officer);
+    $left = app(WorkingDaysLeft::class);
+    expect($left->handle($this->officer, CarbonImmutable::now(WorkingDaysLeft::ZONE)->setTime(23, 59)->toIso8601String()))->toBe(0)
+        ->and($left->handle($this->officer, CarbonImmutable::now()->subDays(20)->toIso8601String()))->toBeLessThan(0)
+        ->and($left->handle($this->officer, CarbonImmutable::now()->addDays(20)->toIso8601String()))->toBeGreaterThan(0);
+});

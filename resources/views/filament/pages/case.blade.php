@@ -1,7 +1,55 @@
 <x-filament-panels::page>
     @php($case = $this->overview())
+    @php($head = $this->head())
+    @php($tabs = \App\Filament\Pages\CasePage::tabs())
 
-    <x-filament::section :heading="__('Where the case is')">
+    {{-- The case workspace as the Gate D prototype draws it (screen C05; issue #1179). A tab shows or hides sections and moves none: every section stays on the page, in its order, and on paper all of them print. --}}
+    <div class="console-case" x-data="{ tab: 'overview' }">
+    <header class="console-case-head">
+        <div class="console-case-head-row">
+            <div class="console-case-head-text">
+                <p class="console-case-chips">
+                    <span class="console-case-ref">{{ $head['reference'] }}</span>
+                    @foreach ($head['chips'] as $chip)
+                        <x-filament::badge :color="$chip['color']" :icon="$chip['icon']">{{ $chip['label'] }}</x-filament::badge>
+                    @endforeach
+                </p>
+                <p class="console-case-title">{{ $head['title'] }}</p>
+                <p class="console-case-office">{{ $head['office'] }}</p>
+            </div>
+            <ul class="console-case-tiles" aria-label="{{ __('Deadlines') }}">
+                @foreach ($this->deadlines() as $tile)
+                    <li class="console-case-tile console-case-tile-{{ $tile['tone'] }}">
+                        <span class="console-case-tile-label">{{ $tile['label'] }}</span>
+                        <b class="console-case-tile-value">{{ $tile['value'] }}</b>
+                        @if ($tile['note'] !== null)
+                            <span class="console-case-tile-note">{{ $tile['note'] }}</span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+        <div class="console-case-head-row">
+            <ol class="console-case-steps" aria-label="{{ __('The steps of a case') }}">
+                @foreach ($this->steps() as $step)
+                    <li class="console-case-step console-case-step-{{ $step['at'] }}" @if ($step['at'] === 'now') aria-current="step" @endif><span class="console-case-step-name">{{ $step['label'] }}</span></li>
+                @endforeach
+            </ol>
+            @if ($head['excluded'] !== null)
+                <x-filament::badge color="info" icon="heroicon-m-flag" class="console-case-excluded">{{ $head['excluded'] }}</x-filament::badge>
+            @endif
+        </div>
+    </header>
+
+    <div class="console-case-tabs" role="group" aria-label="{{ __('Parts of the case') }}">
+        @foreach ($tabs as $key => $label)
+            <button type="button" class="console-case-tab" x-on:click="tab = @js($key)" x-bind:aria-pressed="tab === @js($key) ? 'true' : 'false'" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
+        @endforeach
+    </div>
+
+    <div class="console-case-body">
+
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Where the case is')">
         <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div><dt class="font-medium">{{ __('State') }}</dt><dd>{{ $case['state'] }}</dd></div>
             <div><dt class="font-medium">{{ __('What the citizen sees') }}</dt><dd>{{ $case['public_stage'] }}</dd></div>
@@ -19,7 +67,7 @@
 
     @php($origin = $this->retaliationOrigin())
     @if ($origin !== null)
-        <x-filament::section :heading="__('Retaliation reported')" :description="__('The filer answered a check-in after an earlier case closed: they faced retaliation for raising it. This case follows that report.')">
+        <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Retaliation reported')" :description="__('The filer answered a check-in after an earlier case closed: they faced retaliation for raising it. This case follows that report.')">
             <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                 <div>
                     <dt class="font-medium">{{ __('Earlier case') }}</dt>
@@ -40,7 +88,7 @@
         </x-filament::section>
     @endif
 
-    <x-filament::section :heading="__('What to see first')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('What to see first')">
         <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div>
                 <dt class="font-medium">{{ __('Deadlines') }}</dt>
@@ -67,7 +115,7 @@
         </dl>
     </x-filament::section>
 
-    <x-filament::section :heading="__('Who has it')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Who has it')">
         <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div><dt class="font-medium">{{ __('Lead office') }}</dt><dd>{{ $case['lead_office'] ?? __('No lead office yet') }}</dd></div>
             <div><dt class="font-medium">{{ __('Officer') }}</dt><dd>{{ $case['officer'] ?? __('Not accepted yet') }}</dd></div>
@@ -77,7 +125,7 @@
         </dl>
     </x-filament::section>
 
-    <x-filament::section :heading="__('How it was filed')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('How it was filed')">
         <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div><dt class="font-medium">{{ __('Filed') }}</dt><dd>{{ $case['filed_at'] }}</dd></div>
             <div><dt class="font-medium">{{ __('Channel') }}</dt><dd>{{ $case['channel'] ?? __('Not recorded') }}</dd></div>
@@ -95,7 +143,7 @@
         </dl>
     </x-filament::section>
 
-    <x-filament::section :heading="__('Resolution proposals')" :description="__('Oldest first. The citizen reads a proposal only once it is approved.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Resolution proposals')" :description="__('Oldest first. The citizen reads a proposal only once it is approved.')">
         @php($proposals = $this->proposals())
         @if ($proposals === [])
             <p class="text-sm">{{ __('No resolution has been proposed yet.') }}</p>
@@ -122,7 +170,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Root cause')" :description="__('What caused the grievance, from the list of root causes. Newest first: the first is the case\'s root cause, the others the ones it replaced.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Root cause')" :description="__('What caused the grievance, from the list of root causes. Newest first: the first is the case\'s root cause, the others the ones it replaced.')">
         @php($rootCauseTags = $this->rootCauseTags())
         @if ($rootCauseTags === [])
             <p class="text-sm">{{ __('The case has no root cause yet.') }}</p>
@@ -139,7 +187,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Corrective actions')" :description="__('What offices are doing about the case\'s root cause, as far as you can see them. Most recently linked first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Corrective actions')" :description="__('What offices are doing about the case\'s root cause, as far as you can see them. Most recently linked first.')">
         @php($correctiveActions = $this->correctiveActions())
         @if ($correctiveActions === [])
             <p class="text-sm">{{ __('The case is not linked to a corrective action you can see.') }}</p>
@@ -156,7 +204,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Holds')" :description="__('Newest first. While a case is on hold its clocks are paused; it escalates to L1 three working days after the review date.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Holds')" :description="__('Newest first. While a case is on hold its clocks are paused; it escalates to L1 three working days after the review date.')">
         @php($holds = $this->holds())
         @if ($holds === [])
             <p class="text-sm">{{ __('The case has not been put on hold.') }}</p>
@@ -176,7 +224,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Hold requests')" :description="__('An officer asks; a supervisor decides. Oldest first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Hold requests')" :description="__('An officer asks; a supervisor decides. Oldest first.')">
         @php($holdRequests = $this->holdRequests())
         @if ($holdRequests === [])
             <p class="text-sm">{{ __('No one has asked to put this case on hold.') }}</p>
@@ -199,7 +247,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('No-response requests')" :description="__('An officer asks to close for no response; a supervisor decides. Oldest first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('No-response requests')" :description="__('An officer asks to close for no response; a supervisor decides. Oldest first.')">
         @php($noResponseRequests = $this->noResponseRequests())
         @if ($noResponseRequests === [])
             <p class="text-sm">{{ __('No one has asked to close this case for no response.') }}</p>
@@ -218,7 +266,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('What the citizen wrote')" :description="__('When filing, in their own words. Translations, made by people, show below it.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('What the citizen wrote')" :description="__('When filing, in their own words. Translations, made by people, show below it.')">
         @php($description = $this->citizenDescription())
         @if ($description === null)
             <p class="text-sm">{{ __('No description: the case has none, or it was removed with the case\'s texts.') }}</p>
@@ -231,7 +279,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Public messages')" :description="__('The citizen reads these. Oldest first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'messages'" x-cloak :heading="__('Public messages')" :description="__('The citizen reads these. Oldest first.')">
         @php($messages = $this->publicMessages())
         @if ($messages === [])
             <p class="text-sm">{{ __('No message yet.') }}</p>
@@ -253,7 +301,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Evidence')" :description="__('In the order it was added. File names show only when a file is opened.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'evidence'" x-cloak :heading="__('Evidence')" :description="__('In the order it was added. File names show only when a file is opened.')">
         {{-- A sound's safe copy plays here once opened (ADR-0038 part c; issue #972). --}}
         @include('filament.partials.sound-player')
         @php($evidence = $this->evidence())
@@ -274,7 +322,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Letters')" :description="__('The letters sent to the citizen at a decision, oldest first. The worker writes each one from the texts in force; once issued, a letter never changes.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Letters')" :description="__('The letters sent to the citizen at a decision, oldest first. The worker writes each one from the texts in force; once issued, a letter never changes.')">
         @php($letters = $this->letters())
         @if ($letters === [])
             <p class="text-sm">{{ __('No letter yet.') }}</p>
@@ -299,7 +347,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Tasks, hearings and field visits')" :description="__('Open ones first, soonest due; then closed ones, most recent first. Days and times in Addis Ababa.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'tasks'" x-cloak :heading="__('Tasks, hearings and field visits')" :description="__('Open ones first, soonest due; then closed ones, most recent first. Days and times in Addis Ababa.')">
         @php($tasks = $this->tasks())
         @if ($tasks === [])
             <p class="text-sm">{{ __('No task yet.') }}</p>
@@ -327,7 +375,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Help from other offices')" :description="__('Questions to other offices (FM-042). Open ones first, soonest due; then closed ones, most recently closed first. The office asked never sees the case.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'tasks'" x-cloak :heading="__('Help from other offices')" :description="__('Questions to other offices (FM-042). Open ones first, soonest due; then closed ones, most recently closed first. The office asked never sees the case.')">
         @php($helpRequests = $this->helpRequests())
         @if ($helpRequests === [])
             <p class="text-sm">{{ __('No other office has been asked for help.') }}</p>
@@ -350,7 +398,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'notes'" x-cloak :heading="__('Internal notes')" :description="__('Staff only: the citizen never sees these. Oldest first.')">
         @php($notes = $this->notes())
         @if ($notes === [])
             <p class="text-sm">{{ __('No internal note yet.') }}</p>
@@ -370,7 +418,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Related cases')">
+    <x-filament::section class="console-case-part" x-show="tab === 'related'" x-cloak :heading="__('Related cases')">
         @php($related = $this->related())
         @if ($related === [])
             <p class="text-sm">{{ __('No case is linked to this one.') }}</p>
@@ -409,7 +457,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Suspected duplicates')">
+    <x-filament::section class="console-case-part" x-show="tab === 'related'" x-cloak :heading="__('Suspected duplicates')">
         @php($duplicates = $this->duplicates())
         @if ($duplicates === [])
             <p class="text-sm">{{ __('No case is suspected of duplicating this one.') }}</p>
@@ -439,7 +487,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('AI suggestions')" :description="__('Newest first. A suggestion is a hint, never a decision: check it against what the citizen wrote, above. Accept or reject it so its rates can be watched for each language.')">
+    <x-filament::section class="console-case-ai" :heading="__('AI suggestions')" :description="__('Newest first. A suggestion is a hint, never a decision: check it against what the citizen wrote, above. Accept or reject it so its rates can be watched for each language.')">
         @php($suggestions = $this->suggestions())
         @if ($suggestions === [])
             <p class="text-sm">{{ __('No AI suggestion on this case.') }}</p>
@@ -459,7 +507,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('SLA clocks')" :description="__('In Addis Ababa time. A running clock\'s due time counts pauses, holidays and extensions.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('SLA clocks')" :description="__('In Addis Ababa time. A running clock\'s due time counts pauses, holidays and extensions.')">
         @php($clocks = $this->clocks())
         @if ($clocks === [])
             <p class="text-sm">{{ __('No clock has started on this case.') }}</p>
@@ -495,7 +543,7 @@
 
     @php($categoryChanges = $this->categoryChanges())
     @if ($categoryChanges !== [])
-        <x-filament::section :heading="__('Category changes')" :description="__('Who set or changed the category, and why. Newest first.')">
+        <x-filament::section class="console-case-part" x-show="tab === 'audit'" x-cloak :heading="__('Category changes')" :description="__('Who set or changed the category, and why. Newest first.')">
             <ul class="space-y-2 text-sm">
                 @foreach ($categoryChanges as $change)
                     <li>
@@ -512,7 +560,7 @@
 
     @php($clockChanges = $this->clockChanges())
     @if ($clockChanges['waiting'] || $clockChanges['changes'] !== [])
-        <x-filament::section :heading="__('Clock changes')" :description="__('After the category or the urgent flag changes, the clocks keep the old policy until a supervisor confirms the change. Newest first.')">
+        <x-filament::section class="console-case-part" x-show="tab === 'audit'" x-cloak :heading="__('Clock changes')" :description="__('After the category or the urgent flag changes, the clocks keep the old policy until a supervisor confirms the change. Newest first.')">
             @if ($clockChanges['waiting'])
                 <p class="text-sm font-medium">{{ __('A clock change is waiting: the clocks still follow the policy the case was registered with, not that of its category and urgent flag now.') }}</p>
             @endif
@@ -530,7 +578,7 @@
         </x-filament::section>
     @endif
 
-    <x-filament::section :heading="__('Interim replies and extensions')" :description="__('An interim reply tells the citizen why more time is needed; the deadline moves only once an extension approves it. Oldest first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Interim replies and extensions')" :description="__('An interim reply tells the citizen why more time is needed; the deadline moves only once an extension approves it. Oldest first.')">
         @php($interimReplies = $this->interimReplies())
         @if ($interimReplies === [])
             <p class="text-sm">{{ __('No interim reply has been sent on this case.') }}</p>
@@ -551,7 +599,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Appeal')" :description="__('One appeal per case. An appellate officer outside the lead office claims it and decides it.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Appeal')" :description="__('One appeal per case. An appellate officer outside the lead office claims it and decides it.')">
         @php($appeal = $this->appeal())
         @if ($appeal === null)
             <p class="text-sm">{{ __('The citizen has not appealed.') }}</p>
@@ -573,7 +621,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Who has had the case')" :description="__('Each office the case was given to, and the officer who had it. Oldest first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'audit'" x-cloak :heading="__('Who has had the case')" :description="__('Each office the case was given to, and the officer who had it. Oldest first.')">
         @php($assignments = $this->assignments())
         @if ($assignments === [])
             <p class="text-sm">{{ __('The case has not been given to an office yet.') }}</p>
@@ -593,7 +641,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Who the case is about')" :description="__('The offices and officials the citizen complains about. The officials named, and their line managers, do not see the case. Oldest first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'overview'" :heading="__('Who the case is about')" :description="__('The offices and officials the citizen complains about. The officials named, and their line managers, do not see the case. Oldest first.')">
         @php($parties = $this->parties())
         @if ($parties === [])
             <p class="text-sm">{{ __('No office or official is named yet.') }}</p>
@@ -612,7 +660,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Sensitivity changes')" :description="__('Who changed how sensitive the case is, and why. Oldest first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'audit'" x-cloak :heading="__('Sensitivity changes')" :description="__('Who changed how sensitive the case is, and why. Oldest first.')">
         @php($sensitivityChanges = $this->sensitivityChanges())
         @if ($sensitivityChanges === [])
             <p class="text-sm">{{ __('No change of sensitivity is recorded on this case.') }}</p>
@@ -631,7 +679,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Conflict declarations')" :description="__('Whoever declares no longer sees the case until a supervisor clears it. Newest first.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'audit'" x-cloak :heading="__('Conflict declarations')" :description="__('Whoever declares no longer sees the case until a supervisor clears it. Newest first.')">
         @php($conflicts = $this->conflicts())
         @if ($conflicts === null)
             <p class="text-sm">{{ __('Only a supervisor sees the declarations on a case.') }}</p>
@@ -653,7 +701,7 @@
         @endif
     </x-filament::section>
 
-    <x-filament::section :heading="__('Audit trail')" :description="__('Everything done on the case, newest first, in Addis Ababa time. The details stay on the audit log page.')">
+    <x-filament::section class="console-case-part" x-show="tab === 'audit'" x-cloak :heading="__('Audit trail')" :description="__('Everything done on the case, newest first, in Addis Ababa time. The details stay on the audit log page.')">
         @php($audit = $this->auditTrail())
         <table class="w-full text-sm">
             <thead>
@@ -677,4 +725,6 @@
             <x-filament::button color="gray" size="sm" class="mt-3" wire:click="showOlderAudit">{{ __('Show older') }}</x-filament::button>
         @endif
     </x-filament::section>
+    </div>
+    </div>
 </x-filament-panels::page>

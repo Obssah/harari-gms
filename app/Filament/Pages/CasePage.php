@@ -84,6 +84,7 @@ use App\Actions\Sla\EscalateManually;
 use App\Actions\Sla\ListClockChanges;
 use App\Actions\Sla\ListInterimReplies;
 use App\Actions\Sla\SendInterimReply;
+use App\Actions\Sla\WorkingDaysLeft;
 use App\Domain\Ai\SuggestionNotFound;
 use App\Domain\Ai\SuggestionRefused;
 use App\Domain\Cases\AppealDecision;
@@ -316,6 +317,9 @@ final class CasePage extends Page
 
     /** @var ?list<array<string, mixed>> read once per request */
     private ?array $clocks = null;
+
+    /** @var ?list<array{kind: string, generation: int, started_at: string, original_due_at: string, due_at: string, extension_days: int, used_pct: ?string, paused: bool, stopped_at: ?string, met_original: ?bool}> read once per request */
+    private ?array $clockRows = null;
 
     /** @var ?array{waiting: bool, changes: list<array{from_days: int, to_days: int, reason: ?string, confirmed_by_name: ?string, confirmed_at: string}>} read once per request and again after a change */
     private ?array $clockChanges = null;
@@ -826,12 +830,6 @@ final class CasePage extends Page
             return $this->clocks;
         }
 
-        try {
-            $clocks = app(ListCaseClocks::class)->handle($this->user(), $this->case);
-        } catch (CaseNotFound) {
-            abort(404);
-        }
-
         return $this->clocks = array_map(fn (array $clock): array => [
             'kind' => MyWorkPage::clocks()[$clock['kind']] ?? $clock['kind'],
             'started' => MyWorkPage::time($clock['started_at']),
@@ -841,7 +839,218 @@ final class CasePage extends Page
             'used' => $clock['used_pct'] === null ? null : MyWorkPage::share((float) $clock['used_pct']),
             'status' => self::status($clock['paused'], $clock['stopped_at'] !== null, $clock['met_original']),
             'running_resolution' => $clock['kind'] === 'resolution' && $clock['stopped_at'] === null,
-        ], $clocks);
+        ], $this->clockRows());
+    }
+
+    /**
+     * The case's SLA clocks as read, oldest first, once per request.
+     *
+     * @return list<array{kind: string, generation: int, started_at: string, original_due_at: string, due_at: string, extension_days: int, used_pct: ?string, paused: bool, stopped_at: ?string, met_original: ?bool}>
+     */
+    private function clockRows(): array
+    {
+        try {
+            return $this->clockRows ??= app(ListCaseClocks::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+    }
+
+    /**
+     * The header band of the case workspace, as the Gate D prototype draws
+     * it (screen C05; issue #1179): the case number; chips for the state,
+     * what the citizen sees, the identity, the channel and language, and
+     * the urgent flag, escalation level and sensitivity when they apply;
+     * the category as the title line; the lead office; and how many named
+     * officials the case is kept from (they and their line managers do not
+     * see it). All of it is on the page below as well.
+     *
+     * @return array{reference: string, chips: list<array{label: string, color: string, icon: ?string}>, title: string, office: string, excluded: ?string}
+     */
+    public function head(): array
+    {
+        $case = $this->overview();
+        $chips = [
+            ['label' => (string) $case['state'], 'color' => self::stateColor((string) $case['state_key']), 'icon' => null],
+            ['label' => self::words('Citizen sees: :stage', ['stage' => (string) $case['public_stage']]), 'color' => 'info', 'icon' => 'heroicon-m-eye'],
+        ];
+        if ($case['identity_mode'] !== null) {
+            $chips[] = ['label' => (string) $case['identity_mode'], 'color' => 'gray', 'icon' => $case['identified'] ? 'heroicon-m-user' : 'heroicon-m-eye-slash'];
+        }
+        $filed = [];
+        if (is_string($case['channel'])) {
+            $filed[] = $case['channel'];
+        }
+        if (is_string($case['locale'])) {
+            $filed[] = DeskFilingPage::locales()[$case['locale']] ?? $case['locale'];
+        }
+        if ($filed !== []) {
+            $chips[] = ['label' => implode(' · ', $filed), 'color' => 'primary', 'icon' => null];
+        }
+        if ($case['urgent'] === true) {
+            $chips[] = ['label' => self::words('Urgent'), 'color' => 'danger', 'icon' => 'heroicon-m-bolt'];
+        }
+        if ($case['level'] !== 'L0') {
+            $chips[] = ['label' => self::words('Escalation level :level', ['level' => (string) $case['level']]), 'color' => 'warning', 'icon' => null];
+        }
+        if ($case['sensitivity_key'] !== 'normal') {
+            $chips[] = ['label' => (string) $case['sensitivity'], 'color' => 'warning', 'icon' => 'heroicon-m-shield-exclamation'];
+        }
+
+        $excluded = count(array_filter($this->partyRows(), fn (array $party): bool => $party['official_id'] !== null));
+
+        return [
+            'reference' => (string) $case['reference'],
+            'chips' => $chips,
+            'title' => is_string($case['category']) ? $case['category'] : self::words('Category not chosen yet'),
+            'office' => is_string($case['lead_office']) ? $case['lead_office'] : self::words('No lead office yet'),
+            'excluded' => $excluded === 0 ? null : trans_choice('Named official excluded: :count|Named officials excluded: :count', $excluded),
+        ];
+    }
+
+    /**
+     * The three deadline tiles of the header band (screen C05; issue
+     * #1179): the receipt, given at filing (domain model S1: there is no
+     * separate acknowledgement clock), then the first-response and the
+     * resolution clocks, each from its latest run: met or late once
+     * stopped, paused, or the working days left while it runs. The tone
+     * is "late" past the due day, "soon" within two working days (as My
+     * work counts it), "wait" while paused, "idle" before it starts.
+     *
+     * @return list<array{label: string, value: string, note: ?string, tone: string}>
+     */
+    public function deadlines(): array
+    {
+        $tiles = [[
+            'label' => self::words('Receipt'),
+            'value' => self::words('Given at filing'),
+            'note' => (string) $this->overview()['filed_at'],
+            'tone' => 'ok',
+        ]];
+        foreach (['first_response', 'resolution'] as $kind) {
+            $tiles[] = ['label' => MyWorkPage::clocks()[$kind]] + $this->deadline($kind);
+        }
+
+        return $tiles;
+    }
+
+    /**
+     * @return array{value: string, note: ?string, tone: string}
+     */
+    private function deadline(string $kind): array
+    {
+        $clock = null;
+        foreach ($this->clockRows() as $row) {
+            if ($row['kind'] === $kind) {
+                $clock = $row;
+            }
+        }
+        if ($clock === null) {
+            return ['value' => self::words('Not started yet'), 'note' => null, 'tone' => 'idle'];
+        }
+
+        $due = self::words('Due :at', ['at' => MyWorkPage::time($clock['due_at'])]);
+        if ($clock['stopped_at'] !== null) {
+            return [
+                'value' => self::status(false, true, $clock['met_original']),
+                'note' => $due,
+                'tone' => $clock['met_original'] === false ? 'late' : 'ok',
+            ];
+        }
+        if ($clock['paused']) {
+            return ['value' => self::status(true, false, null), 'note' => $due, 'tone' => 'wait'];
+        }
+
+        $left = app(WorkingDaysLeft::class)->handle($this->user(), $clock['due_at']);
+
+        return [
+            'value' => match (true) {
+                $left > 0 => trans_choice(':count working day left|:count working days left', $left),
+                $left === 0 => self::words('Due today'),
+                default => trans_choice(':count working day late|:count working days late', -$left),
+            },
+            'note' => $due,
+            'tone' => match (true) {
+                $left < 0 => 'late',
+                $left <= 2 => 'soon',
+                default => 'ok',
+            },
+        ];
+    }
+
+    /**
+     * The state strip (screen C05; issue #1179): the states of the main
+     * path in order (domain model §1.2), with the waiting states and the
+     * appeal put in where they branch off only when the case is in one.
+     * "now" marks the case's state, "before" and "after" the others.
+     *
+     * @return list<array{label: string, at: string}>
+     */
+    public function steps(): array
+    {
+        $now = (string) $this->overview()['state_key'];
+        $path = ['registered', 'triage', 'assigned', 'investigation', 'pending_approval', 'resolved', 'closed'];
+        $branches = ['awaiting_citizen' => 'investigation', 'on_hold' => 'investigation', 'appeal' => 'resolved'];
+        if (isset($branches[$now])) {
+            array_splice($path, (int) array_search($branches[$now], $path, true) + 1, 0, [$now]);
+        }
+
+        $at = in_array($now, $path, true) ? 'before' : 'after';
+        $steps = [];
+        foreach ($path as $state) {
+            if ($state === $now) {
+                $steps[] = ['label' => MyWorkPage::state($state), 'at' => 'now'];
+                $at = 'after';
+
+                continue;
+            }
+            $steps[] = ['label' => MyWorkPage::state($state), 'at' => $at];
+        }
+
+        return $steps;
+    }
+
+    /**
+     * The tabs of the case workspace, as in the prototype (screen C05).
+     * A tab shows or hides sections and moves none: every section stays on
+     * the page, in its order (issue #1179).
+     *
+     * @return array<string, string>
+     */
+    public static function tabs(): array
+    {
+        return [
+            'overview' => self::words('Overview'),
+            'messages' => self::words('Public messages'),
+            'notes' => self::words('Internal notes'),
+            'evidence' => self::words('Evidence'),
+            'tasks' => self::words('Tasks & hearings'),
+            'related' => self::words('Related'),
+            'audit' => self::words('Audit trail'),
+        ];
+    }
+
+    /**
+     * A console text, as a string (__() is typed array|string|null).
+     *
+     * @param  array<string, string|int>  $replace
+     */
+    private static function words(string $text, array $replace = []): string
+    {
+        $words = __($text, $replace);
+
+        return is_string($words) ? $words : $text;
+    }
+
+    private static function stateColor(string $state): string
+    {
+        return match ($state) {
+            'closed' => 'gray',
+            'resolved' => 'success',
+            'appeal' => 'danger',
+            'awaiting_citizen', 'on_hold', 'pending_approval' => 'warning',
+            default => 'primary',
+        };
     }
 
     /**
