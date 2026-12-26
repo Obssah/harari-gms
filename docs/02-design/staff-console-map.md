@@ -769,3 +769,13 @@ Console plan, package 7, fifth part. The prototype's C17 has period buttons (30 
 - **Repeat-issue offices**: each office with at least 5 cases filed in the period whose current root cause is the same, with that root cause and the count (`analytics.repeat_issue_offices`).
 - **Hiding**: `analytics.dashboard_period` gives each figure over the whole period, hidden as the monthly dashboard hides it, and also whenever the same figure is hidden in one of its months, so a period never gives a hidden month away; when only one count in a period's column would be hidden, the smallest shown one is hidden too (Q315). A hidden figure shows "Hidden" or "Too few" and has no change. Bars, tiles and lists are plain HTML and CSS: no chart library, nothing from another origin.
 - Tested in `tests/Staff/ExecutiveDashboardPageTest.php` and `tests/Database/DashboardPeriodTest.php`.
+
+## 32. Office scorecards as the prototype's C18 (issue #1216, 2026-12-26)
+
+Console plan, package 7, sixth part. The prototype's C18 is one card per office with a letter grade, the share of deadlines met, satisfaction, appeals overturned and corrective actions closed. "Office scorecards" keeps its table and its months filter. Above the table, one card per office for the same months (`OfficeScorecardsPage::cards`, over `ShowOfficeScorecards`, no new read):
+
+- the cases filed and still open, or "Hidden";
+- On time, Mean rating, Appealed and Appeals upheld as bars (`<meter>`): on time with 70% and 85% as its low and high marks, the rating from 1 to 5 with 3 and 4, the appeal rates with 10% and 25%, lower being better; a rate over too few cases is "Too few" with no bar;
+- the corrective actions done in the period of those done and still open, as a bar, with how many are overdue.
+- **No letter grades** (A/B/C): no rule for them has been agreed, and a grade would rank offices on figures that are often hidden.
+- Tested in `tests/Staff/OfficeScorecardsPageTest.php`.

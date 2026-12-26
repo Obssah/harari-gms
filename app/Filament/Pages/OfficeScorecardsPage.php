@@ -30,6 +30,11 @@ use UnitEnum;
  * filed and still open, the on-time rate, mean rating, appeal rate and
  * overturn rate, with the C17 rules for small numbers, and the office's
  * corrective actions. Read only, and not audited (aggregates only).
+ *
+ * As the prototype's C18 (issue #1216; staff-console-map.md §32): one card
+ * per office above the table, for the same months, with the counts, the
+ * rates as bars and the corrective actions done; a hidden figure stays
+ * text, with no bar. No letter grades.
  */
 final class OfficeScorecardsPage extends Page implements HasTable
 {
@@ -132,6 +137,90 @@ final class OfficeScorecardsPage extends Page implements HasTable
         }
 
         return $rows;
+    }
+
+    /**
+     * One card per office for the months in $filters (issue #1216), as the
+     * prototype's C18 without its letter grades: the counts, the rates as
+     * bars, and the corrective actions done of those done and still open.
+     * A hidden count, or a rate over too few cases, is text with no bar.
+     *
+     * @param  array<string, mixed>|null  $filters
+     * @return list<array{name: string, filed: string, still_open: string, bars: list<array{label: string, value: string, meter: ?array{value: float, min: int, max: int, low: float, high: float, optimum: int}}>, actions: string, actions_done: int, actions_all: int}>
+     */
+    public function cards(?array $filters): array
+    {
+        $cards = [];
+        foreach ($this->offices($filters) as $office) {
+            $actions = is_array($office['actions'] ?? null) ? $office['actions'] : [];
+            $done = is_int($actions['done'] ?? null) ? $actions['done'] : 0;
+            $open = is_int($actions['open'] ?? null) ? $actions['open'] : 0;
+            $overdue = is_int($actions['overdue'] ?? null) ? $actions['overdue'] : 0;
+            $cards[] = [
+                'name' => is_string($office['name'] ?? null) ? $office['name'] : '',
+                'filed' => is_int($office['filed'] ?? null) ? (string) $office['filed'] : __('Hidden'),
+                'still_open' => is_int($office['still_open'] ?? null) ? (string) $office['still_open'] : __('Hidden'),
+                'bars' => [
+                    self::rateBar(__('On time'), self::rate($office, 'on_time_rate'), true),
+                    self::ratingBar(self::rate($office, 'mean_rating')),
+                    self::rateBar(__('Appealed'), self::rate($office, 'appeal_rate'), false),
+                    self::rateBar(__('Appeals upheld'), self::rate($office, 'overturn_rate'), false),
+                ],
+                'actions' => __(':done done of :all · :overdue overdue', ['done' => $done, 'all' => $done + $open, 'overdue' => $overdue]),
+                'actions_done' => $done,
+                'actions_all' => $done + $open,
+            ];
+        }
+
+        return $cards;
+    }
+
+    /**
+     * A rate as a bar from 0 to 100%: on time is better high (low mark 70,
+     * high 85), appeals better low (low mark 10, high 25).
+     *
+     * @return array{label: string, value: string, meter: ?array{value: float, min: int, max: int, low: float, high: float, optimum: int}}
+     */
+    public static function rateBar(string $label, ?float $rate, bool $highIsGood): array
+    {
+        if ($rate === null) {
+            return ['label' => $label, 'value' => __('Too few'), 'meter' => null];
+        }
+
+        return [
+            'label' => $label,
+            'value' => (string) ExecutiveDashboardPage::percent($rate),
+            'meter' => [
+                'value' => round($rate * 100, 1), 'min' => 0, 'max' => 100,
+                'low' => $highIsGood ? 70.0 : 10.0, 'high' => $highIsGood ? 85.0 : 25.0, 'optimum' => $highIsGood ? 100 : 0,
+            ],
+        ];
+    }
+
+    /**
+     * The mean rating as a bar from 1 to 5 (low mark 3, high 4).
+     *
+     * @return array{label: string, value: string, meter: ?array{value: float, min: int, max: int, low: float, high: float, optimum: int}}
+     */
+    public static function ratingBar(?float $rating): array
+    {
+        if ($rating === null) {
+            return ['label' => __('Mean rating'), 'value' => __('Too few'), 'meter' => null];
+        }
+
+        return [
+            'label' => __('Mean rating'),
+            'value' => number_format($rating, 1).' / 5',
+            'meter' => ['value' => round($rating, 1), 'min' => 1, 'max' => 5, 'low' => 3.0, 'high' => 4.0, 'optimum' => 5],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $office */
+    private static function rate(array $office, string $key): ?float
+    {
+        $rate = $office[$key] ?? null;
+
+        return is_float($rate) || is_int($rate) ? (float) $rate : null;
     }
 
     public function table(Table $table): Table

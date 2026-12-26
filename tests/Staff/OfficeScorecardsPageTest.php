@@ -262,3 +262,38 @@ it('says so when the person\'s role ended after the page opened', function () {
     expect($page->instance()->offices(ospShow()))->toBe([])
         ->and($page->instance()->problem)->toBe('Only the President\'s Office viewer or an office head reads the scorecards.');
 });
+
+it('shows a card per office with its rates as bars and no grade, above the table (screen C18, issue #1216)', function () {
+    app(RefreshCaseFacts::class)->handle();
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->viewer);
+
+    $page = Livewire::test(OfficeScorecardsPage::class);
+    $cards = [];
+    foreach ($page->instance()->cards(ospShow()) as $card) {
+        $cards[$card['name']] = $card;
+    }
+
+    $a = $cards['Synthetic Office Osp A'];
+    expect(array_keys($cards))->toEqualCanonicalizing(['Synthetic Office Osp A', 'Synthetic Office Osp B', 'Synthetic Office Osp C (no longer active)'])
+        ->and([$a['filed'], $a['still_open'], $a['actions'], $a['actions_done'], $a['actions_all']])->toBe(['6', 'Hidden', '3 done of 5 · 1 overdue', 3, 5])
+        ->and(array_map(fn (array $bar): array => [$bar['label'], $bar['value'], $bar['meter']['value'] ?? null], $a['bars']))->toBe([
+            ['On time', '80%', 80.0], ['Mean rating', '3.6 / 5', 3.6], ['Appealed', '100%', 100.0], ['Appeals upheld', '33%', 33.3],
+        ])
+        ->and(array_map(fn (array $bar): mixed => $bar['meter'], $cards['Synthetic Office Osp B']['bars']))->toBe([null, null, null, null])
+        ->and(array_column($cards['Synthetic Office Osp B']['bars'], 'value'))->toBe(['Too few', 'Too few', 'Too few', 'Too few'])
+        ->and($cards['Synthetic Office Osp B']['actions_all'])->toBe(0);
+
+    // The page opens on the last 3 months: last month's cases, and one more action done.
+    $page->assertSeeHtml('class="console-score-cards"')
+        ->assertSeeInOrder(['Synthetic Office Osp A', 'Filed: 6 · still open: Hidden', 'On time', '80%', '4 done of 6 · 1 overdue'])
+        ->assertDontSee('Grade');
+});
+
+it('draws rates and ratings as bars with good marks for each (issue #1216)', function () {
+    expect(OfficeScorecardsPage::rateBar('On time', 0.8, true))->toBe(['label' => 'On time', 'value' => '80%', 'meter' => ['value' => 80.0, 'min' => 0, 'max' => 100, 'low' => 70.0, 'high' => 85.0, 'optimum' => 100]])
+        ->and(OfficeScorecardsPage::rateBar('Appealed', 0.06, false)['meter'])->toBe(['value' => 6.0, 'min' => 0, 'max' => 100, 'low' => 10.0, 'high' => 25.0, 'optimum' => 0])
+        ->and(OfficeScorecardsPage::rateBar('Appealed', null, false))->toBe(['label' => 'Appealed', 'value' => 'Too few', 'meter' => null])
+        ->and(OfficeScorecardsPage::ratingBar(3.64))->toBe(['label' => 'Mean rating', 'value' => '3.6 / 5', 'meter' => ['value' => 3.6, 'min' => 1, 'max' => 5, 'low' => 3.0, 'high' => 4.0, 'optimum' => 5]])
+        ->and(OfficeScorecardsPage::ratingBar(null)['meter'])->toBeNull();
+});

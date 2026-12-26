@@ -409,6 +409,13 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-exec-good { color: #6CE9A6; }
 .dark .console-exec-bad { color: #FDA29B; }
 .dark .console-exec-in-period .console-home-bar-label, .dark .console-exec-in-period .console-home-bar-value { color: #EAF1EF; }
+.console-score-cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); margin: 0; padding: 0; list-style: none; }
+.console-score-card { display: grid; gap: .625rem; padding: 1rem 1.25rem; border: 1px solid var(--jg-line); border-radius: var(--jg-radius); background-color: var(--jg-surface); }
+.console-score-name { margin: 0; font-size: 1rem; font-weight: 700; color: var(--jg-ink); }
+.console-score-counts { margin: 0; font-size: .875rem; color: var(--jg-ink-2); font-variant-numeric: tabular-nums; }
+.dark .console-score-card { background-color: rgb(255 255 255 / .03); border-color: rgb(255 255 255 / .12); }
+.dark .console-score-name { color: #EAF1EF; }
+.dark .console-score-counts { color: #A9BBB9; }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }
