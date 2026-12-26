@@ -172,5 +172,7 @@ it('deploys only the head of main and keeps one deploy at a time', function () {
         ->and($text)->toContain('set -f')
         ->and($text)->not->toMatch('/\beval\b/')
         ->and($text)->not->toMatch('/bash -c/')
-        ->and($text)->not->toContain('${GMS_DEPLOY_BASE');
+        ->and($text)->not->toContain('${GMS_DEPLOY_BASE')
+        // The web server must read the static files (#1211).
+        ->and($text)->not->toMatch('/^\s*umask\b/m');
 });
