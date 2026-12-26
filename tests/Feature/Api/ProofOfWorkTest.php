@@ -138,6 +138,9 @@ it('refuses a solution after its challenge ends', function () {
 });
 
 it('accepts a solution one second before its challenge ends', function () {
+    // A stopped clock: solving takes time, and once the second turned
+    // before the request was checked, so the challenge had ended.
+    $this->freezeTime();
     $payload = powSigned(str_repeat('ab', 12).'?expires='.(now()->getTimestamp() + 1), 5);
 
     $this->postJson('/api/v1/cases', [], ['X-Altcha' => $payload])->assertUnprocessable();

@@ -8,12 +8,21 @@
 | cannot come back under a namespace that an arch() rule does not cover.
 */
 
+/**
+ * The repository's root. Architecture tests boot no application, so
+ * base_path() works only after another test has booted one (#1243).
+ */
+function mtRoot(string $path = ''): string
+{
+    return dirname(__DIR__, 2).($path === '' ? '' : '/'.$path);
+}
+
 /** @return list<string> */
 function mtSources(): array
 {
     $files = [];
     foreach (['app', 'config', 'database', 'routes'] as $dir) {
-        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($dir), FilesystemIterator::SKIP_DOTS));
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(mtRoot($dir), FilesystemIterator::SKIP_DOTS));
         foreach ($it as $file) {
             if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
                 $files[] = $file->getPathname();
@@ -26,14 +35,14 @@ function mtSources(): array
 }
 
 it('finds the source files it checks', function () {
-    expect(mtSources())->toContain(base_path('app/Actions/Translation/EditUiTranslation.php'));
+    expect(mtSources())->toContain(mtRoot('app/Actions/Translation/EditUiTranslation.php'));
 });
 
 it('refers to no machine-translation provider anywhere in the app', function (string $pattern) {
     $hits = [];
     foreach (mtSources() as $file) {
         if (preg_match($pattern, (string) file_get_contents($file)) === 1) {
-            $hits[] = str_replace(base_path().'/', '', $file);
+            $hits[] = str_replace(mtRoot().'/', '', $file);
         }
     }
 

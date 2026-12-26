@@ -88,7 +88,10 @@ it('seals the name and contact, makes the case confidential, and never shows the
         ->and($html)->toContain('data-identity="sealed"')
         ->and($html)->not->toContain('data-identity="form"')
         ->and($html)->not->toContain(TID_NAME)
-        ->and($html)->not->toContain('0911')
+        // The whole number, as typed and as stored: "0911" alone once
+        // turned up inside a random token on the page.
+        ->and($html)->not->toContain('0911 000 111')
+        ->and($html)->not->toContain('911000111')
         // The sealed phone now lets the filer choose SMS notices (A26).
         ->and($html)->toContain('<input type="checkbox" name="channels[]" value="sms" >');
 

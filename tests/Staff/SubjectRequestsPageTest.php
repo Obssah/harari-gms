@@ -116,6 +116,10 @@ it('refuses the page over HTTP to an administrator', function () {
 });
 
 it('lists each request, open ones first and soonest due, with its due date, extension and outcome', function () {
+    // The expectations below work the times out again: a stopped clock
+    // keeps them in the same minute as the records (it failed once when
+    // the test crossed a minute boundary).
+    $this->freezeTime();
     $late = sjpRecord(40, rights: ['erasure', 'access']);
     $extended = sjpRecord(35, 'staff_member', null, $this->admin->id, ['rectification'], 'Synthetic: a staff member asks to correct their name.');
     app(SubjectRequests::class)->extend($this->dpo, $extended, CarbonImmutable::parse(sjpDate(10)), 'Synthetic: the paper file is in the archive.');

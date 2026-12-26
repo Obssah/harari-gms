@@ -11,6 +11,7 @@ use Filament\Notifications\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -41,6 +42,16 @@ function ntcStaff(string $email, string $role): StaffUser
 }
 
 /** A case in the office that $officer accepted. */
+/**
+ * Whether the page shows no "New" badge. A plain "don't see New" also
+ * matched a random Livewire element id once ("…jNewNJ…"), so this looks
+ * for "New" as the whole text of an element.
+ */
+function ntcNoNewBadge(Testable $page): bool
+{
+    return preg_match('/>\s*New\s*</', $page->html()) === 0;
+}
+
 function ntcCase(string $reference, StaffUser $officer): string
 {
     $case = test()->case($reference, test()->office);
@@ -115,15 +126,17 @@ it('lists my items newest first, links each case, and marks all as seen', functi
         ->assertSee('Off: nothing is sent outside the staff site.')
         ->assertActionVisible('mark_seen');
     expect($page->instance()->centre()['unread'])->toBe(2)
+        ->and(ntcNoNewBadge($page))->toBeFalse()
         ->and($page->instance()->centre()['items'][0]['at'])->toMatch('/^20[0-9]{2}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$/');
 
-    $page->callAction('mark_seen')->assertHasNoActionErrors()->assertDontSee('New');
-    expect(ntcNotices())->toBe(['Marked as seen']);
+    $page->callAction('mark_seen')->assertHasNoActionErrors();
+    expect(ntcNoNewBadge($page))->toBeTrue()
+        ->and(ntcNotices())->toBe(['Marked as seen']);
 
-    Livewire::test(NotificationsPage::class)
+    $again = Livewire::test(NotificationsPage::class)
         ->assertSee('HR-2026-NTC02')
-        ->assertDontSee('New')
         ->assertActionHidden('mark_seen');
+    expect(ntcNoNewBadge($again))->toBeTrue();
 });
 
 it('is in the staff site\'s menu at /notifications, and shows a case without a link to whoever may not open it', function () {

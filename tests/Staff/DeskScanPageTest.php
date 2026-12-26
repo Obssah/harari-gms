@@ -98,7 +98,7 @@ function dsuEvidence(): array
         return DB::select(
             "SELECT e.case_id::text AS case_id, e.kind, e.mime_type, e.size_bytes, e.scan_status, k.actor_staff_id::text AS by
              FROM evidence.evidence_items e JOIN evidence.custody_events k ON k.evidence_id = e.id AND k.event = 'uploaded'
-             ORDER BY e.created_at",
+             ORDER BY e.created_at, e.id",
         );
     } finally {
         DB::statement('SET ROLE gms_staff');
