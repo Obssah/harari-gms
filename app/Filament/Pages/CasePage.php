@@ -1378,7 +1378,8 @@ final class CasePage extends Page implements NamesStepUpCase
         ];
     }
 
-    private static function stateColor(string $state): string
+    /** The colour of a state's badge, here and on the search page (issue #1209). */
+    public static function stateColor(string $state): string
     {
         return match ($state) {
             'closed' => 'gray',

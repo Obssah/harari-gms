@@ -3194,3 +3194,9 @@ On the cPanel staging (`scripts/deploy/cpanel/README.md`), set `PHP_BIN` and `GM
 - `down()` drops the function.
 
 `tests/Database/QueueDeadlinesTest.php` and `tests/Database/StaffQueuesTest.php` cover it.
+
+## Search by filing day (issue #1209)
+
+`2026_12_10_021100_search_cases_by_filing_day.php` replaces the four-argument `cases.search_cases` with `cases.search_cases(query, state, office, limit, filed_from, filed_to)`: the same search, as the caller, with two more optional filters, the first and the last day the case was filed, in Addis Ababa days, both included (`created_at` from the first day's midnight, before the midnight after the last day). A first day after the last is refused (22023). Both default to NULL, so a call with four arguments searches as before. It stays for `gms_staff` only, not SECURITY DEFINER. `down()` drops it and puts back the four-argument function of `2026_12_10_007600`.
+
+`tests/Database/CaseSearchTest.php` covers it.

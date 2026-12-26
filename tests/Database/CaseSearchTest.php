@@ -223,9 +223,9 @@ it('takes 2 and 200 characters, and a limit of 1 and of 100', function () {
 });
 
 it('runs as the caller, for gms_staff only, and keeps the search column out of reach of writes', function () {
-    expect(DB::scalar("SELECT prosecdef FROM pg_proc WHERE oid = 'cases.search_cases(text, text, uuid, integer)'::regprocedure"))->toBeFalse();
+    expect(DB::scalar("SELECT prosecdef FROM pg_proc WHERE oid = 'cases.search_cases(text, text, uuid, integer, date, date)'::regprocedure"))->toBeFalse();
     foreach (['gms_staff' => true, 'gms_citizen' => false, 'gms_worker' => false, 'gms_report' => false, 'public' => false] as $role => $allowed) {
-        expect(DB::scalar("SELECT has_function_privilege(?, 'cases.search_cases(text, text, uuid, integer)', 'EXECUTE')", [$role]))->toBe($allowed, $role);
+        expect(DB::scalar("SELECT has_function_privilege(?, 'cases.search_cases(text, text, uuid, integer, date, date)', 'EXECUTE')", [$role]))->toBe($allowed, $role);
     }
     expect(fn () => DB::update("UPDATE cases.cases SET description_search = 'x' WHERE id = ?", [$this->water]))
         ->toThrow(QueryException::class);
@@ -252,7 +252,8 @@ it('runs the search under its own statement timeout, set for its transaction (Q2
 it('stops a search that runs past its timeout, and says so (Q204)', function () {
     // The search function made slow inside this test's transaction only.
     DB::unprepared(<<<'SQL'
-        CREATE OR REPLACE FUNCTION cases.search_cases(p_query text, p_state text, p_office_id uuid, p_limit integer)
+        CREATE OR REPLACE FUNCTION cases.search_cases(p_query text, p_state text, p_office_id uuid, p_limit integer,
+                                                      p_filed_from date DEFAULT NULL, p_filed_to date DEFAULT NULL)
         RETURNS TABLE (id uuid, reference text, state text, lead_office_id uuid, created_at timestamptz, matched text, rank real)
         LANGUAGE plpgsql VOLATILE
         SET search_path = pg_catalog, pg_temp
@@ -264,4 +265,36 @@ it('stops a search that runs past its timeout, and says so (Q204)', function () 
     expect(fn () => csrFind($this->officer, 'water'))->toThrow(SearchTimedOut::class)
         ->and(microtime(true) - $started)->toBeLessThan(2.0)
         ->and(DB::scalar('SELECT 1'))->toBe(1);
+});
+
+it('narrows to the days the case was filed, Addis Ababa days, both included (issue #1209)', function () {
+    // 21:30 UTC on 30 November is 00:30 on 1 December in Addis Ababa.
+    DB::update("UPDATE cases.cases SET created_at = '2026-11-30 21:30:00+00' WHERE id = ?", [$this->water]);
+    $late = csrCase('HR-2026-CSR31', 'The water meter was read twice.');
+    DB::update("UPDATE cases.cases SET created_at = '2026-11-30 20:30:00+00' WHERE id = ?", [$late]);
+    csrCase('HR-2026-CSR32', 'Water was cut again this week.');
+    $find = function (?string $from, ?string $to): array {
+        $found = test()->asRole('gms_staff', $this->officer->id, fn () => array_column(
+            app(SearchCases::class)->handle($this->officer, 'water', null, null, 25, $from, $to),
+            'reference',
+        ));
+        sort($found);
+
+        return $found;
+    };
+
+    expect($find('2026-12-01', '2026-12-01'))->toBe(['HR-2026-CSR01'])
+        ->and($find('2026-11-30', '2026-11-30'))->toBe(['HR-2026-CSR31'])
+        ->and($find(null, '2026-11-30'))->toBe(['HR-2026-CSR31'])
+        ->and($find('2026-11-30', null))->toBe(['HR-2026-CSR01', 'HR-2026-CSR31', 'HR-2026-CSR32'])
+        ->and($find(null, null))->toBe(['HR-2026-CSR01', 'HR-2026-CSR31', 'HR-2026-CSR32'])
+        // four arguments search as before
+        ->and(count($this->asRole('gms_staff', $this->officer->id, fn () => DB::select("SELECT * FROM cases.search_cases('water', NULL, NULL, 25)"))))->toBe(3);
+});
+
+it('refuses a first filing day after the last (issue #1209)', function () {
+    expect(csrState($this->officer, "SELECT * FROM cases.search_cases('water', NULL, NULL, 25, '2026-12-02', '2026-12-01')"))->toBe('22023')
+        ->and(csrState($this->officer, "SELECT * FROM cases.search_cases('water', NULL, NULL, 25, '2026-12-01', '2026-12-01')"))->toBe('')
+        ->and(fn () => $this->asRole('gms_staff', $this->officer->id, fn () => app(SearchCases::class)->handle($this->officer, 'water', null, null, 25, '2026-12-02', '2026-12-01')))
+        ->toThrow(InvalidArgumentException::class);
 });

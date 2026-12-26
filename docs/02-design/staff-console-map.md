@@ -738,3 +738,14 @@ Console plan, package 7, second part. The prototype's C03 has the queues as tabs
 - **New columns**: Received (both calendars, as §27), Category (the one on the case, by its path, or "Not chosen yet"), Woreda, Channel, Language, Flags (Urgent, Senior official, Assisted: filed at a desk or on paper) and Deadline: the soonest due time of the case's running clocks in both calendars, red when breached, amber at risk, green on track, or "Paused" while a clock is paused (`sla.queue_deadlines`, database/README.md). State, lead office, level and "In this state since" stay.
 - **Not built**: the checkboxes and bulk actions (§6: no bulk actions), the AI's category guess with its score (the category shown is the case's own), and a "spam review" flag (the Suspected spam tab lists those cases).
 - Tested in `tests/Staff/QueuesPageTest.php`, `tests/Database/StaffQueuesTest.php` and `tests/Database/QueueDeadlinesTest.php`.
+
+## 29. Search as the prototype's C04 (issue #1209, 2026-12-26)
+
+Console plan, package 7, third part. The prototype's C04 has the search with filter chips (status, office, the last 90 days) and each hit with its state as a coloured badge. Search (`/search`) keeps its table, its state filter and its columns, and adds:
+
+- **Lead office** filter: the active offices the person's scope covers, every office for a regional scope (`App\Actions\Cases\SearchOffices`), as "CODE · name". An office sent by hand that the page did not offer is not read. `SearchCases` already took an office.
+- **Filing days**: "Filed from (day)" and "Filed to (day, included)", Addis Ababa days, through `cases.search_cases`, which now takes the two days (database/README.md). A first day after the last runs no search and says so. Each chosen day shows as a chip, as the prototype's.
+- **State badge**: each hit's state is a badge in the colours of the case page's header (`CasePage::stateColor`).
+- **Not in the address**: the search words and the filters live only in the page's state; none is a query parameter, and a search typed into the address is not run. The top bar's search box still hands its words over through sessionStorage (§13).
+- **Not built**: text snippets with the words marked (no case text is shown in search), and "n hidden by your access scope" (the database gives no count of what the person may not see).
+- Tested in `tests/Staff/SearchPageTest.php` and `tests/Database/CaseSearchTest.php`.

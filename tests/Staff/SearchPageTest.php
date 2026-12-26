@@ -1,12 +1,14 @@
 <?php
 
 use App\Domain\Cases\CaseState;
+use App\Filament\Pages\CasePage;
 use App\Filament\Pages\SearchPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Attributes\Url;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -226,7 +228,8 @@ it('runs at most the searches a minute each person has, then says to wait (Q204)
 it('says when the database stopped a search that took too long (Q204)', function () {
     DB::statement('RESET ROLE');
     DB::unprepared(<<<'SQL'
-        CREATE OR REPLACE FUNCTION cases.search_cases(p_query text, p_state text, p_office_id uuid, p_limit integer)
+        CREATE OR REPLACE FUNCTION cases.search_cases(p_query text, p_state text, p_office_id uuid, p_limit integer,
+                                                      p_filed_from date DEFAULT NULL, p_filed_to date DEFAULT NULL)
         RETURNS TABLE (id uuid, reference text, state text, lead_office_id uuid, created_at timestamptz, matched text, rank real)
         LANGUAGE plpgsql VOLATILE
         SET search_path = pg_catalog, pg_temp
@@ -246,4 +249,106 @@ it('says when the database stopped a search that took too long (Q204)', function
     expect(SearchPage::emptyHeading('water', 'too_many'))->toBe('You have searched many times this minute. Wait a moment, then search again.')
         ->and(SearchPage::emptyHeading('w', 'too_many'))->toBe('Type a reference, or at least 2 characters of the description.')
         ->and(SearchPage::emptyHeading('water', 'timed_out'))->toBe('This search took too long and was stopped. Add more words, or choose a state.');
+});
+
+it('offers the offices the person\'s scope covers, and narrows the hits to one (issue #1209)', function () {
+    (function () {
+        DB::statement('RESET ROLE');
+        $this->regional = srpStaff('regional.srp@gms.invalid', 'supervisor', null);
+        DB::insert("INSERT INTO directory.offices (code, name, active) VALUES ('OFF-SRP-Z', 'Synthetic Office Srp closed', false)");
+        DB::statement('SET ROLE gms_staff');
+    })->call($this);
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+    RateLimiter::clear(SearchPage::rateKey($this->regional));
+
+    $this->actingAs($this->officer);
+    $page = Livewire::test(SearchPage::class)
+        ->searchTable('water')
+        ->filterTable('office', $this->otherOffice)
+        ->assertSee('HR-2026-SRP01');
+    expect($page->instance()->getTable()->getFilter('office')?->getOptions())->toBe([$this->office => 'OFF-SRP-A · Synthetic Office Srp']);
+
+    $this->actingAs($this->regional);
+    $page = Livewire::test(SearchPage::class)
+        ->searchTable('water')
+        ->filterTable('office', $this->otherOffice)
+        ->assertSee('HR-2026-SRP09')
+        ->assertDontSee('HR-2026-SRP01')
+        ->assertDontSee('HR-2026-SRP04');
+    expect($page->instance()->getTable()->getFilter('office')?->getOptions())->toBe([
+        $this->office => 'OFF-SRP-A · Synthetic Office Srp',
+        $this->otherOffice => 'OFF-SRP-B · Synthetic Office Srp B',
+    ]);
+
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+    RateLimiter::clear(SearchPage::rateKey($this->regional));
+});
+
+it('narrows the hits to the days the case was filed, and says when the days are the wrong way round (issue #1209)', function () {
+    (function () {
+        DB::statement('RESET ROLE');
+        // 21:30 UTC on 30 November is 1 December in Addis Ababa.
+        DB::update("UPDATE cases.cases SET created_at = '2026-11-30 21:30:00+00' WHERE id = ?", [$this->water]);
+        DB::statement('SET ROLE gms_staff');
+    })->call($this);
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+    $this->actingAs($this->officer);
+
+    Livewire::test(SearchPage::class)
+        ->searchTable('water')
+        ->filterTable('filed', ['from' => '2026-12-01', 'to' => '2026-12-01'])
+        ->assertSee('HR-2026-SRP01')
+        ->assertDontSee('HR-2026-SRP04')
+        ->assertSee('Filed from 2026-12-01')
+        ->filterTable('filed', ['from' => '2026-12-02', 'to' => '2026-12-01'])
+        ->assertDontSee('HR-2026-SRP01')
+        ->assertSee('The first filing day is after the last. Change the days.');
+
+    expect(SearchPage::day(['filed' => ['from' => '2026-12-01']], 'from'))->toBe('2026-12-01')
+        ->and(SearchPage::day(['filed' => ['from' => '2026-02-30']], 'from'))->toBeNull()
+        ->and(SearchPage::day(['filed' => ['from' => '1 December']], 'from'))->toBeNull()
+        ->and(SearchPage::day(['filed' => 'x'], 'from'))->toBeNull()
+        ->and(SearchPage::day(null, 'to'))->toBeNull()
+        ->and(array_map(fn ($chip) => $chip->getLabel(), SearchPage::filedIndicators(['from' => '2026-12-01', 'to' => '2026-12-05'])))
+        ->toBe(['Filed from 2026-12-01', 'Filed to 2026-12-05'])
+        ->and(SearchPage::filedIndicators(['from' => null, 'to' => 'soon']))->toBe([])
+        ->and(SearchPage::office(['office' => ['value' => 'a']], ['a', 'b']))->toBe('a')
+        ->and(SearchPage::office(['office' => ['value' => 'c']], ['a', 'b']))->toBeNull()
+        ->and(SearchPage::office(null, ['a']))->toBeNull();
+
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+});
+
+it('shows each hit\'s state as a coloured badge, as on the case page (issue #1209)', function () {
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+    $this->actingAs($this->officer);
+
+    $page = Livewire::test(SearchPage::class)->searchTable('water');
+    $column = $page->instance()->getTable()->getColumn('state');
+    $record = $page->instance()->getTableRecord($this->triaged);
+
+    expect($column?->isBadge())->toBeTrue()
+        ->and(is_array($record) ? $column?->record($record)->getColor('triage') : null)->toBe(CasePage::stateColor('triage'))
+        ->and([CasePage::stateColor('resolved'), CasePage::stateColor('closed'), CasePage::stateColor('appeal')])->toBe(['success', 'gray', 'danger']);
+
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+});
+
+it('keeps the search words and the filters out of the address (issue #1209)', function () {
+    StaffSession::start(session()->driver());
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
+
+    $this->actingAs($this->officer)
+        ->get('/search?tableSearch=water&search=water&tableFilters[state][value]=triage')
+        ->assertOk()
+        ->assertDontSee('HR-2026-SRP01')
+        ->assertDontSee('HR-2026-SRP04')
+        ->assertSee('Type a reference, or at least 2 characters of the description.');
+
+    foreach (['tableSearch', 'tableFilters', 'tableDeferredFilters'] as $property) {
+        expect((new ReflectionProperty(SearchPage::class, $property))->getAttributes(Url::class))->toBe([], $property);
+    }
+    expect(method_exists(SearchPage::class, 'queryString'))->toBeFalse();
+
+    RateLimiter::clear(SearchPage::rateKey($this->officer));
 });
