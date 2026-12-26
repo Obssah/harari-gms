@@ -1,11 +1,14 @@
 <?php
 
+use App\Actions\Cases\ShowCasePlace;
 use App\Actions\Evidence\ListEvidenceCustody;
 use App\Actions\Sla\WorkingDaysLeft;
+use App\Domain\Cases\CaseNotFound;
 use App\Filament\Pages\CasePage;
 use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
+use App\Support\Calendar\EthiopianCalendar;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -58,6 +61,12 @@ function cwlCase(string $reference, string $state, string $office, StaffUser $of
     DB::insert('INSERT INTO cases.assignments (case_id, office_id, officer_id, accepted_at) VALUES (?, ?, ?, clock_timestamp())', [$id, $office, $officer->id]);
 
     return $id;
+}
+
+/** A moment in both calendars with its time, as the header shows it. */
+function cwlBoth(string $value): string
+{
+    return app(EthiopianCalendar::class)->format(CarbonImmutable::parse($value), withTime: true);
 }
 
 /** The page's HTML for $case, as $user opens it. */
@@ -166,12 +175,13 @@ it('shows three deadline tiles: the receipt at filing, then the first response a
     $left = app(WorkingDaysLeft::class)->handle($this->officer, $due);
 
     expect(array_column($tiles, 'label'))->toBe(['Receipt', 'First response', 'Resolution'])
-        ->and($tiles[0])->toBe(['label' => 'Receipt', 'value' => 'Given at filing', 'note' => $page->overview()['filed_at'], 'tone' => 'ok'])
+        ->and($tiles[0])->toBe(['label' => 'Receipt', 'value' => 'Given at filing', 'note' => cwlBoth((string) $page->overview()['filed_at_raw']), 'tone' => 'ok'])
         ->and($tiles[1]['value'])->toBe('Stopped, on time')
         ->and($tiles[1]['tone'])->toBe('ok')
         ->and($left)->toBeGreaterThan(0)
         ->and($tiles[2]['value'])->toBe(trans_choice(':count working day left|:count working days left', $left))
-        ->and($tiles[2]['note'])->toBe('Due '.MyWorkPage::time($due))
+        ->and($tiles[2]['note'])->toBe('Due '.cwlBoth($due))
+        ->and($tiles[2]['note'])->toContain(' EC (')
         ->and($tiles[2]['tone'])->toBe($left <= 2 ? 'soon' : 'ok');
 });
 
@@ -482,4 +492,47 @@ it('shows each audit event\'s chain hash, short: its first and last four hex dig
             ->toBe(substr($hashes[$i]->hash, 0, 4).'…'.substr($hashes[$i]->hash, -4));
     }
     $page->assertSeeInOrder(['Audit trail', 'Hash', $events[0]['hash']]);
+});
+
+/*
+| Part 4: the woreda and kebele after the office, the incident date, and
+| the header's dates in both calendars (issue #1183).
+*/
+
+it('puts the woreda and kebele after the office, and the incident date under it, in both calendars', function () {
+    $this->actingAs($this->officer);
+    $head = Livewire::test(CasePage::class, ['case' => $this->case])->instance()->head();
+    expect($head['place'])->toBeNull()->and($head['incident'])->toBeNull();
+    expect(cwlHtml($this->officer, $this->case))->toContain('<p class="console-case-office">Synthetic Office Cwl</p>')
+        ->not->toContain('console-case-incident');
+
+    cwlAsOwner(function () {
+        $woreda = (string) DB::scalar("INSERT INTO directory.woredas (code, name, kind) VALUES ('W-CWL', 'Synthetic Woreda Cwl', 'urban') RETURNING id");
+        $kebele = (string) DB::scalar("INSERT INTO directory.kebeles (woreda_id, code, name) VALUES (?, 'K-CWL', 'Synthetic Kebele 04') RETURNING id", [$woreda]);
+        DB::update("UPDATE cases.cases SET woreda_id = ?, kebele_id = ?, incident_date = '2026-11-20' WHERE id = ?", [$woreda, $kebele, $this->case]);
+    });
+
+    $head = Livewire::test(CasePage::class, ['case' => $this->case])->instance()->head();
+    expect($head['office'])->toBe('Synthetic Office Cwl')
+        ->and($head['place'])->toBe('Synthetic Woreda Cwl · Synthetic Kebele 04')
+        ->and($head['incident'])->toBe('Happened on Hidar 11, 2019 EC (20 Nov 2026)');
+    expect(cwlHtml($this->officer, $this->case))
+        ->toContain('<p class="console-case-office">Synthetic Office Cwl<span class="console-case-place"> · Synthetic Woreda Cwl · Synthetic Kebele 04</span></p>')
+        ->toContain('<p class="console-case-incident">Happened on Hidar 11, 2019 EC (20 Nov 2026)</p>');
+
+    // A woreda without a kebele shows the woreda alone.
+    cwlAsOwner(fn () => DB::update('UPDATE cases.cases SET kebele_id = NULL WHERE id = ?', [$this->case]));
+    expect(Livewire::test(CasePage::class, ['case' => $this->case])->instance()->head()['place'])->toBe('Synthetic Woreda Cwl');
+});
+
+it('reads the place only of a case the person may see', function () {
+    $elsewhere = (string) cwlAsOwner(fn () => DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-CWL-C', 'Synthetic Office Cwl C') RETURNING id"));
+    $far = cwlAsOwner(fn () => cwlStaff('far.place.cwl@gms.invalid', 'case_officer', $elsewhere));
+
+    expect(fn () => app(ShowCasePlace::class)->handle($far, $this->case))->toThrow(CaseNotFound::class)
+        ->and(app(ShowCasePlace::class)->handle($this->officer, $this->case))->toBe(['woreda' => null, 'kebele' => null, 'incident_date' => null]);
+});
+
+it('gives the receipt and the clocks\' due times in both calendars, Ethiopian first', function () {
+    expect(cwlBoth('2026-12-26T05:14:00Z'))->toBe('Tahsas 17, 2019 EC (26 Dec 2026), 08:14');
 });

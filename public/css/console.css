@@ -263,6 +263,8 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-case-custody-what { font-weight: 600; }
 .console-case-row-actions { display: flex; flex-wrap: wrap; gap: .375rem; justify-content: flex-end; }
 .console-case-hash { font-size: .75rem; color: #5A6E6B; white-space: nowrap; }
+/* Part 4: the incident date under the office line (issue #1183). */
+.console-case-incident { margin-top: .125rem; font-size: .8125rem; color: #5A6E6B; }
 .console-case-ai.fi-section:not(.fi-section-not-contained) { background: linear-gradient(180deg, #F1ECFB, var(--jg-surface) 60%); box-shadow: 0 0 0 1px #B9A6E6, 0 10px 28px -18px rgb(76 49 140 / .35); }
 .console-case-ai.fi-section:not(.fi-section-not-contained) > .fi-section-header { background-color: transparent; }
 .console-case-ai .fi-section-header-heading { color: #4C318C; }
@@ -286,7 +288,7 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-banner-internal { border-color: rgb(232 199 112 / .45); background: rgb(242 185 59 / .1); color: #F6DC9A; }
 .dark .console-case-custody { border-top-color: rgb(255 255 255 / .12); }
 .dark .console-case-custody summary { color: #84CFCB; }
-.dark .console-case-custody ol, .dark .console-case-hash { color: #A9BBB9; }
+.dark .console-case-custody ol, .dark .console-case-hash, .dark .console-case-incident { color: #A9BBB9; }
 @media print {
   .console-case-tabs { display: none; }
   .console-case-body { display: block; }

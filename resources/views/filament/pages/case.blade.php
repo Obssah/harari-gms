@@ -15,7 +15,10 @@
                     @endforeach
                 </p>
                 <p class="console-case-title">{{ $head['title'] }}</p>
-                <p class="console-case-office">{{ $head['office'] }}</p>
+                <p class="console-case-office">{{ $head['office'] }}@if ($head['place'] !== null)<span class="console-case-place"> · {{ $head['place'] }}</span>@endif</p>
+                @if ($head['incident'] !== null)
+                    <p class="console-case-incident">{{ $head['incident'] }}</p>
+                @endif
             </div>
             <ul class="console-case-tiles" aria-label="{{ __('Deadlines') }}">
                 @foreach ($this->deadlines() as $tile)

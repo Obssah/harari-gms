@@ -60,6 +60,7 @@ use App\Actions\Cases\SetUrgent;
 use App\Actions\Cases\ShowCaseAppeal;
 use App\Actions\Cases\ShowCaseDescription;
 use App\Actions\Cases\ShowCaseOverview;
+use App\Actions\Cases\ShowCasePlace;
 use App\Actions\Cases\ShowIdentifiedFiler;
 use App\Actions\Cases\ShowRepresentation;
 use App\Actions\Cases\ShowRetaliationOrigin;
@@ -755,6 +756,7 @@ final class CasePage extends Page
             'confidential' => $case['identity_mode'] === 'confidential',
             'locale' => $case['locale'],
             'filed_at' => MyWorkPage::time($case['created_at']),
+            'filed_at_raw' => $case['created_at'],
             'category' => $case['category_id'] === null ? null : (app(ListCategoryChanges::class)->names($this->user())[$case['category_id']] ?? null),
             'category_id' => $case['category_id'],
             'lead_office' => $case['lead_office_name'],
@@ -885,9 +887,11 @@ final class CasePage extends Page
      * the urgent flag, escalation level and sensitivity when they apply;
      * the category as the title line; the lead office; and how many named
      * officials the case is kept from (they and their line managers do not
-     * see it). All of it is on the page below as well.
+     * see it). All of it is on the page below as well. Since issue #1183,
+     * also the woreda and kebele after the office (place) and the incident
+     * date the filer gave (incident), when the case has them.
      *
-     * @return array{reference: string, chips: list<array{label: string, color: string, icon: ?string}>, title: string, office: string, excluded: ?string}
+     * @return array{reference: string, chips: list<array{label: string, color: string, icon: ?string}>, title: string, office: string, place: ?string, incident: ?string, excluded: ?string}
      */
     public function head(): array
     {
@@ -921,11 +925,21 @@ final class CasePage extends Page
 
         $excluded = count(array_filter($this->partyRows(), fn (array $party): bool => $party['official_id'] !== null));
 
+        // The woreda and kebele after the office, and the incident date (issue #1183).
+        try {
+            $where = app(ShowCasePlace::class)->handle($this->user(), $this->case);
+        } catch (CaseNotFound) {
+            abort(404);
+        }
+        $place = array_values(array_filter([$where['woreda'], $where['kebele']], is_string(...)));
+
         return [
             'reference' => (string) $case['reference'],
             'chips' => $chips,
             'title' => is_string($case['category']) ? $case['category'] : self::words('Category not chosen yet'),
             'office' => is_string($case['lead_office']) ? $case['lead_office'] : self::words('No lead office yet'),
+            'place' => $place === [] ? null : implode(' · ', $place),
+            'incident' => $where['incident_date'] === null ? null : self::words('Happened on :date', ['date' => self::bothCalendars($where['incident_date'], false)]),
             'excluded' => $excluded === 0 ? null : trans_choice('Named official excluded: :count|Named officials excluded: :count', $excluded),
         ];
     }
@@ -946,7 +960,8 @@ final class CasePage extends Page
         $tiles = [[
             'label' => self::words('Receipt'),
             'value' => self::words('Given at filing'),
-            'note' => (string) $this->overview()['filed_at'],
+            // Both calendars, Ethiopian first (i18n.md §6.1; issue #1183).
+            'note' => self::bothCalendars((string) $this->overview()['filed_at_raw']),
             'tone' => 'ok',
         ]];
         foreach (['first_response', 'resolution'] as $kind) {
@@ -971,7 +986,7 @@ final class CasePage extends Page
             return ['value' => self::words('Not started yet'), 'note' => null, 'tone' => 'idle'];
         }
 
-        $due = self::words('Due :at', ['at' => MyWorkPage::time($clock['due_at'])]);
+        $due = self::words('Due :at', ['at' => self::bothCalendars($clock['due_at'])]);
         if ($clock['stopped_at'] !== null) {
             return [
                 'value' => self::status(false, true, $clock['met_original']),
@@ -1062,6 +1077,17 @@ final class CasePage extends Page
         $words = __($text, $replace);
 
         return is_string($words) ? $words : $text;
+    }
+
+    /**
+     * A moment in both calendars, Ethiopian first with the Gregorian in
+     * brackets, in Addis Ababa time (i18n.md §6.1: the staff site shows
+     * both; issue #1183). A date without a time is read as that day in
+     * Addis Ababa.
+     */
+    private static function bothCalendars(string $value, bool $withTime = true): string
+    {
+        return app(EthiopianCalendar::class)->format(CarbonImmutable::parse($value, EthiopianCalendar::timezone()), withTime: $withTime);
     }
 
     private static function stateColor(string $state): string
