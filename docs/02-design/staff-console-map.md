@@ -619,3 +619,12 @@ The third part of the C05 workspace (package 5). Nothing is removed.
 - **Audit trail (C05g)**: a "Hash" column with each event's chain hash, short as in the prototype (its first and last four hex digits), so a row can be matched with the audit log and the integrity checks. It is read under the audit log's `staff_read` policy (`App\Actions\Audit\ListEventHashes`), which gives only the events of cases the person may see.
 - Still to come in package 5: woreda and kebele in the header (needs `cases.case_overview()` extended), and both calendars.
 - Tested in `tests/Staff/CaseWorkspaceLayoutTest.php`; the existing case-page tests are unchanged.
+
+## 17. The case page, part 4: where it happened, when, and both calendars (issue #1183, 2026-12-26)
+
+The last part of the C05 header band (package 5). Nothing is removed.
+
+- **Woreda and kebele after the lead office**, as the prototype's "Land Administration Bureau · Amir-Nur woreda": "Office · Woreda · Kebele", or the woreda alone when no kebele was given, and nothing when the case has neither. The names come from `directory.woredas` and `directory.kebeles`; the case's own row is read in the person's RLS context (`App\Actions\Cases\ShowCasePlace`), so a case they cannot see is not found. No migration was needed: `gms_staff` already reads `cases.cases` under its `staff_read` policy, and the directory under `everyone_reads`. The map point is not read.
+- **The incident date** the filer gave, under the office line: "Happened on Hidar 11, 2019 EC (20 Nov 2026)". A date with no time is read as that day in Addis Ababa.
+- **Both calendars in the header** (i18n.md §6.1: the staff site shows both): the receipt tile's filing time and each clock's due time now read "Tahsas 17, 2019 EC (26 Dec 2026), 08:14": the installation's leading calendar first (Ethiopian unless set otherwise) and the other in brackets, through `EthiopianCalendar::format`. The sections below the band keep their own date format for now; package 7 brings both calendars to the lists and dashboards.
+- Tested in `tests/Staff/CaseWorkspaceLayoutTest.php`.

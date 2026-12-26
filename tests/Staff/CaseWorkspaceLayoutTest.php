@@ -69,12 +69,13 @@ function cwlBoth(string $value): string
     return app(EthiopianCalendar::class)->format(CarbonImmutable::parse($value), withTime: true);
 }
 
-/** The page's HTML for $case, as $user opens it. */
+/** The page's HTML for $case, as $user opens it, without Livewire's morph markers around @if blocks. */
 function cwlHtml(StaffUser $user, string $case): string
 {
     StaffSession::start(session()->driver());
+    $html = (string) test()->actingAs($user)->get(CasePage::urlFor($case))->assertOk()->getContent();
 
-    return (string) test()->actingAs($user)->get(CasePage::urlFor($case))->assertOk()->getContent();
+    return str_replace(['<!--[if BLOCK]><![endif]-->', '<!--[if ENDBLOCK]><![endif]-->'], '', $html);
 }
 
 /**
