@@ -303,6 +303,12 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-case-approval-cause { margin-top: .25rem; color: #5A6E6B; }
 .console-case-approval-decisions { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; padding: .875rem; border: 1px solid #D9E3E1; border-radius: .75rem; background: rgb(255 255 255 / .6); }
 .console-case-approval-note { font-size: .75rem; color: #5A6E6B; }
+/* The appeal review panel (screen C10; issue #1192): the appeal deadline, the two sides, then the buttons. */
+.console-case-review.fi-section:not(.fi-section-not-contained) { box-shadow: inset 0 5px 0 #7C5CC4, 0 0 0 1px #CFC2EC, 0 10px 28px -18px rgb(76 49 140 / .3); }
+.console-case-review-deadline { display: inline-flex; margin-bottom: 1rem; }
+.console-case-review-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .75rem; }
+.console-case-review-side { display: flex; flex-direction: column; gap: .375rem; padding: .75rem .875rem; border: 1px solid #D9E3E1; border-radius: .75rem; background: rgb(255 255 255 / .6); font-size: .875rem; color: #12302E; }
+.console-case-review-decisions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed #C9D6D4; }
 @media (min-width: 64rem) {
   .console-case-approval-body { grid-template-columns: minmax(0, 1fr) 16rem; align-items: start; }
 }
@@ -349,6 +355,9 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-approval-proposal { color: #EAF1EF; }
 .dark .console-case-approval-label, .dark .console-case-approval-cause, .dark .console-case-approval-note { color: #A9BBB9; }
 .dark .console-case-approval-decisions { border-color: rgb(255 255 255 / .12); background: rgb(255 255 255 / .03); }
+.dark .console-case-review.fi-section:not(.fi-section-not-contained) { box-shadow: inset 0 5px 0 #9C82DA, 0 0 0 1px rgb(255 255 255 / .12); }
+.dark .console-case-review-side { border-color: rgb(255 255 255 / .12); background: rgb(255 255 255 / .03); color: #EAF1EF; }
+.dark .console-case-review-decisions { border-top-color: rgb(255 255 255 / .12); }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }

@@ -61,6 +61,7 @@ use App\Actions\Cases\ShowCaseAppeal;
 use App\Actions\Cases\ShowCaseDescription;
 use App\Actions\Cases\ShowCaseOverview;
 use App\Actions\Cases\ShowCasePlace;
+use App\Actions\Cases\ShowCaseRating;
 use App\Actions\Cases\ShowIdentifiedFiler;
 use App\Actions\Cases\ShowRepresentation;
 use App\Actions\Cases\ShowRetaliationOrigin;
@@ -1092,6 +1093,75 @@ final class CasePage extends Page
     private static function bothCalendars(string $value, bool $withTime = true): string
     {
         return app(EthiopianCalendar::class)->format(CarbonImmutable::parse($value, EthiopianCalendar::timezone()), withTime: $withTime);
+    }
+
+    /**
+     * The appeal review panel at the top of the Overview tab (screen C10;
+     * issue #1192): while an appeal waits for its decision and the person
+     * may claim, decide or reassign it, the original decision beside the
+     * citizen's appeal and rating, the appeal deadline, and the buttons.
+     * Each button opens its action's own dialog. The original decision is
+     * the approved proposal, or the early closure when there was none.
+     * Null when there is no panel to show.
+     *
+     * @return ?array{deadline: array{value: string, note: ?string, tone: string}, original: array{title: string, at: ?string, explanation: ?string, corrective_action: ?string}, appeal: array<string, ?string>, rating: ?array{score: string, comment: ?string, at: string}, decisions: list<array{name: string, label: string, icon: string, color: string, outlined: bool}>}
+     */
+    public function appealReview(): ?array
+    {
+        $row = $this->appealRow();
+        $appeal = $this->appeal();
+        if ($row === null || $appeal === null || $row['decision'] !== null) {
+            return null;
+        }
+
+        $decisions = [];
+        foreach ([
+            ['name' => 'claim_appeal', 'label' => null, 'icon' => 'heroicon-m-hand-raised', 'color' => 'primary', 'outlined' => false],
+            ['name' => 'uphold_appeal', 'label' => null, 'icon' => 'heroicon-m-arrow-path', 'color' => 'primary', 'outlined' => false],
+            ['name' => 'dismiss_appeal', 'label' => null, 'icon' => 'heroicon-m-x-circle', 'color' => 'danger', 'outlined' => true],
+            ['name' => 'reassign_appeal', 'label' => null, 'icon' => 'heroicon-m-user-group', 'color' => 'gray', 'outlined' => true],
+        ] as $decision) {
+            $action = $this->getAction($decision['name'], isMounting: false);
+            if ($action !== null && $action->isVisible()) {
+                $label = $action->getLabel();
+                $decisions[] = ['label' => is_string($label) ? $label : $decision['name']] + $decision;
+            }
+        }
+        if ($decisions === []) {
+            return null;
+        }
+
+        $approved = null;
+        foreach ($this->proposals() as $proposal) {
+            if ($proposal['decision_key'] === 'approved') {
+                $approved = $proposal;
+            }
+        }
+        $closed = $this->overview()['closure_reason'];
+        $original = match (true) {
+            $approved !== null => [
+                'title' => (string) $approved['outcome'],
+                'at' => self::words('Approved by :name, :at', ['name' => (string) $approved['decided_by'], 'at' => (string) $approved['decided_at']]),
+                'explanation' => is_string($approved['explanation']) ? $approved['explanation'] : null,
+                'corrective_action' => is_string($approved['corrective_action']) ? $approved['corrective_action'] : null,
+            ],
+            is_string($closed) => ['title' => self::words('Closed because: :reason', ['reason' => $closed]), 'at' => null, 'explanation' => null, 'corrective_action' => null],
+            default => ['title' => self::words('No earlier decision is recorded on this case.'), 'at' => null, 'explanation' => null, 'corrective_action' => null],
+        };
+
+        $rating = app(ShowCaseRating::class)->handle($this->user(), $this->case);
+
+        return [
+            'deadline' => $this->deadline('appeal'),
+            'original' => $original,
+            'appeal' => $appeal,
+            'rating' => $rating === null ? null : [
+                'score' => __('track.rate.score.'.$rating['score']),
+                'comment' => $rating['comment'],
+                'at' => MyWorkPage::time($rating['rated_at']),
+            ],
+            'decisions' => $decisions,
+        ];
     }
 
     /**
@@ -2912,6 +2982,7 @@ final class CasePage extends Page
                 'returned' => __('Returned'),
                 default => __('Waiting for a decision'),
             },
+            'decision_key' => $proposal['decision'],
             'decided_by' => $proposal['decided_by_name'],
             'decided_at' => $proposal['decided_at'] === null ? null : MyWorkPage::time($proposal['decided_at']),
         ], $proposals);

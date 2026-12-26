@@ -403,3 +403,46 @@ function capDecide(StaffUser $who, string $case, AppealDecision $decision): stri
 {
     return (new DecideAppeal)->handle($who, $case, $decision, 'decision_stands', CAP_REASONS, 'en', $decision === AppealDecision::Upheld ? test()->officeB : null);
 }
+
+it('shows the appellate officer the original decision beside the citizen\'s appeal and rating (screen C10)', function () {
+    DB::statement('RESET ROLE');
+    DB::insert("INSERT INTO cases.ratings (case_id, score, comment, comment_language) VALUES (?, 2, 'Synthetic: nothing has happened in 45 days.', 'en')", [$this->case]);
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->appellate);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+    $review = $page->instance()->appealReview();
+
+    expect($review)->not->toBeNull()
+        ->and(array_column($review['decisions'] ?? [], 'name'))->toBe(['claim_appeal'])
+        ->and($review['original']['title'] ?? null)->toBe('No earlier decision is recorded on this case.')
+        ->and($review['rating']['score'] ?? null)->toBe('2 – Poor')
+        ->and($review['deadline']['value'] ?? null)->toBeString();
+
+    $page->assertSeeInOrder([
+        'Appeal review',
+        'Appeal deadline',
+        'Original decision',
+        'No earlier decision is recorded on this case.',
+        'The citizen\'s appeal',
+        'Rating: 2 – Poor',
+        'Synthetic: nothing has happened in 45 days.',
+        'Grounds:',
+        'Not claimed yet',
+        'Where the case is',
+    ]);
+    expect(html_entity_decode($page->html(), ENT_QUOTES))->toContain("mountAction('claim_appeal')");
+});
+
+it('offers the decisions in the review panel once the officer claimed it, and no panel to others', function () {
+    $claimed = capCase('GMS-2019-502003', claimant: $this->appellate);
+
+    $this->actingAs($this->appellate);
+    $review = Livewire::test(CasePage::class, ['case' => $claimed])->instance()->appealReview();
+    expect(array_column($review['decisions'] ?? [], 'name'))->toBe(['uphold_appeal', 'dismiss_appeal'])
+        ->and($review)->toHaveKey('rating', null);
+
+    $this->actingAs($this->supervisor);
+    $page = Livewire::test(CasePage::class, ['case' => $claimed]);
+    expect($page->instance()->appealReview())->toBeNull();
+    $page->assertDontSee('Appeal review');
+});

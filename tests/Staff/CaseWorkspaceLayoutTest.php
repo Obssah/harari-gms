@@ -255,7 +255,7 @@ it('shows the seven tabs, and gives every section of the page a tab, or the side
     // Every section of the view, in its order, is in one tab or is the side panel.
     $view = (string) file_get_contents(resource_path('views/filament/pages/case.blade.php'));
     preg_match_all('/<x-filament::section\b([^>]*)>/', $view, $sections);
-    expect($sections[1])->toHaveCount(33);
+    expect($sections[1])->toHaveCount(34);
     $ai = 0;
     foreach ($sections[1] as $attributes) {
         if (str_contains($attributes, 'class="console-case-ai"')) {

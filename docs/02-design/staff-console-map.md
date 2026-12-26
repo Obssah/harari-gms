@@ -668,3 +668,14 @@ The prototype's C09 puts the proposal beside the supervisor's two decisions. Whi
 - the four-eyes rule in the panel's description. The proposer gets no panel, since the database offers them neither decision.
 - The "Resolution proposals" list below is unchanged. The letter preview and a free-text return comment are Q311.
 - Tested in `tests/Staff/CaseResolutionPageTest.php`.
+
+## 22. The original decision beside the citizen's appeal (screen C10; issue #1192, 2026-12-26)
+
+The prototype's C10 puts the original decision beside the citizen's appeal and rating, under the appeal's own deadline. While an appeal waits for its decision and the person may claim, decide or reassign it, the Overview tab now opens with **Appeal review**:
+
+- the **appeal deadline** tile (the appeal clock, as the header's tiles);
+- **Original decision**: the approved proposal (outcome, who approved it and when, what the citizen was told, the corrective action), or the early closure's reason, or "No earlier decision is recorded on this case.";
+- **The citizen's appeal**: their rating of the decision ("Rating: 2 – Poor", in the words of the citizen site) and its comment, the grounds and their words, when it was lodged and who claimed it. The rating is a new read, `App\Actions\Cases\ShowCaseRating`, through `cases.ratings`' staff_read policy, so only a case the person may see;
+- the **Claim**, **Uphold**, **Dismiss** and **Reassign** buttons the person may use, opening the existing dialogs (the decisions keep their step-up code).
+- The "Appeal" section below is unchanged. Who may do what is unchanged: the database still decides.
+- Tested in `tests/Staff/CaseAppealPageTest.php`.

@@ -106,6 +106,54 @@
         </x-filament::section>
     @endif
 
+    @php($review = $this->appealReview())
+    @if ($review !== null)
+        {{-- The appeal review panel (screen C10; issue #1192): the original decision beside the citizen's appeal and rating; each button opens its action's own dialog. --}}
+        <x-filament::section class="console-case-part console-case-review" x-bind:class="{ 'console-case-hidden': tab !== 'overview' }" :heading="__('Appeal review')" :description="__('An appellate officer outside the lead office decides. Upholding sends the case back to an office for a new investigation; dismissing closes it.')">
+            <div @class(['console-case-tile', 'console-case-review-deadline', 'console-case-tile-'.$review['deadline']['tone']])>
+                <p class="console-case-tile-label">{{ __('Appeal deadline') }}</p>
+                <p class="console-case-tile-value">{{ $review['deadline']['value'] }}</p>
+                @if ($review['deadline']['note'] !== null)
+                    <p class="console-case-tile-note">{{ $review['deadline']['note'] }}</p>
+                @endif
+            </div>
+            <div class="console-case-review-sides">
+                <div class="console-case-review-side">
+                    <h4 class="console-case-approval-label">{{ __('Original decision') }}</h4>
+                    <p class="console-case-approval-by">{{ $review['original']['title'] }}</p>
+                    @if ($review['original']['at'] !== null)
+                        <p class="console-case-approval-cause">{{ $review['original']['at'] }}</p>
+                    @endif
+                    @if ($review['original']['explanation'] !== null)
+                        <p class="whitespace-pre-line">{{ $review['original']['explanation'] }}</p>
+                    @endif
+                    @if ($review['original']['corrective_action'] !== null)
+                        <p class="console-case-approval-cause">{{ __('Corrective action: :action', ['action' => $review['original']['corrective_action']]) }}</p>
+                    @endif
+                </div>
+                <div class="console-case-review-side">
+                    <h4 class="console-case-approval-label">{{ __('The citizen\'s appeal') }}</h4>
+                    @if ($review['rating'] !== null)
+                        <p class="console-case-approval-by">{{ __('Rating: :score', ['score' => $review['rating']['score']]) }}</p>
+                        @if ($review['rating']['comment'] !== null)
+                            <p class="whitespace-pre-line">{{ $review['rating']['comment'] }}</p>
+                        @endif
+                    @endif
+                    <p class="console-case-approval-by">{{ __('Grounds: :grounds', ['grounds' => $review['appeal']['grounds']]) }}</p>
+                    @if ($review['appeal']['words'] !== null)
+                        <p class="whitespace-pre-line">{{ $review['appeal']['words'] }}</p>
+                    @endif
+                    <p class="console-case-approval-cause">{{ $review['appeal']['lodged'] }} · {{ $review['appeal']['officer'] }}</p>
+                </div>
+            </div>
+            <div class="console-case-review-decisions">
+                @foreach ($review['decisions'] as $decision)
+                    <x-filament::button size="sm" :color="$decision['color']" :outlined="$decision['outlined']" :icon="$decision['icon']" wire:click="mountAction('{{ $decision['name'] }}')">{{ $decision['label'] }}</x-filament::button>
+                @endforeach
+            </div>
+        </x-filament::section>
+    @endif
+
     <x-filament::section class="console-case-part" x-bind:class="{ 'console-case-hidden': tab !== 'overview' }" :heading="__('Where the case is')">
         <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <div><dt class="font-medium">{{ __('State') }}</dt><dd>{{ $case['state'] }}</dd></div>
