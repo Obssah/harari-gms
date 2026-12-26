@@ -210,6 +210,12 @@ it('gives each admin page its place from the admin home, and every admin page a 
     expect(array_values(array_diff(AdminPanelProvider::PAGES, [AdminHome::class])))->toEqualCanonicalizing($listed);
 });
 
+it('keeps the lock for the entries the person cannot open: no page has it as its own menu icon', function () {
+    foreach ([...StaffPanelProvider::PAGES, ...AdminPanelProvider::PAGES] as $page) {
+        expect($page::getNavigationIcon())->not->toBe(ConsoleMenu::LOCK, $page);
+    }
+});
+
 it('names the menu entries as the design does, and the pages keep their titles', function () {
     $this->actingAs($this->translator);
     $menu = cmnMenu('admin');
