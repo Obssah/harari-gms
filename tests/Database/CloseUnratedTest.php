@@ -99,7 +99,7 @@ it('closes a resolved case once its rating window has ended, and none still insi
     $ended = unrCase('GMS-2019-UNR001', 'resolved', '60 days');
     $open = unrCase('GMS-2019-UNR002', 'resolved', '1 day');
     $poor = unrCase('GMS-2019-UNR003', 'resolved', '60 days');
-    DB::insert("INSERT INTO cases.ratings (case_id, score) VALUES (?, 1)", [$poor]);
+    DB::insert('INSERT INTO cases.ratings (case_id, score) VALUES (?, 1)', [$poor]);
     $appealed = unrCase('GMS-2019-UNR004', 'appeal', '60 days');
 
     expect(unrClose())->toBe(2)
