@@ -255,6 +255,14 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-case-banner-public { border: 1px solid #7CC6EE; background: #DCEEF9; color: #0C334B; }
 .console-case-banner-internal { border: 1px solid #E8C770; border-inline-start-width: 5px; background: #FFF6DA; color: #5A3D00; }
 .console-case-composer { display: flex; justify-content: flex-end; margin-top: 1rem; }
+/* Part 3: an evidence item's chain of custody, the duplicates' Merge and Link buttons, the audit trail's short hash. */
+.console-case-custody { margin-top: .625rem; border-top: 1px dashed #C9D6D4; padding-top: .5rem; }
+.console-case-custody summary { cursor: pointer; font-size: .75rem; font-weight: 600; color: #0E5E5C; }
+.console-case-custody ol { margin: .375rem 0 0; padding-inline-start: 1rem; list-style: disc; font-size: .75rem; color: #3D4F4D; }
+.console-case-custody li { margin-top: .125rem; }
+.console-case-custody-what { font-weight: 600; }
+.console-case-row-actions { display: flex; flex-wrap: wrap; gap: .375rem; justify-content: flex-end; }
+.console-case-hash { font-size: .75rem; color: #5A6E6B; white-space: nowrap; }
 .console-case-ai.fi-section:not(.fi-section-not-contained) { background: linear-gradient(180deg, #F1ECFB, var(--jg-surface) 60%); box-shadow: 0 0 0 1px #B9A6E6, 0 10px 28px -18px rgb(76 49 140 / .35); }
 .console-case-ai.fi-section:not(.fi-section-not-contained) > .fi-section-header { background-color: transparent; }
 .console-case-ai .fi-section-header-heading { color: #4C318C; }
@@ -276,6 +284,9 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-ai .fi-section-header-heading { color: #D4C8F2; }
 .dark .console-case-banner-public { border-color: #1F73A8; background: #0C334B; color: #DCEEF9; }
 .dark .console-case-banner-internal { border-color: rgb(232 199 112 / .45); background: rgb(242 185 59 / .1); color: #F6DC9A; }
+.dark .console-case-custody { border-top-color: rgb(255 255 255 / .12); }
+.dark .console-case-custody summary { color: #84CFCB; }
+.dark .console-case-custody ol, .dark .console-case-hash { color: #A9BBB9; }
 @media print {
   .console-case-tabs { display: none; }
   .console-case-body { display: block; }

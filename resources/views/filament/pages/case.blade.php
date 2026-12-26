@@ -311,6 +311,7 @@
         {{-- A sound's safe copy plays here once opened (ADR-0038 part c; issue #972). --}}
         @include('filament.partials.sound-player')
         @php($evidence = $this->evidence())
+        @php($custody = $evidence === [] ? [] : $this->custody())
         @if ($evidence === [])
             <p class="text-sm">{{ __('No evidence yet.') }}</p>
         @else
@@ -322,6 +323,21 @@
                         <p>{{ __('Added by :by, :at', ['by' => $item['by'], 'at' => $item['at']]) }}</p>
                         <p class="break-all font-mono text-xs text-gray-500 dark:text-gray-400">{{ __('SHA-256 :hash', ['hash' => $item['sha256']]) }}</p>
                         @include('filament.pages.case-translations', ['translations' => $item['translations']])
+                        {{-- The item's own Open button and its chain of custody (screen C05d; issue #1181). --}}
+                        @if ($item['openable'])
+                            <x-filament::button class="mt-2" color="gray" size="sm" icon="heroicon-o-paper-clip" wire:click="mountAction('open_evidence', { item: '{{ $item['id'] }}' })">{{ __('Open this item') }}</x-filament::button>
+                        @endif
+                        @php($events = $custody[$item['id']] ?? [])
+                        @if ($events !== [])
+                            <details class="console-case-custody">
+                                <summary>{{ trans_choice('Chain of custody: :count event|Chain of custody: :count events', count($events), ['count' => count($events)]) }}</summary>
+                                <ol>
+                                    @foreach ($events as $event)
+                                        <li><span class="console-case-custody-what">{{ $event['what'] }}</span> · {{ $event['who'] }} · {{ $event['at'] }}</li>
+                                    @endforeach
+                                </ol>
+                            </details>
+                        @endif
                     </li>
                 @endforeach
             </ol>
@@ -469,6 +485,8 @@
 
     <x-filament::section class="console-case-part" x-show="tab === 'related'" x-cloak :heading="__('Suspected duplicates')">
         @php($duplicates = $this->duplicates())
+        @php($canMerge = $this->canMergeCase())
+        @php($canLink = $this->canLinkCase())
         @if ($duplicates === [])
             <p class="text-sm">{{ __('No case is suspected of duplicating this one.') }}</p>
         @else
@@ -480,6 +498,9 @@
                         <th class="text-start">{{ __('State') }}</th>
                         <th class="text-start">{{ __('Why') }}</th>
                         <th class="text-start">{{ __('Marked by') }}</th>
+                        @if ($canMerge || $canLink)
+                            <th class="text-start"><span class="sr-only">{{ __('Merge or link') }}</span></th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -490,6 +511,17 @@
                             <td>{{ $duplicate['state'] }}</td>
                             <td>{{ $duplicate['reason'] }}</td>
                             <td>{{ __(':name, :at', ['name' => $duplicate['by'], 'at' => $duplicate['at']]) }}</td>
+                            {{-- Merge or link with the case number filled in (screen C05e; issue #1181). --}}
+                            @if ($canMerge || $canLink)
+                                <td class="console-case-row-actions">
+                                    @if ($canMerge && $duplicate['merge_into'])
+                                        <x-filament::button color="gray" size="xs" icon="heroicon-m-arrows-pointing-in" wire:click="mountAction('merge_case', { reference: '{{ $duplicate['reference'] }}' })">{{ __('Merge into it') }}</x-filament::button>
+                                    @endif
+                                    @if ($canLink)
+                                        <x-filament::button color="gray" size="xs" icon="heroicon-m-link" wire:click="mountAction('link_case', { reference: '{{ $duplicate['reference'] }}' })">{{ __('Link') }}</x-filament::button>
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
@@ -719,6 +751,7 @@
                     <th class="text-start">{{ __('When') }}</th>
                     <th class="text-start">{{ __('Who') }}</th>
                     <th class="text-start">{{ __('What') }}</th>
+                    <th class="text-start">{{ __('Hash') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -727,6 +760,7 @@
                         <td>{{ $event['at'] }}</td>
                         <td>{{ $event['who'] }}</td>
                         <td><code>{{ $event['action'] }}</code></td>
+                        <td><code class="console-case-hash">{{ $event['hash'] ?? '' }}</code></td>
                     </tr>
                 @endforeach
             </tbody>

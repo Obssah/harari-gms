@@ -6,6 +6,7 @@ use App\Actions\Access\CaseRoleAccess;
 use App\Actions\Ai\DecideSuggestion;
 use App\Actions\Ai\ListCaseSuggestions;
 use App\Actions\Audit\ListCaseAuditTrail;
+use App\Actions\Audit\ListEventHashes;
 use App\Actions\Audit\RecordCaseView;
 use App\Actions\Cases\AddInternalNote;
 use App\Actions\Cases\AddReportedParty;
@@ -71,6 +72,7 @@ use App\Actions\Config\RootCauseList;
 use App\Actions\Directory\OrgDirectory;
 use App\Actions\Directory\ReferralDestinations;
 use App\Actions\Evidence\ListCaseEvidence;
+use App\Actions\Evidence\ListEvidenceCustody;
 use App\Actions\Evidence\OpenEvidence;
 use App\Actions\Evidence\UploadEvidence;
 use App\Actions\Identity\ListUnsealRequests;
@@ -501,10 +503,10 @@ final class CasePage extends Page
 
     /**
      * The case's audit events, newest first, as many as $auditShown, in
-     * words: when, who and in which role, and the action's code; more
-     * says older ones remain.
+     * words: when, who and in which role, the action's code and the
+     * event's chain hash, short; more says older ones remain.
      *
-     * @return array{events: list<array{at: string, who: string, action: string}>, more: bool}
+     * @return array{events: list<array{at: string, hash: ?string, who: string, action: string}>, more: bool}
      */
     public function auditTrail(): array
     {
@@ -522,9 +524,14 @@ final class CasePage extends Page
             $before = $page === [] ? null : $page[array_key_last($page)]['id'];
         } while (count($page) === $asked && count($rows) <= $this->auditShown);
 
+        $shown = array_slice($rows, 0, $this->auditShown);
+        $hashes = app(ListEventHashes::class)->handle($this->user(), array_map(fn (array $row): int => (int) $row['id'], $shown));
+
         return [
             'events' => array_map(fn (array $row): array => [
                 'at' => MyWorkPage::time($row['occurred_at']),
+                // The chain hash, short as the prototype shows it: its first and last four hex digits (C05g; issue #1181).
+                'hash' => isset($hashes[(int) $row['id']]) ? substr($hashes[(int) $row['id']], 0, 4).'…'.substr($hashes[(int) $row['id']], -4) : null,
                 'who' => match ($row['actor_kind']) {
                     'citizen' => __('The citizen'),
                     'system' => __('The system'),
@@ -533,7 +540,7 @@ final class CasePage extends Page
                         : __(':name, as :role', ['name' => $row['actor_name'] ?? __('A staff member'), 'role' => str_replace('_', ' ', $row['actor_role'])]),
                 },
                 'action' => $row['action'],
-            ], array_slice($rows, 0, $this->auditShown)),
+            ], $shown),
             'more' => count($rows) > $this->auditShown,
         ];
     }
@@ -2369,6 +2376,54 @@ final class CasePage extends Page
         return $this->writesToCitizen();
     }
 
+    /** Whether the case may be merged now by this person: a suspected duplicate then shows its Merge button (issue #1181). */
+    public function canMergeCase(): bool
+    {
+        return isset($this->transitions()['merge_case']);
+    }
+
+    /** Whether the person may link cases: a suspected duplicate then shows its Link button (issue #1181). */
+    public function canLinkCase(): bool
+    {
+        return $this->supervises();
+    }
+
+    /**
+     * Each evidence item's chain of custody, oldest first, ready to show
+     * (Evidence tab, screen C05d; issue #1181): what happened, by whom,
+     * when, in Addis Ababa time.
+     *
+     * @return array<string, list<array{what: string, who: string, at: string}>> evidence id => its events
+     */
+    public function custody(): array
+    {
+        $shown = [];
+        foreach (app(ListEvidenceCustody::class)->handle($this->user(), $this->case) as $item => $events) {
+            foreach ($events as $event) {
+                $what = match ($event['event']) {
+                    'uploaded' => self::words('Added'),
+                    'scanned' => self::words('Scanned for malware'),
+                    'viewed' => self::words('Safe copy opened'),
+                    'downloaded' => self::words('Original downloaded'),
+                    'exported' => self::words('Exported'),
+                    'shredded' => self::words('Shredded'),
+                    default => $event['event'],
+                };
+                $shown[$item][] = [
+                    'what' => $event['reason'] === null ? $what : $what.' ('.str_replace('_', ' ', $event['reason']).')',
+                    'who' => match ($event['actor_kind']) {
+                        'citizen' => self::words('the citizen'),
+                        'system' => self::words('the system'),
+                        default => $event['actor_name'] ?? self::words('a former member of staff'),
+                    },
+                    'at' => MyWorkPage::time($event['occurred_at']),
+                ];
+            }
+        }
+
+        return $shown;
+    }
+
     private function writesToCitizen(): bool
     {
         return $this->actsAs(['case_officer', 'supervisor', 'independent_queue_handler']);
@@ -2458,6 +2513,9 @@ final class CasePage extends Page
             'reason' => $suspicion['reason'] ?? __('Cleared at retention'),
             'by' => $suspicion['marked_by_name'],
             'at' => MyWorkPage::time($suspicion['marked_at']),
+            // Merging closes this case into the other: offered only when this
+            // case is the suspected duplicate and the other is still open (issue #1181).
+            'merge_into' => $suspicion['this_case_is'] === 'duplicate' && ! in_array($suspicion['state'], ['resolved', 'closed'], true),
         ], $suspicions);
     }
 
@@ -3319,7 +3377,9 @@ final class CasePage extends Page
                 ->label(__('Merge into another case'))
                 ->icon('heroicon-o-arrows-pointing-in')
                 ->modalDescription(__('This case closes as merged, and its citizen follows the other case from now on. The other case must be open. A case that others were merged into cannot itself be merged.'))
-                ->visible(fn (): bool => isset($this->transitions()['merge_case']))
+                ->visible(fn (): bool => $this->canMergeCase())
+                // A suspected duplicate's own Merge button names it (Related tab, issue #1181).
+                ->fillForm(fn (array $arguments): array => ['primary' => is_string($arguments['reference'] ?? null) ? $arguments['reference'] : null])
                 ->schema([
                     TextInput::make('primary')->label(__('Reference of the case to merge into'))->required()->maxLength(20)->placeholder('GMS-2026-000001'),
                     StepUpCode::field(),
@@ -3341,7 +3401,9 @@ final class CasePage extends Page
                 ->label(__('Link a related case'))
                 ->icon('heroicon-o-link')
                 ->modalDescription(__('A link changes neither case. It shows on both, to staff who see the other case.'))
-                ->visible(fn (): bool => $this->supervises())
+                ->visible(fn (): bool => $this->canLinkCase())
+                // A suspected duplicate's own Link button names it (Related tab, issue #1181).
+                ->fillForm(fn (array $arguments): array => ['other' => is_string($arguments['reference'] ?? null) ? $arguments['reference'] : null])
                 ->schema([
                     TextInput::make('other')->label(__('Reference of the related case'))->required()->maxLength(20)->placeholder('GMS-2026-000001'),
                     Textarea::make('reason')->label(__('Why they are related'))->required()->maxLength(1000)->rows(3),
@@ -3733,6 +3795,8 @@ final class CasePage extends Page
                 ->label(__('Open evidence'))
                 ->icon('heroicon-o-paper-clip')
                 ->visible(fn (): bool => $this->openableEvidence() !== [])
+                // An item's own Open button names it (Evidence tab, issue #1181).
+                ->fillForm(fn (array $arguments): array => ['item' => is_string($arguments['item'] ?? null) ? $arguments['item'] : null, 'copy' => 'safe'])
                 ->modalDescription(__('Only the assigned officer, a supervisor or the appellate officer opens evidence. Each opening is recorded in the item\'s custody and the audit log.'))
                 ->schema([
                     Select::make('item')->label(__('Item'))->options(fn (): array => $this->openableEvidence())->required(),

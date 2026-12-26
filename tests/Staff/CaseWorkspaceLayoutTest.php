@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Evidence\ListEvidenceCustody;
 use App\Actions\Sla\WorkingDaysLeft;
 use App\Filament\Pages\CasePage;
 use App\Filament\Pages\MyWorkPage;
@@ -65,6 +66,24 @@ function cwlHtml(StaffUser $user, string $case): string
     StaffSession::start(session()->driver());
 
     return (string) test()->actingAs($user)->get(CasePage::urlFor($case))->assertOk()->getContent();
+}
+
+/**
+ * Runs $work as the test superuser, then goes back to gms_staff.
+ *
+ * @template T
+ *
+ * @param  Closure(): T  $work
+ * @return T
+ */
+function cwlAsOwner(Closure $work): mixed
+{
+    DB::statement('RESET ROLE');
+    try {
+        return $work();
+    } finally {
+        DB::statement('SET ROLE gms_staff');
+    }
 }
 
 beforeEach(function () {
@@ -333,4 +352,133 @@ it('marks the public thread and the internal notes, each with its button where t
     $page->assertActionHidden('post_message')
         ->assertDontSeeHtml('wire:click="mountAction(\'post_message\')"')
         ->assertSee('PUBLIC: the citizen reads every message here.');
+});
+
+/*
+| Part 3: the Evidence tab's Open button and chain of custody, the Related
+| tab's Merge and Link buttons with the number filled in, the audit
+| trail's short hash (screens C05d, C05e, C05g).
+*/
+
+/** An evidence row on the case, uploaded $minutes ago by $staff (null: the citizen); no file is stored. */
+function cwlEvidence(string $case, string $content, ?StaffUser $staff, int $minutes, bool $clean): string
+{
+    DB::statement('RESET ROLE');
+    $at = now()->subMinutes($minutes);
+    $id = (string) DB::scalar(
+        "INSERT INTO evidence.evidence_items (case_id, kind, object_key, filename_enc, mime_type, size_bytes, sha256, key_id, wrapped_dek, created_at)
+         VALUES (?, 'file', ?, 'p2v1.synthetic-cwl-filename', 'image/png', 900, decode(?, 'hex'), 'evidence-kek', 'synthetic-wrapped-key', ?) RETURNING id",
+        [$case, hash('sha256', 'key '.$content), hash('sha256', $content), $at],
+    );
+    DB::insert(
+        "INSERT INTO evidence.custody_events (evidence_id, event, actor_kind, actor_staff_id, occurred_at) VALUES (?, 'uploaded', ?, ?, ?)",
+        [$id, $staff === null ? 'citizen' : 'staff', $staff?->id, $at],
+    );
+    DB::update(
+        'UPDATE evidence.evidence_items SET scan_status = ? WHERE id = ?',
+        [$clean ? 'clean' : 'quarantined', $id],
+    );
+    DB::insert(
+        "INSERT INTO evidence.custody_events (evidence_id, event, actor_kind, occurred_at) VALUES (?, 'scanned', 'system', ?)",
+        [$id, $at->addMinute()],
+    );
+    DB::statement('SET ROLE gms_staff');
+
+    return $id;
+}
+
+it('gives each item that can be opened its own Open button, and shows every item\'s chain of custody', function () {
+    $photo = cwlEvidence($this->case, 'cwl photo', null, 30, true);
+    $bad = cwlEvidence($this->case, 'cwl bad', $this->officer, 20, false);
+    DB::statement('RESET ROLE');
+    DB::insert(
+        "INSERT INTO evidence.custody_events (evidence_id, event, actor_kind, actor_staff_id, reason, occurred_at) VALUES (?, 'viewed', 'staff', ?, 'investigation', ?)",
+        [$photo, $this->officer->id, now()->subMinutes(10)],
+    );
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->officer);
+
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+    $custody = $page->instance()->custody();
+
+    expect(array_keys($custody))->toEqualCanonicalizing([$photo, $bad])
+        ->and(array_column($custody[$photo], 'what'))->toBe(['Added', 'Scanned for malware', 'Safe copy opened (investigation)'])
+        ->and(array_column($custody[$photo], 'who'))->toBe(['the citizen', 'the system', 'Staff officer.cwl@gms.invalid'])
+        ->and(array_column($custody[$bad], 'who'))->toBe(['Staff officer.cwl@gms.invalid', 'the system'])
+        ->and($custody[$photo][0]['at'])->toBeString()->not->toBe('');
+
+    $page->assertSeeInOrder(['Evidence', 'Open this item', 'Chain of custody: 3 events', 'Added', 'Scanned for malware', 'Safe copy opened (investigation)', 'Chain of custody: 2 events', 'Internal notes']);
+
+    $html = cwlHtml($this->officer, $this->case);
+    expect(substr_count($html, 'Open this item'))->toBe(1)
+        ->and($html)->toContain("mountAction('open_evidence', { item: '".$photo."' })")
+        ->not->toContain("mountAction('open_evidence', { item: '".$bad."' })")
+        ->toContain('<details class="console-case-custody">')
+        ->not->toContain('synthetic-cwl-filename');
+
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->mountAction('open_evidence', ['item' => $photo])
+        ->assertActionDataSet(['item' => $photo, 'copy' => 'safe']);
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->mountAction('open_evidence')
+        ->assertActionDataSet(['item' => null, 'copy' => 'safe']);
+});
+
+it('shows no custody of an item on a case the person cannot open', function () {
+    $elsewhere = (string) cwlAsOwner(fn () => DB::scalar("INSERT INTO directory.offices (code, name) VALUES ('OFF-CWL-B', 'Synthetic Office Cwl B') RETURNING id"));
+    $far = cwlAsOwner(fn () => cwlStaff('far.cwl@gms.invalid', 'case_officer', $elsewhere));
+    cwlEvidence($this->case, 'cwl hidden', null, 5, true);
+
+    expect(app(ListEvidenceCustody::class)->handle($far, $this->case))->toBe([]);
+});
+
+it('puts Merge and Link buttons on a suspected duplicate, with its number filled in, for those who may use them', function () {
+    $supervisor = cwlAsOwner(fn () => cwlStaff('supervisor.cwl@gms.invalid', 'supervisor', $this->office));
+    $original = cwlAsOwner(fn () => cwlCase('GMS-2019-117902', 'investigation', $this->office, $this->officer));
+    cwlAsOwner(fn () => DB::insert(
+        "INSERT INTO cases.duplicate_suspicions (case_id, original_case_id, reason, marked_by, marked_role) VALUES (?, ?, 'Synthetic: the same filer text.', ?, 'case_officer')",
+        [$this->case, $original, $this->officer->id],
+    ));
+
+    // The supervisor may merge this case into the other, and link them.
+    $this->actingAs($supervisor);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+    expect($page->instance()->canMergeCase())->toBeTrue()
+        ->and($page->instance()->canLinkCase())->toBeTrue()
+        ->and($page->instance()->duplicates()[0]['merge_into'])->toBeTrue();
+    $page->assertSeeInOrder(['Suspected duplicates', 'GMS-2019-117902', 'Merge into it', 'Link']);
+    $page->mountAction('merge_case', ['reference' => 'GMS-2019-117902'])->assertActionDataSet(['primary' => 'GMS-2019-117902']);
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->mountAction('link_case', ['reference' => 'GMS-2019-117902'])
+        ->assertActionDataSet(['other' => 'GMS-2019-117902']);
+    $html = cwlHtml($supervisor, $this->case);
+    expect($html)->toContain("mountAction('merge_case', { reference: 'GMS-2019-117902' })")
+        ->toContain("mountAction('link_case', { reference: 'GMS-2019-117902' })");
+
+    // On the other case, this one may duplicate it: link, but merge from this case only.
+    $other = cwlHtml($supervisor, $original);
+    expect($other)->toContain("mountAction('link_case', { reference: 'GMS-2019-117901' })")
+        ->not->toContain("mountAction('merge_case', { reference:");
+
+    // The case officer may do neither, and gets no buttons.
+    $html = cwlHtml($this->officer, $this->case);
+    expect($html)->toContain('GMS-2019-117902')
+        ->not->toContain('Merge into it')
+        ->not->toContain('Merge or link')
+        ->not->toContain("mountAction('link_case', { reference:");
+});
+
+it('shows each audit event\'s chain hash, short: its first and last four hex digits', function () {
+    $this->actingAs($this->officer);
+    $page = Livewire::test(CasePage::class, ['case' => $this->case]);
+    $events = $page->instance()->auditTrail()['events'];
+
+    $hashes = cwlAsOwner(fn () => DB::select("SELECT encode(hash, 'hex') AS hash FROM audit.events WHERE case_id = ? ORDER BY id DESC", [$this->case]));
+    expect($events)->not->toBe([])
+        ->and(count($events))->toBe(count($hashes));
+    foreach ($events as $i => $event) {
+        expect($event['hash'])->toMatch('/^[0-9a-f]{4}…[0-9a-f]{4}$/')
+            ->toBe(substr($hashes[$i]->hash, 0, 4).'…'.substr($hashes[$i]->hash, -4));
+    }
+    $page->assertSeeInOrder(['Audit trail', 'Hash', $events[0]['hash']]);
 });
