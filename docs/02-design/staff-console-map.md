@@ -639,3 +639,13 @@ The first screen of package 6. While a case is registered or in triage, and the 
 - The panel has the gold outline of the "now" step in the state strip, so it reads as the thing to do first.
 - Not in this panel: the prototype's AI category suggestion and "rule R-12 matched" (no model runs; see the plan's "will not fake" table), and the citizen's words, which stay in "What the citizen wrote" below.
 - Tested in `tests/Staff/CaseTriagePanelTest.php`.
+
+## 19. One transfer and escalate dialog (screen C07; issue #1186, 2026-12-26)
+
+The prototype's C07 is one dialog for both ways a case moves: to another office, or up the ladder. The case page keeps its two actions, `transfer_case` and `escalate`, and gives both dialogs the same frame:
+
+- **A switch at the top**, "Transfer to another office" / "Escalate", when the person may do both. It swaps one dialog for the other (Filament's `replaceMountedAction`), so each keeps its own form, checks and database rules. A person who may only escalate sees no switch.
+- **What happens next**, under the form. A transfer: the deadline keeps running and the receiving office sees the time already used; the citizen gets a content-free update notice and still reads "Being looked into" (sla-escalation.md §4). An escalation: the deadline keeps running and the case stays with its office; the people at the new level are alerted, an excluded person is skipped, and the citizen is not told (`sla.escalate_manually`).
+- **The escalation ladder**: Officer → Supervisor → Office head → President's Office (L0 to L3, §5), with the case's level marked "now".
+- Who may transfer or escalate, the transfer cap and the reasons are unchanged. The prototype's free-text "Reason (internal)" stays the built reason codes for a transfer (§4 rule 1) and the written reason for an escalation.
+- Tested in `tests/Staff/CaseMoveDialogTest.php`.

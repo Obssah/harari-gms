@@ -145,6 +145,7 @@ use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Enums\Width;
+use Illuminate\Contracts\View\View;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use LogicException;
@@ -1101,6 +1102,75 @@ final class CasePage extends Page
     private static function chosenReason(mixed $reason, array $reasons): ?string
     {
         return is_string($reason) && isset($reasons[$reason]) ? $reason : null;
+    }
+
+    /**
+     * The transfer and escalate dialog as one (screen C07; issue #1186). A
+     * switch between the two when the person may do both; the escalation
+     * ladder (sla-escalation.md §5) with the case's level marked; and what
+     * happens next. A transfer keeps the deadline running, and the citizen
+     * gets a content-free update notice while the stage stays "Being looked
+     * into" (§4). An escalation keeps the case with its office and alerts
+     * the people at the new level only (sla.escalate_manually).
+     *
+     * @return array{choices: list<array{name: string, label: string, current: bool}>, ladder: list<array{level: string, label: string, now: bool}>, note: string}
+     */
+    public function move(string $current): array
+    {
+        $choices = [];
+        foreach (self::moveChoices() as $name => $label) {
+            if ($name === $current || $this->getAction($name, isMounting: false)?->isVisible() === true) {
+                $choices[] = ['name' => $name, 'label' => $label, 'current' => $name === $current];
+            }
+        }
+
+        $ladder = [];
+        foreach (self::ladderLevels() as $level => $label) {
+            $ladder[] = ['level' => $level, 'label' => $label, 'now' => $level === $this->overview()['level']];
+        }
+
+        return [
+            'choices' => $choices,
+            'ladder' => $ladder,
+            'note' => $current === 'escalate'
+                ? __('The deadline keeps running, and the case stays with its office. The people at the new level are alerted, and an excluded person is skipped. The citizen is not told.')
+                : __('The deadline keeps running: the receiving office sees the time already used. The citizen gets a short notice that there is an update, with no details, and still reads "Being looked into".'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function moveChoices(): array
+    {
+        return [
+            'transfer_case' => __('Transfer to another office'),
+            'escalate' => __('Escalate'),
+        ];
+    }
+
+    /**
+     * The levels of the ladder, as the prototype names them.
+     *
+     * @return array<string, string>
+     */
+    private static function ladderLevels(): array
+    {
+        return [
+            'L0' => __('Officer'),
+            'L1' => __('Supervisor'),
+            'L2' => __('Office head'),
+            'L3' => __('President\'s Office'),
+        ];
+    }
+
+    /**
+     * One part of the transfer and escalate dialog: the switch above the
+     * form, or what happens next and the ladder below it.
+     */
+    private function moveView(string $current, string $part): View
+    {
+        return view('filament.pages.partials.case-move', ['part' => $part, 'move' => $this->move($current)]);
     }
 
     private static function stateColor(string $state): string
@@ -3822,6 +3892,9 @@ final class CasePage extends Page
                 ->icon('heroicon-o-arrows-right-left')
                 ->modalDescription(fn (): string => __('The case waits in the other office for an officer to accept it. It has been transferred :count times; past the transfer cap, only the Grievance Office supervisor may transfer it. A transfer for a conflict of interest is always allowed and is not counted.', ['count' => $this->overview()['transfers']]))
                 ->visible(fn (): bool => isset($this->transitions()['transfer_case']))
+                // One dialog with Escalate, as the prototype's C07 (issue #1186).
+                ->modalContent(fn (): View => $this->moveView('transfer_case', 'switch'))
+                ->modalContentFooter(fn (): View => $this->moveView('transfer_case', 'ladder'))
                 ->schema([
                     Select::make('office')->label(__('Office'))->options(fn (): array => $this->offices())->required(),
                     Select::make('reason')->label(__('Why'))->options(self::transferReasons())->required(),
@@ -4149,6 +4222,8 @@ final class CasePage extends Page
                     $this->user(), $this->case, self::reason($data), StaffAddress::current(),
                 ) !== '')),
             $this->reasoned('escalate', __('Escalate'), 'heroicon-o-arrow-trending-up', __('The case goes one level above both its own level and yours, and the people at that level are alerted.'))
+                ->modalContent(fn (): View => $this->moveView('escalate', 'switch'))
+                ->modalContentFooter(fn (): View => $this->moveView('escalate', 'ladder'))
                 ->action(fn (array $data, Action $action) => $this->change($action, fn (): int => app(EscalateManually::class)->handle(
                     $this->user(), $this->case, self::reason($data), StaffAddress::current(),
                 ))),

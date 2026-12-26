@@ -273,6 +273,19 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-case-triage-field dd { margin: 0; font-size: .9375rem; font-weight: 600; color: #12302E; }
 .console-case-triage-change { align-self: flex-start; margin-top: .25rem; }
 .console-case-triage-decisions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed #C9D6D4; }
+/* The transfer and escalate dialog (screen C07; issue #1186): the switch, what happens next, and the ladder with the case's level. */
+.console-case-move-switch { display: inline-flex; gap: .25rem; padding: .25rem; border-radius: .75rem; background: var(--jg-teal-100); }
+.console-case-move-choice { padding: .375rem .875rem; border-radius: .5rem; font-size: .875rem; font-weight: 600; color: var(--jg-teal-900); cursor: pointer; }
+.console-case-move-choice[aria-pressed="true"] { background: var(--jg-surface); box-shadow: 0 1px 3px rgb(18 48 46 / .2); cursor: default; }
+.console-case-move-note { padding: .625rem .875rem; border-left: 3px solid #2F7FB8; border-radius: .5rem; background: #EAF3FA; font-size: .8125rem; color: #12302E; }
+.console-case-move-title { margin-top: .875rem; font-size: .8125rem; font-weight: 700; color: #12302E; }
+.console-case-ladder { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin: .5rem 0 0; padding: 0; list-style: none; }
+.console-case-ladder-step { display: inline-flex; align-items: center; gap: .25rem; }
+.console-case-ladder-step + .console-case-ladder-step::before { content: "\2192"; content: "\2192" / ""; color: var(--gray-400); }
+.console-case-ladder-name { display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem; border: 1.5px solid var(--jg-teal-700); border-radius: 10px; background: var(--jg-teal-100); font-size: .8125rem; font-weight: 600; color: var(--jg-teal-900); }
+.console-case-ladder-level { font-size: .6875rem; font-weight: 700; opacity: .75; }
+.console-case-ladder-now .console-case-ladder-name { border-color: var(--jg-gold-500); background: var(--jg-gold-500); color: #2B1D00; }
+.console-case-ladder-mark { padding: 0 .375rem; border-radius: 999px; background: rgb(255 255 255 / .55); font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .console-case-ai.fi-section:not(.fi-section-not-contained) { background: linear-gradient(180deg, #F1ECFB, var(--jg-surface) 60%); box-shadow: 0 0 0 1px #B9A6E6, 0 10px 28px -18px rgb(76 49 140 / .35); }
 .console-case-ai.fi-section:not(.fi-section-not-contained) > .fi-section-header { background-color: transparent; }
 .console-case-ai .fi-section-header-heading { color: #4C318C; }
@@ -301,6 +314,13 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-triage-field dt { color: #A9BBB9; }
 .dark .console-case-triage-field dd { color: #EAF1EF; }
 .dark .console-case-triage-decisions { border-top-color: rgb(255 255 255 / .12); }
+.dark .console-case-move-switch { background: rgb(77 184 181 / .14); }
+.dark .console-case-move-choice { color: #B5E2DE; }
+.dark .console-case-move-choice[aria-pressed="true"] { background: rgb(255 255 255 / .1); }
+.dark .console-case-move-note { border-left-color: #6FB3E4; background: rgb(111 179 228 / .1); color: #EAF1EF; }
+.dark .console-case-move-title { color: #EAF1EF; }
+.dark .console-case-ladder-name { border-color: #4DB8B5; background: rgb(77 184 181 / .14); color: #B5E2DE; }
+.dark .console-case-ladder-now .console-case-ladder-name { border-color: var(--jg-gold-500); background: var(--jg-gold-500); color: #2B1D00; }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }
