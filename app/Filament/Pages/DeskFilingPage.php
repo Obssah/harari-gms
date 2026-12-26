@@ -69,6 +69,12 @@ use UnitEnum;
  * walk-in points. The receipt is then also sealed to that display's key
  * in the same request (DeskDisplays::seal) and forgotten. The page keeps
  * only the display's name, to show whether the receipt was shown.
+ *
+ * The prototype's page (screen C14; issue #1199; Q312): how the citizen
+ * came, as three choices (at the desk and a paper form open the filing
+ * dialog with that channel chosen; a phone call leads to Call-backs), and
+ * the Safeguards card. The form stays in its dialog, so its state stays in
+ * Filament's mounted action and never in a property of this page (TM-5.2).
  */
 final class DeskFilingPage extends Page
 {
@@ -129,6 +135,62 @@ final class DeskFilingPage extends Page
     public static function locales(): array
     {
         return ['har' => __('Harari'), 'om' => __('Afaan Oromoo'), 'am' => __('Amharic'), 'en' => __('English')];
+    }
+
+    /** @return array<string, string> channel => what it means at the desk, as the filing dialog offers them */
+    public static function channels(): array
+    {
+        return [
+            'assisted' => __('The citizen is at the desk'),
+            'paper' => __('A paper form handed in'),
+        ];
+    }
+
+    /**
+     * How the citizen came, as the prototype's three choices: the two the
+     * dialog files, each opening it with its channel chosen, then a phone
+     * call, which starts in Call-backs (linked only for those it opens for).
+     *
+     * @return list<array{name: string, label: string, about: string, channel: ?string, url: ?string}>
+     */
+    public function ways(): array
+    {
+        $ways = [];
+        if ($this->getAction('file', isMounting: false)?->isVisible() === true) {
+            $ways[] = ['name' => 'walk_in', 'label' => __('Walk-in'), 'about' => self::channels()['assisted'], 'channel' => 'assisted', 'url' => null];
+            $ways[] = ['name' => 'paper', 'label' => __('Paper form'), 'about' => self::channels()['paper'], 'channel' => 'paper', 'url' => null];
+        }
+        $ways[] = [
+            'name' => 'phone',
+            'label' => __('Phone call'),
+            'about' => __('Citizens who asked to be called back wait in Call-backs, with the language to call in. Call them from there, then file for them here.'),
+            'channel' => null,
+            'url' => CallBacksPage::canAccess() ? CallBacksPage::getUrl() : null,
+        ];
+
+        return $ways;
+    }
+
+    /**
+     * The prototype's Safeguards card, as the page works.
+     *
+     * @return list<string>
+     */
+    public static function safeguards(): array
+    {
+        return [
+            __('Each filing records the desk, you by name and role, and that you told the citizen the service is free. The audit log names you.'),
+            __('The citizen types their own PIN, twice, with the screen or keypad turned to them. It is never shown.'),
+            __('The receipt goes only by text to the citizen\'s phone, or to the citizen display you choose. It never appears on your screen, it cannot be printed, and there is no reprint.'),
+            __('Filing does not give you the case: it goes to triage, and the case page is for the staff who handle cases.'),
+            __('A scan of the paper form goes on the case with "Add the scan", within 30 minutes of filing. It waits for the malware scan, and you cannot open it afterwards.'),
+        ];
+    }
+
+    /** True when the last filing may still take a scan from this page. */
+    public function canAddScan(): bool
+    {
+        return $this->getAction('add_scan', isMounting: false)?->isVisible() === true;
     }
 
     /** @return array<string, string> description language => name */
@@ -199,6 +261,8 @@ final class DeskFilingPage extends Page
                 ->icon('heroicon-o-pencil-square')
                 ->modalDescription(__('Turn the screen or keypad to the citizen for the PIN. The receipt goes only by text to the citizen\'s phone, or to the citizen display you choose; you never see it.'))
                 ->modalSubmitActionLabel(__('File'))
+                // The page's "how the citizen came" choices open it with their channel chosen (screen C14; issue #1199).
+                ->fillForm(fn (array $arguments): array => ['channel' => self::chosenChannel($arguments['channel'] ?? null), 'identity' => 'anonymous'])
                 ->schema([
                     Select::make('office_id')->label(__('Desk'))->options(fn (): array => app(DeskOffices::class)->for($this->user()))->required()
                         ->live()->afterStateUpdated(fn (Set $set) => $set('display_id', null)),
@@ -206,10 +270,7 @@ final class DeskFilingPage extends Page
                         ->options(fn (Get $get): array => $this->displays($get('office_id')))
                         ->visible(fn (Get $get): bool => $this->displays($get('office_id')) !== [])
                         ->helperText(__('Choose the display that faces this citizen. Only they see the receipt there, for 3 minutes.')),
-                    Radio::make('channel')->label(__('How it came'))->required()->default('assisted')->options([
-                        'assisted' => __('The citizen is at the desk'),
-                        'paper' => __('A paper form handed in'),
-                    ]),
+                    Radio::make('channel')->label(__('How it came'))->required()->default('assisted')->options(self::channels()),
                     Checkbox::make('free_notice')->label(__('I told the citizen that filing a grievance is free of charge.'))->accepted(),
                     Select::make('locale')->label(__('Language for the case'))->options(self::locales())->required(),
                     Textarea::make('description')->label(__('What happened'))->required()->maxLength(Submission::DESCRIPTION_MAX)->rows(6),
@@ -383,6 +444,12 @@ final class DeskFilingPage extends Page
 
         Notification::make()->success()->title(__('Added'))
             ->body(__('The file is on case :reference. It waits for the malware scan.', ['reference' => (string) $this->filedReference]))->send();
+    }
+
+    /** The channel a page button asks for, if the dialog offers it; else the walk-in default. */
+    private static function chosenChannel(mixed $channel): string
+    {
+        return is_string($channel) && array_key_exists($channel, self::channels()) ? $channel : 'assisted';
     }
 
     /** @return array<string, string> display id => name, the active citizen displays of the desk's walk-in points */

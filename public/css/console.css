@@ -315,6 +315,18 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-step-up dt { font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5A6E6B; }
 .console-step-up dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .console-step-up-case { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+/* Assisted filing (screen C14; issue #1199): how the citizen came, beside the Safeguards card. */
+.console-desk { display: grid; gap: 1.5rem; }
+.console-desk-ways { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.console-desk-way { display: flex; flex-direction: column; align-items: flex-start; gap: .375rem; padding: .875rem; border: 1px solid #D9E3E1; border-radius: .75rem; background: rgb(255 255 255 / .6); font-size: .875rem; color: #12302E; }
+.console-desk-way-label { font-weight: 700; }
+.console-desk-way-about { flex: 1; color: #4D5E63; }
+.console-desk-safeguards.fi-section:not(.fi-section-not-contained) { background: #F4F8F7; box-shadow: 0 0 0 1px #D9E3E1; }
+.console-desk-safeguard-list { display: grid; gap: .5rem; margin: 0; padding-inline-start: 1.125rem; list-style: disc; font-size: .875rem; color: #12302E; }
+.console-desk-last-actions { margin-top: .75rem; }
+@media (min-width: 64rem) {
+  .console-desk { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
+}
 @media (min-width: 64rem) {
   .console-case-approval-body { grid-template-columns: minmax(0, 1fr) 16rem; align-items: start; }
 }
@@ -366,6 +378,10 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-case-review-decisions { border-top-color: rgb(255 255 255 / .12); }
 .dark .console-step-up { border-color: rgb(255 255 255 / .12); background: rgb(255 255 255 / .04); color: #EAF1EF; }
 .dark .console-step-up dt { color: #A9BBB9; }
+.dark .console-desk-way { border-color: rgb(255 255 255 / .12); background: rgb(255 255 255 / .03); color: #EAF1EF; }
+.dark .console-desk-way-about { color: #A9BBB9; }
+.dark .console-desk-safeguards.fi-section:not(.fi-section-not-contained) { background: rgb(255 255 255 / .04); box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
+.dark .console-desk-safeguard-list { color: #EAF1EF; }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }

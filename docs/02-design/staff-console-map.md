@@ -698,3 +698,14 @@ The prototype's C01b dialog says what the code is for: "Action: Export evidence 
 - Nothing else changes: the code is checked, granted for that one action on that one case and spent as before (ADR-0023), and the summary holds nothing the person typed. The prototype's "Use passkey" stays out: passkey sign-in is not built (the plan's "will not fake" table).
 - Styles in `public/css/console.css`, light and dark.
 - Tested in `tests/Staff/CaseResolutionPageTest.php`.
+
+## 25. Assisted filing as the prototype's page (screen C14; issue #1199, 2026-12-26)
+
+The prototype's C14 is a page with two cards: the filing, with the channel as a choice of Walk-in, Phone call and Paper form, and a "Safeguards" card. "File at the desk" (`/desk`, menu "Assisted filing") was a paragraph and a header button. It now has both cards, below "Your last filing":
+
+- **Assisted filing: how the citizen came.** Walk-in ("The citizen is at the desk") and Paper form ("A paper form handed in") each have a "File for a citizen" button that opens the filing dialog with that channel chosen; a channel the dialog does not offer is never taken from a button (`DeskFilingPage::ways`). Phone call leads to Call-backs, where phone filing stays: the clerk calls from there, then files here (linked only when Call-backs opens for the person). The card lists what the form asks.
+- **Safeguards**, as the page works: what each filing records (the desk, the clerk by name and role, the free-of-charge notice; the audit log names the clerk); the citizen types their own PIN, never shown; the receipt goes only by text or to the chosen citizen display, never on the clerk's screen, never printed, no reprint; filing does not give the clerk the case; and the scan, within 30 minutes, which the clerk cannot open afterwards. The prototype's "officer #31" is the clerk's name in the audit log.
+- **"Add the scan"** is also a button in "Your last filing", beside the header's.
+- **The form stays in its dialog (Q312).** On the page it would keep the whole form, the questionnaire answers, the phone and the PIN, in a public property of the page, which the Livewire state rule forbids (threat model §6.3, TM-5.2; `LivewireStateTest`). The dialog's state is Filament's own mounted action, as before. The header's "File for a citizen" stays.
+- Who may file, the checks, the receipt by text or display, and the scan are unchanged.
+- Tested in `tests/Staff/DeskFilingPageTest.php`.

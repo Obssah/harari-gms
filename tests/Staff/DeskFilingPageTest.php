@@ -4,6 +4,7 @@ use App\Actions\Intake\DeskCategories;
 use App\Actions\Intake\DeskOffices;
 use App\Actions\Messaging\SendReceiptCopies;
 use App\Adapters\NoticeGateway\FakeNoticeGateway;
+use App\Filament\Pages\CallBacksPage;
 use App\Filament\Pages\DeskFilingPage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
@@ -424,4 +425,45 @@ it('files on a category without questions, and nothing on one no longer offered'
 
     DB::statement('RESET ROLE');
     expect(DB::scalar('SELECT count(*) FROM cases.cases'))->toBe(2);
+});
+
+it('shows how the citizen came beside the Safeguards card, as the prototype (screen C14)', function () {
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->clerk);
+
+    $page = Livewire::test(DeskFilingPage::class);
+    expect(array_column($page->instance()->ways(), 'name'))->toBe(['walk_in', 'paper', 'phone'])
+        ->and(array_column($page->instance()->ways(), 'channel'))->toBe(['assisted', 'paper', null])
+        ->and($page->instance()->ways()[2]['url'])->toBe(CallBacksPage::getUrl());
+
+    $page->assertSeeInOrder([
+        'Assisted filing', 'Walk-in', 'The citizen is at the desk', 'Paper form', 'A paper form handed in',
+        'Phone call', 'Citizens who asked to be called back wait in Call-backs', 'Open Call-backs',
+        'Safeguards', 'Each filing records the desk, you by name and role', 'The citizen types their own PIN',
+        'It never appears on your screen, it cannot be printed, and there is no reprint.',
+        'Filing does not give you the case', 'within 30 minutes of filing',
+    ]);
+    expect(html_entity_decode($page->html(), ENT_QUOTES))->toContain("mountAction('file', JSON.parse('{\\u0022channel\\u0022:\\u0022assisted\\u0022}'))")
+        ->toContain("mountAction('file', JSON.parse('{\\u0022channel\\u0022:\\u0022paper\\u0022}'))")
+        ->toContain('href="'.CallBacksPage::getUrl().'"')
+        ->not->toContain("mountAction('add_scan')");
+});
+
+it('opens the filing dialog with the channel the citizen came by, and only one the dialog offers', function () {
+    DB::statement('SET ROLE gms_staff');
+    $this->actingAs($this->clerk);
+
+    Livewire::test(DeskFilingPage::class)->mountAction('file', ['channel' => 'paper'])
+        ->assertActionDataSet(['channel' => 'paper', 'identity' => 'anonymous'])->assertFormFieldHidden('name');
+    Livewire::test(DeskFilingPage::class)->mountAction('file', ['channel' => 'phone'])
+        ->assertActionDataSet(['channel' => 'assisted', 'identity' => 'anonymous']);
+    Livewire::test(DeskFilingPage::class)->mountAction('file')
+        ->assertActionDataSet(['channel' => 'assisted', 'identity' => 'anonymous']);
+
+    $page = Livewire::test(DeskFilingPage::class)->mountAction('file', ['channel' => 'paper'])
+        ->fillForm(dfpForm(['channel' => 'paper']))->callMountedAction()->assertHasNoActionErrors();
+    expect(html_entity_decode($page->html(), ENT_QUOTES))->toContain("mountAction('add_scan')");
+
+    DB::statement('RESET ROLE');
+    expect(DB::scalar('SELECT channel FROM cases.cases'))->toBe('paper');
 });
