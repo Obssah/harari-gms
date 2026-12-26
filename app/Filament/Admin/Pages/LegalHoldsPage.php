@@ -62,7 +62,8 @@ final class LegalHoldsPage extends Page implements HasTable
     // Its place in the menu: the order of AdminHome::groups() (issue #1172).
     protected static ?int $navigationSort = 4;
 
-    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-lock-closed';
+    // Not the lock: the menu keeps that for entries the person cannot open (issue #1172).
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-shield-check';
 
     public static function getNavigationLabel(): string
     {

@@ -130,7 +130,7 @@ final class StaffPanelProvider extends PanelProvider
             // The whole menu, always: a page the person cannot open keeps its
             // place with a lock that leads to the home page's list of who opens
             // what, never to the page (issue #1172).
-            ->navigationItems(ConsoleMenu::locked(self::PAGES, fn (): string => StaffHome::getUrl()))
+            ->navigationItems(ConsoleMenu::locked(self::PAGES, fn (): string => StaffHome::getUrl(panel: 'staff')))
             ->navigationItems([
                 NavigationItem::make('audit-log')
                     ->label(fn (): string => __('Audit log'))
@@ -146,8 +146,8 @@ final class StaffPanelProvider extends PanelProvider
                     ->sort(11)
                     ->url(fn (): string => SubjectRequestsPage::getUrl(panel: 'admin'))
                     ->visible(fn (): bool => SubjectRequestsPage::canAccess()),
-                ConsoleMenu::entry('locked-audit-log', fn (): string => __('Audit log'), 'Assurance', 10, fn (): bool => AuditLogPage::canAccess(), fn (): string => StaffHome::getUrl()),
-                ConsoleMenu::entry('locked-data-protection', fn (): string => __('Data protection'), 'Assurance', 11, fn (): bool => SubjectRequestsPage::canAccess(), fn (): string => StaffHome::getUrl()),
+                ConsoleMenu::entry('locked-audit-log', fn (): string => __('Audit log'), 'Assurance', 10, fn (): bool => AuditLogPage::canAccess(), fn (): string => StaffHome::getUrl(panel: 'staff')),
+                ConsoleMenu::entry('locked-data-protection', fn (): string => __('Data protection'), 'Assurance', 11, fn (): bool => SubjectRequestsPage::canAccess(), fn (): string => StaffHome::getUrl(panel: 'staff')),
                 NavigationItem::make('admin-console')
                     ->label(fn (): string => __('Admin console'))
                     ->icon('heroicon-o-cog-6-tooth')
