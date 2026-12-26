@@ -235,3 +235,60 @@ it('exports the events of the days chosen with the filters set, after a step-up'
     expect($exported->actor)->toBe($this->auditor->id)
         ->and(json_decode($exported->data, true, 512, JSON_THROW_ON_ERROR))->toMatchArray(['action' => 'synthetic.alp', 'rows' => 1]);
 });
+
+it('shows the last check of the chain as a badge above the table (screen C20, issue #1220)', function () {
+    alpEvent('system', null, null, 'synthetic.alp.chain');
+    alpEvent('system', null, null, 'synthetic.alp.chain');
+    $head = (int) alpAsOwner(fn () => DB::scalar('SELECT max(id) FROM audit.events'));
+    $this->actingAs($this->auditor);
+
+    expect(Livewire::test(AuditLogPage::class)->instance()->chain())
+        ->toBe(['state' => 'unchecked', 'entries' => $head, 'checked_at' => null, 'newer' => $head]);
+    Livewire::test(AuditLogPage::class)
+        ->assertSee('Chain not checked yet · '.number_format($head).' entries')
+        ->assertSee(number_format($head).' newer events are not checked yet.')
+        ->assertSee('Audit integrity');
+
+    $at = alpAsOwner(fn () => DB::scalar(
+        "INSERT INTO audit.chain_checks (checked_by, up_to_event_id, events_checked, anchors) VALUES (NULL, ?, ?, 0)
+         RETURNING to_char(checked_at AT TIME ZONE 'Africa/Addis_Ababa', 'YYYY-MM-DD HH24:MI')",
+        [$head - 1, $head - 1],
+    ));
+    $this->actingAs($this->dpo);
+    expect(Livewire::test(AuditLogPage::class)->instance()->chain())
+        ->toBe(['state' => 'sound', 'entries' => $head - 1, 'checked_at' => $at, 'newer' => 1]);
+    Livewire::test(AuditLogPage::class)
+        ->assertSee('Chain verified · '.number_format($head - 1).' entries')
+        ->assertSee('Checked '.$at.'.')
+        ->assertSee('1 newer event is not checked yet.')
+        ->assertDontSee('Chain problem found');
+
+    alpAsOwner(fn () => DB::insert(
+        "INSERT INTO audit.chain_checks (checked_by, up_to_event_id, events_checked, first_bad_id, problem, anchors) VALUES (NULL, ?, ?, 1, 'altered', 0)",
+        [$head, $head],
+    ));
+    expect(Livewire::test(AuditLogPage::class)->instance()->chain())->toMatchArray(['state' => 'problem', 'entries' => $head, 'newer' => 0]);
+    Livewire::test(AuditLogPage::class)
+        ->assertSee('Chain problem found')
+        ->assertDontSee('Chain verified')
+        ->assertDontSee('not checked yet');
+});
+
+it('shows each event\'s chain hash, short, with the whole hash on hover (screen C20, issue #1220)', function () {
+    $event = alpEvent('staff', $this->officer->id, 'case_officer', 'synthetic.alp.hash', $this->case);
+    $hash = (string) alpAsOwner(fn () => DB::scalar("SELECT encode(hash, 'hex') FROM audit.events WHERE id = ?", [$event]));
+    $short = substr($hash, 0, 4).'…'.substr($hash, -4);
+
+    $this->actingAs($this->auditor);
+    $page = Livewire::test(AuditLogPage::class);
+    $shown = $page->instance()->events(alpFind(['action' => 'synthetic.alp.hash']));
+    expect($shown[$event]['hash'])->toBe($hash)
+        ->and($shown[$event]['short_hash'])->toBe($short)
+        ->and(strlen($hash))->toBe(64)
+        ->and(AuditLogPage::shortHash(null))->toBeNull();
+
+    Livewire::test(AuditLogPage::class)
+        ->assertSeeInOrder(['Address', 'Hash'])
+        ->assertSee($short)
+        ->assertSee($hash);
+});

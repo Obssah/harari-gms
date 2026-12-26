@@ -418,6 +418,9 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-score-counts { color: #A9BBB9; }
 .console-report-since { display: block; font-size: .8125rem; color: var(--jg-ink-2); }
 .dark .console-report-since { color: #A9BBB9; }
+.console-audit-chain { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.console-audit-chain-note { font-size: .8125rem; color: var(--jg-ink-2); }
+.dark .console-audit-chain-note { color: #A9BBB9; }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }

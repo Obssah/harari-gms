@@ -788,3 +788,13 @@ Console plan, package 7, seventh part. The prototype's C19 lists the schedules a
 - The reports table already had Language and Files; it stays as it is, with its download.
 - A schedule is still one language; the prototype's several languages a row would be several schedules.
 - Tested in `tests/Staff/ScheduledReportsPageTest.php`.
+
+## 34. Audit log as the prototype's C20 (issue #1220, 2026-12-26)
+
+Console plan, package 7, eighth part. The prototype's C20 has a badge by the title, "Chain verified · n entries", and a short hash column. On the audit log (admin console, for an auditor or the DPO):
+
+- **Chain badge** above the table, from the last check of the chain (`ShowAuditIntegrity`, as the audit integrity page D17 reads it; `AuditLogPage::chain`): "Chain verified · n entries" when the check was sound, "Chain problem found" when it was not, "Chain not checked yet · n entries" before the first check. Events are numbered from 1 with no gap, so the last event a check covered is the count of entries. Next to it: when the check ran, how many newer events no check has covered yet, and a link to Audit integrity, which has the whole result and "Check now".
+- The prototype's "off-box copy in sync" is not shown: the anchors are on Audit integrity, and the badge says only what the last check found.
+- **Hash** column: each event's own chain hash, short as the case's audit trail shows it (its first and last four hex digits, `AuditLogPage::shortHash`), the whole hash on hover. The prototype names the column "Prev hash"; the event's own hash is the one a reader matches with the case trail and the integrity checks. Read with `ListEventHashes` in the person's RLS context, so only the events they may read.
+- The filters, the 50 a page, older and newest, and the export with a step-up stay as they are.
+- Tested in `tests/Staff/AuditLogPageTest.php`.

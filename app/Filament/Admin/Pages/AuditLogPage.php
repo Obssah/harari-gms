@@ -4,7 +4,9 @@ namespace App\Filament\Admin\Pages;
 
 use App\Actions\Audit\AuditLogLabels;
 use App\Actions\Audit\ExportAuditLog;
+use App\Actions\Audit\ListEventHashes;
 use App\Actions\Audit\SearchAuditLog;
+use App\Actions\Audit\ShowAuditIntegrity;
 use App\Domain\Audit\AuditExportTooLarge;
 use App\Domain\Audit\AuditLogRefused;
 use App\Filament\Admin\Pages\Concerns\AuditReviewersOnly;
@@ -39,6 +41,8 @@ use UnitEnum;
  * "case") and days in Addis Ababa, newest first, 50 at a time. The
  * table's own policy decides which events show. Export takes a range of
  * at most 31 days and a step-up; the export is itself on the log.
+ * Above the table, the last check of the chain as a badge; in it, each
+ * event's chain hash, short (screen C20; issue #1220).
  */
 final class AuditLogPage extends Page implements HasTable
 {
@@ -163,6 +167,8 @@ final class AuditLogPage extends Page implements HasTable
             array_map(fn (array $e): ?string => $e['actor_kind'] === 'staff' ? $e['actor_ref'] : null, $events),
         ))));
         $references = $labels->caseReferences(StepUpCode::user(), array_values(array_unique(array_filter(array_column($events, 'case_id')))));
+        // Read as the person, so the hashes are of the events they may read (issue #1220).
+        $hashes = app(ListEventHashes::class)->handle(StepUpCode::user(), array_column($events, 'id'));
 
         // A demo session (ADR-0048) sees no address, and names only demo accounts.
         $demo = DemoMode::session();
@@ -177,6 +183,8 @@ final class AuditLogPage extends Page implements HasTable
                 'who' => self::who($event, $names),
                 'case' => $event['case_id'] === null ? null : ($references[$event['case_id']] ?? $event['case_id']),
                 'details' => $event['data'] === [] ? null : json_encode($event['data'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'hash' => $hashes[$event['id']] ?? null,
+                'short_hash' => self::shortHash($hashes[$event['id']] ?? null),
             ];
             if ($demo) {
                 $rows[$event['id']]['source_ip'] = null;
@@ -184,6 +192,37 @@ final class AuditLogPage extends Page implements HasTable
         }
 
         return $rows;
+    }
+
+    /**
+     * The last check of the chain, for the badge above the table: sound,
+     * a problem, or not checked yet; how many events it covered (the
+     * events are numbered from 1 with no gap, so the last one it checked
+     * is their count), when it ran, and the events written since that no
+     * check has covered yet. Null when the database does not give the
+     * status to this person.
+     *
+     * @return array{state: 'sound'|'problem'|'unchecked', entries: int, checked_at: ?string, newer: int}|null
+     */
+    public function chain(): ?array
+    {
+        try {
+            $status = app(ShowAuditIntegrity::class)->handle(StepUpCode::user());
+        } catch (AuditLogRefused|JsonException) {
+            return null;
+        }
+
+        $check = $status['last_check'];
+        if ($check === null) {
+            return ['state' => 'unchecked', 'entries' => $status['last_event_id'], 'checked_at' => null, 'newer' => $status['last_event_id']];
+        }
+
+        return [
+            'state' => $check['sound'] ? 'sound' : 'problem',
+            'entries' => $check['up_to_event_id'],
+            'checked_at' => CarbonImmutable::parse($check['checked_at'])->setTimezone(EthiopianCalendar::timezone())->format('Y-m-d H:i'),
+            'newer' => max(0, $status['last_event_id'] - $check['up_to_event_id']),
+        ];
     }
 
     /** The id of the oldest event on a full page, where "Older events" goes on from; null when the page is not full. */
@@ -212,6 +251,12 @@ final class AuditLogPage extends Page implements HasTable
             'citizen' => __('A citizen'),
             default => __('The system'),
         };
+    }
+
+    /** A chain hash, short as the case's audit trail shows it: its first and last four hex digits (C05g, C20). */
+    public static function shortHash(?string $hash): ?string
+    {
+        return $hash === null || strlen($hash) < 8 ? $hash : substr($hash, 0, 4).'…'.substr($hash, -4);
     }
 
     /** The start of $date, a Y-m-d day, in Addis Ababa; null when it is not a day. */
@@ -250,6 +295,8 @@ final class AuditLogPage extends Page implements HasTable
                 TextColumn::make('details')->label(__('Details'))->fontFamily('mono')->wrap()->placeholder('—'),
                 TextColumn::make('source_ip')->label(__('Address'))->placeholder('—')
                     ->hidden(fn (): bool => DemoMode::session()),
+                TextColumn::make('short_hash')->label(__('Hash'))->fontFamily('mono')->placeholder('—')
+                    ->tooltip(fn (array $record): ?string => is_string($record['hash'] ?? null) ? $record['hash'] : null),
             ])
             ->emptyStateHeading(fn (): string => $this->problem ?? __('No event matches.'));
     }
