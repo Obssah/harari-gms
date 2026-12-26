@@ -461,7 +461,8 @@ it('puts Merge and Link buttons on a suspected duplicate, with its number filled
         ->not->toContain("mountAction('merge_case', { reference:");
 
     // The case officer may do neither, and gets no buttons.
-    $html = cwlHtml($this->officer, $this->case);
+    $this->actingAs($this->officer);
+    $html = Livewire::test(CasePage::class, ['case' => $this->case])->html();
     expect($html)->toContain('GMS-2019-117902')
         ->not->toContain('Merge into it')
         ->not->toContain('Merge or link')
