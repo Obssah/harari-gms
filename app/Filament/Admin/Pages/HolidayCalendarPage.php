@@ -85,10 +85,11 @@ final class HolidayCalendarPage extends Page implements HasTable
         $rows = [];
         foreach (app(HolidayCalendar::class)->year(StepUpCode::user(), $this->year) as $holiday) {
             $day = CarbonImmutable::parse($holiday['date'], EthiopianCalendar::timezone());
+            // The English name, as in the prototype's D07, once the language file has it (issue #1237).
+            $name = Lang::has($holiday['name_key'], 'en', false) ? __($holiday['name_key'], [], 'en') : null;
             $rows[$holiday['id']] = $holiday + [
                 'ethiopian' => $calendar->formatEthiopian($day),
-                // The English name, as in the prototype's D07, once the language file has it (issue #1237).
-                'name' => Lang::has($holiday['name_key'], 'en', false) ? __($holiday['name_key'], [], 'en') : null,
+                'name' => is_string($name) ? $name : null,
             ];
         }
 
