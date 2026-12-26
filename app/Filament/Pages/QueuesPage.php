@@ -95,8 +95,13 @@ final class QueuesPage extends Page implements HasTable
     public static function getNavigationBadgeTooltip(): ?string
     {
         $queue = self::firstQueue();
+        if ($queue === null) {
+            return null;
+        }
 
-        return $queue === null ? null : __('Cases in the :queue tab', ['queue' => MyWorkPage::queues()[$queue->value]]);
+        $tip = __('Cases in the :queue tab', ['queue' => MyWorkPage::queues()[$queue->value]]);
+
+        return is_string($tip) ? $tip : null;
     }
 
     /** The first queue tab the person's roles open, in the order of §4. */
