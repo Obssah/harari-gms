@@ -324,6 +324,12 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .console-desk-safeguards.fi-section:not(.fi-section-not-contained) { background: #F4F8F7; box-shadow: 0 0 0 1px #D9E3E1; }
 .console-desk-safeguard-list { display: grid; gap: .5rem; margin: 0; padding-inline-start: 1.125rem; list-style: disc; font-size: .875rem; color: #12302E; }
 .console-desk-last-actions { margin-top: .75rem; }
+/* Each letter's language, templates and variables (screen C15; issue #1201). */
+.console-case-letter-meta { display: grid; gap: .25rem; margin: .5rem 0 0; padding-top: .5rem; border-top: 1px dashed #C9D6D4; }
+.console-case-letter-meta > div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .5rem; align-items: baseline; }
+.console-case-letter-meta dt { font-size: .6875rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5A6E6B; }
+.console-case-letter-meta dd { margin: 0; }
+.console-case-letter-keys { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .75rem; overflow-wrap: anywhere; }
 @media (min-width: 64rem) {
   .console-desk { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
 }
@@ -382,6 +388,8 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
 .dark .console-desk-way-about { color: #A9BBB9; }
 .dark .console-desk-safeguards.fi-section:not(.fi-section-not-contained) { background: rgb(255 255 255 / .04); box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
 .dark .console-desk-safeguard-list { color: #EAF1EF; }
+.dark .console-case-letter-meta { border-top-color: rgb(255 255 255 / .12); }
+.dark .console-case-letter-meta dt { color: #A9BBB9; }
 /* A tab hides the other tabs' sections on screen only: on paper, every section prints. */
 @media screen {
   .console-case-body > .console-case-part.console-case-hidden { display: none; }

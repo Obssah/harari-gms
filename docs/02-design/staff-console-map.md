@@ -709,3 +709,14 @@ The prototype's C14 is a page with two cards: the filing, with the channel as a 
 - **The form stays in its dialog (Q313).** On the page it would keep the whole form, the questionnaire answers, the phone and the PIN, in a public property of the page, which the Livewire state rule forbids (threat model §6.3, TM-5.2; `LivewireStateTest`). The dialog's state is Filament's own mounted action, as before. The header's "File for a citizen" stays.
 - Who may file, the checks, the receipt by text or display, and the scan are unchanged.
 - Tested in `tests/Staff/DeskFilingPageTest.php`.
+
+## 26. Each letter's templates and language (screen C15; issue #1201, 2026-12-26)
+
+The prototype's C15 shows a letter's template, its language and the variables it fills, with a template picker and a PDF preview. Letters are built differently: the letter worker makes one at each decision (T4, T12, T17, T18, T20) from the D08 templates in force, in the case's language with the fallback chain (har → am → en; om → en), and an issued letter never changes. The case page's "Letters" section now shows, for each letter:
+
+- **Language**: for an issued letter, the language it was written in and, when some paragraphs are in another language (a template with no approved text in that language yet, or what the office wrote in its own), how many and in which: "Afaan Oromoo, with 3 paragraphs in English". A waiting letter "Will be written in Amharic, the case's language".
+- **Templates (D08)**: the templates its kind is made from, in order (`LetterComposer::TEMPLATES`): a T4 letter uses either the redirection, with its hours, or the refusal.
+- **Variables**: what those templates fill (`:date :reference`), as the Templates page (D08) writes them.
+- Nothing else changes: the PDF of an issued letter downloads as before, and a supervisor may ask for a copy again.
+- The prototype's template picker, language picker and "Preview PDF" are not built (Q314): a letter is made at the decision, from the templates in force.
+- Tested in `tests/Staff/CaseLettersPageTest.php`.

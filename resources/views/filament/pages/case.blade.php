@@ -468,6 +468,23 @@
                         @if ($letter['code'] !== null)
                             <p class="break-all font-mono text-xs text-gray-500 dark:text-gray-400">{{ __('Code :code · SHA-256 :hash', ['code' => $letter['code'], 'hash' => $letter['sha256']]) }}</p>
                         @endif
+                        {{-- The letter's templates and language (screen C15; issue #1201). --}}
+                        <dl class="console-case-letter-meta">
+                            <div>
+                                <dt>{{ __('Language') }}</dt>
+                                <dd>{{ $letter['language'] }}</dd>
+                            </div>
+                            <div>
+                                <dt>{{ __('Templates (D08)') }}</dt>
+                                <dd class="console-case-letter-keys">{{ $letter['templates'] }}</dd>
+                            </div>
+                            @if ($letter['variables'] !== null)
+                                <div>
+                                    <dt>{{ __('Variables') }}</dt>
+                                    <dd class="console-case-letter-keys">{{ $letter['variables'] }}</dd>
+                                </div>
+                            @endif
+                        </dl>
                     </li>
                 @endforeach
             </ol>

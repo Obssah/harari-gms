@@ -129,6 +129,7 @@ use App\Filament\Support\TemporaryUploads;
 use App\Models\StaffUser;
 use App\Support\Auth\StepUpRequired;
 use App\Support\Calendar\EthiopianCalendar;
+use App\Support\Letters\LetterComposer;
 use App\Support\Letters\LetterPdf;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -2508,7 +2509,49 @@ final class CasePage extends Page implements NamesStepUpCase
             ]),
             'code' => $letter['verify_code'],
             'sha256' => $letter['content_sha256'],
+            'templates' => implode(' · ', LetterComposer::TEMPLATES[$letter['kind']] ?? []),
+            'variables' => LetterComposer::variables($letter['kind']) === [] ? null
+                : implode(' ', array_map(fn (string $variable): string => ':'.$variable, LetterComposer::variables($letter['kind']))),
+            'language' => $this->letterLanguage($letter),
         ], $this->letterRows());
+    }
+
+    /**
+     * The language of a letter (screen C15; issue #1201): an issued one's,
+     * with the paragraphs in another language (a template with no approved
+     * text in it, or what the office wrote in its own); a waiting one is
+     * written in the case's language.
+     *
+     * @param  array{status: string, locale: ?string, content: ?array<string, mixed>}  $letter
+     */
+    private function letterLanguage(array $letter): string
+    {
+        if ($letter['status'] !== 'issued' || $letter['locale'] === null) {
+            return __('Will be written in :language, the case\'s language', ['language' => $this->caseLanguage()]);
+        }
+
+        $locale = $letter['locale'];
+        $others = [];
+        $paragraphs = $letter['content']['paragraphs'] ?? [];
+        foreach (is_array($paragraphs) ? $paragraphs : [] as $paragraph) {
+            $lang = is_array($paragraph) ? $paragraph['lang'] ?? null : null;
+            if (is_string($lang) && $lang !== $locale) {
+                $others[$lang] = ($others[$lang] ?? 0) + 1;
+            }
+        }
+
+        $name = fn (string $code): string => self::languages()[$code] ?? $code;
+        if ($others === []) {
+            return $name($locale);
+        }
+
+        return __(':language, with :others', [
+            'language' => $name($locale),
+            'others' => implode(', ', array_map(
+                fn (string $lang, int $count): string => trans_choice('one paragraph in :language|:count paragraphs in :language', $count, ['language' => $name($lang)]),
+                array_keys($others), $others,
+            )),
+        ]);
     }
 
     /** @return array<string, string> letter kind => what it is about */

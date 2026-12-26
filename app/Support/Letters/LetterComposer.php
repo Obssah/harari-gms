@@ -56,7 +56,36 @@ final class LetterComposer
         'letter.closing' => [],
     ];
 
+    /**
+     * The templates each kind of letter is made from, in the order compose()
+     * uses them; a letter uses those its facts call for (a T4 letter either
+     * the redirection, with its hours, or the refusal). Shown on the case
+     * page's letters (screen C15; issue #1201).
+     */
+    public const TEMPLATES = [
+        't4' => ['letter.opening', 'letter.t4.redirected', 'letter.t4.referral_hours', 'letter.t4.not_accepted', 'letter.reasons', 'letter.appeal_by', 'letter.closing'],
+        't12' => ['letter.opening', 'letter.t12', 'letter.t12.corrective_action', 'letter.rate_by', 'letter.closing'],
+        't17' => ['letter.opening', 'letter.t17', 'letter.reasons', 'letter.closing'],
+        't18' => ['letter.opening', 'letter.t18', 'letter.reasons', 'letter.closing'],
+        't20' => ['letter.opening', 'letter.t20', 'letter.closing'],
+    ];
+
     public function __construct(private readonly TemplateTexts $texts, private readonly EthiopianCalendar $calendar) {}
+
+    /**
+     * The variables the templates of a kind of letter fill, each once, in order.
+     *
+     * @return list<string>
+     */
+    public static function variables(string $kind): array
+    {
+        $variables = [];
+        foreach (self::TEMPLATES[$kind] ?? [] as $template) {
+            array_push($variables, ...self::VARIABLES[$template]);
+        }
+
+        return array_values(array_unique($variables));
+    }
 
     /**
      * @param  array<string, mixed>  $facts  as cases.letter_facts gives them

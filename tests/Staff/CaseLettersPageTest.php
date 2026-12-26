@@ -6,6 +6,7 @@ use App\Domain\Intake\Submission;
 use App\Filament\Pages\CasePage;
 use App\Filament\Pages\MyWorkPage;
 use App\Models\StaffUser;
+use App\Support\Letters\LetterComposer;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
@@ -205,4 +206,34 @@ it('downloads only a letter of the case open on the page', function () {
         ->callAction('download_letter', data: ['letter' => $this->letter->id])
         ->assertHasActionErrors(['letter' => 'in'])
         ->assertNoFileDownloaded();
+});
+
+it('shows each letter\'s language, templates and variables (screen C15)', function () {
+    $this->actingAs($this->officer);
+
+    Livewire::test(CasePage::class, ['case' => $this->case])
+        ->assertSeeInOrder(['Letters', 'Closed for no response (T20)', 'Current',
+            'Language', 'English', 'Templates (D08)', 'letter.opening · letter.t20 · letter.closing', 'Variables', ':date :reference']);
+    Livewire::test(CasePage::class, ['case' => $this->waiting])
+        ->assertSeeInOrder(['Closed for no response (T20)', 'Waiting to be written', 'Language', 'Will be written in English, the case\'s language']);
+
+    // an Afaan Oromoo case: its fixed texts have no approved Oromo version yet, so they fall back to English
+    $oromo = cleAsOwner(function (): string {
+        $case = app(RegisterCase::class)->handle(
+            new Submission(channel: 'web', locale: 'om', description: 'Synthetic complaint about a road office.', descriptionLanguage: 'om'),
+            '492107',
+        )->caseId;
+        cleCloseForNoResponse($case);
+        app(IssueLetters::class)->handle();
+
+        return $case;
+    });
+    Livewire::test(CasePage::class, ['case' => $oromo])
+        ->assertSeeInOrder(['Closed for no response (T20)', 'Language', 'Afaan Oromoo, with 3 paragraphs in English']);
+
+    expect(LetterComposer::variables('t4'))->toBe(['date', 'reference', 'contact', 'referral', 'hours'])
+        ->and(LetterComposer::variables('t20'))->toBe(['date', 'reference'])
+        ->and(LetterComposer::variables('none'))->toBe([])
+        ->and(array_keys(LetterComposer::TEMPLATES))->toBe(array_keys(CasePage::letterKinds()))
+        ->and(array_values(array_unique(array_merge(...array_values(LetterComposer::TEMPLATES)))))->toEqualCanonicalizing(array_keys(LetterComposer::KEYS));
 });
