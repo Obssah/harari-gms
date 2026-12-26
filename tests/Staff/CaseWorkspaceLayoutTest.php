@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
+use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PragmaRX\Google2FA\Google2FA;
@@ -311,6 +312,9 @@ it('puts the case\'s state changes and the prototype\'s main buttons first, and 
     $more = array_pop($header);
     expect($more)->toBeInstanceOf(ActionGroup::class)
         ->and($more->getLabel())->toBe('More actions')
+        // It opens over the page, wide enough for the longest labels (issue #1183).
+        ->and($more->getDropdownPlacement())->toBe('bottom-start')
+        ->and($more->getDropdownWidth())->toBe(Width::Small)
         ->and(array_map(fn (Action $action): ?string => $action->getName(), $header))->toBe([
             ...array_keys(CasePage::simpleTransitions()),
             'propose_resolution', 'transfer_case', 'escalate', 'merge_case', 'link_case', 'request_information', 'declare_conflict',

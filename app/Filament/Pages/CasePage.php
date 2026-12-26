@@ -144,6 +144,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Panel;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Enums\Width;
 use InvalidArgumentException;
 use Livewire\Attributes\Locked;
 use LogicException;
@@ -4137,7 +4138,9 @@ final class CasePage extends Page
                 ->button()
                 ->outlined()
                 ->color('gray')
-                ->dropdownPlacement('bottom-end')
+                ->dropdownPlacement('bottom-start')
+                // Wide enough for the longest labels, opening over the page rather than the menu (issue #1183).
+                ->dropdownWidth(Width::Small)
                 ->dropdownMaxHeight('32rem'),
         ];
     }
