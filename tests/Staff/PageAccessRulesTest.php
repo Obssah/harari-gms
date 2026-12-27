@@ -6,6 +6,7 @@ use App\Filament\Auth\Login;
 use App\Filament\Pages\MySessions;
 use App\Filament\Pages\NotificationsPage;
 use App\Filament\Pages\StaffHome;
+use App\Filament\Pages\UserGuidePage;
 use App\Models\StaffUser;
 use App\Support\Auth\StaffSession;
 use Filament\Facades\Filament;
@@ -18,9 +19,10 @@ use PragmaRX\Google2FA\Google2FA;
 | Every page has its own access rule (staff-console-map.md §8 item 1;
 | issue #600). The GMS has no Filament resources: both panels are pages,
 | and each page decides who opens it in its own canAccess, or in a trait
-| such as DpoOnly. Five pages are open to every member of staff who has
+| such as DpoOnly. Six pages are open to every member of staff who has
 | signed in, and each shows them only their own things: the staff home
 | (#1155), whose parts each follow the rule of the page they come from,
+| the user guide (#1248), which holds no case data,
 | My sessions, the profile and the notification centre (#578), which
 | links to a case only for someone who may open it. The admin home is
 | open to everyone the admin panel admits; the panel refuses the rest.
@@ -34,7 +36,7 @@ use PragmaRX\Google2FA\Google2FA;
 */
 
 /** Pages open to every member of staff who has signed in. */
-const PGA_OPEN = [StaffHome::class, AdminHome::class, MySessions::class, EditProfile::class, NotificationsPage::class];
+const PGA_OPEN = [StaffHome::class, AdminHome::class, MySessions::class, EditProfile::class, NotificationsPage::class, UserGuidePage::class];
 
 /** Every role a member of staff can hold (domain-model.md §7). */
 const PGA_ROLES = [
@@ -195,7 +197,7 @@ it('answers 403 to that member of staff on every other GET route of both panels'
     StaffSession::start(session()->driver());
     $this->actingAs($nobody);
 
-    $open = ['/', '/my-sessions', '/profile', '/notifications'];
+    $open = ['/', '/my-sessions', '/profile', '/notifications', '/guide'];
     $wrong = [];
     $checked = 0;
     /** @var Route $route */

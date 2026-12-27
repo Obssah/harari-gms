@@ -34,6 +34,7 @@ use App\Filament\Pages\SearchPage;
 use App\Filament\Pages\StaffHome;
 use App\Filament\Pages\TranslationRequestsPage;
 use App\Filament\Pages\UnsealPage;
+use App\Filament\Pages\UserGuidePage;
 use App\Filament\Support\ConsoleMenu;
 use App\Filament\Support\ConsoleTheme;
 use App\Filament\Support\InitialsAvatarProvider;
@@ -76,7 +77,7 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 final class StaffPanelProvider extends PanelProvider
 {
     /** The staff console's pages. */
-    public const PAGES = [StaffHome::class, MySessions::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CaseWorkspacePage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class, OfficeScorecardsPage::class, ScheduledReportsPage::class, DeskFilingPage::class, NotificationsPage::class, CallBacksPage::class];
+    public const PAGES = [StaffHome::class, MySessions::class, UserGuidePage::class, MyWorkPage::class, QueuesPage::class, SearchPage::class, CaseWorkspacePage::class, CasePage::class, CorrectiveActionsPage::class, HelpRequestsPage::class, ConflictsPage::class, TranslationRequestsPage::class, UnsealPage::class, ExecutiveDashboardPage::class, OfficeScorecardsPage::class, ScheduledReportsPage::class, DeskFilingPage::class, NotificationsPage::class, CallBacksPage::class];
 
     public function panel(Panel $panel): Panel
     {

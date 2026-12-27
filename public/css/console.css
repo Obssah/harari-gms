@@ -760,3 +760,60 @@ html.fi { --livewire-progress-bar-color: var(--jg-gold-500); }
   .fi-main-ctn { background: none; }
   .fi-section:not(.fi-section-not-contained), .fi-ta-ctn { box-shadow: 0 0 0 1px #87847A; }
 }
+
+/* The user guide (issue #1248): the contents as cards, then each chapter's tasks as numbered steps with pictures of the screens. */
+.console-guide { display: grid; gap: 2rem; max-width: 62rem; }
+.console-guide-h2 { margin: 0 0 .75rem; font-size: 1.25rem; font-weight: 700; line-height: 1.3; color: var(--jg-teal-900); }
+.console-guide-h3 { margin: 1.25rem 0 .625rem; font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--jg-ink-2); }
+.console-guide-lead { margin: 0 0 .75rem; font-size: 1rem; line-height: 1.6; color: var(--jg-ink-2); }
+.console-guide-welcome { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); padding: 1.5rem; border-radius: var(--jg-radius); background-image: linear-gradient(135deg, var(--jg-teal-100), var(--jg-sand-50) 65%); box-shadow: var(--jg-raise); }
+.console-guide-welcome p { margin: 0 0 .75rem; font-size: .9375rem; line-height: 1.6; max-width: 44rem; }
+@media (min-width: 64rem) { .console-guide-welcome { grid-template-columns: minmax(0, 1fr) 18rem; align-items: center; } }
+.console-guide-start, .console-guide-card { display: flex; flex-direction: column; gap: .375rem; height: 100%; padding: 1rem 1.125rem; border-radius: var(--jg-radius); background-color: var(--jg-surface); box-shadow: var(--jg-raise); color: var(--jg-ink); text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+.console-guide-start { border-inline-start: 4px solid var(--jg-gold-500); }
+.console-guide-card-mine { border-inline-start: 4px solid var(--jg-teal-500); }
+.console-guide-start:hover, .console-guide-card:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--jg-teal-500), 0 14px 30px -18px rgb(7 63 67 / .4); }
+.console-guide-start:focus-visible, .console-guide-card:focus-visible, .console-guide a:focus-visible { outline: 3px solid var(--jg-gold-500); outline-offset: 2px; }
+.console-guide-card-title { font-size: 1rem; font-weight: 700; color: var(--jg-teal-900); }
+.console-guide-card-about { font-size: .875rem; line-height: 1.5; color: var(--jg-ink-2); }
+.console-guide-card-count, .console-guide-go { margin-top: auto; padding-top: .25rem; font-size: .8125rem; font-weight: 600; color: var(--jg-teal-700); }
+.console-guide-cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); margin: 0; padding: 0; list-style: none; }
+.console-guide-back { margin: 0; font-size: .875rem; }
+.console-guide-back a, .console-guide-top a, .console-guide-toc a { color: var(--jg-teal-700); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.console-guide-head { padding: 1.25rem 1.5rem; border-radius: var(--jg-radius); background-color: var(--jg-surface); box-shadow: var(--jg-raise); }
+.console-guide-head > p { margin: 0 0 .75rem; font-size: .9375rem; line-height: 1.6; }
+.console-guide-toc ol { display: grid; gap: .375rem; margin: 0; padding-inline-start: 1.25rem; font-size: .9375rem; }
+@media (min-width: 48rem) { .console-guide-toc ol { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; } }
+.console-guide-task { padding: 1.5rem; border-radius: var(--jg-radius); background-color: var(--jg-surface); box-shadow: var(--jg-raise); scroll-margin-top: 5rem; }
+.console-guide-number { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-inline-end: .5rem; border-radius: 999px; background-color: var(--jg-teal-900); color: #FFFFFF; font-size: .9375rem; vertical-align: middle; }
+.console-guide-when { margin: 0 0 1rem; padding: .625rem .875rem; border-radius: 10px; background-color: var(--jg-sand-50); font-size: .875rem; line-height: 1.55; color: var(--jg-ink-2); }
+.console-guide-steps { display: grid; gap: 1.25rem; margin: 0; padding-inline-start: 1.5rem; }
+.console-guide-steps > li { padding-inline-start: .25rem; font-size: .9375rem; line-height: 1.65; }
+.console-guide-steps > li::marker { font-weight: 700; color: var(--jg-teal-900); }
+.console-guide-steps p { margin: 0; }
+.console-guide-steps strong { font-weight: 700; color: var(--jg-teal-900); }
+.console-guide-shot { margin: .75rem 0 0; }
+.console-guide-shot a { display: inline-block; max-width: 100%; border-radius: 10px; box-shadow: 0 0 0 1px var(--jg-line), 0 12px 28px -18px rgb(7 63 67 / .45); overflow: hidden; cursor: zoom-in; }
+.console-guide-shot img { display: block; max-width: 100%; height: auto; }
+.console-guide-note { margin: 1.25rem 0 0; padding: .75rem 1rem; border-radius: 10px; background-color: var(--jg-gold-100); box-shadow: inset 4px 0 0 var(--jg-gold-500); font-size: .875rem; line-height: 1.55; }
+.console-guide-note-label { font-weight: 700; color: var(--jg-gold-800); margin-inline-end: .25rem; }
+.console-guide-note strong { font-weight: 700; }
+.console-guide-top { margin: 1rem 0 0; font-size: .8125rem; }
+.console-guide-pager { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.console-guide-pager a { display: flex; flex-direction: column; gap: .125rem; padding: .875rem 1.125rem; border-radius: var(--jg-radius); background-color: var(--jg-surface); box-shadow: var(--jg-raise); color: var(--jg-teal-900); font-weight: 700; text-decoration: none; }
+.console-guide-pager a[rel="next"] { margin-inline-start: auto; text-align: end; }
+.console-guide-pager a span { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--jg-ink-2); }
+.dark .console-guide-h2, .dark .console-guide-card-title, .dark .console-guide-steps strong, .dark .console-guide-pager a { color: #EAF1EF; }
+.dark .console-guide-welcome { background-image: linear-gradient(135deg, rgb(77 184 181 / .14), transparent 65%); }
+.dark .console-guide-lead, .dark .console-guide-card-about, .dark .console-guide-when, .dark .console-guide-h3 { color: #A9BBB9; }
+.dark .console-guide-when { background-color: rgb(255 255 255 / .04); }
+.dark .console-guide-number { background-color: #4DB8B5; color: #062B2D; }
+.dark .console-guide-steps > li::marker { color: #84CFCB; }
+.dark .console-guide-back a, .dark .console-guide-top a, .dark .console-guide-toc a, .dark .console-guide-card-count, .dark .console-guide-go { color: #84CFCB; }
+.dark .console-guide-note { background-color: rgb(245 183 49 / .12); color: #F3E9D2; }
+.dark .console-guide-note-label { color: #F5C451; }
+@media print {
+  .console-guide-pager, .console-guide-top, .console-guide-back { display: none; }
+  .console-guide-task { box-shadow: none; break-inside: avoid-page; }
+  .console-guide-shot a { box-shadow: 0 0 0 1px #87847A; }
+}
