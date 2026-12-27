@@ -29,6 +29,8 @@
                 <li data-pages="call"><span class="hand-icon"><x-citizen.icon name="phone" /></span><span>{{ __('rights.call') }} <a href="{{ route('citizen.emergency') }}">{{ __('site.emergency_link') }}</a></span></li>
                 <li data-pages="file"><span class="hand-icon"><x-citizen.icon name="file" /></span><span>{{ __('rights.file') }} <a href="{{ route('citizen.file') }}">{{ __('rights.file_link') }}</a></span></li>
             </ul>
+            {{-- The step-by-step guide (issue #1249). --}}
+            <p class="notice here-tile guide-tile" data-pages="guide"><span class="hand-icon"><x-citizen.icon name="help" /></span><span>{{ __('guide.hand') }} <a href="{{ route('citizen.guide') }}">{{ __('guide.hand_link') }}</a></span></p>
         </section>
     </div>
 </x-citizen.layout>

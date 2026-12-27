@@ -39,6 +39,7 @@ use App\Http\Controllers\Citizen\EmergencyPage;
 use App\Http\Controllers\Citizen\FilePage;
 use App\Http\Controllers\Citizen\FilingTopic;
 use App\Http\Controllers\Citizen\FilingWizard;
+use App\Http\Controllers\Citizen\GuidePage;
 use App\Http\Controllers\Citizen\LeaveTrackedCase;
 use App\Http\Controllers\Citizen\LetterCheckPage;
 use App\Http\Controllers\Citizen\MyGrievancesPage;
@@ -149,6 +150,8 @@ Route::prefix('{locale}')
         Route::get('pages/{page}', [RightsPages::class, 'show'])->where('page', '[a-z_]{1,40}')->name('citizen.page');
         // Where to file in person (screen A29; issue #856; Q243).
         Route::get('walk-in', WalkInPage::class)->name('citizen.walk-in');
+        // How to use this site, step by step, with a picture of each screen (issue #1249).
+        Route::get('guide', GuidePage::class)->name('citizen.guide');
         // The public statistics (screen A28; issue #858; Q244): counts and shares, k = 5 (Q125).
         Route::get('statistics', StatisticsPage::class)->name('citizen.statistics');
         Route::get('stories', [TransparencyPages::class, 'stories'])->name('citizen.stories');

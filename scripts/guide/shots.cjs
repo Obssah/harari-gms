@@ -8,9 +8,8 @@
  *   nothing is changed on staging.
  * - Citizen: opens the citizen site in each language with pictures and
  *   photographs the screens the citizen guide names
- *   (App\Support\Guide\CitizenGuide), at a phone's size. It walks the
- *   filing steps up to the last one without sending, and opens a TEST case
- *   with the receipt code and PIN given in RECEIPT and PIN.
+ *   (App\Support\Guide\CitizenGuide), at a phone's size: see the citizen
+ *   part below for what it sends (one TEST grievance, with SEND=1 only).
  *
  * Synthetic data only. The demo and test banners, which the real system
  * never shows, are hidden; receipt codes and PINs are masked; the thing to
@@ -18,9 +17,11 @@
  *
  * Usage (Playwright installed where Node finds it, e.g. NODE_PATH):
  *   node scripts/guide/shots.cjs staff   <png-dir> [name ...]
- *   RECEIPT=… PIN=… node scripts/guide/shots.cjs citizen <png-dir> [name ...]
+ *   CASE_RECEIPT=… CASE_PIN=… DECIDED_RECEIPT=… DECIDED_PIN=… SEND=1 \
+ *     node scripts/guide/shots.cjs citizen <png-dir> [walk ...]
  * then
  *   python scripts/guide/webp.py <png-dir> public/img/guide/staff
+ *   python scripts/guide/webp.py <png-dir>/<language> public/img/guide/citizen/<language>
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -374,8 +375,196 @@ const STAFF_SHOTS = {
 
 /* -------------------------------------------------------------- citizen */
 
-/** The citizen pictures are filled in by the citizen guide (issue #1249). */
-const CITIZEN_SHOTS = {};
+/*
+ * The citizen pictures (issue #1249), at a phone's size, in each language
+ * the guide has pictures for (CitizenGuide::PICTURE_LOCALES). One walk per
+ * language through the filing steps, stopping before the grievance is sent;
+ * then one TEST grievance is sent (only with SEND=1), so the receipt page
+ * can be photographed in every language within its 30 minutes; then two
+ * TEST cases are opened: one being looked into (CASE_RECEIPT, CASE_PIN) and
+ * one with a decision (DECIDED_RECEIPT, DECIDED_PIN). Nothing else is sent.
+ * Every receipt code, notice tag, letter check code and PIN is blanked in
+ * the page before a picture is taken, and the PIN typed for the TEST grievance is never kept.
+ */
+// bypassCSP: the citizen site's strict policy refuses the style that hides the test banner and outlines the thing to press.
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, bypassCSP: true };
+const CITIZEN_LOCALES = ['en', 'am', 'har'];
+const SECRETS = [process.env.CASE_RECEIPT, process.env.CASE_PIN, process.env.DECIDED_RECEIPT, process.env.DECIDED_PIN].filter(Boolean);
+const TEST_TEXT = {
+  en: 'TEST: a picture for the guide. The water office has not answered my request for a new water connection for three months.',
+  am: 'ሙከራ፦ ለመመሪያው የሚሆን ሥዕል። የውሃ ቢሮ ለአዲስ የውሃ መስመር ጥያቄዬ ለሦስት ወር መልስ አልሰጠም።',
+};
+
+/** Blanks every receipt code, notice tag and PIN the page shows or holds. */
+async function blank(p, extra = []) {
+  await p.evaluate((secrets) => {
+    const dots = (t) => t.replace(/[^\s-]/g, '•');
+    for (const el of document.querySelectorAll('.receipt-code, [data-filing="receipt"] code')) el.textContent = dots(el.textContent);
+    // A letter's check code opens the letter check page: not in a picture either.
+    for (const el of document.querySelectorAll('[data-case="letters"] *')) {
+      if (el.children.length === 0) el.textContent = el.textContent.replace(/\b[0-9A-Z]{12,}\b/g, dots);
+    }
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      for (const secret of secrets) if (secret && n.nodeValue.includes(secret)) n.nodeValue = n.nodeValue.split(secret).join(dots(secret));
+    }
+    for (const input of document.querySelectorAll('input')) {
+      if (input.type !== 'password' && secrets.some((secret) => secret && input.value.includes(secret))) input.value = '';
+    }
+  }, [...SECRETS, ...extra]).catch(() => {});
+}
+
+/** One phone screen, with $anchor near its top, as <outdir>/<locale>/<name>.png. */
+async function screen(p, locale, name, anchor = null) {
+  await settle(p);
+  await blank(p);
+  if (anchor !== null) {
+    await p.locator(anchor).first().evaluate((el) => { el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -12); });
+    await p.waitForTimeout(300);
+  } else {
+    await p.evaluate(() => window.scrollTo(0, 0));
+  }
+  fs.mkdirSync(path.join(outdir, locale), { recursive: true });
+  await p.screenshot({ path: path.join(outdir, locale, name + '.png') });
+  console.log('shot ' + locale + '/' + name);
+}
+
+async function submit(p, selector = 'main form.form button[type=submit]') {
+  await Promise.all([p.waitForNavigation({ timeout: 60000 }), p.locator(selector).first().click()]);
+  await settle(p);
+}
+
+/** Opens a TEST case with its receipt code and PIN, in a new phone. */
+async function tracked(browser, locale, receipt, pin) {
+  const ctx = await browser.newContext(PHONE);
+  const p = await ctx.newPage();
+  await open(p, `${CITIZEN}/${locale}/track`);
+  await p.fill('#receipt', receipt);
+  await p.fill('#pin', pin);
+  await submit(p);
+  if (!(await p.locator('section.case').count())) throw new Error('the case did not open');
+  return p;
+}
+
+async function leave(p) {
+  await p.locator('form.leave button').first().click().catch(() => {});
+  await p.context().close();
+}
+
+const CITIZEN_WALKS = {
+  /** The home page and the filing steps, up to the last one, unsent. */
+  async filing(browser, locale, state) {
+    state.filer ??= await (await browser.newContext(PHONE)).newPage();
+    const p = state.filer;
+    await open(p, `${CITIZEN}/${locale}`);
+    await mark(p.locator('.hero-actions [data-task="file"]'));
+    await screen(p, locale, 'home');
+
+    await open(p, `${CITIZEN}/${locale}/file`);
+    await mark(p.locator('[data-choice="office"]'));
+    await screen(p, locale, 'file_place', '.routes-gate');
+
+    await open(p, `${CITIZEN}/${locale}/file/online`);
+    await p.check('input[name="mode"][value="anonymous"]');
+    await mark(p.locator('label.mode[data-mode="anonymous"]'));
+    await screen(p, locale, 'filing_how', 'main h1');
+    await submit(p);
+
+    // Each step by its own address: a draft already complete would be sent straight to the last one.
+    await open(p, `${CITIZEN}/${locale}/file/online/what`);
+    await p.fill('#description', TEST_TEXT[locale] ?? TEST_TEXT.am);
+    await p.check(`input[name="description_language"][value="${locale === 'en' ? 'en' : 'am'}"]`).catch(() => {});
+    await screen(p, locale, 'filing_what', 'main h1');
+    await submit(p);
+
+    await open(p, `${CITIZEN}/${locale}/file/online/kind`);
+    await p.check('input[name="category"][value=""]');
+    await mark(p.locator('input[name="category"][value=""]').locator('xpath=ancestor::label[1]'));
+    await screen(p, locale, 'filing_kind', 'main h1');
+    await submit(p);
+
+    await open(p, `${CITIZEN}/${locale}/file/online/where`);
+    await screen(p, locale, 'filing_where', 'main h1');
+    await submit(p);
+    if (p.url().includes('/official')) throw new Error('no office was chosen, so the official page should not open');
+    await open(p, `${CITIZEN}/${locale}/file/online/review`);
+
+    // The PIN boxes as the filer sees them while typing: dots only.
+    state.pin ??= 'gd' + Math.random().toString(36).slice(2, 10) + 'Q7';
+    await p.fill('#pin', state.pin);
+    await p.fill('#pin_confirmation', state.pin);
+    await p.check('input[name="consent"]');
+    await mark(p.locator('main form.form button[type=submit]'));
+    await screen(p, locale, 'filing_review', 'main form.form h2');
+  },
+
+  /** Sends the one TEST grievance (SEND=1), then the receipt in every language. */
+  async receipt(browser, locale, state) {
+    const p = state.filer;
+    if (!p) throw new Error('walk "filing" first');
+    if (!state.sent) {
+      if (process.env.SEND !== '1') throw new Error('set SEND=1 to send the TEST grievance');
+      await submit(p);
+      if (!p.url().includes('/receipt')) throw new Error('the TEST grievance was not filed');
+      state.sent = true;
+      state.pin = null;
+    }
+    await open(p, `${CITIZEN}/${locale}/file/online/receipt`);
+    await screen(p, locale, 'receipt', 'main h1');
+  },
+
+  /** The tracking page, and a case being looked into: its head and its messages. */
+  async track(browser, locale) {
+    const ctx = await browser.newContext(PHONE);
+    const p = await ctx.newPage();
+    await open(p, `${CITIZEN}/${locale}/track`);
+    await mark(p.locator('main form.form button[type=submit]'));
+    await screen(p, locale, 'track', 'main h1');
+    await ctx.close();
+
+    const c = await tracked(browser, locale, process.env.CASE_RECEIPT, process.env.CASE_PIN);
+    await screen(c, locale, 'tracked_case', 'section.case');
+    await mark(c.locator('[data-thread="write"] button[type=submit]'));
+    await screen(c, locale, 'messages', '[data-case="thread"]');
+    await leave(c);
+  },
+
+  /** A case with a decision: the decision, its letter and the rating. Nothing is rated. */
+  async decision(browser, locale) {
+    const c = await tracked(browser, locale, process.env.DECIDED_RECEIPT, process.env.DECIDED_PIN);
+    await mark(c.locator('[data-case="letters"] a, [data-case="letters"] button').first());
+    await screen(c, locale, 'decision', '[data-case="resolution"]');
+    await leave(c);
+  },
+
+  /** Creating an account and signing in, with the forms empty. */
+  async account(browser, locale) {
+    const ctx = await browser.newContext(PHONE);
+    const p = await ctx.newPage();
+    await open(p, `${CITIZEN}/${locale}/account/create`);
+    await screen(p, locale, 'account_create', 'main h1');
+    await open(p, `${CITIZEN}/${locale}/sign-in`);
+    await screen(p, locale, 'sign_in', 'main h1');
+    await ctx.close();
+  },
+};
+
+/** Runs the citizen walks named in $only (all by default), in every language. */
+async function citizen(browser, names) {
+  const state = {};
+  const failed = [];
+  for (const walk of names) {
+    if (!CITIZEN_WALKS[walk]) { failed.push(walk + ' (no such walk)'); continue; }
+    for (const locale of CITIZEN_LOCALES) {
+      try {
+        await CITIZEN_WALKS[walk](browser, locale, state);
+      } catch (e) {
+        failed.push(`${walk} (${locale}): ` + e.message.split('\n')[0]);
+      }
+    }
+  }
+  return failed;
+}
 
 (async () => {
   if (!['staff', 'citizen'].includes(kind) || !outdir) {
@@ -383,16 +572,18 @@ const CITIZEN_SHOTS = {};
     process.exit(2);
   }
   fs.mkdirSync(outdir, { recursive: true });
-  const shots = kind === 'staff' ? STAFF_SHOTS : CITIZEN_SHOTS;
-  const names = only.length ? only : Object.keys(shots);
   const browser = await chromium.launch();
-  const failed = [];
-  for (const name of names) {
-    if (!shots[name]) { failed.push(name + ' (no such picture)'); continue; }
-    try {
-      await shots[name](browser);
-    } catch (e) {
-      failed.push(name + ': ' + e.message.split('\n')[0]);
+  let failed = [];
+  if (kind === 'citizen') {
+    failed = await citizen(browser, only.length ? only : Object.keys(CITIZEN_WALKS));
+  } else {
+    for (const name of only.length ? only : Object.keys(STAFF_SHOTS)) {
+      if (!STAFF_SHOTS[name]) { failed.push(name + ' (no such picture)'); continue; }
+      try {
+        await STAFF_SHOTS[name](browser);
+      } catch (e) {
+        failed.push(name + ': ' + e.message.split('\n')[0]);
+      }
     }
   }
   await browser.close();

@@ -55,6 +55,8 @@
                     </li>
                 @endforeach
             </ol>
+            {{-- Every step in full, with pictures of the screens (issue #1249). --}}
+            <p class="how-more"><a class="button" data-task="guide" href="{{ route('citizen.guide') }}"><x-citizen.icon name="help" /> {{ __('guide.home_link') }}</a></p>
         </section>
 
     </div>

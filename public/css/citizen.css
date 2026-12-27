@@ -1952,3 +1952,65 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
 .recorder-time {
     font-variant-numeric: tabular-nums;
 }
+
+/*
+ * The citizen guide (issue #1249): a contents card on the band, each part
+ * as a card with numbered steps, the button names it quotes marked like
+ * keys, and a phone-sized picture of the screen beside the step it shows.
+ * The same colours and corners as the other pages; no script.
+ */
+.page-head p.page-head-link { margin: var(--s4) 0 0; }
+.page-head-link a { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); color: #FFFFFF; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.page-head-link a:hover, .page-head-link a:focus-visible { color: var(--gold-500); }
+.how-more { margin: var(--s5) 0 0; text-align: center; }
+.guide-tile { margin: var(--s3) 0 0; background: var(--teal-100); border-color: var(--primary); }
+.guide-tile .hand-icon { background: var(--primary); color: var(--primary-ink); }
+
+.guide-contents { position: relative; margin: 0 0 var(--s6); padding: var(--s5); background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-3); }
+.guide-contents h2 { font-size: var(--fs-xl); margin: 0 0 var(--s3); }
+.guide-contents ol { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; gap: var(--s1); }
+@media (min-width: 40rem) { .guide-contents ol { grid-template-columns: 1fr 1fr; column-gap: var(--s5); } }
+.guide-contents a { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: var(--s1) var(--s2); border-radius: var(--r-md); color: var(--ink); font-weight: 600; text-decoration: none; }
+.guide-contents a:hover, .guide-contents a:focus-visible { color: var(--primary); background: var(--teal-100); }
+.guide-contents .hint { margin: 0; }
+.guide-number { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-weight: 700; color: var(--primary-ink); background: var(--primary); }
+
+.guide-section { margin: 0 0 var(--s6); padding: var(--s5); background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-2); scroll-margin-top: var(--s4); }
+.guide-section-head { display: flex; gap: var(--s4); align-items: flex-start; margin: 0 0 var(--s5); }
+.guide-section-head .guide-number { width: 48px; height: 48px; font-size: var(--fs-lg); color: #2B1D00; background: var(--gold-500); }
+.guide-section-head h2 { font-size: clamp(1.3rem, 1.1rem + .8vw, 1.75rem); margin: 0 0 var(--s1); }
+.guide-section-lead { margin: 0; color: var(--ink-2); }
+
+.guide-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s5); counter-reset: guide-step; }
+.guide-step { position: relative; padding: 0 0 0 52px; counter-increment: guide-step; }
+.guide-step::before {
+  content: counter(guide-step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 36px; height: 36px;
+  border-radius: 50%; font-weight: 700; color: var(--primary); background: var(--teal-100);
+}
+.guide-step > p { margin: 5px 0 0; font-size: 1.0625rem; line-height: 1.65; }
+.guide strong { padding: 0 5px; border-radius: 6px; background: var(--gold-100); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.guide-shot { margin: var(--s3) 0 0; }
+.guide-shot img { display: block; width: 100%; max-width: 280px; height: auto; border: 6px solid var(--teal-900); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-3); }
+@media (min-width: 48rem) {
+  .guide-step.has-shot { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: var(--s5); align-items: start; }
+  .guide-step.has-shot .guide-shot { margin: 0; }
+}
+
+.guide-stages { list-style: none; margin: 0; padding: 0; }
+.guide-stages li { position: relative; display: flex; gap: var(--s3); padding: 0 0 var(--s4); }
+.guide-stages li:not(:last-child)::before { content: ""; position: absolute; left: 9px; top: 24px; bottom: 0; border-left: 2px dashed var(--line-strong); }
+.guide-stage-dot { flex: none; width: 20px; height: 20px; margin-top: 3px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 4px var(--teal-100); }
+.guide-stages b { display: block; }
+.guide-stages div span { color: var(--ink-2); }
+
+.guide-note { margin: var(--s5) 0 0; }
+.guide-note p { margin: 0 0 var(--s1); }
+.guide-note-title { display: flex; align-items: center; gap: var(--s2); }
+.guide-go { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s5) 0 0; }
+.guide-top { margin: var(--s4) 0 0; text-align: end; font-size: var(--fs-sm); }
+@media print {
+  .guide-go, .guide-top, .page-head-link, .how-more { display: none; }
+  .guide-section, .guide-contents { box-shadow: none; border: 1px solid var(--line); }
+  .guide-step { break-inside: avoid; }
+  .guide-shot img { max-width: 180px; box-shadow: none; }
+}

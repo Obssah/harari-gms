@@ -7,7 +7,8 @@ namespace App\Support\Guide;
  * prints every part escaped and the bold ones inside <strong>, never as
  * raw HTML (no "{!!" in views). Two things are bold:
  *
- * - text between two "**" marks, as the staff guide writes a button's name;
+ * - text between two "**" marks, as the staff guide writes a button's name
+ *   (a placeholder inside it is filled, and stays bold);
  * - a :placeholder filled from $values, as the citizen guide names a
  *   button by the button's own translation, so the guide always quotes the
  *   words the reader sees on the screen, in the reader's language.
@@ -25,7 +26,8 @@ final class GuideText
 
         foreach ($chunks === false ? [$text] : $chunks as $chunk) {
             if (preg_match('/^\*\*([^*]+)\*\*$/u', $chunk, $bold) === 1) {
-                $parts[] = ['text' => $bold[1], 'bold' => true];
+                // A bold run may hold a placeholder too ("**Step 5, :review.**"): all of it stays bold.
+                $parts[] = ['text' => implode('', array_column(self::fill($bold[1], $values), 'text')), 'bold' => true];
 
                 continue;
             }

@@ -38,3 +38,12 @@ it('leaves a lone pair of stars and an unknown placeholder as they are', functio
     expect(GuideText::parts('5 ** 2 at :time', ['file' => 'x']))->toBe([['text' => '5 ** 2 at :time', 'bold' => false]])
         ->and(GuideText::plain('Select **Send** to :name', ['name' => 'the office']))->toBe('Select Send to the office');
 });
+
+it('fills a placeholder inside a bold run, and keeps the whole run bold', function () {
+    expect(GuideText::parts('**Step 5, :review.** Press :send.', ['review' => 'Check and send', 'send' => 'Send the grievance']))->toBe([
+        ['text' => 'Step 5, Check and send.', 'bold' => true],
+        ['text' => ' Press ', 'bold' => false],
+        ['text' => 'Send the grievance', 'bold' => true],
+        ['text' => '.', 'bold' => false],
+    ]);
+});

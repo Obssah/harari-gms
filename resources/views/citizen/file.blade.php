@@ -8,6 +8,8 @@
             <p class="eyebrow">{{ __('file.eyebrow') }}</p>
             <h1>{{ __('file.title') }}</h1>
             <p class="page-lead">{{ __('file.lead') }}</p>
+            {{-- Every filing step with a picture of its screen (issue #1249). --}}
+            <p class="page-head-link"><a href="{{ route('citizen.guide') }}#guide-file" data-file="guide"><x-citizen.icon name="help" /> <span>{{ __('guide.home_link') }}</span></a></p>
         </div>
     </div>
     <div class="wrap page-body page-body-wide">
