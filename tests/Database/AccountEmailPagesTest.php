@@ -113,8 +113,11 @@ it('confirms the address with the right code, and the address then signs in', fu
     $this->post('/en/account/email/code')->assertRedirect(route('citizen.account.details').'#email');
     expect(aepMails())->toHaveCount($mails);
 
+    // The confirmed address is for a forgotten password only: it signs in nobody; the number does (ADR-0050; issue #1254).
     $this->post('/en/sign-out')->assertRedirect(route('citizen.sign-in'));
-    $this->post('/en/sign-in/password', ['login' => 'Filer.Three@example.invalid', 'password' => AEP_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => 'Filer.Three@example.invalid', 'password' => AEP_WORDS])->assertRedirect(route('citizen.sign-in'));
+    expect(session()->has(SignedInAccount::SESSION))->toBeFalse();
+    $this->post('/en/sign-in/password', ['phone' => AEP_PHONE, 'password' => AEP_WORDS])->assertRedirect(route('citizen.account'));
 });
 
 it('counts a wrong code, does not count one that is not six digits, and puts neither back', function () {
@@ -134,7 +137,7 @@ it('counts a wrong code, does not count one that is not six digits, and puts nei
 
     // The address still opens nothing.
     $this->post('/en/sign-out');
-    $this->post('/en/sign-in/password', ['login' => AEP_EMAIL, 'password' => AEP_WORDS])->assertRedirect(route('citizen.sign-in'));
+    $this->post('/en/sign-in/password', ['phone' => AEP_EMAIL, 'password' => AEP_WORDS])->assertRedirect(route('citizen.sign-in'));
 });
 
 it('lets the citizen leave it for later and ask for a new code from the account page', function () {

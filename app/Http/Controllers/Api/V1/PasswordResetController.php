@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Citizen\MailCodes;
 use App\Actions\Citizen\PasswordReset;
 use App\Domain\Identity\InvalidAccountField;
+use App\Domain\Intake\ContactAddress;
 use App\Domain\Messaging\ChannelPaused;
 use App\Rules\CitizenPassword;
 use Illuminate\Http\JsonResponse;
@@ -19,9 +20,11 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * §16, §23): a code sent to the account's confirmed email address, then a
  * new password. There is no reset by SMS until SMS is connected.
  *
- * The first step answers the same for every phone number or address: a
- * reset id, whether or not a code was sent, so the answer does not tell
- * who has an account. It is held to the sign-in limit and its
+ * The first step takes the account's mobile number only, in the field
+ * `login` (ADR-0050; issue #1254): any other text is a 422, before
+ * anything is looked up. It answers the same for every number: a reset
+ * id, whether or not a code was sent, so the answer does not tell who has
+ * an account. It is held to the sign-in limit and its
  * proof-of-work check. A wrong code, an ended one and an unknown reset id
  * get the same 401. Nothing typed is sent back or logged.
  */
@@ -32,6 +35,9 @@ final class PasswordResetController
     {
         /** @var array{login: string} $input */
         $input = $request->validate(['login' => ['required', 'string', 'max:254']]);
+        if (! ContactAddress::isMobile($input['login'])) {
+            throw ValidationException::withMessages(['login' => [__('api.sign_in.phone')]]);
+        }
 
         try {
             $mail = $reset->start($input['login'], app()->getLocale());

@@ -241,20 +241,16 @@ it('pauses the account for 15 minutes after 5 wrong passwords, and the right one
         ->and(apwAccount()->paused_until)->toBeNull();
 });
 
-it('signs in by an email address only once it is confirmed, without regard to case', function () {
+it('never signs in by an email address, confirmed or not, and counts no wrong try for one (ADR-0050; issue #1254)', function () {
     apwRegister(APW_EMAIL);
-    $lookup = app(AccountKeys::class)->email(APW_EMAIL);
-
-    expect(apwSignIn(APW_EMAIL))->toBeNull()
-        ->and(DB::scalar("SELECT citizen.password_salt('email', ?)", [$lookup]))->toBeNull()
-        ->and(apwAccount()->wrong_tries)->toBe(0);
-
     apwOwner(fn () => DB::update('UPDATE identity.citizen_accounts SET email_verified_at = clock_timestamp()'));
 
-    expect(DB::scalar("SELECT citizen.password_salt('email', ?)", [$lookup]))->toBe(apwAccount()->password_salt)
-        ->and(apwSignIn('FILER.ONE@example.invalid')?->accountId)->toBe(apwAccount()->id)
+    expect(apwSignIn(APW_EMAIL))->toBeNull()
+        ->and(apwSignIn('FILER.ONE@example.invalid'))->toBeNull()
         ->and(apwSignIn(APW_EMAIL, 'a wrong synthetic guess'))->toBeNull()
-        ->and(apwAccount()->wrong_tries)->toBe(1);
+        // Wrong passwords against the address can no longer pause the account.
+        ->and(apwAccount()->wrong_tries)->toBe(0)
+        ->and(apwSignIn()?->accountId)->toBe(apwAccount()->id);
 });
 
 it('lets two accounts name one address, and only one confirm it', function () {

@@ -266,7 +266,8 @@ it('gives the account another address, not confirmed, after the current password
 
     achConfirm($session);
     expect($emails->show($session->token))->toBe(['email' => ACH_NEW_EMAIL, 'confirmed' => true])
-        ->and(app(PasswordSignIn::class)->signIn(ACH_NEW_EMAIL, ACH_WORDS))->toBeInstanceOf(AccountSession::class)
+        // A confirmed address is for a forgotten password only: it signs in nobody (ADR-0050; issue #1254).
+        ->and(app(PasswordSignIn::class)->signIn(ACH_NEW_EMAIL, ACH_WORDS))->toBeNull()
         // The same address again, in any case, changes nothing: it stays confirmed.
         ->and($changes->change($session->token, ACH_WORDS, strtoupper(ACH_NEW_EMAIL)))->toBe(AccountEmailChange::SAME)
         ->and($emails->show($session->token))->toBe(['email' => ACH_NEW_EMAIL, 'confirmed' => true]);

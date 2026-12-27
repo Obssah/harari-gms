@@ -10,6 +10,7 @@ use App\Actions\Citizen\PhoneSignIn;
 use App\Actions\Citizen\ProofOfWork;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Identity\OtpLimitReached;
+use App\Domain\Intake\ContactAddress;
 use App\Domain\Messaging\ChannelPaused;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,7 +75,7 @@ final class CitizenSignIn
         try {
             $challenge = $signIn->start($phone, app()->getLocale());
         } catch (InvalidArgumentException) {
-            return self::backToPhone(self::text('api.sign_in.phone'));
+            return self::backToPhone(self::text('account.phone.invalid'));
         } catch (OtpLimitReached) {
             return self::backToPhone(self::text('api.sign_in.limit'));
         } catch (ChannelPaused) {
@@ -87,18 +88,24 @@ final class CitizenSignIn
     }
 
     /**
-     * POST /{locale}/sign-in/password: a phone number or a confirmed email
-     * address, and the account's password (ADR-0046; issue #1118). One
-     * answer for an unknown account, a wrong password and an account
-     * paused after 5 wrong tries. Nothing typed is put back into the form.
+     * POST /{locale}/sign-in/password: the account's Ethiopian mobile
+     * number and its password (ADR-0046; issue #1118). The number is the
+     * only name a citizen signs in with; an email address is refused as
+     * any other text that is not a mobile number is, before anything is
+     * looked up (ADR-0050; issue #1254). One answer for an unknown
+     * account, a wrong password and an account paused after 5 wrong
+     * tries. Nothing typed is put back into the form.
      */
     public function password(Request $request, PasswordSignIn $signIn, ProofOfWork $proofOfWork): RedirectResponse
     {
-        $login = trim($request->string('login')->toString());
+        $phone = trim($request->string('phone')->toString());
         // A password is used as typed (ASVS V6.2.8).
         $password = $request->string('password')->toString();
-        if ($login === '' || mb_strlen($login) > 254 || $password === '') {
+        if ($phone === '' || mb_strlen($phone) > 32 || $password === '') {
             return self::backToPassword(self::text('account.sign_in.login_needed'));
+        }
+        if (! ContactAddress::isMobile($phone)) {
+            return self::backToPassword(self::text('account.phone.invalid'));
         }
 
         $edgeFlagged = strtolower($request->headers->get('X-Gms-Challenge') ?? '') === 'required';
@@ -106,7 +113,7 @@ final class CitizenSignIn
             return self::backToPassword(self::text('account.sign_in.check_needed'))->with(self::CHECK, 'password');
         }
 
-        $session = $signIn->signIn($login, $password);
+        $session = $signIn->signIn($phone, $password);
         if ($session === null) {
             return self::backToPassword(self::text('account.sign_in.wrong_password'));
         }

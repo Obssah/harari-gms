@@ -148,8 +148,8 @@ it('changes the password, signs this browser out, and signs in with the new one 
         ->and((string) $this->get('/en/sign-in')->assertOk()->getContent())->toContain(e(__('account.password.changed', [], 'en')));
 
     $this->get('/en/account/details')->assertRedirect(route('citizen.sign-in'));
-    $this->post('/en/sign-in/password', ['login' => ACP_LOGIN, 'password' => ACP_WORDS])->assertRedirect(route('citizen.sign-in'));
-    $this->post('/en/sign-in/password', ['login' => ACP_LOGIN, 'password' => ACP_NEW_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => ACP_LOGIN, 'password' => ACP_WORDS])->assertRedirect(route('citizen.sign-in'));
+    $this->post('/en/sign-in/password', ['phone' => ACP_LOGIN, 'password' => ACP_NEW_WORDS])->assertRedirect(route('citizen.account'));
 });
 
 it('refuses a wrong current password, counts it, and puts neither password back', function () {
@@ -186,7 +186,7 @@ it('tries nothing for a new password that cannot be used', function (string $new
         ->and(session()->has(SignedInAccount::SESSION))->toBeTrue();
 
     $this->post('/en/sign-out');
-    $this->post('/en/sign-in/password', ['login' => ACP_LOGIN, 'password' => ACP_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => ACP_LOGIN, 'password' => ACP_WORDS])->assertRedirect(route('citizen.account'));
 })->with([
     'too short' => ['short', 'account.create.password_length'],
     'in the lists of leaked passwords' => ['password123', 'account.create.password_breached'],
@@ -234,9 +234,18 @@ it('gives the account another address and goes on to its code', function () {
     $this->post('/en/account/email', ['code' => acpCode(acpHeld())])->assertRedirect(route('citizen.account.details').'#email');
     expect(acpDetails())->toContain('<b data-account="address">'.ACP_NEW_MASKED.'</b> <span class="chip chip-ok" data-account="email-state">');
 
+    // The new address is the confirmed one now; the old one is gone.
+    $confirmed = fn (string $address): int => (int) acpAsOwner(fn (): mixed => DB::scalar(
+        'SELECT count(*) FROM identity.citizen_accounts WHERE email_lookup = ? AND email_verified_at IS NOT NULL',
+        [app(AccountKeys::class)->email($address)],
+    ));
+    expect($confirmed(ACP_NEW_EMAIL))->toBe(1)
+        ->and($confirmed(ACP_EMAIL))->toBe(0);
+
+    // An address is for a forgotten password only: it signs in nobody; the number does (ADR-0050; issue #1254).
     $this->post('/en/sign-out');
-    $this->post('/en/sign-in/password', ['login' => ACP_EMAIL, 'password' => ACP_WORDS])->assertRedirect(route('citizen.sign-in'));
-    $this->post('/en/sign-in/password', ['login' => ACP_NEW_EMAIL, 'password' => ACP_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => ACP_NEW_EMAIL, 'password' => ACP_WORDS])->assertRedirect(route('citizen.sign-in'));
+    $this->post('/en/sign-in/password', ['phone' => ACP_LOGIN, 'password' => ACP_WORDS])->assertRedirect(route('citizen.account'));
 });
 
 it('removes the address after the current password', function () {

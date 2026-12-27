@@ -93,8 +93,9 @@ it('links the form from the sign-in page, and shows it empty', function () {
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($page)->toContain('<h1>'.e(__('account.forgot.title', [], 'en')).'</h1>')
         ->and($page)->toContain('action="'.e(route('citizen.password.start')).'" data-account="forgot-form"')
-        ->and($page)->toMatch('#<input id="login" name="login" type="text" required maxlength="254" autocomplete="username"#')
-        ->and($page)->not->toMatch('#<input id="login"[^>]*value=#')
+        ->and($page)->toMatch('#<span class="phone-prefix" id="forgot-phone-prefix">\+251</span>\s*<input class="phone-input" id="forgot-phone" name="phone" type="tel" required maxlength="20" inputmode="tel" autocomplete="username"#')
+        ->and($page)->not->toMatch('#<input class="phone-input"[^>]*value=#')
+        ->and($page)->not->toContain('name="login"')
         ->and($page)->toContain('data-account="no-email">'.e(__('account.forgot.no_email', [], 'en')))
         ->and($page)->toContain('href="'.e(route('citizen.sign-in')).'" data-account="to-sign-in"')
         ->and($page)->not->toContain('data-proof-of-work');
@@ -104,7 +105,7 @@ it('sets a new password with the code from the email, and ends every sign-in', f
     prpConfirmedAndSignedOut();
     $elsewhere = app(PasswordSignIn::class)->signIn(PRP_PHONE, PRP_WORDS);
 
-    $this->post('/en/forgot-password', ['login' => $login])->assertRedirect(route('citizen.password.code'));
+    $this->post('/en/forgot-password', ['phone' => $login])->assertRedirect(route('citizen.password.code'));
     $held = session(CitizenPasswordReset::RESET);
     expect(array_keys($held))->toBe(['id', 'until'])
         ->and(prpMail($held['id'])->purpose)->toBe('reset')
@@ -127,11 +128,12 @@ it('sets a new password with the code from the email, and ends every sign-in', f
         ->and(app(AccountSessions::class)->check($elsewhere->token))->toBeNull();
 
     $this->get('/en/forgot-password/code')->assertRedirect(route('citizen.password.forgot'));
-    $this->post('/en/sign-in/password', ['login' => PRP_PHONE, 'password' => PRP_WORDS])->assertRedirect(route('citizen.sign-in'));
-    $this->post('/en/sign-in/password', ['login' => PRP_PHONE, 'password' => PRP_NEW_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => PRP_PHONE, 'password' => PRP_WORDS])->assertRedirect(route('citizen.sign-in'));
+    $this->post('/en/sign-in/password', ['phone' => PRP_PHONE, 'password' => PRP_NEW_WORDS])->assertRedirect(route('citizen.account'));
 })->with([
     'by the number' => '0911 000 821',
-    'by the confirmed address' => PRP_EMAIL,
+    'by the number after +251' => '911 000 821',
+    'by the number in full' => '+251 911 000 821',
 ]);
 
 it('answers the same when no code was sent', function (string $login) {
@@ -139,25 +141,43 @@ it('answers the same when no code was sent', function (string $login) {
     prpSignUp()->assertRedirect(route('citizen.account.email'));
     $this->post('/en/sign-out');
 
-    $this->post('/en/forgot-password', ['login' => $login])->assertRedirect(route('citizen.password.code'));
+    $this->post('/en/forgot-password', ['phone' => $login])->assertRedirect(route('citizen.password.code'));
     expect(prpResetMails())->toBe(0)
         ->and((string) $this->get('/en/forgot-password/code')->assertOk()->getContent())->toContain('data-account="reset-form"');
 
     $this->post('/en/forgot-password/code', ['code' => '123456', 'password' => PRP_NEW_WORDS])->assertRedirect(route('citizen.password.code'));
     expect((string) $this->get('/en/forgot-password/code')->assertOk()->getContent())->toContain(e(__('account.reset.wrong', [], 'en')));
 
-    $this->post('/en/sign-in/password', ['login' => PRP_PHONE, 'password' => PRP_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => PRP_PHONE, 'password' => PRP_WORDS])->assertRedirect(route('citizen.account'));
 })->with([
     'a number whose address is not confirmed' => PRP_PHONE,
-    'an address that is not confirmed' => PRP_EMAIL,
     'a number with no account' => '+251911000899',
+]);
+
+it('asks for the mobile number, not an email address, before anything is looked up (ADR-0050; issue #1254)', function (string $typed) {
+    prpConfirmedAndSignedOut();
+
+    $this->post('/en/forgot-password', ['phone' => $typed])->assertRedirect(route('citizen.password.forgot'));
+    $page = (string) $this->get('/en/forgot-password')->assertOk()->getContent();
+    expect($page)->toContain(e(__('account.phone.invalid', [], 'en')))
+        ->and($page)->not->toContain(e($typed))
+        ->and(prpResetMails())->toBe(0)
+        ->and(session()->has(CitizenPasswordReset::RESET))->toBeFalse();
+
+    // The old field starts nothing either.
+    $this->post('/en/forgot-password', ['login' => PRP_EMAIL])->assertRedirect(route('citizen.password.forgot'));
+    expect(prpResetMails())->toBe(0);
+})->with([
+    'the confirmed address' => PRP_EMAIL,
     'an address with no account' => 'nobody@example.invalid',
-    'neither a number nor an address' => 'not a login',
+    'a foreign number' => '+12025550123',
+    'a number one digit short' => '091100082',
+    'neither' => 'not a number',
 ]);
 
 it('asks again for a wrong code, a code that is not six digits or a password that cannot be used, and puts nothing back', function () {
     prpConfirmedAndSignedOut();
-    $this->post('/en/forgot-password', ['login' => PRP_PHONE])->assertRedirect(route('citizen.password.code'));
+    $this->post('/en/forgot-password', ['phone' => PRP_PHONE])->assertRedirect(route('citizen.password.code'));
     $mail = prpHeld();
     $code = prpCode($mail);
     $wrong = $code === '000000' ? '000001' : '000000';
@@ -180,18 +200,18 @@ it('asks again for a wrong code, a code that is not six digits or a password tha
 
     // The right code still works after them.
     $this->post('/en/forgot-password/code', ['code' => $code, 'password' => PRP_NEW_WORDS])->assertRedirect(route('citizen.sign-in'));
-    $this->post('/en/sign-in/password', ['login' => PRP_EMAIL, 'password' => PRP_NEW_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => PRP_PHONE, 'password' => PRP_NEW_WORDS])->assertRedirect(route('citizen.account'));
 });
 
-it('asks for a number or an address when none is written', function (string $login) {
-    $this->post('/en/forgot-password', ['login' => $login])->assertRedirect(route('citizen.password.forgot'));
+it('asks for the number when none is written', function (string $login) {
+    $this->post('/en/forgot-password', ['phone' => $login])->assertRedirect(route('citizen.password.forgot'));
 
     expect((string) $this->get('/en/forgot-password')->assertOk()->getContent())->toContain(e(__('account.forgot.login_needed', [], 'en')))
         ->and(session()->has(CitizenPasswordReset::RESET))->toBeFalse();
 })->with([
     'nothing' => '',
     'spaces' => '   ',
-    'more than an address can hold' => str_repeat('a', 255),
+    'more than a number can hold' => str_repeat('9', 33),
 ]);
 
 it('offers no form while email is paused, and promises no code', function () {
@@ -202,7 +222,7 @@ it('offers no form while email is paused, and promises no code', function () {
     expect($page)->toContain('data-account="email-off">'.e(__('account.forgot.email_off', [], 'en')))
         ->and($page)->not->toContain('data-account="forgot-form"');
 
-    $this->post('/en/forgot-password', ['login' => PRP_PHONE])->assertRedirect(route('citizen.password.forgot'));
+    $this->post('/en/forgot-password', ['phone' => PRP_PHONE])->assertRedirect(route('citizen.password.forgot'));
     expect(session()->has(CitizenPasswordReset::RESET))->toBeFalse()
         ->and(prpResetMails())->toBe(0);
 });
@@ -213,20 +233,20 @@ it('ends the code form with the code\'s 15 minutes', function () {
     expect((string) $this->get('/en/forgot-password')->getContent())->toContain(e(__('account.reset.ended', [], 'en')));
 
     prpConfirmedAndSignedOut();
-    $this->post('/en/forgot-password', ['login' => PRP_PHONE])->assertRedirect(route('citizen.password.code'));
+    $this->post('/en/forgot-password', ['phone' => PRP_PHONE])->assertRedirect(route('citizen.password.code'));
     $code = prpCode(prpHeld());
 
     $this->travel(16)->minutes();
 
     $this->get('/en/forgot-password/code')->assertRedirect(route('citizen.password.forgot'));
     $this->post('/en/forgot-password/code', ['code' => $code, 'password' => PRP_NEW_WORDS])->assertRedirect(route('citizen.password.forgot'));
-    $this->post('/en/sign-in/password', ['login' => PRP_PHONE, 'password' => PRP_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => PRP_PHONE, 'password' => PRP_WORDS])->assertRedirect(route('citizen.account'));
 });
 
 it('asks for the proof-of-work check when it is on, and starts nothing without it', function () {
     config(['gms.proof_of_work.mode' => 'always']);
 
-    $this->post('/en/forgot-password', ['login' => PRP_PHONE])->assertRedirect(route('citizen.password.forgot'));
+    $this->post('/en/forgot-password', ['phone' => PRP_PHONE])->assertRedirect(route('citizen.password.forgot'));
     $page = (string) $this->get('/en/forgot-password')->assertOk()->getContent();
 
     expect($page)->toContain(e(__('account.sign_in.check_needed', [], 'en')))

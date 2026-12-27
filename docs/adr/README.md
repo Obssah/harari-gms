@@ -76,10 +76,11 @@ Score = Σ(weight × score 1–5) / 5 → out of 100. Scores are judgement calls
 | [0043](0043-flat-design-withdrawn.md) | The flat design system is withdrawn; the next look is chosen from mockups (supersedes ADR-0042) | Accepted |
 | [0044](0044-warm-app-look.md) | The citizen site takes the warm app look chosen from the mockups: option A mixed with option C | Accepted |
 | [0045](0045-regional-emblem-and-photographs.md) | The sites carry the regional emblem, redrawn as a vector from the picture supplied; free-licence photographs of Harar are allowed (supersedes two rules of ADR-0044) | Accepted |
-| [0046](0046-citizen-accounts-with-a-password.md) | A citizen account has a password until SMS is connected, and after; the number stays "not proved" until a code proves it | Accepted |
+| [0046](0046-citizen-accounts-with-a-password.md) | A citizen account has a password until SMS is connected, and after; the number stays "not proved" until a code proves it | Accepted; sign-in by email superseded by 0050 |
 | [0047](0047-one-time-second-administrator.md) | A one-time second administrator: the one administrator's own account request, decided by the installation account with `gms:second-admin` | Accepted |
 | [0048](0048-demo-staff-sign-in-on-staging.md) | Demo staff on a staging installation: one marked account per staff role from `gms:demo-staff`, and a one-click "Demo sign-in" button per account, never on production and never an administrator (supersedes in part Q301's rule and ADR-0023's sign-in, for staging demo accounts only) | Proposed |
 | [0049](0049-cpanel-staging-deploy-only-key.md) | Staging on the cPanel account deploys from GitHub through a deploy-only key: the job `deploy-cpanel` asks only "deploy <commit>" (the head of main) or "rollback", and the server builds the commit itself (supersedes in part ADR-0039's full deploy key, for the cPanel account only) | Accepted |
+| [0050](0050-citizen-sign-in-by-mobile-number-only.md) | A citizen signs in with the Ethiopian mobile number only, in a box with +251 fixed in front; an email address is kept, optional, for a forgotten password (supersedes in part ADR-0046's sign-in by email) | Accepted |
 
 Run `python3 tools/check_adr_scores.py` to recompute every score table.
 

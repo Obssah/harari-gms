@@ -1,6 +1,8 @@
 # ADR-0046: A citizen account has a password until SMS is connected, and after
 
-- **Status:** Accepted (obssa, 2026-12-24)
+> **Superseded in part by ADR-0050.** A citizen signs in with the mobile number only; an email address signs in nobody and is kept, optional, for a forgotten password, which also starts from the number. The rest of this decision stands. This record is kept unchanged below for history.
+
+- **Status:** Accepted (obssa, 2026-12-24). Sign-in by an email address superseded by [ADR-0050](0050-citizen-sign-in-by-mobile-number-only.md) (2026-12-27).
 - **Date:** 2026-12-24
 - **Deciders:** Obssa
 - **Related:** ADR-0014, ADR-0017, ADR-0023; issue #1118; threat model §5.3, §14; DPIA §4.2; Q13, Q145, Q147, Q151, Q302

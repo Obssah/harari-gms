@@ -1,4 +1,4 @@
-{{-- Create a citizen account (ADR-0046; issue #1118; Q302): a name, a phone number and a password, and an email address if the citizen gives one. No SMS code is asked while SMS is not connected. Only the name is put back into the form; the number, the address and the password never are. The same raised card as the sign-in page (ADR-0044). --}}
+{{-- Create a citizen account (ADR-0046; issue #1118; Q302): a name, a phone number and a password, and an email address if the citizen gives one. No SMS code is asked while SMS is not connected. Only the name is put back into the form; the number, the address and the password never are. The same raised card as the sign-in page (ADR-0044), and the same +251 box for the number (ADR-0050; issue #1254). --}}
 <x-citizen.layout :title="__('account.create.title')" :band="true">
     <div class="wrap narrow auth-card has-side">
         <h1>{{ __('account.create.title') }}</h1>
@@ -17,11 +17,7 @@
                 <p class="hint" id="name-hint">{{ __('account.create.name_hint') }}</p>
                 <input id="name" name="name" type="text" required maxlength="100" autocomplete="name" value="{{ old('name') }}" aria-describedby="name-hint" @error('name') aria-invalid="true" @enderror>
             </div>
-            <div class="field">
-                <label for="phone">{{ __('account.sign_in.phone') }}</label>
-                <p class="hint" id="phone-hint">{{ __('account.sign_in.phone_hint') }}</p>
-                <input id="phone" name="phone" type="tel" required maxlength="32" inputmode="tel" autocomplete="off" aria-describedby="phone-hint" @error('phone') aria-invalid="true" @enderror>
-            </div>
+            <x-citizen.phone-field />
             <div class="field">
                 <label for="email">{{ __('account.create.email') }} <span class="optional">({{ __('account.create.optional') }})</span></label>
                 <p class="hint" id="email-hint">{{ __('account.create.email_hint') }}</p>

@@ -9,6 +9,7 @@ use App\Domain\Identity\FaydaSignInFailed;
 use App\Domain\Identity\FaydaUnavailable;
 use App\Domain\Identity\OtpCodeEnded;
 use App\Domain\Identity\OtpLimitReached;
+use App\Domain\Intake\ContactAddress;
 use App\Domain\Messaging\ChannelPaused;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,9 @@ use InvalidArgumentException;
  * administrator has paused SMS (D16; issue #1108).
  *
  * Sign-in with a password (ADR-0046; issue #1145; threat model §14, §23):
- * the phone number, or the confirmed email address, of the account. No
+ * the account's Ethiopian mobile number, in the field `login`. An email
+ * address no longer signs in (ADR-0050; issue #1254): like any text that
+ * is not a mobile number it is a 422, before anything is looked up. No
  * account, a wrong password and an account paused after 5 wrong tries get
  * the same 401, after the same work.
  */
@@ -90,6 +93,10 @@ final class SignInController
             // A password is used as typed (ASVS V6.2.8).
             'password' => ['required', 'string'],
         ]);
+
+        if (! ContactAddress::isMobile($input['login'])) {
+            throw ValidationException::withMessages(['login' => [__('api.sign_in.phone')]]);
+        }
 
         $session = $signIn->signIn($input['login'], $input['password']);
         if ($session === null) {

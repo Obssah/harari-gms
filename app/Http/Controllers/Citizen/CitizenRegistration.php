@@ -61,7 +61,7 @@ final class CitizenRegistration
         $password = $request->string('password')->toString();
 
         if ($phone === '' || mb_strlen($phone) > 32) {
-            return self::back($name, 'phone', 'api.sign_in.phone');
+            return self::back($name, 'phone', 'account.phone.invalid');
         }
         if (mb_strlen($email) > 254) {
             return self::back($name, 'email', 'account.create.email_invalid');
@@ -83,7 +83,7 @@ final class CitizenRegistration
                 'name' => self::back($name, 'name', 'account.details.name_invalid'),
                 'email' => self::back($name, 'email', 'account.create.email_invalid'),
                 'password' => self::back($name, 'password', 'account.create.password_length'),
-                default => self::back($name, 'phone', 'api.sign_in.phone'),
+                default => self::back($name, 'phone', 'account.phone.invalid'),
             };
         } catch (AccountLimitReached) {
             return self::back($name, 'phone', 'account.create.limit');

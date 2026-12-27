@@ -2,6 +2,7 @@
 
 use App\Actions\Citizen\AccountKeys;
 use App\Actions\Citizen\AccountSessions;
+use App\Actions\Citizen\PasswordSignIn;
 use App\Http\Controllers\Citizen\SignedInAccount;
 use Illuminate\Support\Facades\DB;
 
@@ -59,7 +60,7 @@ it('shows the create-account form, empty, with the warning about no email addres
         ->and($page)->toContain('data-account="create-form"')
         ->and($page)->toContain('action="'.e(route('citizen.account.create.send')).'"')
         ->and($page)->toMatch('#<input id="name" name="name" type="text" required maxlength="100" autocomplete="name" value=""#')
-        ->and($page)->toMatch('#<input id="phone" name="phone" type="tel" required#')
+        ->and($page)->toMatch('#<span class="phone-prefix" id="phone-prefix">\+251</span>\s*<input class="phone-input" id="phone" name="phone" type="tel" required maxlength="20" inputmode="tel" autocomplete="off"#')
         ->and($page)->toMatch('#<input id="email" name="email" type="email" maxlength="254"#')
         ->and($page)->not->toMatch('#<input id="email"[^>]*required#')
         ->and($page)->toMatch('#<input id="password" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"#')
@@ -104,8 +105,8 @@ it('asks again without putting the number, the address or the password back', fu
         expect($page)->toContain('value="'.e(WAP_NAME).'"');
     }
 })->with([
-    'no number' => [['phone' => ''], 'api.sign_in.phone'],
-    'a foreign number' => [['phone' => '+12025550123'], 'api.sign_in.phone'],
+    'no number' => [['phone' => ''], 'account.phone.invalid'],
+    'a foreign number' => [['phone' => '+12025550123'], 'account.phone.invalid'],
     'no name' => [['name' => '  '], 'account.details.name_invalid'],
     'not an address' => [['email' => 'filer.two.example.invalid'], 'account.create.email_invalid'],
     'a short password' => [['password' => 'seven77'], 'account.create.password_length'],
@@ -127,7 +128,8 @@ it('shows the password form first, and the phone code as a second way while SMS 
 
     expect($page)->toContain('<h1>'.e(__('account.sign_in.title', [], 'en')).'</h1>')
         ->and($page)->toContain('action="'.e(route('citizen.sign-in.password')).'" data-account="password-form"')
-        ->and($page)->toMatch('#<input id="login" name="login" type="text" required maxlength="254" autocomplete="username"#')
+        ->and($page)->toMatch('#<span class="phone-prefix" id="sign-in-phone-prefix">\+251</span>\s*<input class="phone-input" id="sign-in-phone" name="phone" type="tel" required maxlength="20" inputmode="tel" autocomplete="username"#')
+        ->and($page)->not->toContain('name="login"')
         ->and($page)->toMatch('#<input id="password" name="password" type="password" required maxlength="128" autocomplete="current-password"#')
         ->and($page)->toContain('href="'.e(route('citizen.account.create')).'" data-account="to-create"')
         ->and($page)->toMatch('#<details class="auth-other" data-account="sms-way"\s*>#')
@@ -137,7 +139,7 @@ it('shows the password form first, and the phone code as a second way while SMS 
 it('signs in with the number and the password, and out, and in again', function () {
     wapMadeAndSignedOut();
 
-    $this->post('/en/sign-in/password', ['login' => '0911000801', 'password' => WAP_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => '0911000801', 'password' => WAP_WORDS])->assertRedirect(route('citizen.account'));
     $token = session(SignedInAccount::SESSION)['token'];
     expect(app(AccountSessions::class)->check($token))->not->toBeNull()
         ->and((string) $this->get('/en/account')->assertOk()->getContent())->not->toContain('data-account="failed-tries"');
@@ -146,15 +148,15 @@ it('signs in with the number and the password, and out, and in again', function 
     expect(app(AccountSessions::class)->check($token))->toBeNull();
     $this->get('/en/account')->assertRedirect(route('citizen.sign-in'));
 
-    $this->post('/am/sign-in/password', ['login' => WAP_PHONE, 'password' => WAP_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/am/sign-in/password', ['phone' => WAP_PHONE, 'password' => WAP_WORDS])->assertRedirect(route('citizen.account'));
 });
 
 it('answers a wrong password and an unknown number alike, puts nothing back, then warns once signed in', function () {
     wapMadeAndSignedOut();
 
-    $this->post('/en/sign-in/password', ['login' => WAP_PHONE, 'password' => 'a wrong synthetic guess'])->assertRedirect(route('citizen.sign-in'));
+    $this->post('/en/sign-in/password', ['phone' => WAP_PHONE, 'password' => 'a wrong synthetic guess'])->assertRedirect(route('citizen.sign-in'));
     $wrong = (string) $this->get('/en/sign-in')->assertOk()->getContent();
-    $this->post('/en/sign-in/password', ['login' => '+251911000899', 'password' => WAP_WORDS])->assertRedirect(route('citizen.sign-in'));
+    $this->post('/en/sign-in/password', ['phone' => '+251911000899', 'password' => WAP_WORDS])->assertRedirect(route('citizen.sign-in'));
     $unknown = (string) $this->get('/en/sign-in')->assertOk()->getContent();
 
     expect($wrong)->toContain(e(__('account.sign_in.wrong_password', [], 'en')))
@@ -164,37 +166,48 @@ it('answers a wrong password and an unknown number alike, puts nothing back, the
         ->and($unknown)->not->toContain('911000899')
         ->and(session()->has(SignedInAccount::SESSION))->toBeFalse();
 
-    $this->post('/en/sign-in/password', ['login' => WAP_PHONE, 'password' => WAP_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => WAP_PHONE, 'password' => WAP_WORDS])->assertRedirect(route('citizen.account'));
     expect((string) $this->get('/en/account')->assertOk()->getContent())->toContain('data-account="failed-tries"');
 });
 
-it('asks for a number or address and a password when one is missing', function (array $typed) {
+it('asks for the number and a password when one is missing', function (array $typed) {
     $this->post('/en/sign-in/password', $typed)->assertRedirect(route('citizen.sign-in'));
 
     expect((string) $this->get('/en/sign-in')->getContent())->toContain(e(__('account.sign_in.login_needed', [], 'en')));
 })->with([
-    'no number' => [['login' => '  ', 'password' => WAP_WORDS]],
-    'no password' => [['login' => WAP_PHONE, 'password' => '']],
+    'no number' => [['phone' => '  ', 'password' => WAP_WORDS]],
+    'no password' => [['phone' => WAP_PHONE, 'password' => '']],
     'nothing' => [[]],
 ]);
 
-it('signs in by an email address once it is confirmed', function () {
+it('signs in by the mobile number only: an email address, even a confirmed one, is refused as not a number (ADR-0050; issue #1254)', function () {
     wapMadeAndSignedOut(['email' => WAP_EMAIL]);
-
-    $this->post('/en/sign-in/password', ['login' => WAP_EMAIL, 'password' => WAP_WORDS])->assertRedirect(route('citizen.sign-in'));
-
     DB::statement('RESET ROLE');
     DB::update('UPDATE identity.citizen_accounts SET email_verified_at = clock_timestamp() WHERE email_lookup = ?', [app(AccountKeys::class)->email(WAP_EMAIL)]);
     DB::statement('SET LOCAL ROLE gms_citizen');
 
-    $this->post('/en/sign-in/password', ['login' => 'Filer.Two@example.invalid', 'password' => WAP_WORDS])->assertRedirect(route('citizen.account'));
+    $this->post('/en/sign-in/password', ['phone' => 'Filer.Two@example.invalid', 'password' => WAP_WORDS])->assertRedirect(route('citizen.sign-in'));
+    $page = (string) $this->get('/en/sign-in')->getContent();
+    expect($page)->toContain(e(__('account.phone.invalid', [], 'en')))
+        ->and($page)->not->toContain('example.invalid')
+        ->and(session()->has(SignedInAccount::SESSION))->toBeFalse();
+
+    // The old field signs in nobody, and the sign-in itself never looks an address up.
+    $this->post('/en/sign-in/password', ['login' => WAP_EMAIL, 'password' => WAP_WORDS])->assertRedirect(route('citizen.sign-in'));
+    expect(session()->has(SignedInAccount::SESSION))->toBeFalse()
+        ->and(app(PasswordSignIn::class)->signIn(WAP_EMAIL, WAP_WORDS))->toBeNull();
+
+    foreach (['0911000801', '911 000 801', '+251 911 000 801', '(+251) 911-000-801'] as $typed) {
+        $this->post('/en/sign-in/password', ['phone' => $typed, 'password' => WAP_WORDS])->assertRedirect(route('citizen.account'));
+        $this->post('/en/sign-out');
+    }
 });
 
 it('asks for the proof-of-work check on both forms when it is on, and does nothing without it', function () {
     wapMadeAndSignedOut();
     config(['gms.proof_of_work.mode' => 'always']);
 
-    $this->post('/en/sign-in/password', ['login' => WAP_PHONE, 'password' => WAP_WORDS])->assertRedirect(route('citizen.sign-in'));
+    $this->post('/en/sign-in/password', ['phone' => WAP_PHONE, 'password' => WAP_WORDS])->assertRedirect(route('citizen.sign-in'));
     $signIn = (string) $this->get('/en/sign-in')->getContent();
 
     $this->post('/en/account/create', wapTyped(['phone' => '0911 000 802']))->assertRedirect(route('citizen.account.create'));

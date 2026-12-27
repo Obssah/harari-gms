@@ -1913,6 +1913,22 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
 @media (forced-colors: active) { .header-account button, .menu-account button { border-color: ButtonText; } }
 
 /*
+ * The mobile number with +251 fixed in front (ADR-0050; issue #1254): one
+ * box, the country code joined to its start, left to right on every page.
+ * The edge turns teal with the box's focus and red with its error.
+ */
+.phone-row { display: flex; align-items: stretch; direction: ltr; }
+.phone-prefix {
+  flex: none; display: inline-flex; align-items: center; padding: 0 12px;
+  color: var(--ink); background: var(--surface-2); font-weight: 700; font-variant-numeric: tabular-nums;
+  border: 1.5px solid var(--line-strong); border-right: 0; border-radius: 14px 0 0 14px;
+}
+.phone-row .phone-input:not([type="radio"]):not([type="checkbox"]):not([type="file"]) { flex: 1 1 auto; min-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.phone-row:focus-within .phone-prefix { border-color: var(--primary); }
+.phone-row:has(.phone-input[aria-invalid="true"]) .phone-prefix { border-color: var(--red-700); border-width: 2px; border-right: 0; }
+@media (forced-colors: active) { .phone-prefix { border-color: CanvasText; } }
+
+/*
  * Paper (issue #918). Paper is white whatever the screen setting, and a
  * browser prints no backgrounds, so print takes the light colours and black
  * text, after the dark and "more contrast" blocks above. What the script adds

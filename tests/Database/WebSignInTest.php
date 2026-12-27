@@ -131,7 +131,8 @@ it('asks again for a number that is not one, or none, without putting it back', 
     }
 })->with([
     'none' => ['  ', 'account.sign_in.phone_needed'],
-    'a foreign number' => ['+12025550123', 'api.sign_in.phone'],
+    'a foreign number' => ['+12025550123', 'account.phone.invalid'],
+    'an email address' => ['filer.one@example.invalid', 'account.phone.invalid'],
 ]);
 
 it('asks again after a wrong code, then warns of the wrong tries once signed in', function () {

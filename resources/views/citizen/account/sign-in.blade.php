@@ -1,4 +1,4 @@
-{{-- Screen A05: sign in with a phone number or a confirmed email address and the account's password (ADR-0046; issue #1118), with a phone code as a second way while SMS is open (issue #884; Q145, Q147, Q257), or with Fayda when it is set up (issue #888; Q259). While an administrator has paused SMS the page offers no code and says nothing of SMS (D16; issue #1108). Nothing typed is put back into the form. A raised card on the band, the code in a large field and Fayda in its own panel (design refresh, issue #996). --}}
+{{-- Screen A05: sign in with the account's Ethiopian mobile number, in a box with +251 fixed in front, and its password (ADR-0046, ADR-0050; issues #1118, #1254; an email address no longer signs in), with a phone code as a second way while SMS is open (issue #884; Q145, Q147, Q257), or with Fayda when it is set up (issue #888; Q259). While an administrator has paused SMS the page offers no code and says nothing of SMS (D16; issue #1108). Nothing typed is put back into the form. A raised card on the band, the code in a large field and Fayda in its own panel (design refresh, issue #996). --}}
 <x-citizen.layout :title="__('account.sign_in.title')" :band="true">
     <div class="wrap narrow auth-card has-side">
         <h1>{{ __('account.sign_in.title') }}</h1>
@@ -16,11 +16,7 @@
             <p>{{ __('account.sign_in.password_lead') }}</p>
             <form class="form" method="post" action="{{ route('citizen.sign-in.password') }}" data-account="password-form" @if ($passwordCheck) data-proof-of-work="{{ url('api/v1/challenge') }}" @endif>
                 @csrf
-                <div class="field">
-                    <label for="login">{{ __('account.sign_in.login') }}</label>
-                    <p class="hint" id="login-hint">{{ __('account.sign_in.login_hint') }}</p>
-                    <input id="login" name="login" type="text" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="login-hint" @error('login') aria-invalid="true" @enderror>
-                </div>
+                <x-citizen.phone-field id="sign-in-phone" error="login" autocomplete="username" />
                 <div class="field">
                     <label for="password">{{ __('account.create.password') }}</label>
                     <div class="password-row">
@@ -42,11 +38,7 @@
                     <p>{{ __('account.sign_in.lead') }}</p>
                     <form class="form" method="post" action="{{ route('citizen.sign-in.start') }}" data-account="phone-form" @if ($checkNeeded) data-proof-of-work="{{ url('api/v1/challenge') }}" @endif>
                         @csrf
-                        <div class="field">
-                            <label for="phone">{{ __('account.sign_in.phone') }}</label>
-                            <p class="hint" id="phone-hint">{{ __('account.sign_in.phone_hint') }}</p>
-                            <input id="phone" name="phone" type="tel" required maxlength="32" inputmode="tel" autocomplete="off" aria-describedby="phone-hint" @error('phone') aria-invalid="true" @enderror>
-                        </div>
+                        <x-citizen.phone-field />
                         @if ($checkNeeded)
                             <input type="hidden" name="altcha" value="">
                         @endif

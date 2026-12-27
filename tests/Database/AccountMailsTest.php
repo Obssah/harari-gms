@@ -189,14 +189,15 @@ it('queues a code to the account\'s own address, sends it once, and confirms the
         ->and($email->sendCode($session->token, 'en'))->toBeNull();
 });
 
-it('lets a confirmed address sign in, and not one that is not confirmed', function () {
+it('lets no address sign in, confirmed or not: the number does (ADR-0050; issue #1254)', function () {
     $session = acmRegister();
     expect(app(PasswordSignIn::class)->signIn(ACM_EMAIL, ACM_WORDS))->toBeNull();
 
     $mail = app(AccountEmail::class)->sendCode($session->token, 'en');
     app(AccountEmail::class)->confirm($session->token, $mail, acmCode($mail));
 
-    expect(app(PasswordSignIn::class)->signIn(ACM_EMAIL, ACM_WORDS))->toBeInstanceOf(AccountSession::class);
+    expect(app(PasswordSignIn::class)->signIn(ACM_EMAIL, ACM_WORDS))->toBeNull()
+        ->and(app(PasswordSignIn::class)->signIn(ACM_PHONE, ACM_WORDS))->toBeInstanceOf(AccountSession::class);
 });
 
 it('counts a wrong code and ends the code at the fifth', function () {
@@ -317,7 +318,7 @@ it('resets a forgotten password with a code sent to the confirmed address', func
         ->and(app(AccountSessions::class)->check($session->token))->toBeNull()
         ->and(app(PasswordSignIn::class)->signIn(ACM_PHONE, ACM_WORDS))->toBeNull()
         ->and(app(PasswordSignIn::class)->signIn(ACM_PHONE, ACM_NEW_WORDS))->toBeInstanceOf(AccountSession::class)
-        ->and(app(PasswordSignIn::class)->signIn(ACM_EMAIL, ACM_NEW_WORDS))->toBeInstanceOf(AccountSession::class)
+        ->and(app(PasswordSignIn::class)->signIn(ACM_EMAIL, ACM_NEW_WORDS))->toBeNull()
         ->and($reset->finish($mail, $code, ACM_WORDS))->toBeFalse()
         ->and(acmAudit('identity.citizen_accounts:'.$session->accountId))->toContain('citizen_account.password_reset');
 
@@ -334,12 +335,15 @@ it('resets a forgotten password with a code sent to the confirmed address', func
         ->and(acmMail($notice->id)->sent_at)->not->toBeNull();
 });
 
-it('finds the account by its confirmed address too, without regard to case', function () {
+it('finds the account by its number only, never by its address, even a confirmed one (ADR-0050; issue #1254)', function () {
     acmConfirmed();
-    $mail = app(PasswordReset::class)->start('FILER.MAIL@example.invalid', 'am');
+    $byAddress = app(PasswordReset::class)->start('FILER.MAIL@example.invalid', 'am');
+    $byNumber = app(PasswordReset::class)->start('0911 000 801', 'am');
 
-    expect(acmMail($mail)?->purpose)->toBe('reset')
-        ->and(acmMail($mail)->locale)->toBe('am');
+    expect($byAddress)->toMatch('/^[0-9a-f-]{36}$/')
+        ->and(acmMail($byAddress))->toBeNull()
+        ->and(acmMail($byNumber)?->purpose)->toBe('reset')
+        ->and(acmMail($byNumber)->locale)->toBe('am');
 });
 
 it('answers the same and sends nothing when no account can be reset', function (string $login) {
@@ -425,7 +429,7 @@ it('refuses a fourth reset code in an hour without saying so', function () {
     $session = acmConfirmed();
     $reset = app(PasswordReset::class);
     $reset->start(ACM_PHONE, 'en');
-    $reset->start(ACM_EMAIL, 'en');
+    $reset->start('0911 000 801', 'en');
     $refused = $reset->start(ACM_PHONE, 'en');
 
     expect($refused)->toMatch('/^[0-9a-f-]{36}$/')

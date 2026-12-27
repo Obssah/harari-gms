@@ -183,11 +183,12 @@ it('signs in with the number and the password, telling of the wrong tries', func
 
     $wrong = aapSignIn(AAP_PHONE, AAP_NOT_WORDS)->assertUnauthorized()->assertJsonPath('message', __('account.sign_in.wrong_password', [], 'en'));
     $unknown = aapSignIn('+251911000899')->assertUnauthorized();
-    $notANumber = aapSignIn('nobody at all')->assertUnauthorized();
 
     expect($unknown->getContent())->toBe($wrong->getContent())
-        ->and($notANumber->getContent())->toBe($wrong->getContent())
         ->and($wrong->headers->get('Cache-Control'))->toContain('no-store');
+
+    // Text that is not a mobile number is refused for its form, before anything is looked up (ADR-0050; issue #1254).
+    aapSignIn('nobody at all')->assertUnprocessable()->assertJsonPath('errors.login.0', __('api.sign_in.phone', [], 'en'));
 
     $signedIn = aapSignIn('0911 000 861');
     $signedIn->assertOk()->assertJsonStructure(['session', 'expires_at', 'failed_tries'])->assertJsonPath('failed_tries', 1);
@@ -197,15 +198,18 @@ it('signs in with the number and the password, telling of the wrong tries', func
     aapAs($signedIn->json('session'), 'GET', 'account/sign-ins')->assertOk()->assertJsonCount(2, 'sign_ins');
 });
 
-it('signs in with the email address only once it is confirmed', function () {
+it('signs in with the mobile number only: an email address, even a confirmed one, is refused (ADR-0050; issue #1254)', function () {
     $made = aapRegister()->assertCreated();
-    aapSignIn(AAP_EMAIL)->assertUnauthorized();
-
     $mail = $made->json('email_confirmation.confirmation_id');
     aapAs($made->json('session'), 'POST', 'account/email/confirm', ['confirmation_id' => $mail, 'code' => aapCode($mail)])->assertOk();
 
-    aapSignIn(AAP_EMAIL)->assertOk();
-    aapSignIn('Filer.App@EXAMPLE.invalid')->assertOk();
+    foreach ([AAP_EMAIL, 'Filer.App@EXAMPLE.invalid'] as $address) {
+        $refused = aapSignIn($address)->assertUnprocessable()->assertJsonPath('errors.login.0', __('api.sign_in.phone', [], 'en'));
+        expect((string) $refused->getContent())->not->toContain('example.invalid');
+    }
+    foreach (['0911000861', '911 000 861', '+251 911 000 861'] as $typed) {
+        aapSignIn($typed)->assertOk();
+    }
 });
 
 it('pauses sign-in for the account after five wrong passwords', function () {
@@ -270,12 +274,13 @@ it('gives the account another address, not confirmed, after the current password
     expect((string) $set->getContent())->not->toContain(AAP_NEW_EMAIL)
         ->and($set->headers->get('Cache-Control'))->toContain('no-store');
 
-    // The new address opens nothing until its own code is typed.
-    aapSignIn(AAP_NEW_EMAIL)->assertUnauthorized();
-    aapSignIn(AAP_EMAIL)->assertUnauthorized();
+    // The new address is confirmed only once its own code is typed; it never signs in (ADR-0050; issue #1254).
+    aapAs($session, 'GET', 'account/email')->assertExactJson(['email' => 'm•••@example.invalid', 'confirmed' => false]);
     $mail = $set->json('email_confirmation.confirmation_id');
     aapAs($session, 'POST', 'account/email/confirm', ['confirmation_id' => $mail, 'code' => aapCode($mail)])->assertOk();
-    aapSignIn(AAP_NEW_EMAIL)->assertOk();
+    aapAs($session, 'GET', 'account/email')->assertExactJson(['email' => 'm•••@example.invalid', 'confirmed' => true]);
+    aapSignIn(AAP_NEW_EMAIL)->assertUnprocessable();
+    aapSignIn()->assertOk();
 });
 
 it('removes the address, and removing it again changes nothing', function () {
@@ -288,7 +293,7 @@ it('removes the address, and removing it again changes nothing', function () {
         ->assertOk()->assertExactJson(['email' => null, 'confirmed' => false, 'email_confirmation' => null]);
 
     aapAs($session, 'GET', 'account/email')->assertExactJson(['email' => null, 'confirmed' => false]);
-    aapSignIn(AAP_EMAIL)->assertUnauthorized();
+    aapSignIn()->assertOk();
 });
 
 it('resets a forgotten password with the code from the email, and ends every sign-in', function () {
@@ -322,10 +327,11 @@ it('answers a reset the same for an account that cannot get a code and for nobod
     $start = fn (string $login): TestResponse => test()->postJson('/api/v1/password-reset?lang=en', ['login' => $login]);
     $unconfirmed = $start(AAP_PHONE)->assertAccepted();
     $nobody = $start('+251911000899')->assertAccepted();
-    $notANumber = $start('nobody at all')->assertAccepted();
+    // An address, or any text that is not a mobile number, is refused for its form (ADR-0050; issue #1254).
+    $start(AAP_EMAIL)->assertUnprocessable()->assertJsonPath('errors.login.0', __('api.sign_in.phone', [], 'en'));
+    $start('nobody at all')->assertUnprocessable();
 
     expect(array_keys($unconfirmed->json()))->toBe(array_keys($nobody->json()))
-        ->and(array_keys($notANumber->json()))->toBe(array_keys($nobody->json()))
         ->and(aapAsOwner(fn (): int => (int) DB::scalar("SELECT count(*) FROM identity.account_mails WHERE purpose = 'reset'")))->toBe(0);
 
     test()->postJson('/api/v1/password-reset/finish?lang=en', ['reset_id' => $unconfirmed->json('reset_id'), 'code' => '123456', 'password' => AAP_NEW_WORDS])

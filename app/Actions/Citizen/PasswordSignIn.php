@@ -9,9 +9,10 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * Sign in to a citizen account with its phone number, or its confirmed
- * email address, and its password (ADR-0046; issue #1118; threat model
- * §14).
+ * Sign in to a citizen account with its Ethiopian mobile number and its
+ * password (ADR-0046; issue #1118; threat model §14). The number is the
+ * only name a citizen signs in with: an email address is for a forgotten
+ * password only (ADR-0050; issue #1254).
  *
  * The answer is the same, and takes the same work, whether no account
  * answers, the password is wrong or the account is paused after 5 wrong
@@ -19,7 +20,7 @@ use InvalidArgumentException;
  * stretched, with a stand-in salt. The database compares, counts and
  * starts the sign-in; this class never learns which of the three it was.
  *
- * Nothing here logs the number, the address or the password.
+ * Nothing here logs the number or the password.
  */
 final class PasswordSignIn
 {
@@ -29,23 +30,22 @@ final class PasswordSignIn
     ) {}
 
     /**
-     * @param  string  $login  a phone number, or an email address (anything with an "@")
+     * @param  string  $phone  the account's mobile number, as typed (09…, 9…, +2519…)
      * @return AccountSession|null a new sign-in, or null for anything that does not sign in
      */
-    public function signIn(#[\SensitiveParameter] string $login, #[\SensitiveParameter] string $password): ?AccountSession
+    public function signIn(#[\SensitiveParameter] string $phone, #[\SensitiveParameter] string $password): ?AccountSession
     {
-        $kind = str_contains($login, '@') ? 'email' : 'phone';
         try {
-            $lookup = $kind === 'email' ? $this->lookups->email($login) : $this->lookups->phone($login);
+            $lookup = $this->lookups->phone($phone);
         } catch (InvalidArgumentException) {
-            // Not a number or an address: nothing to look for, but the same work as for one.
+            // Not an Ethiopian mobile number (an email address too): nothing to look for, but the same work as for one.
             $lookup = null;
         }
         if ($password === '' || strlen($password) > PasswordVerifier::MAX_BYTES) {
             return null;
         }
 
-        $salt = $lookup === null ? null : DB::scalar('SELECT citizen.password_salt(?, ?)', [$kind, $lookup]);
+        $salt = $lookup === null ? null : DB::scalar('SELECT citizen.password_salt(?, ?)', ['phone', $lookup]);
         $verifier = $this->passwords->derive($password, is_string($salt) ? $salt : $this->passwords->standInSalt($lookup ?? 'none'));
         if ($lookup === null) {
             return null;
@@ -55,7 +55,7 @@ final class PasswordSignIn
         /** @var list<object{account_id: string, session_id: string, expires_at: string, failed_tries: int}> $rows */
         $rows = DB::transaction(fn () => DB::select(
             'SELECT * FROM citizen.sign_in_password(?, ?, ?, ?)',
-            [$kind, $lookup, $verifier, AccountSessions::hash($token)],
+            ['phone', $lookup, $verifier, AccountSessions::hash($token)],
         ));
 
         return $rows === [] ? null : new AccountSession(

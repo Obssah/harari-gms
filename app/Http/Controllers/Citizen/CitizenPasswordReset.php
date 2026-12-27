@@ -7,6 +7,7 @@ use App\Actions\Citizen\CitizenChannels;
 use App\Actions\Citizen\PasswordReset;
 use App\Actions\Citizen\ProofOfWork;
 use App\Domain\Identity\InvalidAccountField;
+use App\Domain\Intake\ContactAddress;
 use App\Domain\Messaging\ChannelPaused;
 use App\Rules\CitizenPassword;
 use Illuminate\Http\RedirectResponse;
@@ -19,8 +20,9 @@ use InvalidArgumentException;
  * model §16): a code sent to the account's confirmed email address, then
  * a new password. There is no reset by SMS until SMS is connected.
  *
- * The first form answers the same for every phone number or address: the
- * visitor is always taken to the code form, whether or not a code was
+ * The first form asks for the account's mobile number only, never its
+ * address (ADR-0050; issue #1254), and answers the same for every number:
+ * the visitor is always taken to the code form, whether or not a code was
  * sent, so the page does not tell who has an account. It is held to the
  * sign-in limit and counts towards its proof-of-work check.
  *
@@ -55,9 +57,13 @@ final class CitizenPasswordReset
     /** POST /{locale}/forgot-password: a code to the account's confirmed address, if there is one. */
     public function start(Request $request, PasswordReset $reset, ProofOfWork $proofOfWork): RedirectResponse
     {
-        $login = trim($request->string('login')->toString());
-        if ($login === '' || mb_strlen($login) > 254) {
+        $phone = trim($request->string('phone')->toString());
+        if ($phone === '' || mb_strlen($phone) > 32) {
             return self::backToForm('account.forgot.login_needed');
+        }
+        // Only the format is checked here, before anything is looked up, so the answer still tells nothing of accounts.
+        if (! ContactAddress::isMobile($phone)) {
+            return self::backToForm('account.phone.invalid');
         }
 
         $edgeFlagged = strtolower($request->headers->get('X-Gms-Challenge') ?? '') === 'required';
@@ -66,7 +72,7 @@ final class CitizenPasswordReset
         }
 
         try {
-            $mail = $reset->start($login, app()->getLocale());
+            $mail = $reset->start($phone, app()->getLocale());
         } catch (ChannelPaused) {
             // The form's page says so itself while email is paused.
             return redirect()->route('citizen.password.forgot');

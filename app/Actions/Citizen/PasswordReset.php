@@ -17,8 +17,10 @@ use InvalidArgumentException;
  * confirmed address: its grievances stay reachable with each receipt code
  * and PIN.
  *
- * - start() answers the same for every phone number or address: a mail id.
- *   Only an account with a confirmed address gets a mail. Its limits (3 an
+ * - start() answers the same for every phone number: a mail id. The
+ *   account is named by its mobile number only, never by its address
+ *   (ADR-0050; issue #1254). Only an account with a confirmed address gets
+ *   a mail. Its limits (3 an
  *   hour, 10 a day for one address) refuse silently too.
  * - finish() is true only for the right code, within 15 minutes and 5
  *   tries. Then the new password is set, the wrong tries are cleared,
@@ -36,31 +38,30 @@ final class PasswordReset
     ) {}
 
     /**
-     * @param  string  $login  a phone number, or an email address (anything with an "@")
+     * @param  string  $phone  the account's mobile number, as typed (09…, 9…, +2519…)
      * @return string the mail, to send back with the code, whether or not one was queued
      *
      * @throws InvalidArgumentException for an unknown language
      * @throws ChannelPaused while an administrator has paused email (D16)
      */
-    public function start(#[\SensitiveParameter] string $login, string $locale): string
+    public function start(#[\SensitiveParameter] string $phone, string $locale): string
     {
         if (! in_array($locale, PhoneSignIn::LOCALES, true)) {
             throw new InvalidArgumentException('Not a language of the site.');
         }
         $this->channels->assertEmailOpen();
 
-        $kind = str_contains($login, '@') ? 'email' : 'phone';
         try {
-            $lookup = $kind === 'email' ? $this->lookups->email($login) : $this->lookups->phone($login);
+            $lookup = $this->lookups->phone($phone);
         } catch (InvalidArgumentException) {
-            // Not a number or an address: no account answers, with the same work as for one.
+            // Not an Ethiopian mobile number (an email address too): no account answers, with the same work as for one.
             $lookup = '-';
         }
         $mail = $this->codes->make();
 
         DB::transaction(fn () => DB::select(
             'SELECT citizen.start_password_reset(?::uuid, ?, ?, ?, ?, ?, ?)',
-            [$mail['id'], $kind, $lookup, $locale, $mail['hash'], $mail['wrapped_dek'], $mail['code_enc']],
+            [$mail['id'], 'phone', $lookup, $locale, $mail['hash'], $mail['wrapped_dek'], $mail['code_enc']],
         ));
 
         return $mail['id'];

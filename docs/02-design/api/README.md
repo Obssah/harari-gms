@@ -99,3 +99,4 @@ A new queued job, a new sender or a new field on a message fails the test until 
 - **After `changeAccountPassword` and `finishPasswordReset`** every sign-in of the account has ended, so the app drops its token and signs in again.
 - **A forgotten password** can be reset only for an account with a confirmed address; `startPasswordReset` answers the same either way. While email is paused it answers 503.
 - **Nothing typed comes back:** no answer repeats a number, an address in full or a password.
+- **The number only (issue #1254; ADR-0050; 2026-12-27):** `signInWithPassword` and `startPasswordReset` now take the mobile number only as `login`. Any other text, an email address included, is a 422 on `login`. The address is kept to receive a reset code, never to sign in. This replaces "or the confirmed address" in the rows above.

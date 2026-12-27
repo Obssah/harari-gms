@@ -1,4 +1,4 @@
-{{-- A forgotten password, step 1 (ADR-0046; issue #1135): the phone number or the email address of the account. The page answers the same for every input, and nothing typed is put back. While an administrator has paused email (D16) there is no form, because no code would come. --}}
+{{-- A forgotten password, step 1 (ADR-0046; issue #1135): the mobile number of the account, in the same +251 box as sign-in; never its email address, which only receives the code (ADR-0050; issue #1254). The page answers the same for every input, and nothing typed is put back. While an administrator has paused email (D16) there is no form, because no code would come. --}}
 <x-citizen.layout :title="__('account.forgot.title')" :band="true">
     <div class="wrap narrow auth-card has-side">
         <h1>{{ __('account.forgot.title') }}</h1>
@@ -13,11 +13,7 @@
             <p>{{ __('account.forgot.lead') }}</p>
             <form class="form" method="post" action="{{ route('citizen.password.start') }}" data-account="forgot-form" @if ($checkNeeded) data-proof-of-work="{{ url('api/v1/challenge') }}" @endif>
                 @csrf
-                <div class="field">
-                    <label for="login">{{ __('account.sign_in.login') }}</label>
-                    <p class="hint" id="login-hint">{{ __('account.sign_in.login_hint') }}</p>
-                    <input id="login" name="login" type="text" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="login-hint" @error('login') aria-invalid="true" @enderror>
-                </div>
+                <x-citizen.phone-field id="forgot-phone" error="login" autocomplete="username" />
                 @if ($checkNeeded)
                     <input type="hidden" name="altcha" value="">
                 @endif

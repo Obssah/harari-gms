@@ -2491,11 +2491,13 @@ paths:
     post:
       operationId: signInWithPassword
       tags: [sign-in]
-      summary: Sign in with a phone number or email address and the password
+      summary: Sign in with the mobile number and the password
       description: |
-        `login` is the account's mobile number, or its **confirmed** email
-        address (anything with an `@`). A right password answers a session
-        token, **once**, as `verifyPhoneSignIn` does. `failed_tries` counts
+        `login` is the account's Ethiopian mobile number (09…, 9…, +2519…,
+        with spaces or dashes), and nothing else: an email address signs in
+        nobody, and any text that is not a mobile number is a 422 on
+        `login`, before anything is looked up (ADR-0050). A right password
+        answers a session token, **once**, as `verifyPhoneSignIn` does. `failed_tries` counts
         the wrong passwords tried since the last sign-in (TM-3.3).
         No account, a wrong password and an account paused for 15 minutes
         after 5 wrong tries get the same 401, after the same work, so the
@@ -2517,6 +2519,7 @@ paths:
                 login:
                   type: string
                   maxLength: 254
+                  description: The account's Ethiopian mobile number, as typed (ADR-0050).
                 password:
                   type: string
                   description: Used exactly as typed; never sent back.
@@ -2557,8 +2560,10 @@ paths:
       tags: [sign-in]
       summary: Ask for a code to reset a forgotten password
       description: |
-        `login` is the account's mobile number or email address. Only an
-        account with a **confirmed** email address gets a 6-digit code, by
+        `login` is the account's Ethiopian mobile number, and nothing else:
+        any other text, an email address included, is a 422 on `login`
+        (ADR-0050). Only an account with a **confirmed** email address gets
+        a 6-digit code, by
         email, valid for 15 minutes and 5 tries; an address gets 3 codes an
         hour and 10 a day. The answer is the same for every `login`: a
         reset id, whether or not a code was sent (threat model §16). There
@@ -2581,6 +2586,7 @@ paths:
                 login:
                   type: string
                   maxLength: 254
+                  description: The account's Ethiopian mobile number, as typed (ADR-0050).
       responses:
         '202':
           description: If the account can be reset, a code is on its way.

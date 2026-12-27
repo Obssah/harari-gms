@@ -919,8 +919,6 @@
     "account.create.limit": "",
     "account.create.made": "",
     "account.sign_in.password_lead": "",
-    "account.sign_in.login": "",
-    "account.sign_in.login_hint": "",
     "account.sign_in.login_needed": "",
     "account.sign_in.wrong_password": "",
     "account.sign_in.no_account": "",
@@ -1128,5 +1126,7 @@
     "guide.shot.messages": "",
     "guide.shot.decision": "",
     "guide.shot.account_create": "",
-    "guide.shot.sign_in": ""
+    "guide.shot.sign_in": "",
+    "account.phone.hint": "",
+    "account.phone.invalid": ""
 }
