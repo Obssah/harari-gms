@@ -5,6 +5,6 @@
     <p class="hint" id="{{ $id }}-hint">{{ __('account.phone.hint') }}</p>
     <div class="phone-row" dir="ltr">
         <span class="phone-prefix" id="{{ $id }}-prefix">+251</span>
-        <input class="phone-input" id="{{ $id }}" name="phone" type="tel" required maxlength="20" inputmode="tel" autocomplete="{{ $autocomplete }}" pattern="{{ \App\Domain\Intake\ContactAddress::MOBILE_PATTERN }}" title="{{ __('account.phone.invalid') }}" placeholder="9XX XXX XXX" aria-describedby="{{ $id }}-prefix {{ $id }}-hint" @error($error) aria-invalid="true" @enderror>
+        <input class="phone-input" id="{{ $id }}" name="phone" type="tel" required maxlength="20" inputmode="tel" autocomplete="{{ $autocomplete }}" pattern="{{ \App\Domain\Intake\ContactAddress::MOBILE_PATTERN }}" title="{{ __('account.phone.invalid') }}" aria-describedby="{{ $id }}-prefix {{ $id }}-hint" @error($error) aria-invalid="true" @enderror>
     </div>
 </div>

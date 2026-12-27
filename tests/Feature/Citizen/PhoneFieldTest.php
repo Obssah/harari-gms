@@ -37,7 +37,7 @@ it('draws +251 fixed before a phone box that checks the number itself', function
         ->and($html)->toContain('<input class="phone-input" id="phone" name="phone" type="tel" required maxlength="20" inputmode="tel" autocomplete="off"')
         ->and($html)->toContain('pattern="'.e(ContactAddress::MOBILE_PATTERN).'"')
         ->and($html)->toContain('title="'.e(__('account.phone.invalid')).'"')
-        ->and($html)->toContain('placeholder="9XX XXX XXX"')
+        ->and($html)->not->toContain('placeholder')
         ->and($html)->toContain('aria-describedby="phone-prefix phone-hint"')
         ->and($html)->not->toContain('value=')
         ->and($html)->not->toContain('aria-invalid');
