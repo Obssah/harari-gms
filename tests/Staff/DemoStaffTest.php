@@ -237,7 +237,11 @@ it('offers a button per demo account and signs in as one, with no address on the
         ->assertSee('Triage officer')
         ->assertSee('Case officer (Water)')
         ->assertSee('Data protection officer')
-        ->assertDontSee('Administrator');
+        ->assertDontSee('Administrator')
+        // Folded until its heading is pressed, on every visit (issue #1252).
+        ->assertSeeHtml('isCollapsed: true')
+        ->assertSeeHtml('aria-expanded="false"')
+        ->assertDontSeeHtml('$persist(');
 
     $user = DemoLogin::signIn('triage-officer');
     $this->assertAuthenticatedAs(dstAccount('triage-officer'));

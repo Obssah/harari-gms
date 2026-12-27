@@ -79,7 +79,9 @@ final class Login extends BaseLogin
     /**
      * One button per demo account, grouped as on the sign-in page of the
      * Gate D prototype's roles. Shown only on staging with demo sign-in on,
-     * and not during a second-factor challenge.
+     * and not during a second-factor challenge. Folded until its heading is
+     * pressed, on every visit, so the page opens on the normal sign-in form
+     * (issue #1252).
      */
     private function demoSignInComponent(): Component
     {
@@ -102,6 +104,8 @@ final class Login extends BaseLogin
         return Section::make(__('Demo sign-in'))
             ->description(__('Test site with test data only. Choose a role to look around as that staff member: no password and no code. Anyone with this page can use these accounts, and every demo sign-in is recorded.'))
             ->schema($fieldsets)
+            ->icon('heroicon-o-user-group')
+            ->collapsed()
             ->extraAttributes(['class' => 'console-demo-sign-in'])
             ->visible(fn (): bool => $groups !== [] && blank($this->userUndertakingMultiFactorAuthentication));
     }
