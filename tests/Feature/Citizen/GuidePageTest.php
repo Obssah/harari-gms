@@ -23,12 +23,14 @@ it('opens the guide in every language, with its contents and every part', functi
     }
 })->with(['en', 'am', 'om', 'har']);
 
-it('names each button in bold, in the words the page shows in that language', function (string $locale) {
+it('names each button in bold, marked as a key, in the words the page shows in that language', function (string $locale) {
     $html = (string) $this->get("/{$locale}/guide")->assertOk()->getContent();
 
     foreach (['home.file', 'filing.review.send', 'track.open', 'track.rate.send', 'track.appeal.send', 'site.create_account'] as $key) {
-        expect($html)->toContain('<strong>'.e(__($key, [], $locale)).'</strong>');
+        expect($html)->toContain('<strong class="guide-key">'.e(__($key, [], $locale)).'</strong>');
     }
+    // Other bold words, such as a step's title, are bold but not keys.
+    expect($html)->toContain('<strong>'.e(str_replace(':review', __('filing.review.title', [], $locale), explode('**', __('guide.file.8', [], $locale))[1])).'</strong>');
     expect($html)->not->toContain('**')
         ->and($html)->not->toMatch('/:(file|send|open|review|rate)\b/');
 })->with(['en', 'am', 'har']);

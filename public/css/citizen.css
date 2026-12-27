@@ -1961,7 +1961,7 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
 /*
  * The citizen guide (issue #1249): a contents card on the band, each part
  * as a card with numbered steps, the button names it quotes marked like
- * keys, and a phone-sized picture of the screen beside the step it shows.
+ * keys (other bold words stay plain bold), and a phone-sized picture of the screen beside the step it shows.
  * The same colours and corners as the other pages; no script.
  */
 .page-head p.page-head-link { margin: var(--s4) 0 0; }
@@ -1993,11 +1993,11 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
   border-radius: 50%; font-weight: 700; color: var(--primary); background: var(--teal-100);
 }
 .guide-step > p { margin: 5px 0 0; font-size: 1.0625rem; line-height: 1.65; }
-.guide strong { padding: 0 5px; border-radius: 6px; background: var(--gold-100); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.guide strong.guide-key { padding: 0 3px; border-radius: 5px; background: var(--gold-100); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .guide-shot { margin: var(--s3) 0 0; }
 .guide-shot img { display: block; width: 100%; max-width: 280px; height: auto; border: 6px solid var(--teal-900); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-3); }
 @media (min-width: 48rem) {
-  .guide-step.has-shot { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: var(--s5); align-items: start; }
+  .guide-step.has-shot { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: var(--s5); align-items: start; }
   .guide-step.has-shot .guide-shot { margin: 0; }
 }
 
