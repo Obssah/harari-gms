@@ -1929,6 +1929,11 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
   }
   body { background: #FFFFFF; color: #000000; }
   .counter, .upload-progress, [data-outbox] { display: none; }
+  /* The citizen guide (issue #1249): no links to start, smaller pictures, a step kept on one page. */
+  .guide-go, .guide-top, .page-head-link, .how-more { display: none; }
+  .guide-section, .guide-contents { box-shadow: none; border: 1px solid var(--line); }
+  .guide-step { break-inside: avoid; }
+  .guide-shot img { max-width: 180px; box-shadow: none; }
 }
 
 /* The voice note recorder (A16; ADR-0038; issue #971): shown by the script only where the browser can record. */
@@ -2008,9 +2013,4 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
 .guide-note-title { display: flex; align-items: center; gap: var(--s2); }
 .guide-go { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s5) 0 0; }
 .guide-top { margin: var(--s4) 0 0; text-align: end; font-size: var(--fs-sm); }
-@media print {
-  .guide-go, .guide-top, .page-head-link, .how-more { display: none; }
-  .guide-section, .guide-contents { box-shadow: none; border: 1px solid var(--line); }
-  .guide-step { break-inside: avoid; }
-  .guide-shot img { max-width: 180px; box-shadow: none; }
-}
+/* On paper: see the print block above (the guide's links and buttons left off, the pictures smaller). */
