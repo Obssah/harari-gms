@@ -9,7 +9,7 @@ use App\Support\Guide\StaffGuide;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
-use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 use LogicException;
 
 /**
@@ -39,12 +39,22 @@ final class UserGuidePage extends Page
 
     protected static ?int $navigationSort = -1;
 
-    /** The chapter shown; null for the contents. */
-    #[Url]
+    /**
+     * The chapter shown; null for the contents. Read from the address once,
+     * when the page opens, and locked (issue #1050): a chapter link is a
+     * new page, so the browser never changes it in place.
+     */
+    #[Locked]
     public ?string $chapter = null;
 
     /** @var ?list<string> */
     private ?array $held = null;
+
+    public function mount(): void
+    {
+        $chapter = request()->query('chapter');
+        $this->chapter = is_string($chapter) && $chapter !== '' ? mb_substr($chapter, 0, 64) : null;
+    }
 
     public static function getNavigationLabel(): string
     {

@@ -7,6 +7,7 @@ use App\Filament\Pages\ExecutiveDashboardPage;
 use App\Filament\Pages\MyWorkPage;
 use App\Filament\Pages\QueuesPage;
 use App\Filament\Pages\StaffHome;
+use App\Filament\Pages\UserGuidePage;
 use App\Filament\Support\ConsoleMenu;
 use App\Models\StaffUser;
 use App\Providers\Filament\AdminPanelProvider;
@@ -207,7 +208,8 @@ it('gives each admin page its place from the admin home, and every admin page a 
         }
     }
 
-    expect(array_values(array_diff(AdminPanelProvider::PAGES, [AdminHome::class])))->toEqualCanonicalizing($listed);
+    // The home and the user guide (issue #1248) sit above the groups, in no group.
+    expect(array_values(array_diff(AdminPanelProvider::PAGES, [AdminHome::class, UserGuidePage::class])))->toEqualCanonicalizing($listed);
 });
 
 it('keeps the lock for the entries the person cannot open: no page has it as its own menu icon', function () {
