@@ -822,3 +822,11 @@ Added 2026-12-27. Pathway 5 (§14) now takes the account's Ethiopian mobile numb
 - **TM-29.2, the browser's check and the server's disagree (T).** **Control:** the box's `pattern` is `ContactAddress::MOBILE_PATTERN`; a test runs the same numbers through it and through the server's rule, and the server checks again whatever the browser lets through. **Test:** `tests/Unit/ContactAddressMobileTest.php`.
 - **Not changed:** the database functions still accept the kind `email`; the site never sends it (ADR-0050, follow-up). The number is never put back into a form or kept in the session (TM-14.8).
 - **Residual:** low, and lower than §14's.
+
+## 30. The database takes the number only (issue #1257; ADR-0050 follow-up)
+
+Added 2026-12-28. §29 left the database functions taking the kind `email`, though the site never sent it. `2026_12_10_021300_sign_in_by_phone_only.php` closes that: `citizen.password_salt` gives a salt for kind `phone` only, and `citizen.sign_in_password` and `citizen.start_password_reset` refuse any other kind (22023). A future caller, or a bug in one, can no longer sign in, count a wrong password, or start a reset by an address.
+
+- **Control:** the three functions, as `gms_citizen` may call them; the grants and arguments are unchanged.
+- **Tests:** "takes only a phone number in the database functions: an address gets no salt and is refused…", "refuses a reset asked of the database by an address, even a confirmed one…", and the "a sign-in by an email address" case of "refuses a call that is not a sign-in or an account, as invalid".
+- **Residual:** as §29.

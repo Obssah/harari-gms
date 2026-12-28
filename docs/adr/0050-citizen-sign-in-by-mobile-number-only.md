@@ -63,3 +63,6 @@
 - `App\Domain\Intake\ContactAddress` (issue #74): the Ethiopian mobile ranges 9 and 7 that the site already took. ⚠ The national numbering plan was not re-read for this decision.
 - [HTML Living Standard, the `pattern` attribute](https://html.spec.whatwg.org/multipage/input.html#the-pattern-attribute): matched against the whole value and compiled with the `v` flag. ⚠ not re-read on 2026-12-27.
 - [ITU-T E.164](https://www.itu.int/rec/T-REC-E.164): the +251 country code form the site stores. ⚠ not re-read on 2026-12-27.
+
+## Follow-up done (2026-12-28)
+- The database follow-up under "Consequences" is done (issue #1257): `2026_12_10_021300_sign_in_by_phone_only.php` makes `citizen.password_salt` answer for kind `phone` only, and `citizen.sign_in_password` and `citizen.start_password_reset` refuse any other kind. Nothing else in this decision changes.
