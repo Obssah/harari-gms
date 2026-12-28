@@ -13,6 +13,7 @@ use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
+use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -119,7 +120,7 @@ final class FeatureFlagsPage extends Page implements HasTable
                 IconColumn::make('enabled')->label(__('On'))->boolean(),
                 IconColumn::make('locked')->label(__('Locked: sends data abroad'))->boolean(),
                 TextColumn::make('changed_by_name')->label(__('Last changed by'))->placeholder('—'),
-                TextColumn::make('changed_at')->label(__('Changed at'))->placeholder('—'),
+                TextColumn::make('changed_at')->label(__('Changed at'))->dateTime('Y-m-d H:i', EthiopianCalendar::timezone())->placeholder('—'),
             ])
             ->recordActions([
                 Action::make('turnOn')

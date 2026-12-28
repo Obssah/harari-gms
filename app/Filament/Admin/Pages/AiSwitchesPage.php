@@ -10,6 +10,7 @@ use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
+use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -93,7 +94,7 @@ final class AiSwitchesPage extends Page implements HasTable
                 TextColumn::make('language')->label(__('Language')),
                 IconColumn::make('enabled')->label(__('On'))->boolean(),
                 TextColumn::make('changed_by_name')->label(__('Last changed by'))->placeholder('—'),
-                TextColumn::make('changed_at')->label(__('Changed at'))->placeholder('—'),
+                TextColumn::make('changed_at')->label(__('Changed at'))->dateTime('Y-m-d H:i', EthiopianCalendar::timezone())->placeholder('—'),
             ])
             ->headerActions([
                 Action::make('killSwitch')

@@ -10,6 +10,7 @@ use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
+use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -99,7 +100,7 @@ final class HotlineNumbers extends Page implements HasTable
                 IconColumn::make('confirmed')->label(__('Confirmed by the client'))->boolean(),
                 IconColumn::make('shown')->label(__('Shown to citizens'))->boolean(),
                 TextColumn::make('changed_by_name')->label(__('Last changed by'))->placeholder('—'),
-                TextColumn::make('changed_at')->label(__('Changed at'))->placeholder('—'),
+                TextColumn::make('changed_at')->label(__('Changed at'))->dateTime('Y-m-d H:i', EthiopianCalendar::timezone())->placeholder('—'),
             ])
             ->recordActions([$this->changeAction()]);
     }

@@ -11,6 +11,7 @@ use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
+use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -156,7 +157,7 @@ final class SlaPoliciesPage extends Page implements HasTable
                 TextColumn::make('numbers.first_response_working_days')->label(__('First response (working days)')),
                 TextColumn::make('numbers.at_risk_pct')->label(__('At risk (%)')),
                 TextColumn::make('published_by_name')->label(__('Published by'))->placeholder(__('Seeded default')),
-                TextColumn::make('published_at')->label(__('Published at')),
+                TextColumn::make('published_at')->label(__('Published at'))->dateTime('Y-m-d H:i', EthiopianCalendar::timezone()),
             ])
             ->recordActions([
                 Action::make('versions')

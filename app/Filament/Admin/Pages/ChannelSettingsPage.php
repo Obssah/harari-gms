@@ -12,6 +12,7 @@ use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
+use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -84,7 +85,7 @@ final class ChannelSettingsPage extends Page implements HasTable
                 TextColumn::make('sms_sender_id')->label(__('SMS sender ID'))->placeholder('—'),
                 TextColumn::make('sms_short_code')->label(__('SMS short code'))->placeholder('—'),
                 TextColumn::make('changed_by_name')->label(__('Last changed by'))->placeholder('—'),
-                TextColumn::make('changed_at')->label(__('Changed at'))->placeholder('—'),
+                TextColumn::make('changed_at')->label(__('Changed at'))->dateTime('Y-m-d H:i', EthiopianCalendar::timezone())->placeholder('—'),
             ])
             ->recordActions([$this->pauseAction(), $this->resumeAction(), $this->smsSenderAction()]);
     }

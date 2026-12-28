@@ -16,6 +16,7 @@ use App\Filament\Support\ConsoleChange;
 use App\Filament\Support\ReasonField;
 use App\Filament\Support\StaffAddress;
 use App\Filament\Support\StepUpCode;
+use App\Support\Calendar\EthiopianCalendar;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -140,7 +141,7 @@ final class RoleRequestsPage extends Page implements HasTable
                 TextColumn::make('scope')->label(__('Scope')),
                 TextColumn::make('reason')->label(__('Reason'))->wrap(),
                 TextColumn::make('requested_by_name')->label(__('Requested by')),
-                TextColumn::make('requested_at')->label(__('Requested at')),
+                TextColumn::make('requested_at')->label(__('Requested at'))->dateTime('Y-m-d H:i', EthiopianCalendar::timezone()),
                 TextColumn::make('decision_reason')->label(__('Decision reason'))->wrap()->placeholder('—'),
             ])
             ->recordActions([
