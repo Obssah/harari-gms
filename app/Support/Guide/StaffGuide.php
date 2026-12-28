@@ -666,27 +666,27 @@ final class StaffGuide
             ],
             [
                 self::task('new-account', __('Make an account for a new member of staff'), [
-                    __('Select **Account requests**, then **Ask for an account**: the person\'s name, work e-mail address, the reason and your code.'),
-                    __('A second administrator selects **Approve** (or **Reject**). The person then gets the e-mail with their one-use link; nobody ever sees the link.'),
+                    self::step(__('Select **Account requests**, then **Ask for an account**: the person\'s name, work e-mail address, the reason and your code.'), 'account-requests', __('The Account requests page with the Ask for an account button and the list of requests.')),
+                    self::step(__('A second administrator selects **Approve** (or **Reject**). The person then gets the e-mail with their one-use link; nobody ever sees the link.'), 'approve-account', __('A request waiting for a decision, as the second administrator sees it, with the Approve and Reject buttons.')),
                     __('Link expired or not delivered? **Resend the invitation**.'),
                 ]),
                 self::task('roles', __('Give or end a role'), [
-                    __('Select **Role requests**, then **Request a role** for someone, with its office or language and a reason. A second administrator, never the person it is for, approves it.'),
+                    self::step(__('Select **Role requests**, then **Request a role** for someone, with its office or language and a reason. A second administrator, never the person it is for, approves it.'), 'request-role', __('The Request a role dialog: the staff member, the role, its scope, the reason and the code.')),
                     __('To end a role, open **Users & roles**, find the person and select **End role**, with a reason.'),
                 ]),
                 self::task('leaver', __('When someone leaves or loses their phone'), [
-                    __('Someone leaves: on **Users & roles**, select **Disable**. Their roles and sessions end at once. A supervisor hands their open cases to colleagues.'),
-                    __('Someone lost their phone and recovery codes: on **Sign-in resets**, **Ask for a reset**. A second administrator approves it, and the person gets a new link.'),
+                    self::step(__('Someone leaves: on **Users & roles**, select **Disable**. Their roles and sessions end at once. A supervisor hands their open cases to colleagues.'), 'users-roles', __('The Users & roles page: for each account its state, authenticator, last sign-in and roles in force, with the Disable button.')),
+                    self::step(__('Someone lost their phone and recovery codes: on **Sign-in resets**, **Ask for a reset**. A second administrator approves it, and the person gets a new link.'), 'sign-in-resets', __('The Sign-in resets page with the Ask for a reset button and a reset waiting for a decision.')),
                     __('**Sign out everywhere** ends another person\'s sessions at once, for example when a laptop is stolen.'),
                     __('**Joiners & leavers** shows who joined, whose roles changed and who left.'),
                 ]),
                 self::task('settings', __('Change settings'), [
-                    __('**SLA policies**: **Publish new version** of the deadlines, for cases registered from then on. **Escalation ladders** shows who is alerted at each level.'),
-                    __('**Channels**: **Pause** or **Resume** SMS and e-mail. **Hotline numbers** sets the numbers the citizen site shows. **Feature flags** and **AI switches**: **Turn on** with a reason and your code, **Turn off** with a reason.'),
+                    self::step(__('**SLA policies**: **Publish new version** of the deadlines, for cases registered from then on. **Escalation ladders** shows who is alerted at each level.'), 'sla-policies', __('The SLA policies page: the deadlines in force for each priority, with their version and the Publish new version button.')),
+                    self::step(__('**Channels**: **Pause** or **Resume** SMS and e-mail. **Hotline numbers** sets the numbers the citizen site shows. **Feature flags** and **AI switches**: **Turn on** with a reason and your code, **Turn off** with a reason.'), 'channels', __('The Channels page: SMS and e-mail, each open or paused, with the Pause button.')),
                     __('**Citizen displays** registers the screen of a walk-in desk; **Officials filers may name** lists the officials the citizen site offers by name.'),
                 ]),
                 self::task('health', __('Check the system\'s health'), [
-                    __('Select **System health** each morning. Every tile should be green. A failing check names what failed; a backup older than a day needs attention at once.'),
+                    self::step(__('Select **System health** each morning. Every tile should be green. A failing check names what failed; a backup older than a day needs attention at once.'), 'system-health', __('The System health page with a tile for each check.')),
                 ]),
             ]);
     }

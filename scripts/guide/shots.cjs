@@ -15,20 +15,30 @@
  * never shows, are hidden; receipt codes and PINs are masked; the thing to
  * press is outlined.
  *
+ * - Administrator (issue #1258): there is no demo administrator (ADR-0048),
+ *   so these come from a local copy of the staff console with two
+ *   synthetic administrators, never from staging or a real account
+ *   (scripts/guide/README.md). They sign in with a password and an
+ *   authenticator code, from ADMIN1_* and ADMIN2_* in the environment.
+ *
  * Usage (Playwright installed where Node finds it, e.g. NODE_PATH):
  *   node scripts/guide/shots.cjs staff   <png-dir> [name ...]
+ *   ADMIN1_EMAIL=… ADMIN1_PASSWORD=… ADMIN1_SECRET=… ADMIN2_EMAIL=… ADMIN2_PASSWORD=… ADMIN2_SECRET=… \
+ *     node scripts/guide/shots.cjs admin <png-dir> [name ...]
  *   CASE_RECEIPT=… CASE_PIN=… DECIDED_RECEIPT=… DECIDED_PIN=… SEND=1 \
  *     node scripts/guide/shots.cjs citizen <png-dir> [walk ...]
  * then
- *   python scripts/guide/webp.py <png-dir> public/img/guide/staff
+ *   python scripts/guide/webp.py <png-dir> public/img/guide/staff   (staff and admin)
  *   python scripts/guide/webp.py <png-dir>/<language> public/img/guide/citizen/<language>
  */
 const { chromium } = require('playwright');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
 const STAFF = process.env.GUIDE_STAFF_URL || 'https://gms-staff.orcamind.dev';
 const CITIZEN = process.env.GUIDE_CITIZEN_URL || 'https://gms.orcamind.dev';
+const ADMIN = process.env.GUIDE_ADMIN_URL || 'http://localhost:8081';
 const [kind, outdir, ...only] = process.argv.slice(2);
 
 const STYLE = `
@@ -373,6 +383,149 @@ const STAFF_SHOTS = {
   },
 };
 
+/* -------------------------------------------------------- administrator */
+
+/*
+ * The administrator chapter (issue #1258), from a local copy of the staff
+ * console (GUIDE_ADMIN_URL) with two synthetic administrators: the first
+ * asked for one account and one sign-in reset, which wait for the second.
+ * Dialogs are opened and closed unsent, as for the other chapters.
+ */
+
+/** An authenticator code (RFC 6238: SHA-1, 6 digits, 30 seconds) for a base32 secret. */
+function totp(secret) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const c of secret.replace(/[\s=]/g, '').toUpperCase()) bits += A.indexOf(c).toString(2).padStart(5, '0');
+  const key = Buffer.from((bits.match(/.{8}/g) || []).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const h = crypto.createHmac('sha1', key).update(counter).digest();
+  const o = h[h.length - 1] & 0xf;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1000000).padStart(6, '0');
+}
+
+const admins = new Map();
+
+/** A page signed in as synthetic administrator $n (1 or 2), at $width pixels. */
+async function admin(browser, n, width = 1440) {
+  const key = n + '@' + width;
+  if (!admins.has(key)) {
+    const e = (name) => {
+      const v = process.env['ADMIN' + n + '_' + name];
+      if (!v) throw new Error('ADMIN' + n + '_' + name + ' is not set');
+      return v;
+    };
+    const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+    const p = await ctx.newPage();
+    await p.goto(ADMIN + '/login', { timeout: 120000 }); await p.waitForLoadState('networkidle');
+    await p.locator('input[type=email]').fill(e('EMAIL'));
+    await p.locator('input[type=password]').fill(e('PASSWORD'));
+    await p.locator('.fi-simple-main button[type=submit]').first().click();
+    const boxes = p.locator('.fi-simple-main .fi-one-time-code-input-digit').filter({ visible: true });
+    await boxes.first().waitFor({ timeout: 120000 });
+    await boxes.first().click();
+    await p.keyboard.type(totp(e('SECRET')), { delay: 60 });
+    // The six digits may send the form by themselves; if not, press the button.
+    const signedIn = (u) => !u.pathname.endsWith('/login');
+    await p.waitForURL(signedIn, { timeout: 8000 }).catch(async () => {
+      await p.locator('.fi-simple-main button[type=submit]').filter({ visible: true }).first().click({ timeout: 10000 }).catch(() => {});
+      await p.waitForURL(signedIn, { timeout: 120000 });
+    });
+    admins.set(key, p);
+  }
+  return admins.get(key);
+}
+
+/**
+ * Photographs the head and the first rows of the table holding $rows. The
+ * console caps its width, so on a wide window the cap is lifted (in this
+ * browser only) to show the whole row; what still does not fit is scrolled
+ * to the right end, where a row's buttons are.
+ */
+async function rowShot(p, name, rows, max = 3) {
+  await rows.first().scrollIntoViewIfNeeded();
+  const clip = await rows.evaluateAll((all, max) => {
+    const trs = all.slice(0, max);
+    const table = trs[0].closest('table');
+    for (let el = table.parentElement; el && el !== document.body; el = el.parentElement) {
+      if (getComputedStyle(el).maxWidth !== 'none') el.style.maxWidth = 'none';
+    }
+    let box = table.parentElement;
+    while (box && box.scrollWidth <= box.clientWidth + 1) box = box.parentElement;
+    box = box || table.parentElement;
+    box.scrollLeft = box.scrollWidth;
+    const frame = box.getBoundingClientRect();
+    // Start at the first whole column, so no cut words show on the left.
+    let left = frame.left;
+    if (box.scrollLeft > 0) {
+      const cells = [...(trs[0].cells || [])].map((c) => c.getBoundingClientRect().left);
+      left = Math.max(frame.left, cells.find((x) => x >= frame.left - 1) ?? frame.left);
+    }
+    const head = (table.tHead || trs[0]).getBoundingClientRect();
+    const last = trs[trs.length - 1].getBoundingClientRect();
+    return { x: left, y: head.top + window.scrollY - 8, width: frame.right - left, height: last.bottom - head.top + 16 };
+  }, max);
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: path.join(outdir, name + '.png'), clip });
+  console.log('shot ' + name);
+}
+
+const ADMIN_SHOTS = {
+  'account-requests': async (b) => {
+    const p = await admin(b, 1);
+    await open(p, ADMIN + '/admin/account-requests');
+    await mark(button(p, 'Ask for an account'));
+    await shoot(p, 'account-requests');
+  },
+  'approve-account': async (b) => {
+    // The second administrator, with room for the whole row.
+    const p = await admin(b, 2, 1920);
+    await open(p, ADMIN + '/admin/account-requests');
+    const row = p.locator('main tbody tr', { hasText: 'Pending' }).first();
+    await mark(row.locator('button, a', { hasText: 'Approve' }));
+    await rowShot(p, 'approve-account', row);
+  },
+  'request-role': async (b) => {
+    const p = await admin(b, 1);
+    await open(p, ADMIN + '/admin/role-requests');
+    await button(p, 'Request a role').first().click();
+    await shoot(p, 'request-role', await dialog(p), 8);
+    await closeDialog(p);
+  },
+  'users-roles': async (b) => {
+    const p = await admin(b, 1, 1920);
+    await open(p, ADMIN + '/admin/staff-accounts');
+    const rows = p.locator('main tbody tr', { hasText: 'Demo' });
+    await mark(rows.nth(1).locator('button, a', { hasText: 'Disable' }));
+    await rowShot(p, 'users-roles', rows, 4);
+  },
+  'sign-in-resets': async (b) => {
+    const p = await admin(b, 1);
+    await open(p, ADMIN + '/admin/sign-in-resets');
+    await mark(button(p, 'Ask for a reset'));
+    await shoot(p, 'sign-in-resets', p.locator('main'), 0);
+  },
+  'sla-policies': async (b) => {
+    const p = await admin(b, 1, 1920);
+    await open(p, ADMIN + '/admin/sla-policies');
+    const rows = p.locator('main tbody tr', { hasText: 'Region default' });
+    await mark(rows.first().locator('button, a', { hasText: 'Publish new version' }));
+    await rowShot(p, 'sla-policies', rows);
+  },
+  channels: async (b) => {
+    const p = await admin(b, 1);
+    await open(p, ADMIN + '/admin/channels');
+    await mark(p.locator('main tr', { hasText: 'SMS' }).locator('button, a', { hasText: 'Pause' }));
+    await shoot(p, 'channels', p.locator('main'), 0);
+  },
+  'system-health': async (b) => {
+    const p = await admin(b, 1);
+    await open(p, ADMIN + '/admin/system-health');
+    await shoot(p, 'system-health');
+  },
+};
+
 /* -------------------------------------------------------------- citizen */
 
 /*
@@ -567,8 +720,8 @@ async function citizen(browser, names) {
 }
 
 (async () => {
-  if (!['staff', 'citizen'].includes(kind) || !outdir) {
-    console.error('Usage: node scripts/guide/shots.cjs staff|citizen <png-dir> [name ...]');
+  if (!['staff', 'admin', 'citizen'].includes(kind) || !outdir) {
+    console.error('Usage: node scripts/guide/shots.cjs staff|admin|citizen <png-dir> [name ...]');
     process.exit(2);
   }
   fs.mkdirSync(outdir, { recursive: true });
@@ -577,10 +730,11 @@ async function citizen(browser, names) {
   if (kind === 'citizen') {
     failed = await citizen(browser, only.length ? only : Object.keys(CITIZEN_WALKS));
   } else {
-    for (const name of only.length ? only : Object.keys(STAFF_SHOTS)) {
-      if (!STAFF_SHOTS[name]) { failed.push(name + ' (no such picture)'); continue; }
+    const shots = kind === 'admin' ? ADMIN_SHOTS : STAFF_SHOTS;
+    for (const name of only.length ? only : Object.keys(shots)) {
+      if (!shots[name]) { failed.push(name + ' (no such picture)'); continue; }
       try {
-        await STAFF_SHOTS[name](browser);
+        await shots[name](browser);
       } catch (e) {
         failed.push(name + ': ' + e.message.split('\n')[0]);
       }
