@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Citizen\AccountEmail;
+use App\Actions\Citizen\AccountKeys;
 use App\Actions\Citizen\AccountRegistration;
 use App\Actions\Citizen\AccountSessions;
 use App\Actions\Citizen\PasswordReset;
@@ -344,6 +345,18 @@ it('finds the account by its number only, never by its address, even a confirmed
         ->and(acmMail($byAddress))->toBeNull()
         ->and(acmMail($byNumber)?->purpose)->toBe('reset')
         ->and(acmMail($byNumber)->locale)->toBe('am');
+});
+
+it('refuses a reset asked of the database by an address, even a confirmed one (ADR-0050; issue #1257)', function () {
+    acmConfirmed();
+    $byAddress = app(AccountKeys::class)->email(ACM_EMAIL);
+
+    expect(fn () => DB::transaction(fn () => DB::select(
+        "SELECT citizen.start_password_reset(?::uuid, 'email', ?, 'en', 'x', 'x', 'x')",
+        [ACM_NO_MAIL, $byAddress],
+    )))->toThrow(QueryException::class, '22023')
+        ->and(acmMails())->toHaveCount(1)
+        ->and(acmMails()[0]->purpose)->toBe('confirm');
 });
 
 it('answers the same and sends nothing when no account can be reset', function (string $login) {

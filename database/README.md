@@ -3210,3 +3210,14 @@ On the cPanel staging (`scripts/deploy/cpanel/README.md`), set `PHP_BIN` and `GM
 - `down()` drops both.
 
 `tests/Database/DashboardPeriodTest.php` covers them.
+
+## The citizen password functions take the number only (issue #1257)
+
+`2026_12_10_021300_sign_in_by_phone_only.php` finishes ADR-0050 in the database. The citizen site and the app already sent only the kind `phone` (issue #1254); the functions now take nothing else. Their arguments stay, so the callers, the grants and the owner are unchanged (`CREATE OR REPLACE`).
+
+- **`citizen.password_salt(kind, lookup)`**: the salt of the account with that number, for kind `phone`; null for none and for any other kind.
+- **`citizen.sign_in_password(kind, lookup, verifier, session hash)`**: by number only; any other kind, `email` included, is refused (22023), so no wrong try is counted against an account by its address.
+- **`citizen.start_password_reset(mail, kind, lookup, …)`**: finds the account by its number only; any other kind is refused (22023). The code still goes to the account's confirmed address.
+- `down()` puts back the bodies of `2026_12_10_020100` and `2026_12_10_020200` and clears the comments.
+
+`tests/Database/AccountPasswordsTest.php` and `tests/Database/AccountMailsTest.php` cover it.
