@@ -169,3 +169,46 @@ it('sends no copy to a confidential filer who gave no contact, and offers it on 
     expect(rcwCopies($case))->toBe([]);
     expect(rcwPage())->toContain('data-filing="copy-form"');
 });
+
+it('asks a filer who asked for no copy to copy the code or take a screenshot, at the end of the page (issue #1260)', function () {
+    rcwFile();
+
+    $page = rcwPage();
+    expect($page)->toContain('data-filing="keep"')
+        ->and($page)->toContain(e(__('filing.receipt.keep')))
+        ->and(strpos($page, 'data-filing="keep"'))->toBeGreaterThan(strpos($page, 'data-filing="copy-form"'))
+        ->and(strpos($page, 'data-filing="keep"'))->toBeLessThan(strpos($page, 'data-filing="done"'));
+
+    // Once a copy is on its way, the page says so instead.
+    $this->post('/en/file/online/receipt/copy', ['channel' => 'email', 'contact' => 'filer@example.invalid']);
+    expect(rcwPage())->toContain('data-filing="copied"')
+        ->not->toContain('data-filing="keep"');
+});
+
+it('does not ask a confidential filer who gave an email when filing to copy the code', function () {
+    rcwFile(['mode' => 'confidential', 'name' => 'Synthetic Filer', 'contact_channel' => 'email', 'contact' => 'filer@example.invalid']);
+
+    expect(rcwPage())->toContain(e(__('filing.copy.sent.email')))
+        ->not->toContain('data-filing="keep"');
+});
+
+it('offers the copy by email only while SMS is paused, and sends it (issue #1260)', function () {
+    rcwAsOwner(fn () => DB::update("UPDATE config.channel_settings SET paused = true WHERE channel = 'sms'"));
+    $case = rcwFile();
+
+    $page = rcwPage();
+    expect($page)->not->toContain('value="sms"')
+        ->and($page)->not->toContain('type="radio" name="channel"')
+        ->and($page)->toContain('<input type="hidden" name="channel" value="email">')
+        ->and($page)->toContain(e(__('filing.copy.title_email')))
+        ->and($page)->not->toContain(e(__('filing.copy.title')))
+        ->and($page)->toContain(e(__('filing.copy.text_email')))
+        ->and($page)->toContain(e(__('filing.copy.warn_email')))
+        ->and($page)->toContain('<label for="copy-contact">'.e(__('filing.how.contact_email')).'</label>')
+        ->and($page)->toContain('id="copy-contact" name="contact" type="email"')
+        ->and($page)->toContain('data-filing="keep"');
+
+    $this->post('/en/file/online/receipt/copy', ['channel' => 'email', 'contact' => 'filer@example.invalid'])
+        ->assertRedirect(route('citizen.filing.receipt').'#copy');
+    expect(rcwCopies($case))->toEqual([(object) ['channel' => 'email', 'sealed' => true]]);
+});

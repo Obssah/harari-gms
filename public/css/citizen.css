@@ -1928,6 +1928,9 @@ input[type="file"]:hover::file-selector-button { color: var(--primary-ink); back
 .phone-row:has(.phone-input[aria-invalid="true"]) .phone-prefix { border-color: var(--red-700); border-width: 2px; border-right: 0; }
 @media (forced-colors: active) { .phone-prefix { border-color: CanvasText; } }
 
+/* The receipt code is taken whole with one tap or click, so it can be copied on a phone (issue #1260). */
+.receipt-code { -webkit-user-select: all; user-select: all; }
+
 /*
  * Paper (issue #918). Paper is white whatever the screen setting, and a
  * browser prints no backgrounds, so print takes the light colours and black

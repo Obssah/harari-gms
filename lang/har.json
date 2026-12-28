@@ -1128,5 +1128,11 @@
     "guide.shot.account_create": "",
     "guide.shot.sign_in": "",
     "account.phone.hint": "",
-    "account.phone.invalid": ""
+    "account.phone.invalid": "",
+    "filing.how.contact_hint_email": "",
+    "filing.how.contact_email": "",
+    "filing.copy.title_email": "",
+    "filing.copy.text_email": "",
+    "filing.copy.warn_email": "",
+    "filing.receipt.keep": ""
 }

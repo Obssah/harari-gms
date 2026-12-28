@@ -253,6 +253,24 @@ it('never signs in by an email address, confirmed or not, and counts no wrong tr
         ->and(apwSignIn()?->accountId)->toBe(apwAccount()->id);
 });
 
+it('takes only a phone number in the database functions: an address gets no salt and is refused (ADR-0050; issue #1257)', function () {
+    apwRegister(APW_EMAIL);
+    apwOwner(fn () => DB::update('UPDATE identity.citizen_accounts SET email_verified_at = clock_timestamp()'));
+    $keys = app(AccountKeys::class);
+    $byAddress = $keys->email(APW_EMAIL);
+    $salt = DB::scalar('SELECT citizen.password_salt(?, ?)', ['phone', $keys->phone(APW_PHONE)]);
+    $verifier = app(PasswordVerifier::class)->derive(APW_WORDS, $salt);
+
+    expect($salt)->toBeString()
+        ->and(DB::scalar('SELECT citizen.password_salt(?, ?)', ['email', $byAddress]))->toBeNull()
+        ->and(fn () => DB::transaction(fn () => DB::select(
+            'SELECT * FROM citizen.sign_in_password(?, ?, ?, ?)',
+            ['email', $byAddress, $verifier, str_repeat('a', 64)],
+        )))->toThrow(QueryException::class, '22023')
+        ->and(apwAccount()->wrong_tries)->toBe(0)
+        ->and(apwSignIn()?->accountId)->toBe(apwAccount()->id);
+});
+
 it('lets two accounts name one address, and only one confirm it', function () {
     apwRegister(APW_EMAIL);
     apwRegister(APW_EMAIL, APW_OTHER);
@@ -324,6 +342,7 @@ it('refuses a call that is not a sign-in or an account, as invalid', function (s
     expect(fn () => DB::transaction(fn () => DB::select($sql, $values)))->toThrow(QueryException::class, '22023');
 })->with([
     'a sign-in by fax' => ['SELECT * FROM citizen.sign_in_password(?, ?, ?, ?)', ['fax', 'hmac:synthetic', 'hmac:synthetic-verifier', str_repeat('a', 64)]],
+    'a sign-in by an email address' => ['SELECT * FROM citizen.sign_in_password(?, ?, ?, ?)', ['email', 'hmac:synthetic', 'hmac:synthetic-verifier', str_repeat('a', 64)]],
     'a sign-in with no token hash' => ['SELECT * FROM citizen.sign_in_password(?, ?, ?, ?)', ['phone', 'hmac:synthetic', 'hmac:synthetic-verifier', 'short']],
     'an account with no name' => [
         'SELECT * FROM citizen.register_account(?, ?, NULL, ?, ?, ?, NULL, NULL, NULL, NULL, ?)',

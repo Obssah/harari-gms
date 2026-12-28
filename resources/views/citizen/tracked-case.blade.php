@@ -400,20 +400,25 @@
                                         <input id="{{ $field }}-represented" name="represented" type="text" maxlength="{{ \App\Domain\Intake\ConfidentialIdentity::NAME_MAX }}" autocomplete="off" required value="{{ $refill ? old('represented') : '' }}">
                                     </div>
                                 @endif
-                                <fieldset class="field">
+                                @php($contactChannels = $citizenChannels->contactChannels())
+                                @php($emailOnly = $contactChannels === ['email'])
+                                <fieldset class="field" data-identity="contact-channel">
                                     <legend>{{ __('track.identity.contact_channel') }}</legend>
                                     <p class="hint">{{ __('track.identity.contact_hint') }}</p>
-                                    @php($contactChannels = $citizenChannels->contactChannels())
-                                    @php($channel = $refill ? old('contact_channel', $contactChannels[0]) : $contactChannels[0])
-                                    <div class="options">
-                                        @foreach ($contactChannels as $option)
-                                            <label class="option"><input type="radio" name="contact_channel" value="{{ $option }}" @checked($channel === $option)> {{ __('filing.how.contact.'.$option) }}</label>
-                                        @endforeach
-                                    </div>
+                                    @if ($emailOnly)
+                                        <input type="hidden" name="contact_channel" value="email">
+                                    @else
+                                        @php($channel = $refill ? old('contact_channel', $contactChannels[0]) : $contactChannels[0])
+                                        <div class="options">
+                                            @foreach ($contactChannels as $option)
+                                                <label class="option"><input type="radio" name="contact_channel" value="{{ $option }}" @checked($channel === $option)> {{ __('filing.how.contact.'.$option) }}</label>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </fieldset>
                                 <div class="field">
-                                    <label for="{{ $field }}-contact">{{ __('filing.how.contact') }}</label>
-                                    <input id="{{ $field }}-contact" name="contact" type="text" maxlength="254" autocomplete="off" inputmode="email" value="{{ $refill ? old('contact') : '' }}">
+                                    <label for="{{ $field }}-contact">{{ __($emailOnly ? 'filing.how.contact_email' : 'filing.how.contact') }}</label>
+                                    <input id="{{ $field }}-contact" name="contact" type="{{ $emailOnly ? 'email' : 'text' }}" maxlength="254" autocomplete="off" inputmode="email" value="{{ $refill ? old('contact') : '' }}">
                                 </div>
                                 <div class="field">
                                     <p class="notice notice-warn" data-identity="one-way">{{ __('track.identity.one_way') }}</p>
