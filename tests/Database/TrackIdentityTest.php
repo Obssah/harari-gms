@@ -186,3 +186,16 @@ it('says whether the case takes a name only with the case\'s proof, and only the
         ['public', 'gms_staff', 'gms_worker', 'gms_citizen'],
     )))->toBe([false, false, false, true]);
 });
+
+it('asks for an email address only while SMS is paused, and seals it (issue #1260)', function () {
+    tidAsOwner(fn () => DB::update("UPDATE config.channel_settings SET paused = true WHERE channel = 'sms'"));
+
+    $html = (string) $this->get('/en/track/case')->assertOk()->getContent();
+    expect($html)->toContain('<input type="hidden" name="contact_channel" value="email">')
+        ->and($html)->not->toContain('value="sms"')
+        ->and($html)->toContain(e(__('filing.how.contact_email')).'</label>')
+        ->and($html)->toContain('name="contact" type="email"');
+
+    tidSeal(['name' => TID_NAME, 'contact_channel' => 'email', 'contact' => 'filer@example.invalid', 'understood' => '1']);
+    expect(tidStored()->contacts)->toBe('email');
+});

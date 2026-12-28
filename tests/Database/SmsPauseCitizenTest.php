@@ -92,9 +92,15 @@ it('keeps the links to sign in, and offers no SMS for updates, while SMS is paus
 
     expect((string) $this->get('/en/track')->assertOk()->getContent())->toContain('data-track="sign-in"');
     $how = (string) $this->get('/en/file/online')->assertOk()->getContent();
+    // Email is then the only way, so the box asks for an email address and names no phone (issue #1260).
     expect($how)->toContain('data-filing="sign-in"')
         ->and($how)->not->toContain('value="sms"')
-        ->and($how)->toContain('name="contact_channel" value="email" checked');
+        ->and($how)->not->toContain('type="radio" name="contact_channel"')
+        ->and($how)->toContain('<input type="hidden" name="contact_channel" value="email">')
+        ->and($how)->toContain(e(__('filing.how.contact_hint_email', [], 'en')))
+        ->and($how)->not->toContain(e(__('filing.how.contact_hint', [], 'en')))
+        ->and($how)->toContain('<label for="contact">'.e(__('filing.how.contact_email', [], 'en')).'</label>')
+        ->and($how)->toContain('id="contact" name="contact" type="email"');
 
     $this->from('/en/file/online')
         ->post('/en/file/online', ['mode' => 'confidential', 'name' => 'Synthetic Filer', 'contact_channel' => 'sms', 'contact' => '0911000000'])

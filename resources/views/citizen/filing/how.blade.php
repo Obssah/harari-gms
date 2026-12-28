@@ -1,4 +1,4 @@
-{{-- Screens A04 and A06: how to be known, and for whom (issue #862; Q246); under the account's name when signed in (issue #886; Q258). Nothing here is sent until the review. --}}
+{{-- Screens A04 and A06: how to be known, and for whom (issue #862; Q246); under the account's name when signed in (issue #886; Q258). Nothing here is sent until the review. While an administrator has paused SMS, the copy goes by email only and the box asks for an email address (issue #1260). --}}
 <x-citizen.layout :title="__('filing.how.title')" :band="true">
     <div class="wrap narrow">
         <x-citizen.steps current="how" />
@@ -53,21 +53,28 @@
                     <p class="hint" id="represented-hint">{{ __('filing.how.represented_hint') }}</p>
                     <input id="represented" name="represented" type="text" maxlength="{{ \App\Domain\Intake\ConfidentialIdentity::NAME_MAX }}" autocomplete="off" aria-describedby="represented-hint" value="{{ old('represented', $draft['represented'] ?? '') }}">
                 </div>
-                <fieldset class="field">
+                @php
+                    $emailOnly = $contactChannels === ['email'];
+                @endphp
+                <fieldset class="field" data-filing="contact-channel">
                     <legend>{{ __('filing.how.contact_channel') }}</legend>
-                    <p class="hint">{{ __('filing.how.contact_hint') }}</p>
-                    @php
-                        $channel = old('contact_channel', $draft['contact_channel'] ?? $contactChannels[0]);
-                    @endphp
-                    <div class="options">
-                        @foreach ($contactChannels as $option)
-                            <label class="option"><input type="radio" name="contact_channel" value="{{ $option }}" @checked($channel === $option)> {{ __('filing.how.contact.'.$option) }}</label>
-                        @endforeach
-                    </div>
+                    <p class="hint">{{ __($emailOnly ? 'filing.how.contact_hint_email' : 'filing.how.contact_hint') }}</p>
+                    @if ($emailOnly)
+                        <input type="hidden" name="contact_channel" value="email">
+                    @else
+                        @php
+                            $channel = old('contact_channel', $draft['contact_channel'] ?? $contactChannels[0]);
+                        @endphp
+                        <div class="options">
+                            @foreach ($contactChannels as $option)
+                                <label class="option"><input type="radio" name="contact_channel" value="{{ $option }}" @checked($channel === $option)> {{ __('filing.how.contact.'.$option) }}</label>
+                            @endforeach
+                        </div>
+                    @endif
                 </fieldset>
                 <div class="field">
-                    <label for="contact">{{ __('filing.how.contact') }}</label>
-                    <input id="contact" name="contact" type="text" maxlength="254" autocomplete="off" inputmode="email" value="{{ old('contact', $draft['contact'] ?? '') }}" aria-invalid="{{ $errors->has('contact') ? 'true' : 'false' }}">
+                    <label for="contact">{{ __($emailOnly ? 'filing.how.contact_email' : 'filing.how.contact') }}</label>
+                    <input id="contact" name="contact" type="{{ $emailOnly ? 'email' : 'text' }}" maxlength="254" autocomplete="off" inputmode="email" value="{{ old('contact', $draft['contact'] ?? '') }}" aria-invalid="{{ $errors->has('contact') ? 'true' : 'false' }}">
                     @error('contact')
                         <p class="error" role="alert">{{ $message }}</p>
                     @enderror

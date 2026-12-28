@@ -57,3 +57,4 @@ Changes to screens already marked Built above; the rows stand as written.
 - **All screens:** a test opens every public screen, the filing steps and the case page in the four languages and finds no raw translation key (#1036).
 - **A30:** a browser test finds no receipt, PIN or held form in any of the browser's storage, its cache or its profile on disk (#1038; TM-9.2).
 - **A17, A25:** "Leave now" and signing out tell the browser to drop its cache, so the back button shows no case page (#1040; Q297).
+- **A04, A15, A23:** while an administrator has paused SMS (Admin console → Channels), the receipt-copy and contact boxes ask for an email address only: no SMS choice, a box labelled "Email address", and hints that name email only. The A15 receipt screen ends, for a filer who asked for no copy, with a notice to copy the receipt code or take a screenshot before leaving; one tap selects the whole code (#1260).

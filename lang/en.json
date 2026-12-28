@@ -1128,5 +1128,11 @@
     "guide.shot.account_create": "The form to create an account.",
     "guide.shot.sign_in": "The sign-in form.",
     "account.phone.hint": "The rest of your number after +251: 9 or 7, then 8 digits, like 911 234 567. Typing 0911 234 567 works too.",
-    "account.phone.invalid": "Enter an Ethiopian mobile number: 9 or 7, then 8 digits, like 911 234 567."
+    "account.phone.invalid": "Enter an Ethiopian mobile number: 9 or 7, then 8 digits, like 911 234 567.",
+    "filing.how.contact_hint_email": "We can send the receipt code to an email address. Leave the box below empty if you do not want a copy.",
+    "filing.how.contact_email": "Email address",
+    "filing.copy.title_email": "Get a copy by email",
+    "filing.copy.text_email": "We can send this receipt code once to an email address you give here. The address is kept sealed only until the copy is sent, then it is wiped.",
+    "filing.copy.warn_email": "Anyone who can read that email can find your receipt code there. Choose an address only you use, or skip this.",
+    "filing.receipt.keep": "No copy of this receipt code will be sent to you. Before you leave this page, copy the receipt code or take a screenshot of this page, and keep it somewhere safe. You need it, with your PIN, to follow your grievance."
 }
